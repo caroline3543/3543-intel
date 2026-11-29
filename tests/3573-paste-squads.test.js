@@ -101,3 +101,18 @@ test('power optimisation preserves leaders, locks, manual moves and complete all
  assert.equal(new Set(Object.values(result.members).flat().map(p=>p.id)).size,n);
  }
 });
+
+test('power swaps do not trade shared language for teammate affinity',()=>{
+ const seed=12;
+ const players=Array.from({length:18},(_,i)=>({id:String(i),name:'P'+i,power:(seed*17+i*31+i*i*7)%101,hasPower:true,languages:[String((i+Math.floor(seed/(i+1)))%3)]}));
+ const preferences={pairs:Array.from({length:9},(_,i)=>[String(i),String(9+(i+seed)%9)])};
+ const result=balanceEventSquads({players,count:2,leaderIds:['0'],plan:{teams:{1:'Yellow'},teamLocks:{1:true}},preferences});
+ let linked=0,shared=0;
+ for(const team of Object.values(result.members))for(let i=0;i<team.length;i++)for(let j=i+1;j<team.length;j++){
+ linked+=Number(preferences.pairs.some(g=>g.includes(team[i].id)&&g.includes(team[j].id)));
+ shared+=Number(team[i].languages.some(l=>team[j].languages.includes(l)));
+ }
+ assert.ok(linked>=4);assert.ok(shared>=26);assert.equal(result.teams['1'],'Yellow');
+ const repeated=balanceEventSquads({players,count:2,leaderIds:['0'],plan:{teams:result.teams,teamLocks:result.locks,manualTeams:result.manual},preferences,preserveAll:true});
+ assert.deepEqual(repeated.teams,result.teams);
+});
