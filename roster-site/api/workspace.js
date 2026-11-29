@@ -1,3 +1,4 @@
+import {commitAttendance} from '../server/attendanceOperation.js';
 import {validateEventPlannerData} from '../server/eventPlannerValidation.js';
 import {gameApiConfig} from '../server/gameApi.js';
 import {gzipSync,gunzipSync} from 'node:zlib';
@@ -12,7 +13,8 @@ export default async function handler(req,res){
  if(req.method==='POST'&&!sameOrigin(req))return respond(res,403,{error:'Open this website directly to save.'});
  const body={action:'read',workspaceId:WORKSPACE_ID,actor:access.actor,role:access.role};
  if(req.method==='GET'&&/^\d+$/.test(String(req.query?.revision||'')))body.since=Number(req.query.revision);
- if(req.method==='POST'){
+ const attendance=req.method==='POST' ? req.body?.attendance : null;
+ if(req.method==='POST'&&!attendance){
   try{
    const input=req.body;
    if(!input||Object.keys(input).some(k=>!['revision','encoded','data'].includes(k))||!Number.isSafeInteger(input.revision)||input.revision<0)throw Error('Invalid save request.');
@@ -24,8 +26,20 @@ export default async function handler(req,res){
  const config=gameApiConfig();
  if(!config)return respond(res,503,{error:'Shared storage is not configured.'});
  const {base,key,token}=config;
+ async function bridge(payload){
+  const response=await fetch(`${base.replace(/\/$/,'')}/functions/v1/caroline3573-workspace`,{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:`Bearer ${key}`,'x-caroline-site-key':token},body:JSON.stringify(payload),signal:AbortSignal.timeout(attendance?5500:25000)});
+  const result=await response.json();
+  if (attendance && response.status>=400 && response.status!==409) throw Error('Shared storage is unavailable. Retry after checking sync.');
+  return {result,status:response.status};
+ }
  try{
-  const response=await fetch(`${base.replace(/\/$/,'')}/functions/v1/caroline3573-workspace`,{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:`Bearer ${key}`,'x-caroline-site-key':token},body:JSON.stringify(body),signal:AbortSignal.timeout(25000)});
-  const result=await response.json();return compressed(res,response.status,result);
- }catch{return respond(res,502,{error:'Shared storage is unavailable. Edits are saved on this device.'});}
+  if(attendance){
+   const result=await commitAttendance(attendance,access.actor,
+    async()=>{const {result}=await bridge(body);if(!result.data)throw Error('Open the shared workspace before recording attendance.');return result;},
+    async(revision,data)=>(await bridge({...body,action:'commit',revision,data:validateEventPlannerData(validateWorkspace(data))})).result);
+   return respond(res,200,result);
+  }
+  const {result,status}=await bridge(body);
+  return compressed(res,status,result);
+ }catch(error){return respond(res,attendance?409:502,{error:attendance?error.message:'Shared storage is unavailable. Edits are saved on this device.'});}
 }
