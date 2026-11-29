@@ -69,7 +69,7 @@ function InlinePower({player,onSave,metric,onClose}){
   {error&&<span role="alert" style={{fontSize:10,color:'#f1a9a9'}}>Whole number only</span>}
  </div>;
 }
-export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',chosen,legion,changeSelection,sharedFoundry={},
+export function FoundryTab({players=[],attendancePlayers=players,attendanceRevision,kind='foundry',chosen,legion,changeSelection,sharedFoundry={},
   otherPlan,otherLegion,eventRegistrations,onChangeRoles,onRoleFeedback,onSaveScreenshotPowers,onRememberOcrAlias,screenshotStorage,onSaveFoundry,onSaveTroopPower,onAttendance,attendanceView,onAttendanceView,onNewEvent,onResetPlanner,teamworkPreferences={},onSaveTeamworkPreferences,onUpdatePlayerLanguage,onOpenPlayerProfile,extractionInstructions,onSaveExtractionInstructions}){
  const title=EVENT_NAMES[kind],isFoundry=kind==='foundry',metric=isFoundry?'Troop power':'Canyon Clash power';
  const limits=EVENT_LIMITS[kind];
@@ -349,7 +349,7 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
      </div>}
    </div>}
   {view==='attendance'&&<PlannerAttendance key={saved.occurrenceId} kind={kind} alliance={chosen} legion={legion}
-    plan={saved} players={attendancePlayers} operations={screenshotStorage?.attendanceOperations} onAttendance={onAttendance} onOpenPlayerProfile={onOpenPlayerProfile}/>}
+    plan={saved} players={attendancePlayers} attendanceRevision={attendanceRevision} operations={screenshotStorage?.attendanceOperations} onAttendance={onAttendance} onOpenPlayerProfile={onOpenPlayerProfile}/>}
   {view==='players'&&<>
    {confirmMove&&<div className="legion-move-overlay"><div role="dialog" aria-modal="true" aria-label="Confirm player moves" className="legion-bulk-dialog legion-move-dialog"
      onKeyDown={event=>{if(event.key==='Escape')setConfirmMove(null)}}>

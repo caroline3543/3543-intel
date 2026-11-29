@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
 import {attendanceCounts,attendanceRows,attendanceStatus} from '../../../src/services/eventAttendance.js';
 import './plannerAttendance.css';
@@ -60,7 +60,7 @@ const statuses = [['','Pending'],['no-show','No show'],['excused','Excused'],['a
 const labels = Object.fromEntries([...statuses,['not-called','Not called up']]);
 const icons = {attended:'✓', 'no-show':'×', excused:'○'};
 
-export function PlannerAttendance({kind,alliance,legion,plan,players,operations,onAttendance,onOpenPlayerProfile}) {
+export function PlannerAttendance({kind,alliance,legion,plan,players,operations,attendanceRevision,onAttendance,onOpenPlayerProfile}) {
   const [clock,setClock]=useState(Date.now);
   const [occurrence,setOccurrence]=useState('');
   const [query,setQuery]=useState('');
@@ -70,6 +70,8 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
   const [saving,setSaving]=useState(false);
   const [feedback,setFeedback]=useState(null);
   const [retry,setRetry]=useState(null);
+  const [noShows,setNoShows]=useState({});
+  const noShowQueue=useRef(Promise.resolve());
   const [bulkIds,setBulkIds]=useState(()=>{try{return JSON.parse(sessionStorage.getItem('3573-attendance-undo'))||{};}catch{return {};}});
   useEffect(()=>{
     const interval=setInterval(()=>setClock(Date.now()),1000);
@@ -86,7 +88,22 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
   const start=choices.get(selected);
   const unlockAt=Date.parse(start)+3600000;
   const open=attendanceOpen(start,clock);
-  const rows=attendanceRows(players,{kind,alliance,legion,occurrenceId:selected});
+  const settled=edit=>edit.phase==='saved'&&(operations?.[edit.action.operationId]||
+    (Number.isSafeInteger(edit.revision)&&attendanceRevision>=edit.revision));
+  useEffect(()=>{
+    setNoShows(edits=>{
+      const remaining=Object.entries(edits).filter(([,edit])=>!settled(edit));
+      return remaining.length===Object.keys(edits).length?edits:Object.fromEntries(remaining);
+    });
+  },[operations,attendanceRevision,noShows]);
+  const edits=Object.values(noShows).filter(edit=>edit.action.occurrenceId===selected);
+  const savingNoShows=edits.some(edit=>edit.phase==='saving');
+  const failedNoShows=edits.filter(edit=>edit.phase==='failed');
+  const rows=attendanceRows(players,{kind,alliance,legion,occurrenceId:selected}).map(row=>{
+    const edit=noShows[JSON.stringify([selected,row.player.id])];
+    if(!edit||edit.phase==='failed'||settled(edit))return row;
+    return {...row,record:{...row.record,result:edit.action.result,attendanceEdit:edit.action.operationId}};
+  });
   const counts=attendanceCounts(rows);
   const resolved=counts.attended+counts['no-show']+counts.excused;
   const pending=rows.filter(({record})=>attendanceStatus(record)==='');
@@ -121,17 +138,38 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
     }finally{setSaving(false);}
   }
 
+  function saveNoShow(key, action, name) {
+    setNoShows(edits=>({...edits,[key]:{action,name,phase:'saving'}}));
+    setFeedback(null);
+    setMenu(null);
+    noShowQueue.current=noShowQueue.current.then(async()=>{
+      try{
+        const result=await onAttendance(action);
+        if(result?.error)throw Error(result.error);
+        if(!Number.isInteger(result?.changed))throw Error('Attendance save could not be verified.');
+        setNoShows(edits=>({...edits,[key]:{action,name,phase:'saved',revision:result.revision}}));
+      }catch(error){
+        setNoShows(edits=>({...edits,[key]:{action,name,phase:'failed',error:error.message}}));
+      }
+    });
+  }
+
   function renderRow({player,record}) {
     const name=player.username||player.alias||String(player.id);
     const sub=record.role==='sub';
     const status=attendanceStatus(record);
+    const editKey=JSON.stringify([selected,player.id]);
+    const rowEdit=noShows[editKey];
+    const rowSaving=rowEdit?.phase==='saving';
     const individual={type:'individual',playerId:player.id,expectedEdit:record.attendanceEdit||record.markedAt||''};
     return <div key={player.id} className="attendance-row" data-status={status}>
       <button className="attendance-avatar" aria-label={'Open profile for '+name} onClick={()=>onOpenPlayerProfile?.(player.id)}><PlayerAvatar player={player} size={40}/></button>
-      <div className="attendance-player"><strong>{name}</strong><small>{icons[status]&&<span aria-hidden="true">{icons[status]} </span>}{labels[status]}</small></div>
-      <button type="button" aria-label={'Mark no show for '+name} aria-pressed={status==='no-show'} disabled={saving||status==='not-called'} onClick={()=>save({...individual,result:status==='no-show'?'':'no-show'})}>No show</button>
-      <button type="button" aria-label={'Attendance actions for '+name} disabled={saving||status==='not-called'} aria-expanded={menu===player.id} onClick={()=>setMenu(menu===player.id?null:player.id)}>•••</button>
-      {sub&&<label className="attendance-callup"><input type="checkbox" checked={!!record.calledUp} disabled={saving} onChange={e=>{
+      <div className="attendance-player"><strong>{name}</strong><small>{icons[status]&&<span aria-hidden="true">{icons[status]} </span>}{labels[status]}{rowSaving&&' · Saving…'}</small></div>
+      <button type="button" aria-label={'Mark no show for '+name} aria-pressed={status==='no-show'} disabled={saving||rowSaving||rowEdit?.phase==='failed'||status==='not-called'} onClick={()=>saveNoShow(editKey,{
+        ...individual,occurrenceId:selected,operationId:crypto.randomUUID(),result:status==='no-show'?'':'no-show'
+      },name)}>No show</button>
+      <button type="button" aria-label={'Attendance actions for '+name} disabled={saving||savingNoShows||status==='not-called'} aria-expanded={menu===player.id} onClick={()=>setMenu(menu===player.id?null:player.id)}>•••</button>
+      {sub&&<label className="attendance-callup"><input type="checkbox" checked={!!record.calledUp} disabled={saving||savingNoShows} onChange={e=>{
         const calledUp=e.target.checked;
         if(!calledUp&&record.result&&record.result!=='not-called'){
           setConfirmation({title:'Remove call-up?',text:'Attendance for '+name+' will be cleared.',action:{...individual,calledUp,clearResult:true}});
@@ -147,7 +185,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
     <h2>Attendance</h2>
     <div>{alliance} · Legion {legion}</div>
     {start&&<div className="attendance-secondary">{utc(start)}</div>}
-    {choices.size>1&&<label>Attendance event <select value={selected} disabled={saving} onChange={e=>{setOccurrence(e.target.value);setFeedback(null);setRetry(null);setMenu(null);}}>
+    {choices.size>1&&<label>Attendance event <select value={selected} disabled={saving||savingNoShows} onChange={e=>{setOccurrence(e.target.value);setFeedback(null);setRetry(null);setMenu(null);}}>
       {[...choices].sort((a,b)=>b[1].localeCompare(a[1])).map(([id,date])=><option value={id} key={id}>{utc(date)}{id===plan.occurrenceId?' · Current':''}</option>)}
     </select></label>}
     {!start&&<p className="attendance-card">Set the event schedule under Players to record attendance.</p>}
@@ -172,9 +210,16 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
       </div>
       <footer className="attendance-footer">
         {feedback&&<p role={feedback.error?'alert':'status'}>{feedback.text} {retry&&<button type="button" onClick={()=>save(retry)}>Retry</button>}</p>}
-        {saving&&<span role="status">Saving to shared workspace…</span>}
-        <div>{undoId&&<button disabled={saving} type="button" onClick={()=>save({type:'undo',bulkId:undoId})}>Undo</button>}
-          <button className="attendance-primary" type="button" disabled={saving||!pending.length} onClick={()=>setConfirmation({
+        {(saving||savingNoShows)&&<span role="status">Saving to shared workspace…</span>}
+        {failedNoShows.map(({action,name,error})=>{
+          const key=JSON.stringify([action.occurrenceId,action.playerId]);
+          return <p key={key} role="alert">{name} · {error}{' '}
+            <button type="button" disabled={saving} onClick={()=>saveNoShow(key,action,name)}>Retry</button>{' '}
+            <button type="button" onClick={()=>setNoShows(({[key]:dismissed,...edits})=>edits)}>Dismiss</button>
+          </p>;
+        })}
+        <div>{undoId&&<button disabled={saving||savingNoShows||failedNoShows.length>0} type="button" onClick={()=>save({type:'undo',bulkId:undoId})}>Undo</button>}
+          <button className="attendance-primary" type="button" disabled={saving||savingNoShows||failedNoShows.length>0||!pending.length} onClick={()=>setConfirmation({
             title:'Confirm attendance',
             text:pending.length+' pending players across the entire legion will be marked attended, including players hidden by search or filters. '+(counts['no-show']+counts.excused)+' existing exceptions will be kept.',
             action:{type:'bulk',playerIds:pending.map(({player})=>player.id)}

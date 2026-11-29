@@ -107,6 +107,10 @@ try{
  let shared={...fixture,settings:{stateId:'3573'},events:[],customRoles:[]};
  let revision=1;
  let fail=true;
+ let finishNoShow;
+ const heldNoShow=new Promise(resolve=>{finishNoShow=resolve;});
+ let holdFirstNoShow=true;
+ let failNextIndividual=false;
  const contexts=[];
  const pages=[];
  for(const actor of ['organiser-a','organiser-b']){
@@ -124,6 +128,14 @@ try{
        const command=request.postDataJSON()?.attendance;
        if(command){
          if(fail){fail=false;return route.fulfill({status:409,json:{error:'Save could not be verified. Retry.'}});}
+         if(command.type==='individual'&&holdFirstNoShow){
+           holdFirstNoShow=false;
+           await heldNoShow;
+         }
+         if(command.type==='individual'&&failNextIndividual){
+           failNextIndividual=false;
+           return route.fulfill({status:409,json:{error:'Could not save this mark.'}});
+         }
          const result=applyAttendanceOperation(shared,command,actor);
          shared=result.workspace;
          revision++;
@@ -155,11 +167,27 @@ try{
    await viewer.screenshot({path:captures+'/events-'+width+'-attendance.png'});
  }
  await viewer.getByRole('button',{name:'ARC · Legion 1 · Attendance complete'}).click();
+ const northvale=viewer.locator('.attendance-row[data-status="no-show"]').filter({hasText:'Northvale'});
  await viewer.getByRole('button',{name:'Mark no show for Northvale'}).click();
- await viewer.locator('.attendance-row[data-status="no-show"]').getByText('Northvale').waitFor();
+ await northvale.getByText(/No show · Saving/).waitFor();
+ assert.equal(shared.players[0].plannerAttendance[plannerKey('canyon','ARC',1)].result,'attended');
+ await viewer.getByRole('button',{name:'Mark no show for Juniper'}).click();
+ await viewer.locator('.attendance-row[data-status="no-show"]').filter({hasText:'Juniper'}).getByText(/No show · Saving/).waitFor();
+ finishNoShow();
+ await viewer.getByRole('status').filter({hasText:'Saving to shared workspace'}).waitFor({state:'hidden'});
  await editor.getByRole('region',{name:'Record attendance'}).getByRole('button',{name:'Undo',exact:true}).click();
- await attendance.getByRole('button',{name:'Mark remaining 3 as attended'}).waitFor();
- assert.equal(shared.players[0].plannerAttendance[plannerKey('canyon','ARC',1)].result,'no-show');
+ await attendance.getByRole('button',{name:'Mark remaining 2 as attended'}).waitFor();
+ for(const index of [0,1])assert.equal(shared.players[index].plannerAttendance[plannerKey('canyon','ARC',1)].result,'no-show');
+ failNextIndividual=true;
+ await attendance.getByRole('button',{name:'Mark no show for Ember'}).click();
+ const error=attendance.getByRole('alert').filter({hasText:'Ember · Could not save this mark.'});
+ await error.waitFor();
+ await attendance.locator('.attendance-row[data-status=""]').getByText('Ember').waitFor();
+ assert.equal(await attendance.getByRole('button',{name:'Mark remaining 2 as attended'}).isDisabled(),true);
+ await error.getByRole('button',{name:'Retry'}).click();
+ await attendance.locator('.attendance-row[data-status="no-show"]').getByText('Ember').waitFor();
+ await attendance.getByRole('status').filter({hasText:'Saving to shared workspace'}).waitFor({state:'hidden'});
+ assert.equal(shared.players.find(player=>player.username==='Ember').plannerAttendance[plannerKey('canyon','ARC',1)].result,'no-show');
  for(const context of contexts)await context.close();
  console.log('PASS: Foundry and Canyon attendance browser interactions at six viewport widths');
 }finally{await browser?.close();server?.kill();}
