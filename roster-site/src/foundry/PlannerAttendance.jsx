@@ -32,6 +32,10 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,onAttendanc
   const selected = choices.has(occurrence) ? occurrence : currentStart ? plan.occurrenceId : [...choices.keys()].at(-1);
   const start = choices.get(selected);
   const unlocked = attendanceOpen(start,clock);
+  const eventRows=records.filter(row=>row.id===selected);
+  const eligible=eventRows.filter(({record})=>record.role!=='sub'||record.calledUp);
+  const pending=eligible.filter(({record})=>!record.result);
+  const count=result=>eligible.filter(({record})=>record.result===result).length;
   return <>
     <details style={card}>
       <summary style={{cursor:'pointer',fontWeight:650}}>
@@ -64,17 +68,20 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,onAttendanc
         {[...choices].sort((a,b)=>b[1].localeCompare(a[1])).map(([id,time])=><option key={id} value={id}>{utc(time)}{id===plan.occurrenceId?' · Current':''}</option>)}
       </select></label>}
       {start&&!unlocked&&<p style={{fontSize:13,color:'#a9bfd0'}}>Attendance opens {utc(Date.parse(start)+3600000)}.</p>}
-      {records.filter(row=>row.id===selected).map(({player,record})=>{
+      {unlocked&&<div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:8,padding:'12px 0'}}>{[['Attended',count('attended')],['No show',count('no-show')],['Excused',count('excused')],['Pending',pending.length]].map(([label,value])=><div key={label}><strong style={{fontSize:22}}>{value}</strong><div style={{fontSize:12,color:'#a9bfd0'}}>{label}</div></div>)}</div>}
+      {unlocked&&<p style={{fontSize:13,color:'#a9bfd0'}}>Mark absences first, then confirm everyone else attended.</p>}
+      {eventRows.sort((a,b)=>Number(a.record.role==='sub')-Number(b.record.role==='sub')).map(({player,record},index,rows)=>{
         const isSub=record.role==='sub';
         const playerName=player.username||player.alias||player.id;
         const update=change=>onAttendance({id:String(player.id),occurrenceId:selected,...change});
-        return <div key={player.id} style={{borderTop:'1px solid #30465a',padding:'10px 0',display:'grid',gap:6}}>
+        return <div key={player.id} style={{borderTop:'1px solid #30465a',padding:'8px',display:'grid',gap:6,background:record.result==='no-show'?'#38242e':undefined}}>
+          {(index===0||rows[index-1].record.role!==record.role)&&<div style={{fontSize:12,color:'#a9bfd0'}}>{isSub?'Substitutes':'Combatants'}</div>}
           <strong>{playerName} <small style={{color:'#a9bfd0'}}>{isSub?'Substitute':'Combatant'}</small></strong>
           {isSub&&<label><input type="checkbox" checked={Boolean(record.calledUp)} disabled={!unlocked} onChange={e=>update({calledUp:e.target.checked})}/> Called up</label>}
-          <select aria-label={'Attendance for '+playerName} value={record.result||''} disabled={!unlocked} onChange={e=>update({result:e.target.value})} style={button}>
+          <div style={{display:'flex',gap:8,alignItems:'center'}}><button type="button" aria-label={'Mark no show for '+playerName} aria-pressed={record.result==='no-show'} disabled={!unlocked||(isSub&&!record.calledUp)} style={{...button,color:'#f29a9a'}} onClick={()=>update({result:record.result==='no-show'?'':'no-show'})}>No show</button><select aria-label={'Attendance for '+playerName} value={record.result||''} disabled={!unlocked} onChange={e=>update({result:e.target.value})} style={button}>
             <option value="">Pending</option>
             {ATTENDANCE_RESULTS.filter(([id])=>id!=='not-called'||isSub).map(([id,label])=><option key={id} value={id} disabled={isSub&&(id==='no-show'&&!record.calledUp||id==='not-called'&&record.calledUp)}>{label}</option>)}
-          </select>
+          </select></div>
         </div>;
       })}
       {!records.some(row=>row.id===selected)&&<p style={{fontSize:13,color:'#a9bfd0'}}>Add a combatant or substitute to record attendance.</p>}
