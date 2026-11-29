@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       preview_origin:
-        description: Immutable Vercel demo preview origin verified against preview_commit
+        description: Immutable Vercel preview origin verified against preview_commit
         required: true
         type: string
       preview_commit:
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   smoke:
-    if: github.head_ref == 'fix/3573-review-speed' || github.head_ref == 'fix/3573-paste-first' || github.event_name == 'workflow_dispatch'
+    if: github.head_ref == 'fix/3573-review-speed' || github.head_ref == 'fix/3573-paste-first' || github.head_ref == 'fix/3573-paste-only' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -33,7 +33,7 @@ jobs:
           assert.match(process.env.PREVIEW_COMMIT, /^[a-f0-9]{40}$/);
           const origin = new URL(process.env.EVENT_PREVIEW_ORIGIN);
           assert.equal(origin.origin, process.env.EVENT_PREVIEW_ORIGIN);
-          assert.match(origin.origin, /^https:\/\/3573-caroline-demo-[a-z0-9]+-sunfire-castle-planner\.vercel\.app$/);
+          assert.match(origin.origin, /^https:\/\/3573-caroline(?:-demo)?-[a-z0-9]+-sunfire-castle-planner\.vercel\.app$/);
           JS
       - uses: actions/checkout@v4
         with:
@@ -73,6 +73,9 @@ jobs:
         run: |
           node tests/3573-event-planner-browser.mjs
           node tests/3573-paste-squads-browser.mjs
+      - name: Exercise legacy OCR only on OCR-enabled branches
+        if: github.head_ref != 'fix/3573-paste-only' && github.ref_name != 'fix/3573-paste-only'
+        run: |
           node tests/3573-ocr-upload-browser.mjs
           node tests/3573-ocr-review-browser.mjs
       - name: Retain preview captures
