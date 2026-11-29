@@ -107,7 +107,8 @@ export function parseRosterPaste(text, defaultLegion) {
       continue;
     }
     try {
-      const body = delimiter || line.includes('\t') || line.includes('|') || line.includes(',') ? line : line.replace(/^(?:[-*•]|\d+[.)])\s+/u, '');
+      const dashList = !delimiter && !line.includes('\t') && !line.includes('|') && /[—–]|\s-\s/u.test(line) && /\d(?:,\d{3})+$/u.test(line);
+      const body = delimiter || line.includes('\t') || line.includes('|') || (line.includes(',') && !dashList) ? line : line.replace(/^(?:[-*•]|\d+[.)])\s+/u, '');
       const plain = fields(body, null, false);
       const explicitDash = plain.length===2 && /[—–]|\s-\s/u.test(body.slice(plain[0].length,body.length-plain[1].length));
       if (!delimiter && !explicitDash && !body.includes('\t') && !body.includes('|') && plain.length===2 && plain[1].includes(',') && !plain[0].endsWith(',')) {
