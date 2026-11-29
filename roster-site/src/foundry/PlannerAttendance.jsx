@@ -74,9 +74,9 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,onAttendanc
         const isSub=record.role==='sub';
         const playerName=player.username||player.alias||player.id;
         const update=change=>onAttendance({id:String(player.id),occurrenceId:selected,...change});
-        return <div key={player.id} style={{borderTop:'1px solid #30465a',padding:'8px',display:'grid',gap:6,background:record.result==='no-show'?'#38242e':undefined}}>
+        return <div key={player.id} style={{borderTop:'1px solid #30465a',padding:'8px',display:'grid',gap:6,background:record.result==='no-show'?'#38242e':record.result==='excused'?'rgba(71,137,217,0.10)':undefined,borderLeft:record.result==='excused'?'3px solid #4789d9':'3px solid transparent'}}>
           {(index===0||rows[index-1].record.role!==record.role)&&<div style={{fontSize:12,color:'#a9bfd0'}}>{isSub?'Substitutes':'Combatants'}</div>}
-          <strong>{playerName} <small style={{color:'#a9bfd0'}}>{isSub?'Substitute':'Combatant'}</small></strong>
+          <strong style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>{playerName} {record.result==='excused'&&<span style={{display:'inline-flex',alignItems:'center',gap:4,color:'#8bbcff',fontSize:12}}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m9 12 2 2 4-4"/></svg>Excused</span>} <small style={{color:'#a9bfd0'}}>{isSub?'Substitute':'Combatant'}</small></strong>
           {isSub&&<label><input type="checkbox" checked={Boolean(record.calledUp)} disabled={!unlocked} onChange={e=>update({calledUp:e.target.checked})}/> Called up</label>}
           <div style={{display:'flex',gap:8,alignItems:'center'}}><button type="button" aria-label={'Mark no show for '+playerName} aria-pressed={record.result==='no-show'} disabled={!unlocked||(isSub&&!record.calledUp)} style={{...button,color:'#f29a9a'}} onClick={()=>update({result:record.result==='no-show'?'':'no-show'})}>No show</button><select aria-label={'Attendance for '+playerName} value={record.result||''} disabled={!unlocked} onChange={e=>update({result:e.target.value})} style={button}>
             <option value="">Pending</option>
