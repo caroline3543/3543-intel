@@ -22,8 +22,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      EVENT_PREVIEW_ORIGIN: ${{ inputs.preview_origin || (github.head_ref == 'fix/3573-paste-only' && 'https://3573-caroline-qrlhgdert-sunfire-castle-planner.vercel.app') || '' }}
-      PREVIEW_COMMIT: ${{ inputs.preview_commit || (github.head_ref == 'fix/3573-paste-only' && '0482ced87ba047da8167963fb919ea1f757e1b9f') || '' }}
+      EVENT_PREVIEW_ORIGIN: ${{ inputs.preview_origin }}
+      PREVIEW_COMMIT: ${{ inputs.preview_commit }}
     steps:
       - name: Verify preview parameters
         if: env.EVENT_PREVIEW_ORIGIN != ''
