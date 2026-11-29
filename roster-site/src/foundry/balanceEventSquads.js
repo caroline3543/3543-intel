@@ -46,7 +46,11 @@ export function balanceEventSquads({players, count, leaderIds, plan, preferences
     if (teams[player.id]) continue;
     const available = colours.filter(colour => members[colour].length < cap);
     const empty = available.filter(colour => !members[colour].length);
-    const choices = empty.length ? empty : available.length ? available : colours;
+    const floor = Math.floor(roster.size / count);
+    const remaining = roster.size - Object.keys(teams).length;
+    const deficit = colours.reduce((sum, colour) => sum + Math.max(0, floor - members[colour].length), 0);
+    const underfilled = available.filter(colour => members[colour].length < floor);
+    const choices = remaining <= deficit && underfilled.length ? underfilled : empty.length ? empty : available.length ? available : colours;
     const minimum = Math.min(...choices.map(colour => totals[colour]));
     const viable = choices.filter(colour => totals[colour] <= minimum + Math.max(1, minimum * .05));
     viable.sort((a,b) => affinity(player,b)-affinity(player,a) || totals[a]-totals[b] || members[a].length-members[b].length);
