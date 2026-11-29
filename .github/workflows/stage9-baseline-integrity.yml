@@ -55,6 +55,29 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build --prefix roster-site
+  paste-performance:
+    if: github.ref_name == 'fix/3573-paste-only' || github.head_ref == 'fix/3573-paste-only'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Verify cold paste matching performance
+        run: |
+          set -o pipefail
+          node tests/3573-paste-performance.mjs | tee paste-performance.json
+      - name: Retain performance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage9-paste-performance
+          path: paste-performance.json
+          if-no-files-found: warn
   event-browser-regression:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -70,9 +93,10 @@ jobs:
       - run: npx playwright install chromium
       - run: BUILD_PROFILE_FIXTURE=1 npm run build --prefix roster-site
       - run: test -f roster-site/dist/event-preview.html
+        id: fixture_ready
       - run: node tests/3573-event-planner-browser.mjs
       - name: Paste-only mobile roster and squads
-        if: github.ref_name == 'fix/3573-paste-only' || github.head_ref == 'fix/3573-paste-only'
+        if: always() && !cancelled() && steps.fixture_ready.outcome == 'success' && (github.ref_name == 'fix/3573-paste-only' || github.head_ref == 'fix/3573-paste-only')
         run: |
           test ! -d roster-site/dist/ocr-data
           if grep -Eilr 'tesseract|traineddata' roster-site/dist; then
