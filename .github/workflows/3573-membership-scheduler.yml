@@ -1,35 +1,33 @@
 name: 3573 Membership Scheduler
 on:
-  workflow_dispatch:
   schedule:
     - cron: '2-57/5 * * * *'
-permissions:
-  contents: read
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        required: true
+        default: readiness
+        options: [readiness, tick]
+permissions: {}
 concurrency:
   group: membership-3573-production
   cancel-in-progress: false
 jobs:
-  tick:
-    if: github.ref == 'refs/heads/main'
+  worker:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.MEMBERSHIP_3573_CRON_ENABLED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      WORKER_URL: ${{ secrets.MEMBERSHIP_3573_WORKER_URL }}
       CRON_SECRET: ${{ secrets.MEMBERSHIP_3573_CRON_SECRET }}
-      CRON_ENABLED: ${{ secrets.MEMBERSHIP_3573_CRON_ENABLED }}
+      REQUEST_MODE: ${{ inputs.mode || 'tick' }}
     steps:
-      - name: Require explicit production enablement
+      - name: Call the authenticated State 3573 worker
+        shell: bash
         run: |
-          if [ "$CRON_ENABLED" != "true" ]; then
-            echo "3573 membership scheduler is disabled."
-            exit 0
-          fi
-          test -n "$WORKER_URL" && test -n "$CRON_SECRET" || exit 1
-      - name: Run one private membership tick
-        if: env.CRON_ENABLED == 'true'
-        run: |
+          test -n "$CRON_SECRET"
+          case "$REQUEST_MODE" in readiness|tick) ;; *) exit 1 ;; esac
           curl --fail-with-body --silent --show-error --max-time 120 \
-            -X POST "$WORKER_URL" \
-            -H "Authorization: Bearer $CRON_SECRET" \
-            -H "Content-Type: application/json" \
-            -d '{"mode":"tick"}'
+            -X POST 'https://nrksysaynoklqzhyhnmd.supabase.co/functions/v1/caroline3573-membership-worker' \
+            -H "Authorization: Bearer $CRON_SECRET" -H 'Content-Type: application/json' \
+            --data "$(jq -nc --arg mode "$REQUEST_MODE" '{mode:$mode}')"
