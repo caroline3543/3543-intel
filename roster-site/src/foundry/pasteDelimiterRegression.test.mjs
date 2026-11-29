@@ -38,3 +38,12 @@ test('structured input preserves literal username prefixes',()=>{
  const result=parseRosterPaste(input,1);assert.deepEqual(result.errors,[]);assert.equal(result.rows[0].name,name);
  }
 });
+
+test('numbered dash lists with grouped powers retain structured username prefixes only',()=>{
+ for(const [input,name] of [['1. Alice — 443,581,938','Alice'],['• Alice – 443,581,938','Alice'],['- Alice - 443,581,938','Alice'],['1. Alice\t443581938\t1\tCombatant','1. Alice'],['• Alice,443,581,938','• Alice'],['Alice — 443,581,938','Alice']]){
+  const result=parseRosterPaste(input,1);
+  assert.deepEqual(result.errors,[]);
+  assert.equal(result.rows[0].name,name);
+  assert.equal(result.rows[0].power,443581938);
+ }
+});
