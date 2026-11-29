@@ -1,5 +1,5 @@
 import {applyAttendanceOperation} from '../../src/services/eventAttendance.js';
-import {EVENT_NAMES} from '../../src/services/eventPlanner.js';
+import {EVENT_NAMES,plannerKey} from '../../src/services/eventPlanner.js';
 
 const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 export function validateAttendanceOperation(input) {
@@ -19,17 +19,26 @@ export function validateAttendanceOperation(input) {
 
 export async function commitAttendance(input, actor, read, commit) {
   const action = validateAttendanceOperation(input);
-  let snapshot = await read();
+  const {kind, alliance, legion, occurrenceId, operationId, bulkId} = action;
+  const slot = plannerKey(kind, alliance, legion);
+  if (occurrenceId !== slot && !occurrenceId.startsWith(slot + ':')) throw Error('Invalid attendance occurrence.');
+  const scope = {slot, occurrence:occurrenceId, operation:operationId, bulk:bulkId};
   for (let attempt = 0; attempt < 4; attempt++) {
+    const snapshot = await read(scope);
+    if (!snapshot?.data || !Number.isSafeInteger(snapshot.revision)) throw Error('Open the shared workspace before recording attendance.');
     const {workspace, changed} = applyAttendanceOperation(snapshot.data, action, actor);
-    if (workspace === snapshot.data) return {changed, revision: snapshot.revision};
-    const result = await commit(snapshot.revision, workspace);
-    if (!result.conflict) {
-      if (!Number.isSafeInteger(result.revision) || result.revision <= snapshot.revision ||
-          result.data?.foundry?.attendanceOperations?.[action.operationId]?.changed !== changed) throw Error('Attendance save could not be verified.');
-      return {changed, revision: result.revision};
-    }
-    snapshot = result;
+    if (workspace === snapshot.data) return {changed, revision:snapshot.revision};
+    const records = Object.fromEntries(workspace.players.flatMap(player => {
+      const record = player.plannerAttendance[occurrenceId];
+      return record.attendanceEdit === operationId ? [[player.id, record]] : [];
+    }));
+    const receipt = workspace.foundry.attendanceOperations[operationId];
+    const result = await commit({...scope,revision:snapshot.revision,records,receipt});
+    if (result.conflict) continue;
+    if (!Number.isSafeInteger(result.revision) || result.revision <= snapshot.revision ||
+        result.receipt?.changed !== changed || result.receipt?.actor !== actor ||
+        result.receipt?.occurrenceId !== occurrenceId) throw Error('Attendance save could not be verified.');
+    return {changed, revision:result.revision};
   }
   throw Error('Attendance changed during saving. Retry after reviewing the latest roster.');
 }

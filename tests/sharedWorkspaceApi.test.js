@@ -36,11 +36,16 @@ test('attendance command requires the signed leader session and records its acto
  global.fetch=async(_url,options)=>{
   calls++;
   const payload=JSON.parse(options.body);
-  if(payload.action==='read')return {status:200,json:async()=>({data:snapshot,revision:1})};
+  if(payload.action==='attendance-snapshot'){
+   assert.equal(payload.slot,id);
+   return {status:200,json:async()=>({data:snapshot,revision:1})};
+  }
+  assert.equal(payload.action,'attendance-commit');
+  assert.equal(payload.data,undefined);
   assert.equal(payload.revision,1);
-  assert.equal(payload.data.players[0].plannerAttendance[id].markedBy,accessContext(req,env).actor);
-  assert.notEqual(payload.data.players[0].plannerAttendance[id].markedBy,action.actor);
-  return {status:200,json:async()=>({data:payload.data,revision:2})};
+  assert.equal(payload.records["1"].markedBy,accessContext(req,env).actor);
+  assert.notEqual(payload.records["1"].markedBy,action.actor);
+  return {status:200,json:async()=>({receipt:payload.receipt,revision:2})};
  };
  try{
   let res=response();

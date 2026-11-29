@@ -54,15 +54,17 @@ test('revision conflict is recomputed against fresh exceptions, and undo preserv
  let workspace=fixture(),revision=4,calls=0;
  const bulk=bulkFor(workspace);
  const read=async()=>({data:workspace,revision});
- const commit=async(expected,data)=>{
+ const commit=async patch=>{
    if(++calls===1){
      workspace=apply(workspace,edit(workspace,0,'no-show'),'other').workspace;
      revision++;
    }
-   if(expected!==revision)return {conflict:true,...await read()};
-   workspace=data;
-   revision++;
-   return read();
+   if(patch.revision!==revision)return {conflict:true};
+   assert.equal(Object.keys(patch.records).length,29);
+   assert.equal(patch.records['0'],undefined);
+   assert.equal(patch.data,undefined);
+   workspace=apply(workspace,bulk).workspace;
+   return {revision:++revision,receipt:patch.receipt};
  };
  assert.deepEqual(await commitAttendance(bulk,'organiser',read,commit),{changed:29,revision:6});
  assert.equal(rows(workspace)[0].result,'no-show');

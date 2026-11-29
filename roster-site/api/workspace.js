@@ -26,20 +26,21 @@ export default async function handler(req,res){
  const config=gameApiConfig();
  if(!config)return respond(res,503,{error:'Shared storage is not configured.'});
  const {base,key,token}=config;
+ const deadline=Date.now()+26000;
  async function bridge(payload){
-  const response=await fetch(`${base.replace(/\/$/,'')}/functions/v1/caroline3573-workspace`,{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:`Bearer ${key}`,'x-caroline-site-key':token},body:JSON.stringify(payload),signal:AbortSignal.timeout(attendance?5500:25000)});
+  const response=await fetch(`${base.replace(/\/$/,'')}/functions/v1/caroline3573-workspace`,{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:`Bearer ${key}`,'x-caroline-site-key':token},body:JSON.stringify(payload),signal:AbortSignal.timeout(attendance?Math.max(1,Math.min(14000,deadline-Date.now())):25000)});
   const result=await response.json();
-  if (attendance && response.status>=400 && response.status!==409) throw Error('Shared storage is unavailable. Retry after checking sync.');
+  if (attendance && response.status>=400 && response.status!==409) throw Error(response.status===503?'Attendance storage is busy. Tap Retry to check or complete the same save.':'Unable to save attendance. Tap Retry to try the same save again.');
   return {result,status:response.status};
  }
  try{
   if(attendance){
    const result=await commitAttendance(attendance,access.actor,
-    async()=>{const {result}=await bridge(body);if(!result.data)throw Error('Open the shared workspace before recording attendance.');return result;},
-    async(revision,data)=>(await bridge({...body,action:'commit',revision,data:validateEventPlannerData(validateWorkspace(data))})).result);
+    async scope=>(await bridge({...body,...scope,action:'attendance-snapshot'})).result,
+    async patch=>(await bridge({...body,...patch,action:'attendance-commit'})).result);
    return respond(res,200,result);
   }
   const {result,status}=await bridge(body);
   return compressed(res,status,result);
- }catch(error){return respond(res,attendance?409:502,{error:attendance?error.message:'Shared storage is unavailable. Edits are saved on this device.'});}
+ }catch(error){return respond(res,attendance?409:502,{error:attendance?(['TimeoutError','AbortError'].includes(error.name)?'Attendance storage is taking too long. Tap Retry to check or complete the same save.':error.message):'Shared storage is unavailable. Edits are saved on this device.'});}
 }

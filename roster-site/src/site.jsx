@@ -137,10 +137,11 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const {data,setData:setSharedData,sync,publish,join,retry,resolve}=useSharedWorkspace(localInitial.current);
   async function saveAttendance(attendance){
     if(!sync.joined||sync.conflicts?.length)return {error:'Connect to the shared workspace before recording attendance.'};
-    await retry();
-    const result=await workspaceRequest('POST',{attendance});
-    await retry();
-    return result;
+    try{return await workspaceRequest('POST',{attendance});}
+    catch(error){
+      if(['TimeoutError','AbortError'].includes(error.name))return {error:'Save could not be confirmed. Tap Retry to check or complete the same save.'};
+      throw error;
+    }finally{void retry();}
   }
   function setData(value){setSharedData(prev=>{const next=withAutomaticRoles(typeof value==='function'?value(prev):value);latest.current=next;return next;});}
   async function rememberOcrAlias(id,reading,previousAlias=null){
