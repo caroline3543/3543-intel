@@ -83,8 +83,12 @@ export function ProfileEventReliability({records}) {
       return <div className="reliability-event" key={kind}>
         <AttendanceIcon status={kind}/>
         <div><strong>{name}</strong><div className="reliability-muted">{sample ? attended + ' of ' + sample + ' attended' : 'No eligible resolved events'}</div>
-          {rate === null ? <div className="reliability-empty-track"/> :
-            <progress value={rate} max="100" aria-label={name + ' reliability'}/>}
+          <div className="reliability-track" role={rate === null ? undefined : 'progressbar'}
+            aria-hidden={rate === null || undefined} aria-label={rate === null ? undefined : name + ' reliability'}
+            aria-valuemin={rate === null ? undefined : 0} aria-valuemax={rate === null ? undefined : 100}
+            aria-valuenow={rate ?? undefined}>
+            {rate !== null && <span className="reliability-fill" style={{width: rate + '%'}}/>}
+          </div>
         </div>
         <strong>{percent(rate)}</strong>
       </div>;

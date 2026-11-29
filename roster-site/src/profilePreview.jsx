@@ -31,9 +31,16 @@ const attendance = Object.fromEntries([
 }])));
 const sparse = {id:'sample-1',fid:'357300012',username:'NorthvaleWithAVeryLongDecoratedUsername✦'};
 const params = new URLSearchParams(window.location.search);
+const edgeAttendance = {
+  foundry: {...attendance['foundry-0'], result:'attended'},
+  canyon: {...attendance['canyon-0'], result:'no-show'},
+};
+const previewPlayer = params.has('sparse') ? sparse : {
+  ...complete, plannerAttendance: params.has('reliability-edge') ? edgeAttendance : attendance,
+};
 
 function Preview() {
-  const [player,setPlayer] = useState(params.has('sparse') ? sparse : {...complete,plannerAttendance:attendance});
+  const [player,setPlayer] = useState(previewPlayer);
   const [open,setOpen] = useState(true);
   const [teamwork,setTeamwork] = useState({players:{[player.id]:{voice:true,reliable:true}},pairs:[[player.id,teammate.id]]});
   const editable = !params.has('readonly');

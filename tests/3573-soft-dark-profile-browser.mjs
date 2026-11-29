@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
-import {chromium} from 'playwright';
+import {chromium, webkit} from 'playwright';
 
 const port = 4182;
 const origin = `http://127.0.0.1:${port}`;
@@ -9,6 +9,32 @@ const server = spawn('./node_modules/.bin/vite',['preview','roster-site','--host
 const route = '/profile-preview.html';
 const captures = process.env.PROFILE_CAPTURE_DIR || 'profile-review-captures';
 const order = ['Troop tiers','Quick stats','Last recorded event power','Last known location','Alliance rank','Last 4 alliance movements','Identity','Joiner heroes','Teamwork','Event reliability','Officer notes','More'];
+const webkitOnly = process.argv.includes('--webkit');
+async function checkReliabilityFill(profile, name, percent) {
+  const bar = profile.getByRole('progressbar',{name:name+' reliability'});
+  assert.equal(await bar.getAttribute('aria-valuenow'),String(percent));
+  const {width, fill, color, accent} = await bar.evaluate(track => {
+    const fill = track.querySelector('.reliability-fill');
+    const accent = getComputedStyle(track).getPropertyValue('--profile-accent').trim();
+    const probe = document.createElement('span');
+    probe.style.color = accent;
+    track.append(probe);
+    const expected = getComputedStyle(probe).color;
+    probe.remove();
+    return {width:track.getBoundingClientRect().width, fill:fill.getBoundingClientRect().width,
+      color:getComputedStyle(fill).backgroundColor, accent:expected};
+  });
+  assert.ok(width > 0 && Math.abs(fill - width * percent / 100) <= 1, name + ' fill width');
+  assert.equal(color,accent,name + ' fill colour');
+}
+async function checkReliabilityEdges(page, engine) {
+  await page.goto(origin+route+'?reliability-edge');
+  const profile = page.getByRole('dialog',{name:/Player profile/});
+  await profile.getByText('Event reliability',{exact:true}).click();
+  await checkReliabilityFill(profile,'Foundry',100);
+  await checkReliabilityFill(profile,'Canyon Clash',0);
+  await profile.locator('.event-reliability').screenshot({path:captures+'/reliability-edges-'+engine+'-428.png'});
+}
 let browser;
 try {
   await mkdir(captures,{recursive:true});
@@ -19,8 +45,23 @@ try {
     await new Promise(resolve=>setTimeout(resolve,250));
   }
   assert.equal(ready,true);
-  browser = await chromium.launch({headless:true});
-  for(const width of [320,428,1280]) {
+  browser = await (webkitOnly ? webkit : chromium).launch({headless:true});
+  const edgePage = await browser.newPage({viewport:{width:428,height:850}});
+  await checkReliabilityEdges(edgePage,webkitOnly ? 'webkit' : 'chromium');
+  if (webkitOnly) {
+    await edgePage.goto(origin+route);
+    const profile = edgePage.getByRole('dialog',{name:/Player profile/});
+    await profile.getByText('Event reliability',{exact:true}).click();
+    await checkReliabilityFill(profile,'Foundry',75);
+    await checkReliabilityFill(profile,'Canyon Clash',50);
+    await edgePage.goto(origin+route+'?sparse');
+    await profile.getByText('Event reliability',{exact:true}).click();
+    assert.equal(await profile.getByRole('progressbar').count(),0);
+    assert.equal(await profile.locator('.reliability-track .reliability-fill').count(),0);
+    console.log('Event reliability fills verified in WebKit at 428px');
+  }
+  await edgePage.close();
+  for(const width of webkitOnly ? [] : [320,428,1280]) {
     const context = await browser.newContext({viewport:{width,height:850},permissions:['clipboard-read','clipboard-write']});
     const page = await context.newPage();
     const errors=[];
@@ -47,8 +88,8 @@ try {
     const reliabilityToggle=reliability.getByText('Event reliability',{exact:true});
     await reliabilityToggle.click();
     await reliability.getByText('7 of 10 attended',{exact:true}).waitFor();
-    await reliability.getByRole('progressbar',{name:'Foundry reliability'}).waitFor();
-    await reliability.getByRole('progressbar',{name:'Canyon Clash reliability'}).waitFor();
+    await checkReliabilityFill(profile,'Foundry',75);
+    await checkReliabilityFill(profile,'Canyon Clash',50);
     if(width===428)await reliability.screenshot({path:captures+'/reliability-overview-428.png'});
     await reliability.getByText('Attendance history',{exact:true}).click();
     const foundry=reliability.locator('.reliability-timeline').first();
