@@ -103,6 +103,11 @@ Lumen\t${p[4]}\t1\tSubstitute`;
   await review.getByRole('button',{name:'All',exact:true}).click();
   assert.deepEqual(await compact.locator('strong').allTextContents(),['Northvale','Juniper','Solace','Ember','Lumen']);
   await review.getByRole('button',{name:'Review troop powers and registrations changes'}).click();
+  const numericRows=dialog.locator('.stage9-power-values');
+  assert.ok(await numericRows.count()>0,kind+' '+width+' numeric confirmation rows missing');
+  for(const value of await numericRows.locator('span:first-of-type, strong').all()){
+    assert.ok(await value.evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);const rects=Array.from(range.getClientRects()).filter(r=>r.width>0);return rects.length===1&&el.scrollWidth<=el.clientWidth+1;}),kind+' '+width+' troop power wraps or overflows');
+  }
   await capture('confirm');
   await review.getByRole('button',{name:'Save troop powers and registrations'}).click();
   await review.getByRole('button',{name:'Continue to Teams'}).click();
