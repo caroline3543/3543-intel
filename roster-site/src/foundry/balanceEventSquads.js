@@ -56,5 +56,34 @@ export function balanceEventSquads({players, count, leaderIds, plan, preferences
     viable.sort((a,b) => affinity(player,b)-affinity(player,a) || totals[a]-totals[b] || members[a].length-members[b].length);
     put(player, viable[0]);
   }
+  // Improve power spread through swaps that preserve headcount and protected assignments.
+  const protectedIds = new Set([...leaderIds, ...Object.keys(locks), ...Object.keys(manual)]);
+  const powerOf = player => player.hasPower ? player.power : 0;
+  const score = values => Math.max(...values)-Math.min(...values);
+  if (!preserveAll) for (let pass=0; pass<100; pass++) {
+    let best=null, bestScore=score(Object.values(totals));
+    for (let i=0;i<colours.length;i++) for(let j=i+1;j<colours.length;j++) {
+      const a=colours[i], b=colours[j];
+      for(const p of members[a]) for(const q of members[b]) {
+        if(protectedIds.has(p.id)||protectedIds.has(q.id)) continue;
+        const delta=powerOf(q)-powerOf(p);
+        const next=score(colours.map(c=>totals[c]+(c===a?delta:c===b?-delta:0)));
+        if(next>=bestScore) continue;
+        // Do not sacrifice existing language or teammate affinity.
+        const before=affinity(p,a)+affinity(q,b);
+        const after=affinity(p,b)+affinity(q,a);
+        // affinity includes the player itself in its current team; remove that contribution.
+        const self=(player)=>preferencesEnabled? (links.some(group=>group.has(player.id))?2:0)+(player.languages?.length?1:0):0;
+        const mutual=preferencesEnabled? (links.some(group=>group.has(p.id)&&group.has(q.id))?2:0)+(p.languages?.some(l=>q.languages?.includes(l))?1:0):0;
+        if(after-2*mutual<before-self(p)-self(q)) continue;
+        best={a,b,p,q,delta};bestScore=next;
+      }
+    }
+    if(!best) break;
+    const {a,b,p,q,delta}=best;
+    members[a][members[a].indexOf(p)]=q;
+    members[b][members[b].indexOf(q)]=p;
+    teams[p.id]=b;teams[q.id]=a;totals[a]+=delta;totals[b]-=delta;
+  }
   return {teams, members, leaders, locks, manual};
 }
