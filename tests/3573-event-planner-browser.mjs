@@ -69,9 +69,10 @@ try {
     assert.deepEqual((await foundry.locator('option').allTextContents()).slice(0,4),['ARC','HOT','RKG','WAR']);
     assert.ok(await page.getByRole('button',{name:'Buildings',exact:true}).isVisible());
     const roster=page.locator('.legion-player');
-    const participants=page.getByRole('checkbox',{name:'Participants only'});
+    const participants=page.getByRole('combobox',{name:'Roster filter'});
     assert.equal(await roster.count(),7);
-    assert.equal(await participants.isChecked(),true);
+    assert.equal((await participants.inputValue())==='participants',true);
+    await page.getByRole('button',{name:'Add players',exact:true}).click();
     await page.getByRole('button',{name:'Edit participants',exact:true}).click();
     const guided=page.getByRole('region',{name:'Guided registration'});
     await guided.getByText('Step 1 of 4 · Select combatants',{exact:true}).waitFor();
@@ -81,12 +82,14 @@ try {
     await powerStep.getByRole('button',{name:'Review registration'}).click();
     await page.getByRole('region',{name:'Registration review'}).getByRole('button',{name:'Cancel',exact:true}).click();
     assert.equal(await roster.count(),7);
-    await page.getByRole('button',{name:'Record troop power',exact:true}).click();
+    await page.getByRole('button',{name:'Update troop power',exact:true}).click();
+    await page.getByRole('button',{name:'Manually record troop power',exact:true}).click();
     const independent=page.getByRole('region',{name:'Independent troop power'});
     await independent.getByRole('combobox',{name:'Filter power candidates'}).selectOption('out');
     await independent.getByRole('textbox',{name:'Independent power for Cypress',exact:true}).fill('123456789');
     await independent.getByRole('button',{name:'Save troop power',exact:true}).click();
     assert.equal(await roster.count(),7);
+    await page.getByRole('button',{name:'Add players',exact:true}).click();
     await page.getByRole('button',{name:'Edit participants',exact:true}).click();
     await guided.getByRole('button',{name:'Next: substitutes'}).click();
     await guided.getByRole('button',{name:'Next: troop power'}).click();
@@ -94,9 +97,9 @@ try {
     await powerStep.getByRole('button',{name:'Review registration'}).click();
     await page.getByRole('region',{name:'Registration review'}).getByRole('button',{name:'Confirm registration',exact:true}).click();
     assert.equal(await roster.count(),7);
-    await participants.uncheck();
+    await participants.selectOption('all');
     assert.equal(await roster.count(),10);
-    assert.equal(await participants.isChecked(),false);
+    assert.equal((await participants.inputValue())==='participants',false);
     assert.deepEqual(await page.locator('[data-roster-rank]').evaluateAll(groups=>groups.map(g=>g.dataset.rosterRank)),['R5','R4','R3','R2','R1']);
     const rankFour=page.locator('[data-roster-rank="R4"]');
     const names=()=>rankFour.getByRole('button',{name:/Open profile for/}).allTextContents();
@@ -105,9 +108,9 @@ try {
     await page.getByRole('textbox',{name:'Troop power for Wren'}).fill('100000000');
     await page.getByRole('textbox',{name:'Troop power for Wren'}).press('Enter');
     assert.deepEqual(await names(),['Wren','Solace']);
-    await participants.check();
+    await participants.selectOption('participants');
     assert.equal(await roster.count(),7);
-    await participants.uncheck();
+    await participants.selectOption('all');
     const total=await page.getByText(/^Combatant power/).innerText();
     await page.getByRole('button',{name:/1\/10 Substitutes/}).click();
     assert.equal(await roster.count(),1);
@@ -121,12 +124,12 @@ try {
     await sort.selectOption('power');
     await page.getByRole('button',{name:'Legion 2',exact:true}).click();
     assert.equal(await roster.count(),1);
-    assert.equal(await participants.isChecked(),true);
-    await participants.uncheck();
+    assert.equal((await participants.inputValue())==='participants',true);
+    await participants.selectOption('all');
     assert.equal(await roster.count(),10);
-    await participants.check();
+    await participants.selectOption('participants');
     assert.equal(await roster.count(),1);
-    await participants.uncheck();
+    await participants.selectOption('all');
     await page.getByRole('button',{name:'Cypress · Unassigned',exact:true}).waitFor();
     const rosterSearch=page.getByRole('searchbox',{name:'Search roster'});
     await rosterSearch.fill('Northvale');
@@ -135,7 +138,7 @@ try {
     assert.deepEqual(await page.evaluate(()=>window.rolePulses),[]);
     await page.getByRole('button',{name:'Cancel',exact:true}).click();
     await page.getByRole('button',{name:'Legion 1',exact:true}).click();
-    await participants.uncheck();
+    await participants.selectOption('all');
     await page.getByRole('button',{name:'Cypress · Not participating',exact:true}).waitFor();
     await rosterSearch.fill('Aster');
     const otherLegion=page.getByRole('button',{name:'Aster · Legion 2 Substitute',exact:true});
@@ -147,7 +150,7 @@ try {
     await page.getByRole('button',{name:'Aster · Legion 1 Combatant',exact:true}).waitFor();
     assert.deepEqual(await page.evaluate(()=>window.rolePulses),[14]);
     await page.getByRole('button',{name:'Legion 2',exact:true}).click();
-    await participants.check();
+    await participants.selectOption('participants');
     assert.equal(await roster.count(),0);
     await page.getByRole('button',{name:'Legion 1',exact:true}).click();
     await page.getByRole('button',{name:'Edit troop power for Northvale'}).click();
@@ -161,7 +164,7 @@ try {
     await eventPower.getByText('1.52B',{exact:true}).waitFor();
     await profile.getByRole('button',{name:'Close profile'}).click();
 
-    await participants.uncheck();
+    await participants.selectOption('all');
     await page.getByRole('button',{name:'Kite · Legion 1 Combatant',exact:true}).click();
     await page.getByRole('button',{name:'Kite · Legion 1 Substitute',exact:true}).click();
     await page.getByRole('button',{name:'Kite · Unassigned',exact:true}).click();
@@ -221,12 +224,13 @@ try {
 
     await page.getByRole('navigation',{name:'Choose event planner'}).getByRole('button',{name:'Canyon Clash'}).click();
     assert.equal(await page.getByRole('button',{name:'Buildings',exact:true}).count(),0);
-    assert.equal(await participants.isChecked(),true);
-    await participants.uncheck();
+    assert.equal((await participants.inputValue())==='participants',true);
+    await participants.selectOption('all');
     assert.equal(await roster.count(),9);
     assert.equal(await roster.getByRole('button',{name:'Open profile for Wren'}).count(),0);
     assert.equal(await sort.inputValue(),'rank');
-    await page.getByRole('button',{name:/^(Register players|Edit participants)$/}).click();
+    await page.getByRole('button',{name:'Add players',exact:true}).click();
+    await page.getByRole('button',{name:/^(Manually register players|Edit participants)$/}).click();
     const crossGuided=page.getByRole('region',{name:'Guided registration'});
     const search=crossGuided.getByRole('searchbox',{name:'Search registration candidates'});
     await search.fill('Wren');
