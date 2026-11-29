@@ -8,8 +8,8 @@ import {plannerSlot,plannerKey,updateEventPlanner} from '../src/services/eventPl
 const origin=process.env.EVENT_PREVIEW_ORIGIN||'http://127.0.0.1:4193';
 const server=process.env.EVENT_PREVIEW_ORIGIN?null:spawn('./node_modules/.bin/vite',['preview','roster-site','--host','127.0.0.1','--port','4193','--strictPort'],{stdio:'inherit'});
 const captures=process.env.ATTENDANCE_CAPTURES||'attendance-captures';
-const names=['Northvale','Juniper','Sółace 燈','Ember','Lumen'];
-const roles=['join','join','join','join','sub'];
+const names=['Northvale','Juniper','Sółace 燈','Ember','Lumen','Cypress'];
+const roles=['join','join','join','join','sub','sub'];
 const players=names.map((username,index)=>({id:'p'+index,username,allianceTag:'ARC',avatarUrl:index===0?'https://attendance-fixture.invalid/northvale.png':undefined}));
 let fixture={players};
 for(const kind of ['foundry','canyon']){
@@ -70,8 +70,10 @@ try{
    await capture('excused');
    const sub=region.getByRole('region',{name:'Substitutes'});
    assert.equal(await sub.getByRole('button',{name:'Mark no show for Lumen'}).isDisabled(),true);
-   await sub.getByRole('checkbox',{name:'Called up'}).check();
+   await sub.locator('.attendance-row').filter({hasText:'Lumen'}).getByRole('checkbox',{name:'Called up'}).check();
    await region.getByRole('button',{name:'Mark remaining 2 as attended'}).waitFor();
+   await region.getByText('Not called up: 1 substitute excluded from attendance.').waitFor();
+   assert.deepEqual(await region.getByRole('progressbar').evaluate(bar=>[bar.value,bar.max]),[3,5]);
    await capture('called-up');
    const bulk=region.getByRole('button',{name:'Mark remaining 2 as attended'});
    await region.getByRole('searchbox').fill('Northvale');
@@ -106,6 +108,11 @@ try{
    if(kind==='canyon')await page.getByRole('button',{name:'Canyon Clash',exact:true}).click();
    await tab.click();
    await region.getByRole('button',{name:'Attendance complete'}).waitFor();
+   const savedSnapshot=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('3573-event-preview-fixture-v1')));
+   const savedId=plannerKey(kind,'ARC',1);
+   assert.equal(savedSnapshot.players[4].plannerAttendance[savedId].result,'attended');
+   assert.equal(savedSnapshot.players[5].plannerAttendance[savedId].result,undefined);
+   assert.deepEqual(await region.getByRole('progressbar').evaluate(bar=>[bar.value,bar.max]),[5,5]);
    await region.getByRole('button',{name:'Undo',exact:true}).click();
    await bulk.waitFor();
    await region.getByRole('status').filter({hasText:'2 restored to pending.'}).waitFor();

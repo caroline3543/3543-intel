@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {AttendanceIcon} from '../../../src/components/players/AttendanceIcon.jsx';
 import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
-import {attendanceCounts,attendanceRows,attendanceStatus} from '../../../src/services/eventAttendance.js';
+import {attendanceCounts,attendancePending,attendanceRows,attendanceStatus} from '../../../src/services/eventAttendance.js';
 import './plannerAttendance.css';
 import {attendanceOpen,eventStart} from '../../../src/services/eventPlanner.js';
 
@@ -110,7 +110,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
       calledUp:edit.action.calledUp??record.calledUp,attendanceEdit:edit.action.operationId}};
     if(bulkPreview?.occurrenceId!==selected||settled(bulkPreview))return row;
     const {action}=bulkPreview;
-    if(action.type==='bulk'&&attendanceStatus(record)===''&&action.playerIds.includes(row.player.id))
+    if(action.type==='bulk'&&attendancePending(record)&&action.playerIds.includes(row.player.id))
       return {...row,record:{...record,result:'attended',attendanceEdit:action.operationId}};
     if(action.type==='undo'&&record.attendanceEdit===action.bulkId)
       return {...row,record:{...record,result:'',attendanceEdit:action.operationId}};
@@ -118,7 +118,8 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
   });
   const counts=attendanceCounts(rows);
   const resolved=counts.attended+counts['no-show']+counts.excused;
-  const pending=rows.filter(({record})=>attendanceStatus(record)==='');
+  const pending=rows.filter(({record})=>attendancePending(record));
+  const uncalled=rows.filter(({record})=>record.role==='sub'&&attendanceStatus(record)==='not-called').length;
   const bulkId=bulkIds[selected];
   const undoId=bulkId&&operations?.[bulkId]?.occurrenceId===selected&&rows.some(({record})=>record.attendanceEdit===bulkId)?bulkId:null;
   const visible=rows.filter(({player,record})=>(filter==='all'||attendanceStatus(record)===filter)&&
@@ -204,7 +205,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
       <div className="attendance-player"><strong>{name}</strong><small><AttendanceIcon status={status} size={15}/>{labels[status]}{rowSaving&&' · Saving…'}</small></div>
       <button type="button" aria-label={'Mark no show for '+name} aria-pressed={status==='no-show'} disabled={saving||rowEdit?.phase==='failed'||status==='not-called'} onClick={()=>saveIndividual({...individual,result:status==='no-show'?'':'no-show'},name)}>No show</button>
       <button type="button" aria-label={'Attendance actions for '+name} disabled={saving||rowEdit?.phase==='failed'||status==='not-called'} aria-expanded={menu===player.id} onClick={()=>setMenu(menu===player.id?null:player.id)}>•••</button>
-      {sub&&<label className="attendance-callup"><input type="checkbox" checked={!!record.calledUp} disabled={saving||rowEdit?.phase==='failed'} onChange={e=>{
+      {sub&&<label className="attendance-callup"><input type="checkbox" checked={status!=='not-called'} disabled={saving||rowEdit?.phase==='failed'} onChange={e=>{
         const calledUp=e.target.checked;
         if(!calledUp&&record.result&&record.result!=='not-called'){
           setConfirmation({title:'Remove call-up?',text:'Attendance for '+name+' will be cleared.',action:{...individual,calledUp,clearResult:true},name});
@@ -233,6 +234,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
     {open&&<>
       <div className="attendance-card">
         <div className="attendance-counts">{[['attended','Attended'],['no-show','No show'],['excused','Excused'],['','Pending']].map(([id,label])=><div key={id} data-status={id}><strong>{counts[id]}</strong><small>{label}</small></div>)}</div>
+        {uncalled>0&&<small className="attendance-secondary">Not called up: {uncalled} {uncalled===1?'substitute':'substitutes'} excluded from attendance.</small>}
         <progress value={resolved} max={resolved+pending.length||1} aria-label="Attendance completion"/>
       </div>
       <input type="search" aria-label="Search attendance usernames" placeholder="Search usernames" value={query} onChange={e=>setQuery(e.target.value)}/>
@@ -256,8 +258,8 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
         <div>{undoId&&<button disabled={saving||savingRows||failedRows.length>0} type="button" onClick={()=>save({type:'undo',bulkId:undoId})}>Undo</button>}
           {selected===plan.occurrenceId&&<button className="attendance-primary" type="button" disabled={saving||savingRows||failedRows.length>0||!pending.length} onClick={()=>setConfirmation({
             title:'Confirm attendance',
-            text:pending.length+' pending players across the entire legion will be marked attended, including players hidden by search or filters. '+(counts['no-show']+counts.excused)+' existing exceptions will be kept.',
-            action:{type:'bulk',playerIds:pending.map(({player})=>player.id)}
+            text:pending.length+' pending '+(pending.length===1?'player':'players')+' will be marked attended, including players hidden by search or filters. Only combatants and called-up substitutes are included. Recorded results are kept.',
+            action:{type:'bulk',occurrenceId:selected,playerIds:pending.map(({player})=>player.id)}
           })}>{pending.length?'Mark remaining '+pending.length+' as attended':resolved?'Attendance complete':'No eligible players'}</button>}
         </div>
       </footer>

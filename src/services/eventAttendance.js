@@ -1,7 +1,7 @@
 import {attendanceOpen, eventStart, plannerKey, plannerSlot} from './eventPlanner.js';
 
-import {attendanceEligible, attendanceStatus, attendanceHistory, attendanceSummary} from './attendanceHistory.js';
-export {attendanceStatus};
+import {attendanceEligible, attendancePending, attendanceStatus, attendanceHistory, attendanceSummary} from './attendanceHistory.js';
+export {attendancePending, attendanceStatus};
 
 export function attendanceRows(players, {kind, alliance, legion, occurrenceId}) {
   return players.flatMap(player => {
@@ -12,7 +12,10 @@ export function attendanceRows(players, {kind, alliance, legion, occurrenceId}) 
 
 export function attendanceCounts(rows) {
   const counts = {attended: 0, 'no-show': 0, excused: 0, '': 0};
-  for (const {record} of rows) if (attendanceEligible(record)) counts[Object.hasOwn(counts, record.result) ? record.result : '']++;
+  for (const {record} of rows) {
+    if (attendancePending(record)) counts['']++;
+    else if (attendanceEligible(record) && Object.hasOwn(counts, record.result)) counts[record.result]++;
+  }
   return counts;
 }
 
@@ -22,7 +25,7 @@ export function attendanceCompletion(players, context, plan, now) {
   if (!attendanceOpen(start, now)) return 'Attendance opens ' + new Date(Date.parse(start) + 3600000).toLocaleString();
   const counts = attendanceCounts(attendanceRows(players, {...context, occurrenceId: plan.occurrenceId}));
   const resolved = counts.attended + counts['no-show'] + counts.excused;
-  if (!resolved) return 'Attendance required';
+  if (!resolved) return counts[''] ? 'Attendance required' : 'No eligible players';
   return counts[''] ? 'Attendance in progress' : 'Attendance complete';
 }
 
@@ -55,7 +58,7 @@ export function applyAttendanceOperation(workspace, action, actor, now = Date.no
   if (type === 'bulk') {
     const confirmed = new Set(action.playerIds);
     for (const {player, record} of rows) {
-      if (!attendanceEligible(record) || record.result) continue;
+      if (!attendancePending(record)) continue;
       if (!confirmed.has(player.id)) throw Error('The pending roster changed. Review attendance and confirm again.');
       add(player, record, {result: 'attended'});
     }
@@ -69,10 +72,10 @@ export function applyAttendanceOperation(workspace, action, actor, now = Date.no
     const row = rows.find(({player}) => player.id === action.playerId);
     if (!row || (row.record.attendanceEdit || row.record.markedAt || '') !== action.expectedEdit) throw Error('This attendance record changed. Review the latest status and retry.');
     const {player, record} = row;
-    const calledUp = action.calledUp ?? !!record.calledUp;
+    const calledUp = action.calledUp ?? (record.calledUp === true && record.result !== 'not-called');
     if (action.calledUp !== undefined && record.role !== 'sub') throw Error('Only substitutes can be called up.');
     if (action.calledUp === false && record.result && record.result !== 'not-called' && !action.clearResult) throw Error('Confirm removal of the recorded attendance.');
-    if (action.result !== undefined && !attendanceEligible({...record, calledUp})) throw Error('Call up the substitute before recording attendance.');
+    if (action.result !== undefined && !attendanceEligible({...record, calledUp, result: action.result})) throw Error('Call up the substitute before recording attendance.');
     const result = action.result ?? (action.calledUp === false || record.result === 'not-called' ? '' : record.result || '');
     add(player, record, {calledUp, result});
   }

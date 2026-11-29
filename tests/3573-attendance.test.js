@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {attendanceCompletion, attendanceReliability, applyAttendanceOperation} from '../src/services/eventAttendance.js';
+import {attendanceCompletion, attendanceCounts, attendancePending, attendanceReliability, applyAttendanceOperation} from '../src/services/eventAttendance.js';
 import {plannerKey, plannerSlot, recentNoShow, updateEventPlanner} from '../src/services/eventPlanner.js';
 import {attendanceHistory, attendanceSummary} from '../src/services/attendanceHistory.js';
 import {commitAttendance} from '../roster-site/server/attendanceOperation.js';
@@ -168,3 +168,29 @@ test('bulk confirmation cannot change a historical occurrence',()=>{
  assert.ok(rows(workspace).every(row=>!row.result));
  assert.equal(rows(apply(workspace,edit(workspace,0,'excused')).workspace)[0].result,'excused');
 });
+
+for (const eventKind of ['foundry','canyon']) {
+ test(eventKind+' bulk count and saved update ignore uncalled and explicitly not-called substitutes',()=>{
+  const slotId=plannerKey(eventKind,alliance,legion);
+  const entries=[
+   {role:'join'},{role:'sub',calledUp:true},{role:'sub',calledUp:false},
+   {role:'sub',calledUp:true,result:'not-called'},{role:'join',result:'excused'},
+  ];
+  const workspace={players:entries.map((entry,index)=>({id:String(index),plannerAttendance:{
+   [slotId]:{kind:eventKind,alliance,legion,startAt,...entry},
+  }})),foundry:{eventPlans:{[slotId]:{...plannerSlot(null,eventKind,alliance,legion),date:'2020-11-20',time:'00:00'}}}};
+  const getRows=state=>state.players.map(player=>({record:player.plannerAttendance[slotId]}));
+  assert.equal(attendanceCounts(getRows(workspace))[''],2);
+  const confirmed=workspace.players.filter(player=>attendancePending(player.plannerAttendance[slotId]));
+  assert.deepEqual(confirmed.map(player=>player.id),['0','1']);
+  const staleRequest=action('bulk',{kind:eventKind,occurrenceId:slotId,playerIds:['0','1','2','3','4']});
+  const outcome=apply(workspace,staleRequest);
+  assert.equal(outcome.changed,2);
+  const saved=JSON.parse(JSON.stringify(outcome.workspace));
+  assert.deepEqual(getRows(saved).map(({record})=>record.result),['attended','attended',undefined,'not-called','excused']);
+  assert.deepEqual(attendanceCounts(getRows(saved)),{attended:2,'no-show':0,excused:1,'':0});
+  assert.equal(attendanceReliability(saved.players[2].plannerAttendance).sample,0);
+  assert.equal(attendanceCompletion([saved.players[2]],{...context,kind:eventKind},
+   plannerSlot(saved.foundry,eventKind,alliance,legion),opens),'No eligible players');
+ });
+}

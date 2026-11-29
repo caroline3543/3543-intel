@@ -1,4 +1,6 @@
-export const attendanceEligible = row => row.role === 'join' || (row.role === 'sub' && row.calledUp === true);
+export const attendanceEligible = row => row.role === 'join' || (row.role === 'sub' && row.calledUp === true && row.result !== 'not-called');
+
+export const attendancePending = row => attendanceEligible(row) && !row.result;
 
 export function attendanceStatus(row) {
   if (!attendanceEligible(row)) return 'not-called';
