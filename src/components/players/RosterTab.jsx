@@ -1,549 +1,294 @@
-import { useState, useEffect } from 'react';
+import {PRIORITY_ALLIANCES,state3573AllianceTags} from '../../services/state3573Alliances.js';
+import { monthlyTransferHistory } from '../../services/automaticMembershipPolicy.js';
+import { transferNavigation,filterTransferPlayers,normalizeTransferEvents } from '../../services/automaticMembershipTransferView.js';
+import { mightpulseRequest } from '../../services/mightpulseService.js';
+import { verifiedPlayerLocation } from '../../services/verifiedPlayerLocation.js';
+import {PlayerSearch} from './PlayerSearch.jsx';
+import { useState, useEffect, useRef } from 'react';
 import { C } from '../../utils/constants.js';
-import { PlayerCard, comparePriority } from './PlayerCard.jsx';
-import { ProfileView }      from './ProfileView.jsx';
-import { PlayerSheet }      from './PlayerSheet.jsx';
+import { PlayerCard } from './PlayerCard.jsx';
+import { SoftDarkProfile } from './SoftDarkProfile.jsx';
+import { ProfileView } from './ProfileView.jsx';
+import { PlayerSheet } from './PlayerSheet.jsx';
 import { RoleManagerSheet } from './RoleManagerSheet.jsx';
 import { RallyLeaderProfileSheet } from './RallyLeaderProfileSheet.jsx';
-import FieldRegistry        from './FieldRegistry.jsx';
-import { FIELD_DEFS, getFieldValues, assignFieldValue } from '../../services/fieldRegistryService.js';
-import { getCurrentTroopPower } from '../../data/metrics.js';
+import FieldRegistry from './FieldRegistry.jsx';
+import { RosterFilters } from './RosterFilters.jsx';
+import { RosterBulkEditor } from './RosterBulkEditor.jsx';
+import { EMPTY_FILTERS, matchesRosterFilters, rosterFilterCount, troopGaps, membershipExceptions, verifiedMembershipTime, validPlayerFid, archiveStateTransfer, moveReviewedPlayerToNoAlliance, reassignReviewedPlayer, applyVerifiedMembership } from '../../services/rosterViewService.js';
+const button={minHeight:44,borderRadius:10,border:`1px solid ${C.border}`,background:C.section,color:C.icy,padding:'10px 12px',fontSize:14,fontWeight:600,cursor:'pointer'};
 
-// Auto-derived "role-like" filters computed straight from existing
-// troop-tier data — no manual role to create or assign. Only shown as
-// filter chips when at least one player actually qualifies, so an
-// alliance with nobody at Helios tier yet doesn't see empty chips.
-// Sentinel value for the "No Alliance" filter chip — distinct from ''
-// (which means "All Alliances", i.e. no filter applied at all).
-const NO_ALLIANCE = '__no_alliance__';
+const PRIMARY_SORTS=[['name','Name'],['power','City power'],['labyrinth','Labyrinth'],['progression','Troop tiers']];
+const EXTRA_SORTS=[['furnace','Furnace'],['kills','Kills'],['labyrinthScore','Labyrinth score'],['review','Needs review']];
+const T10=[66,71,76,83,88,94,99,104,110,115,121],T11=[80,86,92,100,106,114,120,126,135,141,148];
+function tierPower(raw){
+ const x=String(raw||'').trim().toUpperCase();if(!x)return null;
+ const fc=Number(x.match(/FC\s*(\d+)/)?.[1]||0);
+ if(/T12|EXALTED/.test(x))return 96;
+ if(/HELIOS|T11/.test(x))return T11[Math.min(fc,10)]??null;
+ if(/FC\s*\d+|T10/.test(x))return T10[Math.min(fc,10)]??null;
+ return ({7:28,8:38,9:50})[Number(x.match(/T\s*(\d+)/)?.[1]||0)]??null;
+}
+function troopScore(p){const n=['infantry','lancer','marksman'].map(k=>tierPower(p.troops?.[k]));return n.every(v=>v!==null)?n.reduce((a,b)=>a+b,0)/3:null;}
+const playerName = p => p.username || p.alias || '';
+const numeric = value => {
+  if (value === null || value === undefined || String(value).trim() === '') return null;
+  const number = Number(String(value).replace(/,/g,''));
+  return Number.isFinite(number) ? number : null;
+};
+const furnaceValue = value => {
+  if(!value)return null;
+  const match=String(value).match(/(?:FC|F)\s*(\d+)/i);
+  return match ? Number(match[1]) : null;
+};
+function rosterSortValue(player, field) {
+  switch(field){
+    case 'labyrinth': return numeric(player.providerRankings?.labyrinth?.rank);
+    case 'progression': return troopScore(player);
+    case 'labyrinthScore': return numeric(player.providerRankings?.labyrinth?.score);
+    case 'furnace': return furnaceValue(player.furnaceLevel);
+    case 'power': return numeric(player.power ?? player.providerStats?.power);
+    case 'kills': return numeric(player.kills ?? player.providerStats?.kills);
+    case 'review': return troopGaps(player).length + Number(!player.fid) + Number(!player.allianceTag);
+    default: return null;
+  }
+}
+function sortDetail(player,field) {
+  if(field==='name')return null;
+  if(field==='progression'){const n=troopScore(player);return {label:'Troop tier rating',value:n===null?'Incomplete':n.toLocaleString('en-US',{maximumFractionDigits:1})};}
+  const value=rosterSortValue(player,field);
+  if(field==='furnace')return {label:'Furnace level',value:player.furnaceLevel||'Not recorded'};
+  const label=({labyrinth:'Labyrinth rank',labyrinthScore:'Labyrinth score',power:'City power',kills:'Kills',review:'Fields to review'})[field];
+  if(!label)return null;
+  return {label,value:value===null?'Not recorded':field==='labyrinth'?('#'+value.toLocaleString('en-US')):value.toLocaleString('en-US')};
+}
+function compareRosterPlayers(a,b,field,direction,events) {
+  const order=direction==='asc'?1:-1;
+  const fallback=()=>playerName(a).localeCompare(playerName(b),undefined,{numeric:true,sensitivity:'base'}) || String(a.fid||a.id).localeCompare(String(b.fid||b.id));
+  if(field==='name')return fallback()*order;
+  const av=rosterSortValue(a,field), bv=rosterSortValue(b,field);
+  if(av===null && bv===null)return fallback();
+  if(av===null)return 1; // Keep unknown rankings and stats at the bottom in both directions.
+  if(bv===null)return -1;
+  return (av-bv)*order || fallback();
+}
 
-const DERIVED_TIER_FILTERS = [
-  { id:'helios-marksman', label:'🏹 Helios Marksman', match:p => !!p.troops?.marksman?.startsWith('Helios') },
-  { id:'helios-lancer',   label:'⚔️ Helios Lancer',   match:p => !!p.troops?.lancer?.startsWith('Helios') },
-  { id:'helios-infantry', label:'🛡️ Helios Infantry', match:p => !!p.troops?.infantry?.startsWith('Helios') },
-  { id:'full-fc5', label:'💯 Full FC5', match:p => p.troops?.infantry==='FC5' && p.troops?.lancer==='FC5' && p.troops?.marksman==='FC5' },
-  { id:'full-fc6', label:'💯 Full FC6', match:p => ['FC6','Helios FC6'].includes(p.troops?.infantry) && ['FC6','Helios FC6'].includes(p.troops?.lancer) && ['FC6','Helios FC6'].includes(p.troops?.marksman) },
-  { id:'no-fid', label:'❓ No ID', match:p => !p.fid },
-];
+export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,roles,onSaveCustomRoles,onSavePlayer,onRememberOcrAlias,onUpdatePlayers,onDeletePlayer,onGoToIntel,showToast,onLoadAlliance,legionPlan,onRefreshLegion,legionRefresh,teamworkPreferences,onSaveTeamworkPreferences,enable3573Tracking=false,transferEvents=[]}) {
+  const [search,setSearch]=useState('');
+  const [filters,setFilters]=useState({...EMPTY_FILTERS});
+  const [filtersOpen,setFiltersOpen]=useState(false);
+  const [optionsOpen,setOptionsOpen]=useState(false);
+  const [allianceMoreOpen,setAllianceMoreOpen]=useState(false);
+  const [trackingView,setTrackingView]=useState('current');
+  const [moreSorts,setMoreSorts]=useState(false);
+  const [showIds,setShowIds]=useState(false);
+  const [visibleCount,setVisibleCount]=useState(20);
+  const loadRef=useRef(null);
+  const [grouped,setGrouped]=useState(false);
+  const [sort,setSort]=useState('name');
+  const [sortDirection,setSortDirection]=useState('asc');
+  const [viewingPlayer,setViewingPlayer]=useState(null);
+  const [profileOpen,setProfileOpen]=useState(false);
+  const [playerLookup,setPlayerLookup]=useState({status:'idle'});
+  async function checkPlayerName(player){
+    const fid=String(player?.fid||'').trim();
+    if(!validPlayerFid(fid)){setPlayerLookup({status:'error',message:'This player needs a valid Player ID.'});return;}
+    setPlayerLookup({status:'loading',fid});
+    try{
+      const response=await mightpulseRequest('player',{fid});
+      const base=response?.data?.player||response?.data;
+      const returnedId=String(base?.chief_id??base?.fid??response?.data?.chief_id??'');
+      if(returnedId!==fid)throw Error('Provider returned a different player ID. No changes made.');
+      const name=String(base?.nick_name||'').trim();
+      if(!name)throw Error('Provider did not return a username. No changes made.');
+      setPlayerLookup({status:'success',fid,name,retrievedAt:response.retrieved_at||null,cachedAt:response?.data?.cached_at||base?.cached_at||null});
+    }catch(e){setPlayerLookup({status:'error',fid,message:e.message||'Lookup failed'});}
+  }
+  function applyCheckedName(player){
+    if(playerLookup.status!=='success'||playerLookup.fid!==String(player.fid)||!playerLookup.name)return;
+    onSavePlayer({...player,username:playerLookup.name,pastUsernames:[...new Set([...(player.pastUsernames||[]),player.username].filter(Boolean))]});
+    setPlayerLookup({status:'idle'});
+  }
 
-const SORT_OPTIONS = [
-  { id:'name',       label:'Name (A–Z)' },
-  { id:'priority',   label:'⭐ Priority (strongest first)' },
-  { id:'troopPower', label:'💪 Troop power (high → low)' },
-  { id:'missing',    label:'⚠ Missing info first' },
-];
-
-// Plain-language explanations for the [?] help sheet — written for
-// someone opening this page for the first time, not for an officer
-// who already knows the app.
-const HELP_ITEMS = [
-  { title: '🔎 Search', body: "Searches name, nickname, alliance tag, country, and player ID — the player ID still works even if someone renames themselves, since it doesn't change." },
-  { title: '📋 Field Registry', body: "Fill in or bulk-update troop tiers, languages, and joiner heroes — for one player, or several at once." },
-  { title: '☑️ Select', body: "Tap Select, then tap players to choose several. With players selected, stage multiple fields (like all three troop tiers) and apply them all in one tap instead of editing each person one by one." },
-  { title: '↕ Sort', body: "Reorder the list — alphabetical, by Priority (fully Helios-matched players first, for rally/war planning), by troop power, or missing-info-first to quickly see who still needs their profile filled in." },
-  { title: '🔎 Filters', body: "Filter by role, by alliance, or by fully-upgraded troop tiers (Full FC5, Full FC6, or Helios) to narrow the list down to who you're looking for." },
-  { title: '⚔️ By Role', body: "Switch to see everyone grouped by their assigned role instead of one flat list." },
-  { title: '👑 Rally Lead', body: "Tap the crown on a player's card to toggle whether they're a Rally Lead. This changes who's eligible to lead rallies when you build a Battle Plan." },
-  { title: '⚙ Roles', body: "Create, rename, or recolor the roles your alliance uses (besides the built-in Rally Lead role)." },
-];
-
-export function RosterTab({ initialPlayerId, onInitialPlayerOpened, players, events, roles, onSaveCustomRoles, onSavePlayer, onAddPlayers, onUpdatePlayers, onDeletePlayer, onGoToIntel, showToast }) {
-  const [rosterView, setRosterView]       = useState('list');
-  const [search, setSearch]               = useState('');
-  const [filterRole, setFilterRole]       = useState('All');
-  const [filterTag, setFilterTag]         = useState('');
-  const [sortBy, setSortBy]               = useState('name');
-  const [sortMenuOpen, setSortMenuOpen]   = useState(false);
-  const [viewingPlayer, setViewingPlayer] = useState(null);
-  const [profileOpen, setProfileOpen]     = useState(false);
-  const [leaderProfileOpen, setLeaderProfileOpen] = useState(false);
-  const [editingPlayer, setEditingPlayer] = useState(null);
-  const [sheetOpen, setSheetOpen]         = useState(false);
-  const [fieldRegistryOpen, setFieldRegistryOpen] = useState(false);
-  const [roleManagerOpen, setRoleManagerOpen] = useState(false);
-  const [troopsCopied, setTroopsCopied] = useState(false);
-  const [bulkMode, setBulkMode]         = useState(false);
-  const [bulkSel, setBulkSel]           = useState(new Set());
-  const [activeField, setActiveField]   = useState(null); // which field's value picker is open
-  const [stagedFields, setStagedFields] = useState({});   // { [fieldId]: value } — built up before one combined Apply
-  const [helpOpen, setHelpOpen]         = useState(false);
-
+  const [locationChecks,setLocationChecks]=useState({});
+  const [onlineChecks,setOnlineChecks]=useState({});
+  const [membershipNow,setMembershipNow]=useState(()=>Date.now());
+  useEffect(()=>{const timer=setInterval(()=>setMembershipNow(Date.now()),60_000);return ()=>clearInterval(timer);},[]);
+  const [reviewDestination,setReviewDestination]=useState('');
+  const [reviewOtherTag,setReviewOtherTag]=useState('');
+  async function checkLocation(player){
+    const fid=String(player.fid||player.playerId||player.id||'').trim();
+    if(!validPlayerFid(fid)){setLocationChecks(v=>({...v,[player.id]:{status:'error',message:'Valid player ID required'}}));return;}
+    setLocationChecks(v=>({...v,[player.id]:{status:'loading'}}));
+    try{
+      const response=await mightpulseRequest('player',{fid});
+      const found=verifiedPlayerLocation(response,fid);
+      const base=response.data.player;
+      const online=base.last_online_at??base.last_online??base.last_login_at??base.last_login??base.lastOnline??null;
+      setOnlineChecks(v=>({...v,[player.id]:online}));
+      setLocationChecks(v=>({...v,[player.id]:found}));
+      // Only verified, recent in-state observations can change alliance.
+      // External state transfers still require explicit archive confirmation.
+      if(found.state==='3573'){
+        onSavePlayer(applyVerifiedMembership(player,found));
+        if(String(player.allianceTag||'').trim()!==found.tag) showToast?.('API-confirmed alliance: '+(found.tag||'No Alliance'));
+      }
+    }catch(e){setLocationChecks(v=>({...v,[player.id]:{status:'error',message:e.message||'Location unavailable'}}));}
+  }
+  function applyLocation(player){
+    const found=locationChecks[player.id];if(found?.status!=='verified')return;
+    if(found.state==='3573'){
+      onSavePlayer(applyVerifiedMembership(player,found));
+      showToast?.('Confirmed in state 3573 · '+(found.tag||'No alliance'));
+    }else{
+      onSavePlayer(archiveStateTransfer(player,found));
+      showToast?.('Transferred-out profile saved · State '+found.state);
+    }
+  }
+  const [editingPlayer,setEditingPlayer]=useState(null);
+  const [leaderOpen,setLeaderOpen]=useState(false);
+  const [fieldsOpen,setFieldsOpen]=useState(false);
+  const [rolesOpen,setRolesOpen]=useState(false);
+  const [selecting,setSelecting]=useState(false);
+  const [selected,setSelected]=useState(new Set());
+  const [editingSelection,setEditingSelection]=useState(false);
   useEffect(()=>{
-    if (!initialPlayerId) return;
+    if(!initialPlayerId)return;
     const player=players.find(p=>p.id===initialPlayerId);
     if(player){setViewingPlayer(player);setProfileOpen(true);}
     onInitialPlayerOpened?.();
   },[initialPlayerId,players,onInitialPlayerOpened]);
-
-  // How many of the "should be set" fields are actually missing —
-  // higher = more incomplete. NOTE: having zero roles is no longer
-  // counted here — Rally Lead is the only role that changes anything
-  // functionally (Battle Plan eligibility never checks for a "Joiner"
-  // tag), so an untagged member is a normal joiner, not an incomplete
-  // profile.
-  // Restricted to troop tiers + alliance name specifically — furnace
-  // level and joiner heroes are useful to have but aren't what this
-  // flag is for; it exists to catch profiles that can't be used for
-  // eligibility/coverage checks elsewhere in the app, and those two
-  // fields don't gate anything the way troop tiers and alliance do.
-  function missingCount(p) {
-    let n = 0;
-    if (!p.troops?.infantry) n++;
-    if (!p.troops?.lancer) n++;
-    if (!p.troops?.marksman) n++;
-    if (!p.allianceTag) n++;
-    return n;
+  // Keep open profiles current after API refreshes and manual edits.
+  const currentPlayer=players.find(p=>p.id===viewingPlayer?.id)||viewingPlayer;
+  const matchesSearch=p=>!search||[p.username,p.alias,p.fid,...(p.pastUsernames||[])].some(v=>String(v||'').toLocaleLowerCase().includes(search.toLocaleLowerCase()));
+  const isTransferred=p=>p.membershipStatus==='transferred_out';
+  const reviewReasons=enable3573Tracking?membershipExceptions(players):new Map();
+  const isReview=p=>reviewReasons.has(p.id);
+  const transferView=transferNavigation(transferEvents,membershipNow);
+  const transferMonths=monthlyTransferHistory(normalizeTransferEvents(transferEvents));
+  const transferredInIds=new Set(filterTransferPlayers(players,transferEvents,'in').map(p=>String(p.fid)));
+  const visible=players.filter(p=>!enable3573Tracking?matchesRosterFilters(p,search,filters)&&(filters.alliance?p.membershipStatus!=='unverified':true):trackingView==='transferred_in'?transferredInIds.has(String(p.fid))&&!isTransferred(p)&&matchesSearch(p):trackingView==='transferred'?isTransferred(p)&&matchesSearch(p):trackingView==='review'?isReview(p)&&matchesSearch(p):!isTransferred(p)&&matchesRosterFilters(p,search,filters)).sort((a,b)=>compareRosterPlayers(a,b,sort,sortDirection,events));
+  const key=JSON.stringify([search,filters,sort,sortDirection,grouped,trackingView]);
+  const displayed=visible.slice(0,visibleCount);
+  useEffect(()=>{setVisibleCount(20);},[key]);
+  useEffect(()=>{if(!loadRef.current||visibleCount>=visible.length||typeof IntersectionObserver==='undefined')return;
+    const ob=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))setVisibleCount(n=>Math.min(n+20,visible.length));},{rootMargin:'350px 0px'});
+    ob.observe(loadRef.current);return()=>ob.disconnect();
+  },[key,visibleCount,visible.length]);
+  const changeSort=id=>{setMoreSorts(false);if(id===sort)setSortDirection(d=>d==='asc'?'desc':'asc');else{setSort(id);setSortDirection(id==='name'||id==='labyrinth'?'asc':'desc');}};
+  const extraSelected=EXTRA_SORTS.some(([id])=>id===sort);
+  const filterCount=rosterFilterCount(filters);
+  const mainAllianceTags=PRIORITY_ALLIANCES;
+  const allStateAllianceTags=state3573AllianceTags(players);
+  const allianceTags=allStateAllianceTags.slice(mainAllianceTags.length);
+  const reviewCount=players.filter(p=>isReview(p)).length;
+  const onlineLabel=p=>{const value=onlineChecks[p.id]??p.providerStats?.lastOnline??p.providerStats?.last_online_at??p.providerStats?.last_online; if(value===null||value===undefined||value==='')return 'Not provided by API';const n=Number(value);const d=typeof value==='number'||(/^\d{10,13}$/.test(String(value)))?new Date(n<1e12?n*1000:n):new Date(value);return Number.isFinite(d.getTime())?d.toLocaleString():'Not provided by API';};
+  function markMembership(player,status){onSavePlayer({...player,membershipStatus:status,membershipReviewedAt:new Date().toISOString(),...(status==='transferred_out'?{lastKnownAlliance:player.allianceTag}:{} )});showToast?.(status==='transferred_out'?'Transfer confirmed':status==='transfer_review'?'Added to transfer review':'Player restored to current roster');}
+  function toggle(id){setSelected(prev=>{const next=new Set(prev);next.has(id)?next.delete(id):next.add(id);return next;});}
+  function stopSelection(){setSelecting(false);setSelected(new Set());setEditingSelection(false);}
+  function applyReviewBulk(){
+    const chosen=players.filter(p=>selected.has(p.id)&&!isTransferred(p));
+    if(!chosen.length)return;
+    const destination=reviewDestination==='__no_alliance'?'':reviewDestination==='__other'?reviewOtherTag.trim().toUpperCase():reviewDestination;
+    if(destination && !/^[A-Z0-9]{2,12}$/.test(destination)){showToast?.('Enter a valid alliance tag (2–12 letters or digits).','error');return;}
+    const reviewedAt=new Date().toISOString();
+    onUpdatePlayers(chosen.map(p=>reassignReviewedPlayer(p,destination,reviewedAt)));
+    showToast?.(chosen.length+' player(s) reassigned; API warnings remain active');
+    stopSelection();
   }
-
-  // One-tap Rally Lead toggle — pass to PlayerCard once it can render
-  // a tap target for it; the flip logic lives here either way.
-  function toggleRallyLead(player) {
-    const has = player.roles?.includes('Rally Lead');
-    const nextRoles = has ? (player.roles||[]).filter(r => r !== 'Rally Lead') : [...(player.roles||[]), 'Rally Lead'];
-    onSavePlayer({ ...player, roles: nextRoles });
+  function openProfile(player){setViewingPlayer(player);setPlayerLookup({status:'idle'});setProfileOpen(true);}
+  function savePlayer(player){onSavePlayer(player);setViewingPlayer(player);}
+  async function copyRoster(){
+    try{
+      await navigator.clipboard.writeText(visible.map(p=>`${p.username||p.alias||'Unknown'} · ${p.fid||'ID unknown'} · [${p.allianceTag||'?'}] · ${['infantry','lancer','marksman'].map(k=>`${k}: ${p.troops?.[k]||'Unknown'}`).join(' · ')}`).join('\n'));
+      showToast?.(`Copied ${visible.length} players`);
+    }catch{showToast?.('Unable to copy. Try again.','error');}
   }
-
-  // Folds every staged field=value pair into one combined update per
-  // selected player — e.g. Furnace: FC5 AND Infantry: FC5 AND
-  // Marksman: FC5 all land in the same object, then one onUpdatePlayers
-  // batch for everyone. Chaining assignFieldValue locally like this
-  // (not one onUpdatePlayers call per field) avoids each call needing
-  // to read the result of the previous one from parent state that
-  // hasn't re-rendered yet.
-  function applyBulkFields() {
-    const entries = Object.entries(stagedFields);
-    if (entries.length === 0) return;
-    const selected = players.filter(p => bulkSel.has(p.id));
-    const updated = selected.map(p => {
-      let result = p;
-      entries.forEach(([fieldId, value]) => {
-        const field = FIELD_DEFS.find(f => f.id === fieldId);
-        if (field) result = assignFieldValue(result, field, value);
-      });
-      return result;
-    });
-    onUpdatePlayers(updated);
-    showToast?.(`Updated ${updated.length} player${updated.length!==1?'s':''} with ${entries.length} field${entries.length!==1?'s':''} ✓`);
-    setBulkSel(new Set()); setBulkMode(false); setActiveField(null); setStagedFields({});
-  }
-
-  function toggleBulkSel(id) {
-    setBulkSel(prev => {
-      const n = new Set(prev);
-      n.has(id) ? n.delete(id) : n.add(id);
-      return n;
-    });
-  }
-
-  // Discord-ready list of exactly who's missing which troop tier(s) —
-  // "missing info" elsewhere is broader (languages, joiner heroes,
-  // furnace level too), so this is scoped specifically to troop tiers,
-  // since that's the actionable, chase-people-down list an officer
-  // would actually post.
-  function generateMissingTroopsText() {
-    const missing = players.filter(p => !p.troops?.infantry || !p.troops?.lancer || !p.troops?.marksman);
-    const lines = ['Missing Troop Levels', ''];
-    missing.forEach(p => {
-      const dn = p.username || p.alias || '?';
-      const gaps = [];
-      if (!p.troops?.infantry) gaps.push('Infantry');
-      if (!p.troops?.lancer)   gaps.push('Lancer');
-      if (!p.troops?.marksman) gaps.push('Marksman');
-      lines.push(`${dn} — missing ${gaps.join(', ')}`);
-    });
-    return lines.join('\n').trim();
-  }
-  function copyMissingTroops() {
-    navigator.clipboard.writeText(generateMissingTroopsText()).then(() => {
-      setTroopsCopied(true);
-      setTimeout(() => setTroopsCopied(false), 2000);
-    });
-  }
-
-  const activeDerivedFilters = DERIVED_TIER_FILTERS.filter(d => players.some(d.match));
-  const derivedMatch = DERIVED_TIER_FILTERS.find(d => d.id === filterRole);
-  const allTags = [...new Set(players.map(p => p.allianceTag).filter(Boolean))];
-  const allianceCounts = {};
-  players.forEach(p => { if (p.allianceTag) allianceCounts[p.allianceTag] = (allianceCounts[p.allianceTag] || 0) + 1; });
-  const troopGapCount = players.filter(p => !p.troops?.infantry || !p.troops?.lancer || !p.troops?.marksman).length;
-  const noAllianceCount = players.filter(p => !p.allianceTag).length;
-
-  const filteredPlayers = players.filter(p => {
-    const q = search.toLowerCase();
-    const ms = !search
-      || (p.username||'').toLowerCase().includes(q)
-      || (p.alias||'').toLowerCase().includes(q)
-      || (p.allianceTag||'').toLowerCase().includes(q)
-      || (p.country||'').toLowerCase().includes(q)
-      || (p.fid||'').toLowerCase().includes(q);
-    const mr = filterRole==='All' || (derivedMatch ? derivedMatch.match(p) : p.roles?.includes(filterRole));
-    const ma = !filterTag || (filterTag===NO_ALLIANCE ? !p.allianceTag : p.allianceTag === filterTag);
-    return ms && mr && ma;
-  });
-  if (sortBy === 'missing') {
-    filteredPlayers.sort((a,b) => missingCount(b) - missingCount(a));
-  } else if (sortBy === 'priority') {
-    filteredPlayers.sort(comparePriority);
-  } else if (sortBy === 'troopPower') {
-    filteredPlayers.sort((a,b) => (getCurrentTroopPower(b,events) ?? -1) - (getCurrentTroopPower(a,events) ?? -1));
-  } else {
-    filteredPlayers.sort((a,b) => (a.username||a.alias||'').localeCompare(b.username||b.alias||''));
-  }
-
-  function openProfile(player) { setViewingPlayer(player); setProfileOpen(true); }
-  function openEdit(player)    { setEditingPlayer(player); setSheetOpen(true); }
-
-  return (
-    <div style={{ padding:'16px 20px 0' }}>
-
-      <div style={{ display:'flex', gap:8, marginBottom:12 }}>
-        <input
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Search name or tag"
-          style={{ flex:1, height:48, background:'#152236', border:'1px solid #2A4A64', borderRadius:10, padding:'0 14px', fontSize:16, color:'#FFFFFF', fontFamily:'inherit' }}
-        />
+  function card(player){return <PlayerCard showMembershipFreshness={enable3573Tracking} key={player.id} player={player} sortDetail={sortDetail(player,sort)} sortField={sort} showId={showIds} roles={roles} onClick={()=>selecting?toggle(player.id):openProfile(player)} onDelete={onDeletePlayer} missingCount={(filters.review||sort==='review')?troopGaps(player).length+!player.fid+!player.allianceTag:0} onOpenFields={()=>openProfile(player)} bulkMode={selecting} isSelected={selected.has(player.id)} onToggleRallyLead={()=>onSavePlayer({...player,roles:player.roles?.includes('Rally Lead')?(player.roles||[]).filter(r=>r!=='Rally Lead'):[...(player.roles||[]),'Rally Lead']})}/>;}
+  const groups=[
+    {name:'Rally leaders',members:displayed.filter(p=>p.roles?.includes('Rally Lead')&&!p.blacklisted)},
+    {name:'Joiners',members:displayed.filter(p=>!p.roles?.includes('Rally Lead')&&!p.blacklisted)},
+    {name:'Excluded from battle plans',members:displayed.filter(p=>p.blacklisted)},
+  ];
+  return <div style={{padding:'5px 16px 0'}}>
+    {players.length>0 && <>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',margin:'3px 0 8px'}}><h2 style={{fontSize:20,letterSpacing:'-.03em',margin:0}}>Members</h2><button style={{background:'transparent',border:0,color:C.gold,fontSize:12,fontWeight:650,minHeight:38,padding:'5px 0 5px 10px'}} aria-expanded={optionsOpen} onClick={()=>setOptionsOpen(v=>!v)}>☷ Options</button></div>
+      <PlayerSearch label="Search roster" players={players} value={search} onChange={setSearch} onSelect={p=>{setSearch(p.fid||p.username||p.alias);openProfile(p);}}/>
+      {enable3573Tracking&&trackingView==='current'&&<div role="group" aria-label="Filter by alliance" style={{display:'flex',gap:6,overflowX:'auto',flexWrap:'nowrap',paddingBottom:4,marginBottom:6,alignItems:'center',scrollbarWidth:'none',WebkitOverflowScrolling:'touch'}}>
+        <span style={{fontSize:11,color:C.icy,minWidth:48,flexShrink:0}}>Alliance</span>
+        {[['','All'],...mainAllianceTags.map(tag=>[tag,tag]),['__no_alliance','No alliance'],['__more','More']].map(([tag,label])=><button key={tag||'all'} aria-pressed={tag==='__more'?allianceMoreOpen:filters.alliance===tag} onClick={()=>{if(tag==='__more'){setAllianceMoreOpen(v=>!v);return;}setFilters({...filters,alliance:tag});setAllianceMoreOpen(false);}} style={{background:(tag==='__more'?allianceMoreOpen:filters.alliance===tag)?'#45351F':'#182A3F',color:(tag==='__more'?allianceMoreOpen:filters.alliance===tag)?'#F2C47A':C.icy,border:'1px solid transparent',borderRadius:22,padding:'7px 11px',fontSize:12,minHeight:35,whiteSpace:'nowrap',flexShrink:0,cursor:'pointer'}}>{label}{mainAllianceTags.includes(tag)?` · ${players.filter(p=>p.allianceTag===tag&&!isTransferred(p)).length}`:''}{tag==='__more'?' ⌄':''}</button>)}
+      </div>}
+      {!enable3573Tracking&&<div role="group" aria-label="Filter by alliance" style={{display:'flex',gap:6,overflowX:'auto',paddingBottom:4,marginBottom:6,alignItems:'center'}}>{[['','All'],...[...new Set(players.map(p=>p.allianceTag).filter(Boolean))].sort().map(tag=>[tag,tag]),['__no_alliance','No alliance'],['__review','Needs review']].map(([tag,label])=><button key={tag||'all'} onClick={()=>setFilters({...filters,alliance:tag})} style={{...button,fontSize:12,whiteSpace:'nowrap',flexShrink:0}}>{label}</button>)}</div>}
+      {enable3573Tracking&&trackingView==='current'&&allianceMoreOpen&&<div role="group" aria-label="Other alliances" style={{display:'flex',gap:6,flexWrap:'wrap',background:C.card,borderRadius:12,padding:10,marginBottom:9}}>
+        {allianceTags.map(tag=><button key={tag} style={{...button,fontSize:12,background:filters.alliance===tag?C.gold:C.section,color:filters.alliance===tag?C.bg:C.icy}} onClick={()=>{setFilters({...filters,alliance:tag});setAllianceMoreOpen(false);}}>{tag} · {players.filter(p=>p.allianceTag===tag&&!isTransferred(p)).length}</button>)}
+        {!allianceTags.length&&<span style={{fontSize:12,color:C.icy}}>No other alliances recorded</span>}
+        <div style={{width:'100%',borderTop:'1px solid '+C.border,marginTop:4,paddingTop:8}}>{transferView.transferredIn.length>0&&<button type="button" style={{...button,width:'100%',textAlign:'left',color:C.icy,marginBottom:6}} onClick={()=>{setTrackingView('transferred_in');setAllianceMoreOpen(false);setVisibleCount(20);}}>Transferred in · {transferView.transferredIn.length}</button>}<button type="button" style={{...button,width:'100%',textAlign:'left',color:C.icy}} onClick={()=>{setTrackingView('transferred');setAllianceMoreOpen(false);setFilters({...filters,alliance:''});setVisibleCount(20);}}>Transferred out · {players.filter(isTransferred).length}</button></div>
+        <details style={{width:'100%',marginBottom:0,padding:'8px 10px',background:C.card,borderRadius:12}}>
+        <summary style={{cursor:'pointer',color:C.gold}}>Transfer history</summary>
+        {transferMonths.length===0&&<p style={{fontSize:12,color:C.icy}}>No confirmed transfers to show.</p>}
+        {transferMonths.map(month=><details key={month.month} style={{padding:'8px 0',borderBottom:'1px solid '+C.border}}>
+          <summary style={{cursor:'pointer',fontSize:13}}>
+            {new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month.month+'-01T00:00:00Z'))}
+            {' · '}{month.in} in · {month.out} out · {month.net>0?'+':''}{month.net} net
+          </summary>
+          <ul style={{paddingLeft:20,fontSize:12,color:C.icy}}>
+            {month.events.map(event=><li key={event.event_key||event.id} style={{padding:'4px 0'}}>
+              <strong>{event.username||event.fid}</strong>
+              {' · '}{event.fromState}{event.fromAlliance?' ['+event.fromAlliance+']':''}
+              {' → '}{event.toState}{event.toAlliance?' ['+event.toAlliance+']':''}
+            </li>)}
+          </ul>
+        </details>)}
+      </details>
+      </div>}
+      {enable3573Tracking&&trackingView==='current'&&reviewCount>0&&<button type="button" onClick={()=>{setTrackingView('review');setVisibleCount(20);setOptionsOpen(false);}} style={{border:0,background:'transparent',color:'#E8B766',padding:'8px 0',minHeight:38,textAlign:'left',fontSize:12,cursor:'pointer'}}>{reviewCount} account{reviewCount===1?'':'s'} need membership review ›</button>}
+      {enable3573Tracking&&trackingView!=='current'&&<button type="button" style={{...button,marginBottom:10}} onClick={()=>{setTrackingView('current');setVisibleCount(20);}}>‹ Back to Members</button>}
+      {trackingView!=='current'&&<h3 style={{fontSize:17,margin:'0 0 10px'}}>{trackingView==='review'?'Membership to review':trackingView==='transferred_in'?'Transferred in':'Transferred out'}</h3>}
+      {trackingView==='review'&&<p style={{fontSize:12,color:C.icy,margin:'0 0 12px'}}>Correct missing or duplicate player IDs here, or review membership flagged by an organiser. The refresh checks player IDs automatically.</p>}
+      <div role="group" aria-label="Sort roster" style={{display:'flex',gap:6,overflowX:'auto',paddingBottom:8,scrollbarWidth:'none',alignItems:'center'}}><span style={{fontSize:11,color:C.icy,minWidth:48,flexShrink:0}}>Sort</span>
+        {PRIMARY_SORTS.map(([id,label])=><button key={id} aria-pressed={sort===id} onClick={()=>changeSort(id)} style={{background:sort===id?'#45351F':'#182A3F',color:sort===id?'#F2C47A':C.icy,border:'1px solid transparent',borderRadius:22,padding:'7px 11px',minHeight:35,fontSize:12,whiteSpace:'nowrap',flexShrink:0,cursor:'pointer'}}>{label}{sort===id?(sortDirection==='asc'?' ↑':' ↓'):''}</button>)}
+        <button onClick={()=>setMoreSorts(v=>!v)} style={{background:extraSelected?'#45351F':'#182A3F',color:extraSelected?'#F2C47A':C.icy,border:'1px solid transparent',borderRadius:22,padding:'7px 11px',minHeight:35,fontSize:12,whiteSpace:'nowrap',flexShrink:0,cursor:'pointer'}}>{extraSelected?EXTRA_SORTS.find(([id])=>id===sort)?.[1]:'More'} {extraSelected?(sortDirection==='asc'?'↑':'↓'):'⌄'}</button>
       </div>
-
-      <div style={{ display:'flex', gap:8, marginBottom:10 }}>
-        <button onClick={() => setRosterView('list')} style={{ flex:1, height:36, borderRadius:20, background:rosterView==='list'?C.gold+'22':C.section, border:`1px solid ${rosterView==='list'?C.gold:C.border}`, color:rosterView==='list'?C.gold:C.muted, fontWeight:600, fontSize:13, cursor:'pointer' }}>≡ List</button>
-        <button onClick={() => setRosterView('roles')} style={{ flex:1, height:36, borderRadius:20, background:rosterView==='roles'?C.gold+'22':C.section, border:`1px solid ${rosterView==='roles'?C.gold:C.border}`, color:rosterView==='roles'?C.gold:C.muted, fontWeight:600, fontSize:13, cursor:'pointer' }}>⚔️ By Role</button>
-        <button onClick={() => setHelpOpen(true)} aria-label="How this page works"
-          style={{ flexShrink:0, width:36, height:36, borderRadius:'50%', background:C.section, border:`1px solid ${C.border}`, color:C.gold, fontWeight:800, fontSize:14, cursor:'pointer' }}>
-          ?
-        </button>
-      </div>
-
-      {/* Utility row — Fields and Roles are now always-visible, labeled
-          buttons instead of hidden behind an unlabeled "⋯" overflow menu.
-          Nobody could tell that menu existed, let alone what was in it —
-          these are two of the most important entry points in the app
-          (they're how data actually gets filled in), so they get equal
-          visual weight to Sort, not a mystery icon. */}
-      <div style={{ display:'flex', gap:6, marginBottom:12, position:'relative' }}>
-        {rosterView==='list' && (
-          <button onClick={() => setSortMenuOpen(!sortMenuOpen)}
-            style={{ flex:1, minWidth:0, height:36, padding:'0 12px', borderRadius:20, background:C.section, border:`1px solid ${C.border}`, color:C.icy, fontWeight:600, fontSize:13, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'space-between', gap:6 }}>
-            <span style={{ overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{SORT_OPTIONS.find(o=>o.id===sortBy)?.label}</span>
-            <span style={{ fontSize:10, flexShrink:0 }}>▼</span>
-          </button>
-        )}
-        <button onClick={() => setRoleManagerOpen(true)}
-          style={{ ...(rosterView==='list' ? { flexShrink:0 } : { flex:1 }), height:36, padding:'0 14px', borderRadius:20, background:C.section, border:`1px solid ${C.border}`, color:C.icy, fontWeight:600, fontSize:13, cursor:'pointer', whiteSpace:'nowrap' }}>
-          ⚙ Roles
-        </button>
-        {rosterView==='list' && (
-          <button onClick={() => { setBulkMode(v => !v); setBulkSel(new Set()); setActiveField(null); setStagedFields({}); }}
-            style={{ flexShrink:0, height:36, padding:'0 14px', borderRadius:20, background:bulkMode?C.gold+'22':C.section, border:`1px solid ${bulkMode?C.gold:C.border}`, color:bulkMode?C.gold:C.icy, fontWeight:600, fontSize:13, cursor:'pointer', whiteSpace:'nowrap' }}>
-            ☑️ {bulkMode ? `${bulkSel.size} selected` : 'Select Players'}
-          </button>
-        )}
-
-        {sortMenuOpen && (
-          <div style={{ position:'absolute', top:'calc(100% + 4px)', left:0, right:0, background:C.card, border:`1px solid ${C.border}`, borderRadius:12, overflow:'hidden', zIndex:30, boxShadow:'0 8px 24px #000a' }}>
-            {SORT_OPTIONS.map(o => (
-              <button key={o.id} onClick={() => { setSortBy(o.id); setSortMenuOpen(false); }}
-                style={{ display:'block', width:'100%', textAlign:'left', padding:'10px 14px', background:sortBy===o.id?C.gold+'18':'none', border:'none', color:sortBy===o.id?C.gold:C.white, fontSize:13, fontWeight:600, cursor:'pointer' }}>
-                {o.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Field Registry entry point — a plain, always-visible way in,
-          not a warning. Missing profile info isn't a problem needing a
-          red flag; it's just normal roster upkeep, so this doesn't
-          gate on incompleteCount or use alarmed styling. */}
-      {players.length > 0 && (
-        <>
-          <button
-            onClick={() => setFieldRegistryOpen(true)}
-            style={{ width:'100%', height:48, borderRadius:12, background:C.section, border:`1px solid ${C.border}`, color:C.icy, fontWeight:700, fontSize:14, cursor:'pointer', marginBottom:6 }}
-          >
-            📋 Player Information
-          </button>
-          <div style={{ fontSize:11, color:C.muted, textAlign:'center', marginBottom:12 }}>
-            Fill in troops, languages, and joiner heroes — for one player or many at once.
-          </div>
-        </>
-      )}
-      {sortBy==='missing' && troopGapCount > 0 && (
-        <button
-          onClick={copyMissingTroops}
-          style={{ width:'100%', height:36, borderRadius:8, background:'none', border:`1px solid ${C.gold}44`, color:C.gold, fontWeight:600, fontSize:12, cursor:'pointer', marginBottom:12 }}
-        >
-          {troopsCopied ? '✓ Copied' : `📋 Copy missing troop levels (${troopGapCount})`}
-        </button>
-      )}
-
-      {rosterView==='list' && (
-        <>
-          <div style={{ position:'relative' }}>
-            <div style={{ display:'flex', gap:6, overflowX:'auto', paddingBottom:10, marginBottom:4 }}>
-              {['All', ...roles.map(r=>r.name)].map(r => (
-                <button key={r} onClick={() => setFilterRole(r)} style={{ padding:'7px 14px', borderRadius:20, whiteSpace:'nowrap', background:filterRole===r?C.gold+'22':C.section, border:`1px solid ${filterRole===r?C.gold:C.border}`, color:filterRole===r?C.gold:C.muted, fontWeight:600, fontSize:13, cursor:'pointer', minHeight:36, flexShrink:0 }}>{r}</button>
-              ))}
-              {activeDerivedFilters.map(d => (
-                <button key={d.id} onClick={() => setFilterRole(d.id)} style={{ padding:'7px 14px', borderRadius:20, whiteSpace:'nowrap', background:filterRole===d.id?C.icy+'22':C.section, border:`1px solid ${filterRole===d.id?C.icy:C.border}`, color:filterRole===d.id?C.icy:C.muted, fontWeight:600, fontSize:13, cursor:'pointer', minHeight:36, flexShrink:0 }}>{d.label}</button>
-              ))}
-            </div>
-            <div style={{ position:'absolute', top:0, right:0, bottom:10, width:32, background:`linear-gradient(to right, transparent, ${C.bg})`, pointerEvents:'none', display:'flex', alignItems:'center', justifyContent:'flex-end' }}>
-              <span style={{ fontSize:14, color:C.muted, paddingRight:2 }}>›</span>
-            </div>
-          </div>
-          {(allTags.length > 0 || noAllianceCount > 0) && (
-            <div style={{ position:'relative' }}>
-              <div style={{ display:'flex', gap:6, overflowX:'auto', paddingBottom:10, marginBottom:4 }}>
-                <button onClick={() => setFilterTag('')} style={{ padding:'5px 12px', borderRadius:20, whiteSpace:'nowrap', background:filterTag===''?C.icy+'22':C.section, border:`1px solid ${filterTag===''?C.icy:C.border}`, color:filterTag===''?C.icy:C.muted, fontWeight:600, fontSize:12, cursor:'pointer', minHeight:30, flexShrink:0 }}>All Alliances</button>
-                {noAllianceCount > 0 && (
-                  <button onClick={() => setFilterTag(filterTag===NO_ALLIANCE?'':NO_ALLIANCE)} style={{ padding:'5px 12px', borderRadius:20, whiteSpace:'nowrap', background:filterTag===NO_ALLIANCE?C.red+'22':C.section, border:`1px solid ${filterTag===NO_ALLIANCE?C.red:C.border}`, color:filterTag===NO_ALLIANCE?C.red:C.muted, fontWeight:600, fontSize:12, cursor:'pointer', minHeight:30, flexShrink:0 }}>
-                    🚫 No Alliance ({noAllianceCount})
-                  </button>
-                )}
-                {allTags.map(t => (
-                  <button key={t} onClick={() => setFilterTag(filterTag===t?'':t)} style={{ padding:'5px 12px', borderRadius:20, whiteSpace:'nowrap', background:filterTag===t?C.icy+'22':C.section, border:`1px solid ${filterTag===t?C.icy:C.border}`, color:filterTag===t?C.icy:C.muted, fontWeight:600, fontSize:12, cursor:'pointer', minHeight:30, flexShrink:0 }}>[{t}] ({allianceCounts[t]})</button>
-                ))}
-              </div>
-              <div style={{ position:'absolute', top:0, right:0, bottom:10, width:32, background:`linear-gradient(to right, transparent, ${C.bg})`, pointerEvents:'none', display:'flex', alignItems:'center', justifyContent:'flex-end' }}>
-              <span style={{ fontSize:14, color:C.muted, paddingRight:2 }}>›</span>
-            </div>
-            </div>
-          )}
-          {players.length > 0 && (() => {
-            const activeFilterLabels = [];
-            if (search) activeFilterLabels.push(`"${search}"`);
-            if (filterRole !== 'All') activeFilterLabels.push(derivedMatch ? derivedMatch.label : filterRole);
-            if (filterTag) activeFilterLabels.push(filterTag===NO_ALLIANCE ? '🚫 No Alliance' : `[${filterTag}]`);
-            const hasFilters = activeFilterLabels.length > 0;
-            return (
-              <div style={{ fontSize:13, color:C.muted, marginBottom:12, display:'flex', alignItems:'center', flexWrap:'wrap', gap:6 }}>
-                <span>{hasFilters ? filteredPlayers.length : `${filteredPlayers.length} of ${players.length}`} player{filteredPlayers.length!==1?'s':''} shown</span>
-                {hasFilters && (
-                  <>
-                    <span style={{ color:C.border }}>·</span>
-                    <span style={{ color:C.icy, fontWeight:600 }}>Filters: {activeFilterLabels.join(' · ')}</span>
-                    <button onClick={() => { setSearch(''); setFilterRole('All'); setFilterTag(''); }}
-                      style={{ fontSize:12, color:C.gold, background:'none', border:'none', cursor:'pointer', fontWeight:700, padding:0, marginLeft:4 }}>
-                      Clear filters
-                    </button>
-                  </>
-                )}
-              </div>
-            );
-          })()}
-          {bulkMode && bulkSel.size > 0 && (() => {
-            const activeFieldDef = FIELD_DEFS.find(f => f.id === activeField);
-            const options = activeFieldDef ? getFieldValues(players, activeFieldDef) : [];
-            const stagedEntries = Object.entries(stagedFields);
-            return (
-              <div style={{ background:C.card, border:`1px solid ${C.gold}44`, borderRadius:12, padding:14, marginBottom:14 }}>
-                <div style={{ fontSize:13, fontWeight:700, color:C.white, marginBottom:10 }}>Assign to {bulkSel.size} selected</div>
-
-                {stagedEntries.length > 0 && (
-                  <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginBottom:10 }}>
-                    {stagedEntries.map(([fid, val]) => {
-                      const f = FIELD_DEFS.find(fd => fd.id === fid);
-                      return (
-                        <span key={fid} style={{ display:'flex', alignItems:'center', gap:6, padding:'6px 10px', borderRadius:16, background:C.green+'18', border:`1px solid ${C.green}44`, color:C.green, fontSize:12, fontWeight:600 }}>
-                          {f?.icon} {f?.label}: {val}
-                          <button onClick={() => setStagedFields(prev => { const n = { ...prev }; delete n[fid]; return n; })}
-                            style={{ background:'none', border:'none', color:C.green, cursor:'pointer', fontWeight:700, padding:0, fontSize:13, lineHeight:1 }}>✕</button>
-                        </span>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <div style={{ display:'flex', gap:6, overflowX:'auto', paddingBottom:4, marginBottom:activeField?10:0 }}>
-                  {FIELD_DEFS.filter(f => !/furnace/i.test(`${f.id} ${f.label}`)).map(f => {
-                    const staged = stagedFields[f.id] !== undefined;
-                    const open = activeField === f.id;
-                    return (
-                      <button key={f.id} onClick={() => setActiveField(open ? null : f.id)}
-                        style={{ padding:'7px 12px', borderRadius:16, whiteSpace:'nowrap', background:open?C.gold+'22':(staged?C.green+'14':C.section), border:`1px solid ${open?C.gold:(staged?C.green+'66':C.border)}`, color:open?C.gold:(staged?C.green:C.muted), fontWeight:600, fontSize:12, cursor:'pointer', flexShrink:0 }}>
-                        {staged?'✓ ':''}{f.icon} {f.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {activeFieldDef && (
-                  <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginBottom:12 }}>
-                    {options.length === 0 && <div style={{ fontSize:12, color:C.muted }}>No existing values yet — add one via Field Registry first.</div>}
-                    {options.map(opt => (
-                      <button key={opt} onClick={() => { setStagedFields(prev => ({ ...prev, [activeField]: opt })); setActiveField(null); }}
-                        style={{ padding:'6px 12px', borderRadius:16, background:stagedFields[activeField]===opt?C.gold+'22':C.section, border:`1px solid ${stagedFields[activeField]===opt?C.gold:C.border}`, color:stagedFields[activeField]===opt?C.gold:C.muted, fontWeight:600, fontSize:12, cursor:'pointer' }}>
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                <button onClick={applyBulkFields} disabled={stagedEntries.length===0}
-                  style={{ width:'100%', height:44, borderRadius:10, background:stagedEntries.length?C.gold:C.section, color:stagedEntries.length?C.bg:C.muted, fontWeight:700, fontSize:14, border:stagedEntries.length?'none':`1px solid ${C.border}`, cursor:stagedEntries.length?'pointer':'default' }}>
-                  Apply {stagedEntries.length || ''} field{stagedEntries.length!==1?'s':''} to {bulkSel.size} player{bulkSel.size!==1?'s':''}
-                </button>
-              </div>
-            );
-          })()}
-          {players.length === 0 && (
-            <div style={{ textAlign:'center', padding:'60px 20px' }}>
-              <div style={{ fontSize:52, marginBottom:16 }}>👥</div>
-              <div style={{ fontSize:18, fontWeight:700, color:C.white, marginBottom:8 }}>No players yet</div>
-              <div style={{ fontSize:15, color:C.muted }}>Players sync in from the game API — nothing to add by hand.</div>
-            </div>
-          )}
-          {players.length > 0 && filteredPlayers.length === 0 && (
-            <div style={{ textAlign:'center', padding:'40px 20px', color:C.muted }}>No results for "{search||filterRole}"</div>
-          )}
-          {filteredPlayers.map(p => (
-            <PlayerCard
-              key={p.id}
-              player={p}
-              roles={roles}
-              onClick={() => { if (bulkMode) toggleBulkSel(p.id); else openProfile(p); }}
-              onDelete={onDeletePlayer}
-              events={events}
-              missingCount={sortBy==='missing' ? missingCount(p) : 0}
-              troopPower={getCurrentTroopPower(p, events)}
-              onToggleRallyLead={() => toggleRallyLead(p)}
-              onOpenFields={() => setFieldRegistryOpen(true)}
-              bulkMode={bulkMode}
-              isSelected={bulkSel.has(p.id)}
-            />
-          ))}
-        </>
-      )}
-
-      {rosterView==='roles' && (() => {
-        const byRole = roles.map(roleDef => ({ roleDef, members:players.filter(p => p.roles?.includes(roleDef.name)) })).filter(g => g.members.length > 0);
-        const joiners = players.filter(p => !(p.roles||[]).length);
-        const rallyLeadCount = players.filter(p => p.roles?.includes('Rally Lead')).length;
-        return (
-          <div>
-            <div style={{ background:C.section, borderRadius:12, padding:16, marginBottom:16 }}>
-              <div style={{ fontSize:13, color:C.icy, marginBottom:4 }}>Rally Leads assigned</div>
-              <div style={{ fontSize:28, fontWeight:700, color:C.white }}>
-                {rallyLeadCount} <span style={{ fontSize:16, color:C.muted }}>of {players.length}</span>
-              </div>
-              <div style={{ fontSize:12, color:C.muted, marginTop:4 }}>Everyone else is available as a joiner by default — no role needed.</div>
-            </div>
-            {joiners.length > 0 && (
-              <div style={{ marginBottom:16 }}>
-                <div style={{ fontSize:13, fontWeight:700, color:C.muted, textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:8 }}>
-                  🎯 Joiners · {joiners.length}
-                </div>
-                {joiners.map(m => (
-                  <div key={m.id} onClick={() => openProfile(m)} style={{ background:C.card, borderRadius:10, padding:'10px 14px', marginBottom:6, display:'flex', justifyContent:'space-between', alignItems:'center', cursor:'pointer', WebkitTapHighlightColor:'transparent' }}>
-                    <div>
-                      <div style={{ fontWeight:700, color:C.white, fontSize:15 }}>{m.username||m.alias||'?'}</div>
-                      <div style={{ fontSize:12, color:C.icy }}>
-                        {[m.furnaceLevel&&`${m.furnaceLevel}`, m.allianceTag&&`[${m.allianceTag}]`].filter(Boolean).join(' · ')}
-                      </div>
-                    </div>
-                    <div style={{ display:'flex', gap:4 }}>
-                      {[m.troops?.infantry, m.troops?.lancer, m.troops?.marksman].map((t,i) => (
-                        <span key={i} style={{ fontSize:11, padding:'2px 6px', borderRadius:6, background:[C.inf,C.lan,C.mar][i]+'22', color:[C.inf,C.lan,C.mar][i] }}>{t||'?'}</span>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            {byRole.map(({ roleDef, members }) => (
-              <div key={roleDef.id} style={{ marginBottom:16 }}>
-                <div style={{ fontSize:13, fontWeight:700, color:roleDef.color, textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:8 }}>
-                  {roleDef.icon} {roleDef.name} · {members.length}
-                </div>
-                {members.map(m => (
-                  <div key={m.id} onClick={() => openProfile(m)} style={{ background:C.card, borderRadius:10, padding:'10px 14px', marginBottom:6, display:'flex', justifyContent:'space-between', alignItems:'center', cursor:'pointer', WebkitTapHighlightColor:'transparent' }}>
-                    <div>
-                      <div style={{ fontWeight:700, color:C.white, fontSize:15 }}>{m.username||m.alias||'?'}</div>
-                      <div style={{ fontSize:12, color:C.icy }}>
-                        {[m.furnaceLevel&&`${m.furnaceLevel}`, m.allianceTag&&`[${m.allianceTag}]`].filter(Boolean).join(' · ')}
-                      </div>
-                    </div>
-                    <div style={{ display:'flex', gap:4 }}>
-                      {[m.troops?.infantry, m.troops?.lancer, m.troops?.marksman].map((t,i) => (
-                        <span key={i} style={{ fontSize:11, padding:'2px 6px', borderRadius:6, background:[C.inf,C.lan,C.mar][i]+'22', color:[C.inf,C.lan,C.mar][i] }}>{t||'?'}</span>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ))}
-            {players.length === 0 && <div style={{ textAlign:'center', padding:'40px 0', color:C.muted }}>Add players in List view first</div>}
-          </div>
-        );
-      })()}
-
-      <ProfileView
-        player={viewingPlayer}
-        roles={roles}
-        open={profileOpen}
-        onClose={() => setProfileOpen(false)}
-        onEdit={() => { setProfileOpen(false); openEdit(viewingPlayer); }}
-        events={events}
-        onOpenLeaderProfile={() => setLeaderProfileOpen(true)}
-        onSave={updated => { onSavePlayer(updated); setViewingPlayer(updated); }}
-      />
-      <RallyLeaderProfileSheet
-        player={viewingPlayer}
-        open={leaderProfileOpen}
-        onClose={() => setLeaderProfileOpen(false)}
-        onSave={updated => { onSavePlayer(updated); setViewingPlayer(updated); }}
-      />
-      <PlayerSheet
-        open={sheetOpen}
-        player={editingPlayer}
-        roles={roles}
-        onClose={() => { setSheetOpen(false); setEditingPlayer(null); }}
-        onSave={onSavePlayer}
-        existingTags={[...new Set(players.map(p=>p.allianceTag).filter(Boolean))]}
-        existingPlayers={players}
-        onOpenExisting={openProfile}
-        onGoToIntel={onGoToIntel}
-      />
-      <RoleManagerSheet
-        open={roleManagerOpen}
-        onClose={() => setRoleManagerOpen(false)}
-        roles={roles}
-        onSaveCustomRoles={onSaveCustomRoles}
-        players={players}
-        onUpdatePlayers={onUpdatePlayers}
-      />
-
-      {helpOpen && (
-        <div onClick={() => setHelpOpen(false)} style={{ position:'fixed', inset:0, background:'#000c', zIndex:700, display:'flex', alignItems:'flex-end' }}>
-          <div onClick={e => e.stopPropagation()} style={{ background:C.card, borderRadius:'20px 20px 0 0', width:'100%', maxHeight:'80vh', overflowY:'auto', padding:'16px 20px 32px' }}>
-            <div style={{ width:40, height:4, borderRadius:2, background:C.border, margin:'0 auto 16px' }} />
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:18 }}>
-              <div style={{ fontSize:18, fontWeight:700, color:C.white }}>How this page works</div>
-              <button onClick={() => setHelpOpen(false)} style={{ background:'none', border:'none', color:C.muted, fontSize:28, cursor:'pointer', lineHeight:1, padding:'0 4px' }}>✕</button>
-            </div>
-            {HELP_ITEMS.map(h => (
-              <div key={h.title} style={{ marginBottom:16 }}>
-                <div style={{ fontSize:14, fontWeight:700, color:C.gold, marginBottom:4 }}>{h.title}</div>
-                <div style={{ fontSize:13, color:C.icy, lineHeight:1.5 }}>{h.body}</div>
-              </div>
-            ))}
-            <button onClick={() => setHelpOpen(false)} style={{ width:'100%', height:48, borderRadius:12, background:C.gold, color:C.bg, fontWeight:700, fontSize:15, border:'none', cursor:'pointer', marginTop:4 }}>
-              Got it
-            </button>
-          </div>
-        </div>
-      )}
-
-      {fieldRegistryOpen && (
-        <div style={{ position:'fixed', inset:0, zIndex:600, background:C.bg }}>
-          <FieldRegistry
-            players={players}
-            onUpdatePlayer={onSavePlayer}
-            onClose={() => setFieldRegistryOpen(false)}
-          />
-        </div>
-      )}
-    </div>
-  );
+      {moreSorts&&<div role="group" aria-label="More sorting options" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:7,marginBottom:10,padding:10,borderRadius:12,background:C.card}}>
+        {EXTRA_SORTS.map(([id,label])=><button key={id} style={{...button,background:sort===id?C.gold:C.section,color:sort===id?C.bg:C.icy,fontSize:12}} onClick={()=>changeSort(id)}>{label}{sort===id?(sortDirection==='asc'?' ↑':' ↓'):''}</button>)}
+      </div>}
+      {optionsOpen&&<div style={{display:'grid',gap:9,padding:12,background:'#15273A',borderRadius:12,marginBottom:10}}>
+        <div style={{fontSize:14,fontWeight:700}}>Roster options</div>{enable3573Tracking&&<><button style={button} onClick={()=>{setTrackingView("current");setOptionsOpen(false);}}>Current roster</button><button style={button} onClick={()=>{setTrackingView("review");setOptionsOpen(false);}}>Membership review ({reviewCount})</button>{transferView.transferredIn.length>0&&<button style={button} onClick={()=>{setTrackingView("transferred_in");setOptionsOpen(false);}}>Transferred in ({transferView.transferredIn.length})</button>}<button style={button} onClick={()=>{setTrackingView("transferred");setOptionsOpen(false);}}>Transferred out ({players.filter(isTransferred).length})</button></>}<div style={{display:'flex',gap:7}}><button style={{...button,flex:1}} onClick={()=>setFiltersOpen(true)}>Filters{filterCount?` (${filterCount})`:''}</button><button style={{...button,flex:1}} onClick={()=>selecting?stopSelection():setSelecting(true)}>{selecting?'Done selecting':'Select players'}</button></div>
+        <label style={{display:'flex',justifyContent:'space-between',alignItems:'center',fontSize:13,color:C.icy}}>Show player IDs <input type="checkbox" checked={showIds} onChange={e=>setShowIds(e.target.checked)} style={{width:20,height:20,accentColor:C.gold}}/></label>
+        <button style={button} onClick={()=>{setGrouped(!grouped);setOptionsOpen(false);}}>{grouped?'Show one list':'Group by role'}</button>
+        <button style={button} onClick={()=>{setFieldsOpen(true);setOptionsOpen(false);}}>Update player details</button>
+        <button style={button} onClick={copyRoster} disabled={!visible.length}>Copy filtered roster ({visible.length})</button>
+      </div>}
+      {sort==='progression' && <p style={{fontSize:12,color:C.icy}}>Highest troop tiers first compares recorded Infantry, Lancer and Marksman tiers, including Helios. Missing tiers sort last. Troop counts and combat buffs are excluded.</p>}
+      {(sort==='labyrinth'||sort==='labyrinthScore') && <p style={{fontSize:12,color:C.icy}}>State Labyrinth {sort==='labyrinth'?'rank':'score'} from Whiteout Stats. Missing values appear last.</p>}
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:10}}><span role="status" style={{color:C.icy,fontSize:12}}>Showing {displayed.length} of {visible.length} players</span>{(filterCount>0||search) && <button style={button} onClick={()=>{setSearch('');setFilters({...EMPTY_FILTERS});}}>Clear filters</button>}</div>
+      {selecting && <section style={{padding:12,background:C.card,borderRadius:12,marginBottom:12}}>
+        <div role="status" style={{fontSize:14,marginBottom:8}}>{selected.size} selected across this roster</div>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button style={button} onClick={()=>setSelected(prev=>new Set([...prev,...visible.map(p=>p.id)]))}>Select shown</button><button style={button} onClick={()=>setSelected(new Set())}>Clear selection</button><button style={{...button,color:C.gold}} disabled={!selected.size} onClick={()=>setEditingSelection(!editingSelection)}>Update selected</button>{enable3573Tracking&&<button style={button} disabled={!selected.size} onClick={()=>{const chosen=players.filter(p=>selected.has(p.id)&&!isTransferred(p));if(!chosen.length)return;onUpdatePlayers(chosen.map(p=>({...p,membershipStatus:'transfer_review',membershipFlaggedAt:new Date().toISOString()})));showToast?.(`${chosen.length} player(s) flagged for transfer review`);stopSelection();}}>Flag possible transfer</button>}</div>
+      </section>}
+      {enable3573Tracking&&trackingView==='review'&&selecting&&selected.size>0&&<section aria-label="Bulk alliance reassignment" style={{padding:12,background:C.card,borderRadius:12,marginBottom:12,display:'grid',gap:8}}>
+        <label htmlFor="review-alliance-target" style={{fontSize:12,color:C.icy}}>Assign {selected.size} selected player(s) to</label>
+        <select id="review-alliance-target" value={reviewDestination} onChange={e=>setReviewDestination(e.target.value)} style={{...button,width:'100%'}}>
+          <option value="">Choose alliance</option>
+          {allStateAllianceTags.map(tag=><option key={tag} value={tag}>{tag}</option>)}
+          <option value="__no_alliance">No Alliance</option>
+          <option value="__other">Another alliance…</option>
+        </select>
+        {reviewDestination==='__other'&&<input aria-label="Other alliance tag" value={reviewOtherTag} onChange={e=>setReviewOtherTag(e.target.value)} placeholder="Alliance tag" maxLength={12} style={{...button,width:'100%',boxSizing:'border-box'}}/>}
+        <button style={button} disabled={!reviewDestination||(reviewDestination==='__other'&&!/^[A-Za-z0-9]{2,12}$/.test(reviewOtherTag.trim()))} onClick={applyReviewBulk}>Apply reassignment</button>
+      </section>}
+      {selecting&&editingSelection&&selected.size>0 && <RosterBulkEditor players={players} selected={selected} onOpenFields={()=>setFieldsOpen(true)} onApply={updated=>{onUpdatePlayers(updated);showToast?.(`Updated ${updated.length} players`);stopSelection();}}/>}
+    </>}
+    {!players.length && <section style={{textAlign:'center',padding:'32px 0'}}><h2 style={{fontSize:20}}>Load your alliance roster</h2><p style={{fontSize:16,color:C.icy,lineHeight:1.5}}>Choose an alliance to retrieve its players and available game data.</p><button style={{...button,background:C.gold,color:C.bg}} onClick={onLoadAlliance}>Load alliance</button></section>}
+    {players.length>0&&!visible.length && <p style={{textAlign:'center',padding:24,color:C.icy}}>No players match. Clear filters or try another search.</p>}
+    {trackingView!=='current'&&displayed.map(p=><div key={p.id} style={{background:C.card,borderRadius:12,padding:12,marginBottom:9}}><div style={{fontWeight:700,overflowWrap:'anywhere'}}>{p.username||p.alias||p.fid||'Unknown player'}</div><div style={{fontSize:12,color:C.icy,margin:'5px 0 10px'}}>ID {p.fid||p.id} · Last known alliance: {p.lastKnownAlliance||p.allianceTag||'Unknown'}{trackingView==='transferred'&&p.transferDestinationState?' · State '+p.transferDestinationState+(p.transferDestinationAlliance?' · '+p.transferDestinationAlliance:''):''}{trackingView==='review'&&reviewReasons.get(p.id)?' · '+reviewReasons.get(p.id):''}</div>{trackingView==='review'&&<div style={{fontSize:12,color:C.icy,marginBottom:8}}>Last online: {onlineLabel(p)} · Membership verified: {verifiedMembershipTime(p)?new Date(verifiedMembershipTime(p)).toLocaleString():'No verified timestamp'}</div>}{(trackingView==='review'||trackingView==='transferred')&&<div style={{marginBottom:10}}><button type="button" style={button} disabled={locationChecks[p.id]?.status==='loading'} onClick={()=>checkLocation(p)}>{locationChecks[p.id]?.status==='loading'?'Checking…':'Find current location'}</button>{locationChecks[p.id]?.status==='verified'&&<p role="status" style={{fontSize:13,color:C.icy}}>Confirmed: State {locationChecks[p.id].state} · {locationChecks[p.id].tag||'No alliance'} · {new Date(locationChecks[p.id].at).toLocaleString()}</p>}{locationChecks[p.id]?.status==='error'&&<p role="alert" style={{fontSize:12,color:C.red}}>{locationChecks[p.id].message}</p>}{locationChecks[p.id]?.status==='verified'&&<button type="button" style={{...button,marginLeft:7}} onClick={()=>applyLocation(p)}>{locationChecks[p.id].state==='3573'?(locationChecks[p.id].tag?'Confirm current alliance':'Confirm no alliance'):'Confirm transfer to state '+locationChecks[p.id].state}</button>}</div>}<div style={{display:'flex',gap:7,flexWrap:'wrap'}}>{trackingView==='review'&&<button style={button} onClick={()=>openProfile(p)}>Open profile</button>}{trackingView==='review'&&p.membershipStatus==='transfer_review'&&<button style={button} onClick={()=>{onSavePlayer(moveReviewedPlayerToNoAlliance(p));showToast?.('Moved to No alliance; previous alliance preserved');}}>Move to No alliance</button>}{trackingView==='review'&&<button style={button} disabled={!(locationChecks[p.id]?.status==='verified'&&locationChecks[p.id]?.state!=='3573')} onClick={()=>applyLocation(p)}>Confirm transferred out</button>}<button style={button} onClick={()=>{if(trackingView==='transferred'){const found=locationChecks[p.id];if(found?.status==='verified'&&found.state==='3573')applyLocation(p);else showToast?.('Verify the player has returned to 3573 before restoring.');}else markMembership(p,'active');}}>{trackingView==='transferred'?'Restore after verification':'Keep in 3573'}</button></div></div>)}
+    {(!enable3573Tracking||trackingView==='current')&&(grouped?groups.filter(g=>g.members.length).map(group=><section key={group.name}><h3 style={{fontSize:16,color:C.icy}}>{group.name} · {group.members.length}</h3>{group.members.map(card)}</section>):displayed.map(card))}
+    {(!enable3573Tracking||trackingView==='current')&&visibleCount<visible.length&&<div ref={loadRef} role="status" style={{textAlign:'center',padding:18,color:C.icy,fontSize:13}}>Showing {displayed.length} of {visible.length} · More players load as you scroll <button style={{...button,marginLeft:8}} onClick={()=>setVisibleCount(n=>Math.min(n+20,visible.length))}>Load more</button></div>}
+    {filtersOpen && <RosterFilters allianceTags={enable3573Tracking?allStateAllianceTags:undefined} players={players} roles={roles} filters={filters} onChange={next=>setFilters(next)} onClose={()=>setFiltersOpen(false)} count={visible.length}/>}
+    {enable3573Tracking ? profileOpen&&currentPlayer&&<SoftDarkProfile key={currentPlayer.id} player={currentPlayer} players={players} events={events} talRecord={legionPlan?.records?.[currentPlayer.id]} onClose={()=>setProfileOpen(false)} onSave={savePlayer} onRememberOcrAlias={onRememberOcrAlias} teamworkPreferences={teamworkPreferences} onSaveTeamworkPreferences={onSaveTeamworkPreferences}/> : <ProfileView player={currentPlayer} playerLookup={playerLookup} onCheckPlayerName={checkPlayerName} onApplyCheckedName={applyCheckedName} players={players} teamworkPreferences={teamworkPreferences} onSaveTeamworkPreferences={onSaveTeamworkPreferences} roles={roles} open={profileOpen} onClose={()=>setProfileOpen(false)} onEdit={()=>{setProfileOpen(false);setEditingPlayer(currentPlayer);}} events={events} onOpenLeaderProfile={()=>setLeaderOpen(true)} onSave={savePlayer}/>}
+    <RallyLeaderProfileSheet player={currentPlayer} open={leaderOpen} onClose={()=>setLeaderOpen(false)} onSave={savePlayer}/>
+    <PlayerSheet open={!!editingPlayer} player={editingPlayer} roles={roles} onClose={()=>setEditingPlayer(null)} onSave={savePlayer} existingTags={[...new Set(players.map(p=>p.allianceTag).filter(Boolean))]} existingPlayers={players} onOpenExisting={openProfile} onGoToIntel={onGoToIntel}/>
+    <RoleManagerSheet open={rolesOpen} onClose={()=>setRolesOpen(false)} roles={roles} onSaveCustomRoles={onSaveCustomRoles} players={players} onUpdatePlayers={onUpdatePlayers}/>
+    {fieldsOpen && <div style={{position:'fixed',inset:0,zIndex:600,background:C.bg}}><FieldRegistry players={players} onUpdatePlayer={onSavePlayer} onClose={()=>setFieldsOpen(false)}/></div>}
+  </div>;
 }
