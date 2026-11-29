@@ -1,3 +1,4 @@
+import {attendanceReliability, attendanceStatus} from '../../services/eventAttendance.js';
 import {EVENT_NAMES,attendanceLabel,formatPlannerPower} from '../../services/eventPlanner.js';
 import {useEffect, useRef, useState} from 'react';
 import {ALLIANCE_RANKS} from '../../utils/constants.js';
@@ -116,10 +117,18 @@ function More({player,onSave,canFetchEquipment}) {
     <details><summary>Power history</summary><PlayerHistorySection player={player}/>
       {readings.map((row,index)=><ProfileRow key={index} label={EVENT_NAMES[row.kind]+' · '+utc(row.at)} value={formatPlannerPower(row.value,row.kind)}/>)}
     </details>
-    {attendance.length>0&&<details><summary>Event attendance</summary>{attendance.map((row,index)=><div key={index} className="soft-profile-row soft-profile-divider">
+    <details><summary>Event reliability</summary>
+      {[[undefined,'All events'],...Object.entries(EVENT_NAMES)].map(([kind,label])=>{
+        const stats=attendanceReliability(player.plannerAttendance,kind);
+        return <ProfileRow key={label} label={label} value={stats.sample
+          ? stats.rate+'% · '+stats.sample+' eligible · '+stats.attended+' attended · '+stats.noShows+' no-shows'
+          : 'No resolved eligible attendance'}/>;
+      })}
+      {attendance.length>0&&<details><summary>Recent attendance</summary>{attendance.map((row,index)=><div key={index} className="soft-profile-row soft-profile-divider">
       <span>{EVENT_NAMES[row.kind]} · {row.alliance} · Legion {row.legion}<br/><small>{utc(row.startAt)}</small></span>
-      <span>{row.role==='sub'?'Substitute':'Combatant'}<br/>{attendanceLabel(row.result)}</span>
+      <span>{row.role==='sub'?'Substitute':'Combatant'}<br/>{attendanceLabel(attendanceStatus(row))}</span>
     </div>)}</details>}
+    </details>
     <details><summary>Kills &amp; activity</summary>
       <ProfileRow label="Kills" value={number(player.kills ?? player.providerStats?.kills)?.toLocaleString() ?? 'Not recorded'}/>
       {activity != null ? <RecordedActivity value={activity}/> : <ProfileRow label="Last known activity" value="Not recorded"/>}

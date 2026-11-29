@@ -22,3 +22,49 @@ test('leader proxy validates state and origin, never trusts browser roles, and s
   req.headers.origin='https://attacker.example';req.body={revision:1,data};res=response();await workspace(req,res);assert.equal(res.code,403);
  }finally{global.fetch=oldFetch;for(const k of Object.keys(process.env))if(!(k in before))delete process.env[k];Object.assign(process.env,before);}
 });
+
+test('attendance command requires the signed leader session and records its actor',async()=>{
+ const before={...process.env},oldFetch=global.fetch;
+ Object.assign(process.env,env);
+ const id='["foundry","ARC",1]';
+ const player={id:'1',plannerAttendance:{[id]:{kind:'foundry',alliance:'ARC',legion:1,role:'join',startAt:'2026-01-01T00:00:00Z'}}};
+ const snapshot={...data,players:[player],foundry:{eventPlans:{[id]:{occurrenceId:id,date:"2026-01-01",time:"00:00",teamCount:4,registrations:{"1":"join"},registeredUnder:{"1":"ARC"},teams:{},assignments:{}}}}};
+ const action={kind:'foundry',alliance:'ARC',legion:1,occurrenceId:id,type:'bulk',operationId:'aabbccdd-0000-0000-0000-aabbccdd0000',playerIds:['1'],actor:'spoofed'};
+ const host='3573-caroline.vercel.app';
+ const req={method:'POST',headers:{host,origin:'https://'+host},body:{attendance:action}};
+ let calls=0;
+ global.fetch=async(_url,options)=>{
+  calls++;
+  const payload=JSON.parse(options.body);
+  if(payload.action==='attendance-snapshot'){
+   assert.equal(payload.slot,id);
+   return {status:200,json:async()=>({data:snapshot,revision:1})};
+  }
+  assert.equal(payload.action,'attendance-commit');
+  assert.equal(payload.data,undefined);
+  assert.equal(payload.revision,1);
+  assert.equal(payload.records["1"].markedBy,accessContext(req,env).actor);
+  assert.notEqual(payload.records["1"].markedBy,action.actor);
+  return {status:200,json:async()=>({receipt:payload.receipt,revision:2})};
+ };
+ try{
+  let res=response();
+  await workspace(req,res);
+  assert.equal(res.code,401);
+  req.headers.cookie=cookie(sessionToken(env));
+  req.headers.origin='https://other.example';
+  res=response();
+  await workspace(req,res);
+  assert.equal(res.code,403);
+  assert.equal(calls,0);
+  req.headers.origin='https://'+host;
+  res=response();
+  await workspace(req,res);
+  assert.deepEqual(res.body,{changed:1,revision:2});
+  assert.equal(calls,2);
+ }finally{
+  global.fetch=oldFetch;
+  for(const key of Object.keys(process.env))if(!(key in before))delete process.env[key];
+  Object.assign(process.env,before);
+ }
+});

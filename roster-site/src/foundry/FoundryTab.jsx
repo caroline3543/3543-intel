@@ -6,7 +6,7 @@ import {useMemo,useState,useRef,useEffect} from 'react';
 import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
 import {playerAvatarUrl} from '../../../src/services/playerAvatarService.js';
 import {playerSearchFields} from '../../../src/services/playerNames.js';
-import {PlannerAttendance} from './PlannerAttendance.jsx';
+import {PlannerAttendance,PlannerSchedule} from './PlannerAttendance.jsx';
 import {EVENT_NAMES,EVENT_LIMITS,REGISTRATION_ROLES,isParticipant,TEAM_NAMES,plannerAlliances,eventStart,recentNoShow,formatPlannerPower} from '../../../src/services/eventPlanner.js';
 import {gameLanguageName,gameLanguageCode,recordedLanguageNames} from '../../../src/services/gameLanguageService.js';
 const supportedLanguageCodes=new Set(['en','ko','zh-TW','zh-CN','tr','ar','ru','es','pl','uk','it','fr','ka','de','pt','ja']);
@@ -32,7 +32,7 @@ const rank=p=>{const r=String(p.allianceRank??'').toUpperCase();return /^R[1-5]$
 const T10=[66,71,76,83,88,94,99,104,110,115,121],T11=[80,86,92,100,106,114,120,126,135,141,148];
 const tierValue=raw=>{const x=String(raw||'').trim().toUpperCase();if(!x)return null;const fc=Number(x.match(/FC\s*(\d+)/)?.[1]||0);if(/T12|EXALTED/.test(x))return 96;if(/HELIOS|T11/.test(x))return T11[Math.min(fc,10)]??null;if(/FC\s*\d+|T10/.test(x))return T10[Math.min(fc,10)]??null;return ({7:28,8:38,9:50})[Number(x.match(/T\s*(\d+)/)?.[1]||0)]??null;};
 const tierScore=p=>{const scores=['infantry','lancer','marksman'].map(k=>tierValue(p.troops?.[k]));return scores.every(x=>x!==null)?Math.round(scores.reduce((a,b)=>a+b,0)/3*10)/10:null;};
-function NoShow(){return <small style={{display:'flex',alignItems:'center',gap:4,color:'#f0b1b8'}}>
+function NoShow(){return <small title="Missed their previous resolved event of this type" style={{display:'flex',alignItems:'center',gap:4,color:'#f0b1b8'}}>
  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21 4 13a5 5 0 0 1 7-7l1 1 1-1a5 5 0 0 1 7 7l-8 8ZM12 7l-2 5h4l-2 5"/></svg>
  Recent no-show</small>;}
 
@@ -69,15 +69,15 @@ function InlinePower({player,onSave,metric,onClose}){
   {error&&<span role="alert" style={{fontSize:10,color:'#f1a9a9'}}>Whole number only</span>}
  </div>;
 }
-export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',chosen,legion,changeSelection,sharedFoundry={},
-  otherPlan,otherLegion,eventRegistrations,onChangeRoles,onRoleFeedback,onSaveScreenshotPowers,onRememberOcrAlias,screenshotStorage,onSaveFoundry,onSaveTroopPower,onAttendance,onNewEvent,onResetPlanner,teamworkPreferences={},onSaveTeamworkPreferences,onUpdatePlayerLanguage,onOpenPlayerProfile,extractionInstructions,onSaveExtractionInstructions}){
+export function FoundryTab({players=[],attendancePlayers=players,attendanceRevision,kind='foundry',chosen,legion,changeSelection,sharedFoundry={},
+  otherPlan,otherLegion,eventRegistrations,onChangeRoles,onRoleFeedback,onSaveScreenshotPowers,onRememberOcrAlias,screenshotStorage,onSaveFoundry,onSaveTroopPower,onAttendance,attendanceView,onAttendanceView,onNewEvent,onResetPlanner,teamworkPreferences={},onSaveTeamworkPreferences,onUpdatePlayerLanguage,onOpenPlayerProfile,extractionInstructions,onSaveExtractionInstructions}){
  const title=EVENT_NAMES[kind],isFoundry=kind==='foundry',metric=isFoundry?'Troop power':'Canyon Clash power';
  const limits=EVENT_LIMITS[kind];
  const colours=TEAM_NAMES.slice(0,sharedFoundry.teamCount||4);
  const buildings=buildingsFor(colours.length);
  const format=n=>formatPlannerPower(n,kind);
  const saved=sharedFoundry||{};
- const [view,setView]=useState('players'),[query,setQuery]=useState('');
+ const [view,setView]=useState(attendanceView?'attendance':'players'),[query,setQuery]=useState('');
  const [paste,setPaste]=useState(''),[showPaste,setShowPaste]=useState(false),[notice,setNotice]=useState(''),[selected,setSelected]=useState(null);
  const [undo,setUndo]=useState(null);
  const [plannerMenu,setPlannerMenu]=useState(false);
@@ -111,7 +111,7 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
  useEffect(()=>setInstructions(saved.shareInstructions||FOUNDRY_DEFAULT_INSTRUCTIONS),[saved.shareInstructions]);
  const avatarFor=p=>players.find(x=>String(x.id??x.fid??name(x))===p.id)||{username:p.name};
  const entries=useMemo(()=>{
-  const map=new Map(players.map(p=>{const id=String(p.id??p.fid??name(p));const reading=saved.powerByPlayer?.[id]??power(p,kind);return [id,{id,name:name(p),power:Number(reading)||0,hasPower:reading!=null&&reading!==''&&Number.isFinite(Number(reading)),rank:rank(p),alliance:alliance(p),matched:true,tierScore:tierScore(p),furnaceLevel:p.furnaceLevel??p.furnace??p.furnace_level??null,cityPower:p.cityPower??p.powerLevel??p.power??null,languages:recordedLanguageNames(p),playerId:p.fid,fid:p.fid,nickname:p.alias||p.nickname,ocrAliases:Array.isArray(p.ocrAliases)?p.ocrAliases:[],avatarUrl:playerAvatarUrl(p),searchFields:[...playerSearchFields(p),p.id,p.nickname].filter(Boolean).map(String),recentNoShow:recentNoShow(p.plannerAttendance,eventStart(saved.date,saved.time))}]}));
+  const map=new Map(players.map(p=>{const id=String(p.id??p.fid??name(p));const reading=saved.powerByPlayer?.[id]??power(p,kind);return [id,{id,name:name(p),power:Number(reading)||0,hasPower:reading!=null&&reading!==''&&Number.isFinite(Number(reading)),rank:rank(p),alliance:alliance(p),matched:true,tierScore:tierScore(p),furnaceLevel:p.furnaceLevel??p.furnace??p.furnace_level??null,cityPower:p.cityPower??p.powerLevel??p.power??null,languages:recordedLanguageNames(p),playerId:p.fid,fid:p.fid,nickname:p.alias||p.nickname,ocrAliases:Array.isArray(p.ocrAliases)?p.ocrAliases:[],avatarUrl:playerAvatarUrl(p),searchFields:[...playerSearchFields(p),p.id,p.nickname].filter(Boolean).map(String),recentNoShow:recentNoShow(p.plannerAttendance,eventStart(saved.date,saved.time),kind)}]}));
   for(const p of saved.imports||[]){const current=map.get(p.id);map.set(p.id,current?{...current,power:saved.powerByPlayer?.[p.id]??p.power??current.power,hasPower:(saved.powerByPlayer?.[p.id]??p.power)!=null||current.hasPower}:{...p,hasPower:p.power!=null,alliance:p.alliance||'Unassigned',matched:false});}
   return [...map.values()].sort((a,b)=>b.power-a.power||a.name.localeCompare(b.name));
  },[players,kind,saved.imports,saved.powerByPlayer,saved.date,saved.time]);
@@ -338,7 +338,7 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
     <label>Registration alliance<select aria-label={title+' registration alliance'} value={chosen} onChange={e=>selectPlannerContext(e.target.value,1)} style={{...btn,width:'100%',marginTop:4}}>{alliances.map(a=><option key={a}>{a}</option>)}</select></label>
     <fieldset><legend>Legion</legend><div className="legion-switch">{[1,2].map(number=><button key={number} type="button" aria-pressed={legion===number} onClick={()=>selectPlannerContext(chosen,number)} style={{...btn,padding:'6px 3px',borderColor:legion===number?'#a3cbef':'#40546a',background:legion===number?'#2b4660':'#21354b'}}>Legion {number}</button>)}</div></fieldset>
   </div>
-  <div style={{display:'grid',gridTemplateColumns:'repeat('+(isFoundry?3:2)+',minmax(0,1fr))',gap:6,marginBottom:10}}>{[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[])].map(([id,label])=><button key={id} onClick={()=>setView(id)} style={{...btn,background:view===id?'#30465c':'#172a3e',color:'#e9f2fa',padding:'8px 3px',minHeight:44}}>{label}</button>)}</div>
+  <div style={{display:'grid',gridTemplateColumns:'repeat('+(isFoundry?4:3)+',minmax(0,1fr))',gap:6,marginBottom:10}}>{[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[]),['attendance','Attendance']].map(([id,label])=><button key={id} onClick={()=>{setView(id);onAttendanceView?.(id==='attendance');}} aria-pressed={view===id} style={{...btn,background:view===id?'#30465c':'#172a3e',color:'#e9f2fa',padding:'8px 3px',minHeight:44}}>{label}</button>)}</div>
   {notice&&<div role="status" style={{...style,fontSize:13,color:'#f5bd5b'}}>{notice}</div>}
    {onResetPlanner&&plannerMenu&&<div style={style}>
      {!resetScope?<button type="button" style={btn} onClick={()=>setResetScope('both')}>Reset planner</button>:<div role="group" aria-label="Reset planner confirmation" style={{display:'grid',gap:8}}>
@@ -348,6 +348,8 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
        <div style={{display:'flex',gap:8}}><button type="button" style={btn} onClick={()=>setResetScope('')}>Cancel</button><button type="button" style={{...btn,color:'#f3adad'}} onClick={()=>{onResetPlanner(resetScope);setPlannerMenu(false);setResetScope('');setUndo(null);endSelection();setConfirmMove(null);setManaging(null);setNotice('Planner reset requested · syncing');}}>Confirm reset</button></div>
      </div>}
    </div>}
+  {view==='attendance'&&<PlannerAttendance key={saved.occurrenceId} kind={kind} alliance={chosen} legion={legion}
+    plan={saved} players={attendancePlayers} attendanceRevision={attendanceRevision} operations={screenshotStorage?.attendanceOperations} onAttendance={onAttendance} onOpenPlayerProfile={onOpenPlayerProfile}/>}
   {view==='players'&&<>
    {confirmMove&&<div className="legion-move-overlay"><div role="dialog" aria-modal="true" aria-label="Confirm player moves" className="legion-bulk-dialog legion-move-dialog"
      onKeyDown={event=>{if(event.key==='Escape')setConfirmMove(null)}}>
@@ -375,8 +377,8 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
        <strong style={{display:'block',fontSize:19,color:role==='join'?'#9ce0c3':'#b4d8f7'}}>{count}/{limits[role]}</strong><small>{label}</small><div aria-hidden="true" style={{height:4,background:'#30465c',borderRadius:4,marginTop:8}}><div style={{height:4,width:Math.min(100,count/limits[role]*100)+'%',background:role==='join'?'#9ce0c3':'#b4d8f7',borderRadius:4}}/></div>
      </button>)}
      <div style={{fontSize:12,color:'#adc2d6',padding:4,minWidth:0}}><strong data-testid="combatant-power" style={{display:'block',fontSize:19,color:'#eef5fc',overflowWrap:'anywhere'}}>{joined.length>0&&joined.length===missingPower.length?'—':format(total(joined))}</strong>Combatant power{missingPower.length>0&&<span> · {missingPower.length} missing</span>}</div>
-   <PlannerAttendance kind={kind} alliance={chosen} legion={legion} plan={saved} players={attendancePlayers}
-    onSchedule={(date,time)=>update({date,time},'Schedule saved')} onNewEvent={()=>{setUndo(null);onNewEvent();}} onAttendance={onAttendance} card={{gridColumn:"1 / -1",borderTop:"1px solid #30465c",padding:"12px 4px 4px",marginTop:4}} button={btn}/>
+   <PlannerSchedule plan={saved}
+    onSchedule={(date,time)=>update({date,time},'Schedule saved')} onNewEvent={()=>{setUndo(null);onNewEvent();}} card={{gridColumn:"1 / -1",borderTop:"1px solid #30465c",padding:"12px 4px 4px",marginTop:4}} button={btn}/>
    </div>
 
 
@@ -401,7 +403,7 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
      <input type="search" aria-label="Search registration candidates" placeholder="Search players" value={rosterSearch} onChange={e=>setRosterSearch(e.target.value)} style={btn}/>
      <label><input type="checkbox" checked={crossAlliance} onChange={e=>setCrossAlliance(e.target.checked)}/> Search other alliances</label>
       {draftError&&<small role="alert">{draftError}</small>}
-      <div style={{maxHeight:420,overflowY:'auto',display:'grid',gap:5}}>{entries.filter(p=>(allianceEntries.some(entry=>entry.id===p.id)||draftRoles[p.id]||(crossAlliance&&rosterSearch.trim()))&&p.matched&&matchesRoster(p)&&(registrationStep===1||draftRoles[p.id]!=='join')).map(p=>{const role=registrationStep===1?'join':'sub',selected=draftRoles[p.id]===role,blocked=elsewhereFor(p.id).length>0;return <button key={p.id} type="button" aria-pressed={selected} disabled={!selected&&draftCount(role)>=limits[role]} onClick={()=>toggleDraft(p.id,role)} style={{...btn,textAlign:'left',borderColor:selected?'#d4a64c':'#40546a',borderWidth:selected?2:1}}>{p.name} · {p.alliance} · {blocked?assignmentLabel(elsewhereFor(p.id)[0]):p.hasPower?format(p.power):'Missing power'}{selected?' ✓':''}</button>})}</div>
+      <div style={{maxHeight:420,overflowY:'auto',display:'grid',gap:5}}>{entries.filter(p=>(allianceEntries.some(entry=>entry.id===p.id)||draftRoles[p.id]||(crossAlliance&&rosterSearch.trim()))&&p.matched&&matchesRoster(p)&&(registrationStep===1||draftRoles[p.id]!=='join')).map(p=>{const role=registrationStep===1?'join':'sub',selected=draftRoles[p.id]===role,blocked=elsewhereFor(p.id).length>0;return <button key={p.id} type="button" aria-pressed={selected} disabled={!selected&&draftCount(role)>=limits[role]} onClick={()=>toggleDraft(p.id,role)} style={{...btn,textAlign:'left',borderColor:selected?'#d4a64c':'#40546a',borderWidth:selected?2:1}}>{p.name} · {p.alliance} · {blocked?assignmentLabel(elsewhereFor(p.id)[0]):p.hasPower?format(p.power):'Missing power'}{selected?' ✓':''}{p.recentNoShow&&<NoShow/>}</button>})}</div>
      <div style={{display:'flex',gap:8}}><button type="button" style={btn} onClick={()=>{setRegistrationStep(registrationStep===2?1:0);setRosterSearch('')}}>{registrationStep===2?'Back':'Cancel'}</button>{registrationStep===1?<button type="button" style={btn} onClick={()=>{setRegistrationStep(2);setRosterSearch('')}}>Next: substitutes</button>:<button type="button" style={btn} onClick={()=>{setRegistrationStep(3);setRosterSearch('')}}>Next: troop power</button>}</div>
    </section>}
    {registrationStep>=3&&<section aria-label={registrationStep===3?'Participant troop power':'Registration review'} style={{...style,display:'grid',gap:10}}>

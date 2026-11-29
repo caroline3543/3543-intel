@@ -30,7 +30,7 @@ try {
     await profile.waitFor();
     assert.deepEqual(await profile.locator('.soft-profile-body > section > .soft-profile-card-heading > h3').allTextContents(),order);
     assert.equal(await profile.getByRole('button',{name:/Copy player ID/}).count(),1);
-    for(const event of ['Foundry','TAL','Canyon Clash']) await profile.getByText(event,{exact:true}).waitFor();
+    for(const event of ['Foundry','TAL','Canyon Clash']) await profile.locator('.soft-profile-stats.event-stats').getByText(event,{exact:true}).waitFor();
     assert.equal(await profile.locator('details[open]').count(),0);
     assert.doesNotMatch(await profile.innerText(),/Battle roles|Check username with API|Rally setup|Troop inventory/i);
     assert.equal(await profile.evaluate(element=>element.scrollWidth<=element.clientWidth),true);

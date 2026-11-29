@@ -119,7 +119,8 @@ export function workspaceCache(){
 export async function workspaceRequest(method,input){
  let body;
  if(input&&method==='POST'){
-  if(typeof CompressionStream!=='undefined'){
+  if(input.attendance)body=JSON.stringify(input);
+  else if(typeof CompressionStream!=='undefined'){
    const stream=new Blob([JSON.stringify(input.data)]).stream().pipeThrough(new CompressionStream('gzip'));
    const bytes=new Uint8Array(await new Response(stream).arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));body=JSON.stringify({revision:input.revision,encoded:btoa(binary)});
   }else body=JSON.stringify(input);

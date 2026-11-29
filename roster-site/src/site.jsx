@@ -1,3 +1,5 @@
+import {attendanceCompletion} from '../../src/services/eventAttendance.js';
+import {workspaceRequest} from './sharedWorkspace.js';
 import {playerSearchFields} from '../../src/services/playerNames.js';
 import {useMembershipRefresh} from './useMembershipRefresh.js';
 import {MembershipRefreshStatus} from './components/MembershipRefreshStatus.jsx';
@@ -124,7 +126,8 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const [refreshingLab,setRefreshingLab]=useState(false);
   const labBusy=useRef(false);
   const refreshing=useRef(false),stopRefresh=useRef(false);
-  function navigate(id){setReturnToPlanner(null);setTab(id==='teams'?'tal':id);window.scrollTo?.({top:0,behavior:'instant'});}
+  const [attendanceTarget,setAttendanceTarget]=useState(null);
+  function navigate(id,target=null){setAttendanceTarget(target);setReturnToPlanner(null);setTab(id==='teams'?'tal':id);window.scrollTo?.({top:0,behavior:'instant'});}
   function openPlannerProfile(kind,id){foundryScroll.current=window.scrollY||0;setReturnToPlanner(kind);setInitialPlayerId(id);setTab('members');window.scrollTo?.({top:0,behavior:'instant'});}
   function backToPlanner(){setTab(returnToPlanner);setReturnToPlanner(null);requestAnimationFrame(()=>window.scrollTo?.({top:foundryScroll.current,behavior:'instant'}));}
   useEffect(()=>()=>{stopRefresh.current=true;},[]);
@@ -132,6 +135,14 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const [exporting,setExporting]=useState(false);
   const localInitial=useRef(null);if(!localInitial.current)localInitial.current=loadFromStorage(empty);
   const {data,setData:setSharedData,sync,publish,join,retry,resolve}=useSharedWorkspace(localInitial.current);
+  async function saveAttendance(attendance){
+    if(!sync.joined||sync.conflicts?.length)return {error:'Connect to the shared workspace before recording attendance.'};
+    try{return await workspaceRequest('POST',{attendance});}
+    catch(error){
+      if(['TimeoutError','AbortError'].includes(error.name))return {error:'Save could not be confirmed. Tap Retry to check or complete the same save.'};
+      throw error;
+    }finally{void retry();}
+  }
   function setData(value){setSharedData(prev=>{const next=withAutomaticRoles(typeof value==='function'?value(prev):value);latest.current=next;return next;});}
   async function rememberOcrAlias(id,reading,previousAlias=null){
     const alias=String(reading??'').trim().normalize('NFC');
@@ -400,7 +411,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     finally{setExporting(false);}
   }
   if(!sync.ready)return <p role="status" style={{padding:24,color:C.icy}}>Opening shared workspace…</p>;
-  return <main style={{maxWidth:480,margin:'0 auto',paddingBottom:'calc(140px + env(safe-area-inset-bottom, 0px))'}}>
+  return <main className={['foundry','canyon'].includes(tab)?'caroline-event-main':'caroline-main'} style={{margin:'0 auto',paddingBottom:'calc(140px + env(safe-area-inset-bottom, 0px))'}}>
     <div data-workspace-content="" inert={workspaceOpen?'':undefined} aria-hidden={workspaceOpen?'true':undefined}>
     {tab==='members'?<header style={{padding:'13px 16px 8px'}}>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
@@ -476,18 +487,25 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     {returnToPlanner&&tab==='members'&&<div style={{position:'sticky',top:0,zIndex:10,padding:'10px 16px',background:'#142438',borderBottom:'1px solid #40546a'}}><button type="button" style={button} onClick={backToPlanner}>← Back to {EVENT_NAMES[returnToPlanner]}</button></div>}
     {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));setMessage('TAL teamwork preferences saved.');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
     {tab==='events'&&<section aria-label="Events" style={{padding:'12px 16px',display:'grid',gap:8}}>
-      {eventCards.map(({id,label,description,available,icon})=><button key={id} type="button" disabled={!available} onClick={()=>navigate(id)}
-        style={{...button,textAlign:'left',padding:'13px 14px',minHeight:64,display:'grid',gridTemplateColumns:'22px minmax(0,1fr) auto',alignItems:'center',gap:12,opacity:available?1:.56,cursor:available?'pointer':'not-allowed',background:available?'#203449':'#172739',borderColor:available?'#40546a':'#293b4d'}}>
+      {eventCards.map(({id,label,description,available,icon})=><div key={id}><button type="button" disabled={!available} onClick={()=>navigate(id)}
+        style={{...button,width:'100%',textAlign:'left',padding:'13px 14px',minHeight:64,display:'grid',gridTemplateColumns:'22px minmax(0,1fr) auto',alignItems:'center',gap:12,opacity:available?1:.56,cursor:available?'pointer':'not-allowed',background:available?'#203449':'#172739',borderColor:available?'#40546a':'#293b4d'}}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon}/></svg>
         <span style={{display:'grid',gap:3}}><strong style={{fontSize:15,fontWeight:700}}>{label}</strong><span style={{fontSize:12,color:C.icy}}>{description}</span></span>
         <span aria-hidden={available||undefined} style={{fontSize:available?20:14,color:C.icy}}>{available?'›':'Locked'}</span>
-      </button>)}
+      </button>
+      {Object.hasOwn(EVENT_NAMES,id)&&Object.entries(sync.base?.foundry?.eventPlans||{}).flatMap(([key,plan])=>{
+        const [kind,alliance,legion]=JSON.parse(key);
+        if(kind!==id||!plan.date||!plan.time)return [];
+        return <button key={key} type="button" style={{...button,width:'100%',textAlign:'left',marginTop:4,minHeight:44}}
+          onClick={()=>navigate(id,{alliance,legion})}>{alliance} · Legion {legion} · {attendanceCompletion(sync.base.players,{kind,alliance,legion},plan,Date.now())}</button>;
+      })}
+      </div>)}
     </section>}
     {['foundry','castle','canyon','tal'].includes(tab)&&<button type="button" onClick={()=>navigate('events')} style={{...button,margin:'12px 16px'}}>‹ Back to Events</button>}
     {tab==='svs'&&<SvsComparison players={players} lastLabSummary={data.settings?.compareLabTop100||null} onLabSummary={summary=>setData(prev=>({...prev,settings:{...prev.settings,compareLabTop100:summary}}))}/>}
     {tab==='castle'&&<section aria-label="Castle Battle coming soon" style={{minHeight:'60vh',display:'flex',alignItems:'center',justifyContent:'center',padding:'32px 20px',textAlign:'center'}}><div style={{maxWidth:320}}><div style={{width:64,height:64,display:'grid',placeItems:'center',borderRadius:20,background:'#203449',margin:'0 auto 18px',color:C.icy}}><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h2 style={{fontSize:22,margin:'0 0 8px'}}>Castle Battle</h2><p style={{color:C.icy,fontSize:14,margin:'0 0 8px'}}>Coming soon</p><p style={{color:'#B8C8D5',fontSize:14,lineHeight:1.5,margin:0}}>Castle Battle team planning will be available in a future update.</p></div></section>}
     {['foundry','canyon'].filter(kind=>tab===kind||returnToPlanner===kind).map(kind=><div key={kind} style={{display:tab===kind?'block':'none'}}>
-      <EventPlanner extractionInstructions={data.settings?.rosterExtractionInstructions} onSaveExtractionInstructions={value=>setSharedData(prev=>({...prev,settings:{...prev.settings,rosterExtractionInstructions:value}}))} kind={kind} players={activePlayers} attendancePlayers={players} storage={data.foundry}
+      <EventPlanner attendanceRevision={sync.revision} attendanceTarget={attendanceTarget} onAttendanceUpdate={saveAttendance} extractionInstructions={data.settings?.rosterExtractionInstructions} onSaveExtractionInstructions={value=>setSharedData(prev=>({...prev,settings:{...prev.settings,rosterExtractionInstructions:value}}))} kind={kind} players={activePlayers} attendancePlayers={players} storage={data.foundry}
         onUpdate={action=>setData(prev=>updateEventPlanner(prev,action))} onScreenshotUpdate={saveScreenshotImport} onRememberOcrAlias={rememberOcrAlias} teamworkPreferences={data.talTeamPreferences||{}}
         onRoleFeedback={()=>tapFeedback(preferences.haptics,navigator,14)}
         onSaveTeamworkPreferences={prefs=>setData(prev=>({...prev,talTeamPreferences:prefs}))}

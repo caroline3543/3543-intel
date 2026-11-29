@@ -49,10 +49,11 @@ export function changeAttendance(record, update, now=Date.now()) {
   return {...record,calledUp,result,markedAt:new Date(now).toISOString()};
 }
 
-export function recentNoShow(records, currentStart) {
+export function recentNoShow(records, currentStart, kind) {
   const before = Date.parse(currentStart)||Infinity;
   const latest = Object.values(records||{}).filter(row=>
-    (row.result==='attended'||row.result==='no-show')&&Date.parse(row.startAt)<before
+    (!kind||row.kind===kind)&&(row.role!=='sub'||row.calledUp===true)&&
+    ['attended','no-show','excused'].includes(row.result)&&Date.parse(row.startAt)<before
   ).sort((a,b)=>b.startAt.localeCompare(a.startAt)||String(b.markedAt).localeCompare(String(a.markedAt)))[0];
   return latest?.result==='no-show';
 }

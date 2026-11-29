@@ -219,12 +219,12 @@ try {
     await save.click();
     await page.getByText('Event schedule · 2026-11-25 23:30 UTC',{exact:true}).waitFor();
     await page.setViewportSize({width,height:844});
-    await page.getByText('Attendance',{exact:true}).click();
-    await page.getByRole('combobox',{name:'Attendance for Northvale'}).selectOption('no-show');
-    const substitute=page.getByRole('combobox',{name:'Attendance for Lumen'});
-    assert.equal(await substitute.locator('option[value="no-show"]').isDisabled(),true);
-    await substitute.selectOption('not-called');
-    assert.equal(await page.getByRole('combobox',{name:'Attendance for Cypress'}).count(),0);
+    await page.getByRole('button',{name:'Attendance',exact:true}).click();
+    const noShow=page.getByRole('button',{name:'Mark no show for Northvale'});
+    await noShow.click();
+    await page.locator('.attendance-row[data-status="no-show"]').getByText('Northvale').waitFor();
+    assert.equal(await page.getByRole('button',{name:'Mark no show for Lumen'}).isDisabled(),true);
+    assert.equal(await page.getByRole('button',{name:'Mark no show for Cypress'}).count(),0);
 
     await page.getByRole('navigation',{name:'Choose event planner'}).getByRole('button',{name:'Canyon Clash'}).click();
     assert.equal(await page.getByRole('button',{name:'Buildings',exact:true}).count(),0);
@@ -266,8 +266,9 @@ try {
     await canyon.fill('1251234567');await canyon.press('Enter');
     await page.getByRole('button',{name:'Open profile for Northvale'}).click();
     await eventPower.getByText('1.25B',{exact:true}).waitFor();
-    await profile.getByText('Event attendance',{exact:true}).click();
-    const attendanceHistory=profile.locator('details[open]').filter({hasText:'Event attendance'});
+    await profile.getByText('Event reliability',{exact:true}).click();
+    await profile.getByText('Recent attendance',{exact:true}).click();
+    const attendanceHistory=profile.getByText('Recent attendance',{exact:true}).locator('..');
     assert.match(await attendanceHistory.innerText(),/Combatant\s*No-show/);
     await profile.getByRole('button',{name:'Close profile'}).click();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);

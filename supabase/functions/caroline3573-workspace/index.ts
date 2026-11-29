@@ -41,6 +41,24 @@ Deno.serve(async req=>{
    const events=data||[];
    return reply({events,nextCursor:events.length===500?String(events.at(-1).id):null});
   }
+  if(input.action==='attendance-snapshot'){
+   const {data,error}=await db.rpc('caroline_3573_attendance_snapshot',{
+    p_slot:input.slot,p_occurrence:input.occurrence,p_operation:input.operation,p_bulk:input.bulk??null
+   });
+   if(error)throw error;
+   return data?reply(data):reply({error:'Shared workspace is unavailable'},503);
+  }
+  if(input.action==='attendance-commit'){
+   const {data,error}=await db.rpc('caroline_3573_attendance_commit',{
+    p_revision:input.revision,p_occurrence:input.occurrence,p_operation:input.operation,
+    p_records:input.records,p_receipt:input.receipt,p_actor:input.actor
+   });
+   if(error){
+    if(error.code==='57014')return reply({error:'Attendance storage timed out. Retry the same save.'},503);
+    throw error;
+   }
+   return reply(data,data.conflict?409:200);
+  }
   if(input.action==='read'){
    const {data,error}=await db.from('caroline_workspaces').select('data,revision,updated_at').eq('id','3573-leaders').single();
    if(error)throw error;if(input.since===data.revision&&data.data!=null)return reply({unchanged:true,revision:data.revision,updatedAt:data.updated_at});return reply({data:data.data,revision:data.revision,updatedAt:data.updated_at,role:'leader'});
