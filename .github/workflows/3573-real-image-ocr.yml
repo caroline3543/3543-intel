@@ -11,6 +11,8 @@ permissions:
   contents: read
 jobs:
   benchmark:
+    # Paste-only releases are covered by Stage 9 paste browser and performance gates.
+    if: github.head_ref != 'fix/3573-paste-only' && github.ref_name != 'fix/3573-paste-only'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
