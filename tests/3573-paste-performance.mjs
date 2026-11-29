@@ -9,6 +9,7 @@ const roster=Array.from({length:1000},(_,i)=>({
 }));
 const percentile=(values,p)=>values.slice().sort((a,b)=>a-b)[Math.ceil(values.length*p)-1];
 const results=[];
+const failures=[];
 for(const mode of ['exact','needs-review']){
  const eligible=roster.filter(p=>p.alliance==='ARC').slice(0,40);
  const pasted=eligible.map(p=>p.name.replace('Sample',mode==='exact'?'Sample':'Sampel')+'|10000|1|Combatant').join('\n');
@@ -29,8 +30,9 @@ for(const mode of ['exact','needs-review']){
  }
  const parse=samples.map(s=>s.parseMs),matching=samples.map(s=>s.matchingMs);
  const result={mode,rows:40,roster:1000,runs:samples.length,parseMedianMs:percentile(parse,.5),parseP95Ms:percentile(parse,.95),
-   coldMatchMedianMs:percentile(matching,.5),coldMatchP95Ms:percentile(matching,.95),coldMatchMaxMs:Math.max(...matching)};
+   coldMatchMedianMs:percentile(matching,.5),coldMatchP95Ms:percentile(matching,.95),coldMatchMaxMs:Math.max(...matching),endToEndP95Ms:percentile(samples.map(s=>s.parseMs+s.matchingMs),.95)};
  results.push(result);
- assert.ok(result.coldMatchP95Ms<250,'40-row cold match exceeded the 250 ms target');
+ if(result.endToEndP95Ms>=250)failures.push(mode+' exceeded the 250 ms end-to-end target');
 }
 console.log(JSON.stringify({environment:{node:process.version,platform:platform(),arch:arch(),cpu:cpus()[0]?.model},results},null,2));
+assert.deepEqual(failures,[]);
