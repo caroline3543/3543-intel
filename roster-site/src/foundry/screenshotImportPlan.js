@@ -48,7 +48,8 @@ export function createScreenshotMatcher(players,alliance,preferredIds=[],registe
   for(const p of players)for(const alias of nicknamesOf(p)){add(nicknameIndex,spacingKey(alias),p);add(decorativeNicknameIndex,decorativeKey(alias),p);}
   const cache=new Map();
   // Most imports are exact. Build the suggestion indexes only when review needs them.
-  let findLocal,findWider;
+  let findWider;
+  const localIds=new Set(local.map(p=>p.id));
   return function match(name,{fid,source='screenshot'}={}){
     name=exactName(name);
     if(fid){
@@ -75,8 +76,9 @@ export function createScreenshotMatcher(players,alliance,preferredIds=[],registe
     const proposed=currentSafe?current:legacySafe?selected:nickname;
     const automatic=proposed&&decorative.every(p=>p.id===proposed.id)&&nicknames.every(p=>p.id===proposed.id)?proposed:null;
     const safe=!!automatic;
-    const wider=safe?[]:(findWider??=createBulkCandidateSearch(players,alliance))(name);
-    const localSuggestions=safe?[]:(local.length===players.length?[...wider]:(findLocal??=createBulkCandidateSearch(local,alliance))(name)).sort((a,b)=>rank(a)-rank(b));
+    const allSuggestions=safe?[]:(findWider??=createBulkCandidateSearch(players,alliance))(name,true);
+    const wider=allSuggestions.slice(0,8);
+    const localSuggestions=allSuggestions.filter(p=>localIds.has(p.id)).slice(0,8).sort((a,b)=>rank(a)-rank(b));
     const candidates=[...new Map([...(automatic?[automatic]:[]),...exact,...strict,...nicknames,...decorative,...equivalent,...lookalikes,...localSuggestions,...wider].map(p=>[p.id,p])).values()].slice(0,8);
     const suggested=source!=='paste'&&!safe&&equivalent.length===1&&lookalikes.length===1&&equivalent[0].id===lookalikes[0].id&&preferred.has(equivalent[0].id)&&normaliseBulkName(name).length>=4?equivalent[0]:null;
     const result={candidates,player:automatic,suggested};cache.set(cacheKey,result);return result;
