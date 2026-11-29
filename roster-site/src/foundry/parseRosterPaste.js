@@ -127,7 +127,7 @@ export function parseRosterPaste(text, defaultLegion) {
       const layout = header ?? ['name', 'power', 'legion', 'registration', 'fid'];
       if (values.length > layout.length) throw Error('Unexpected columns. Use the extraction header to specify column order.');
       const row = Object.fromEntries(layout.map((field, i) => [field, values[i] ?? '']));
-      if ((!row.name && !(row.power && (row.registration || registration || row.legion || header))) || (!row.power && !row.registration && !registration && !row.fid)) throw Error('Include a username and its power, registration or player ID, or a structured unread-name row with troop power.');
+      if ((!row.name && !row.fid && !(row.power && (row.registration || registration || row.legion || header))) || (!row.power && !row.registration && !registration && !row.fid)) throw Error('Include a username and its power, registration or player ID, or a structured unread-name row with troop power.');
       if (!header && values.length === 2 && !row.power) throw Error('Troop power is empty.');
       const power = pastePower(row.power);
       const legionText = row.legion || '';
