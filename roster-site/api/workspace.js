@@ -1,6 +1,6 @@
 import {commitAttendance} from '../server/attendanceOperation.js';
 import {validateEventPlannerData} from '../server/eventPlannerValidation.js';
-import {gameApiConfig} from '../server/gameApi.js';
+import {attendancePreviewConfig,gameApiConfig,isAttendancePreview} from '../server/gameApi.js';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {accessContext,sameOrigin,respond} from '../server/access.js';
 import {validateWorkspace,WORKSPACE_ID} from '../shared/workspace.js';
@@ -23,12 +23,14 @@ export default async function handler(req,res){
    body.action='commit';body.revision=input.revision;body.data=validateEventPlannerData(validateWorkspace(data));
   }catch(e){return respond(res,400,{error:e.message||'Invalid workspace data.'});}
  }
- const config=gameApiConfig();
+ const preview=attendancePreviewConfig();
+ const config=isAttendancePreview()?preview:gameApiConfig();
  if(!config)return respond(res,503,{error:'Shared storage is not configured.'});
  const {base,key,token}=config;
+ const endpoint=preview?'caroline3573-attendance-qa':'caroline3573-workspace';
  const deadline=Date.now()+26000;
  async function bridge(payload){
-  const response=await fetch(`${base.replace(/\/$/,'')}/functions/v1/caroline3573-workspace`,{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:`Bearer ${key}`,'x-caroline-site-key':token},body:JSON.stringify(payload),signal:AbortSignal.timeout(attendance?Math.max(1,Math.min(14000,deadline-Date.now())):25000)});
+  const response=await fetch(`${base.replace(/\/$/,'')}/functions/v1/${endpoint}`,{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:`Bearer ${key}`,'x-caroline-site-key':token},body:JSON.stringify(payload),signal:AbortSignal.timeout(attendance?Math.max(1,Math.min(14000,deadline-Date.now())):25000)});
   const result=await response.json();
   if (attendance && response.status>=400 && response.status!==409) throw Error(response.status===503?'Attendance storage is busy. Tap Retry to check or complete the same save.':'Unable to save attendance. Tap Retry to try the same save again.');
   return {result,status:response.status};

@@ -12,3 +12,17 @@ export function gameApiConfig(env = process.env) {
     return null;
   }
 }
+
+export const isAttendancePreview = (env = process.env) =>
+  env.VERCEL_ENV === 'preview' && env.VERCEL_GIT_COMMIT_REF === 'fix/3573-event-reliability-preview';
+
+export function attendancePreviewConfig(env=process.env) {
+  if (!isAttendancePreview(env)) return null;
+  const {ATTENDANCE_QA_URL:base,ATTENDANCE_QA_KEY:key,ATTENDANCE_QA_TOKEN:token}=env;
+  if (!base||!key||!token) return null;
+  try {
+    const url=new URL(base);
+    if(url.protocol!=='https:'||!url.hostname.endsWith('.supabase.co'))return null;
+    return {base:url.origin,key,token};
+  } catch {return null;}
+}

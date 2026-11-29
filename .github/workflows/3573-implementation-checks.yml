@@ -9,6 +9,7 @@ on:
     branches:
       - fix/3573-planner-layout
       - fix/3573-attendance-preview
+      - fix/3573-event-reliability-preview
       - work/3573-design-system-implementation
       - work/3573-production-backlog-reconciliation
       - release/3573-membership-integration
@@ -69,13 +70,13 @@ jobs:
         run: node tests/3573-event-planner-browser.mjs
 
       - name: Foundry and Canyon Clash paste and squad interactions
-        if: github.ref_name == 'fix/3573-planner-layout' || github.ref_name == 'fix/3573-attendance-preview'
+        if: github.ref_name == 'fix/3573-planner-layout' || (github.ref_name == 'fix/3573-attendance-preview' || github.ref_name == 'fix/3573-event-reliability-preview')
         run: node tests/3573-paste-squads-browser.mjs
       - name: Foundry and Canyon Clash responsive layout and visual captures
-        if: github.ref_name == 'fix/3573-planner-layout' || github.ref_name == 'fix/3573-attendance-preview'
+        if: github.ref_name == 'fix/3573-planner-layout' || (github.ref_name == 'fix/3573-attendance-preview' || github.ref_name == 'fix/3573-event-reliability-preview')
         run: node tests/3573-planner-layout-browser.mjs
       - name: Upload planner layout screenshots
-        if: always() && (github.ref_name == 'fix/3573-planner-layout' || github.ref_name == 'fix/3573-attendance-preview')
+        if: always() && (github.ref_name == 'fix/3573-planner-layout' || (github.ref_name == 'fix/3573-attendance-preview' || github.ref_name == 'fix/3573-event-reliability-preview'))
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: 3573-planner-layout-captures
