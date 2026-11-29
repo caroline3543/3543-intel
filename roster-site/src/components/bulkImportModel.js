@@ -30,11 +30,12 @@ export function createBulkCandidateSearch(players, preferredAlliance) {
   const numeric = /^\d+$/.test(raw);
   const maxDistance = key.length >= 8 ? 2 : 1;
   const matches = [];
+  const previousRow = new Uint16Array(key.length+1), currentRow = new Uint16Array(key.length+1);
   for (const {player, fields, fid} of indexed) {
    const score = numeric && fid === raw ? 110
     : String(player.name || '').trim() === raw ? 100
     : key.length >= 3 && fields.includes(key) ? 90
-    : key.length >= 4 && fields.some(field => field.length >= 4 && (field.includes(key) || key.includes(field) || withinDistance(field,key,maxDistance))) ? 60 : 0;
+    : key.length >= 4 && fields.some(field => field.length >= 4 && (field.includes(key) || key.includes(field) || withinDistance(field,key,maxDistance,previousRow,currentRow))) ? 60 : 0;
    if (score) matches.push({...player, score});
   }
   return matches.sort((a,b)=>b.score-a.score || Number(b.alliance===preferredAlliance)-Number(a.alliance===preferredAlliance) || a.name.localeCompare(b.name)).slice(0,8);
@@ -45,10 +46,10 @@ export function bulkCandidates(name,players,preferredAlliance){
  return createBulkCandidateSearch(players,preferredAlliance)(name);
 }
 
-function withinDistance(a,b,limit){
+function withinDistance(a,b,limit,previousRow,currentRow){
  if(Math.abs(a.length-b.length)>limit)return false;
  const outside=limit+1;
- let previous=new Uint16Array(b.length+1), current=new Uint16Array(b.length+1);
+ let previous=previousRow, current=currentRow;
  for(let j=0;j<=Math.min(limit,b.length);j++)previous[j]=j;
  if(limit<b.length)previous[limit+1]=outside;
  for(let i=1;i<=a.length;i++){
