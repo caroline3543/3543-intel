@@ -1,3 +1,4 @@
+import {applyAttendanceOperation} from '../../src/services/eventAttendance.js';
 import {useState,useEffect} from 'react';
 import {createRoot} from 'react-dom/client';
 import {addRecordedLanguage} from '../../src/services/gameLanguageService.js';
@@ -120,7 +121,12 @@ function Preview(){
     </nav>
     {kind==='changes'?<NameChanges players={workspace.players} plan={{}} onOpen={open}/>:<EventPlanner key={kind} kind={kind} players={workspace.players} storage={workspace.foundry}
       onRoleFeedback={()=>tapFeedback(readPreferences().haptics,navigator,14)}
-      onUpdate={action=>save(prev=>updateEventPlanner(prev,action))} onScreenshotUpdate={saveScreenshot} onRememberOcrAlias={rememberAlias} onOpenPlayerProfile={open}
+      onUpdate={action=>save(prev=>updateEventPlanner(prev,action))} onAttendanceUpdate={action=>{
+        const result=applyAttendanceOperation(previewWorkspace(),action,'sample-session');
+        sessionStorage.setItem(previewStorageKey,JSON.stringify(result.workspace));
+        save(result.workspace);
+        return result;
+      }} onScreenshotUpdate={saveScreenshot} onRememberOcrAlias={rememberAlias} onOpenPlayerProfile={open}
       teamworkPreferences={teamwork} onSaveTeamworkPreferences={setTeamwork}
       onUpdatePlayerLanguage={(ids,language)=>save(prev=>({...prev,players:prev.players.map(player=>
         ids.includes(player.id)?addRecordedLanguage(player,language):player)}))}/>}
