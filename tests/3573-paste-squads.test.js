@@ -80,3 +80,13 @@ test('candidate preview disables shared workspace access even with production-sh
   assert.equal(configured({...credentials,VERCEL_ENV:'production',VERCEL_GIT_COMMIT_REF:branch}),true);
  }
 });
+
+test('unlocked squads differ by at most one player even with uneven or missing power',()=>{
+ for(let count=2;count<=6;count++)for(let n=count;n<=30;n++)for(let seed=0;seed<20;seed++){
+ const players=Array.from({length:n},(_,i)=>({id:String(i),name:'P'+i,power:(seed*17+i*31+i*i*7)%101,hasPower:i%7!==0}));
+ const result=balanceEventSquads({players,count,leaderIds:[],plan:{},preferences:{}});
+ const sizes=Object.values(result.members).map(team=>team.length);
+ assert.ok(Math.max(...sizes)-Math.min(...sizes)<=1);
+ assert.equal(Object.keys(result.teams).length,n);
+ }
+});
