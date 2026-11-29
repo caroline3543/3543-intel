@@ -24,7 +24,7 @@ export function createBulkCandidateSearch(players, preferredAlliance) {
   fields: [...new Set([player.name, ...(player.searchFields || []), player.id].filter(Boolean).map(normaliseBulkName))],
   fid: String(player.playerId || player.fid || player.id),
  }));
- return name => {
+ return (name, includeAll = false) => {
   const raw = String(name || '').trim();
   const key = normaliseBulkName(name);
   const numeric = /^\d+$/.test(raw);
@@ -38,7 +38,7 @@ export function createBulkCandidateSearch(players, preferredAlliance) {
     : key.length >= 4 && fields.some(field => field.length >= 4 && (field.includes(key) || key.includes(field) || withinDistance(field,key,maxDistance,previousRow,currentRow))) ? 60 : 0;
    if (score) matches.push({...player, score});
   }
-  return matches.sort((a,b)=>b.score-a.score || Number(b.alliance===preferredAlliance)-Number(a.alliance===preferredAlliance) || a.name.localeCompare(b.name)).slice(0,8);
+  return matches.sort((a,b)=>b.score-a.score || Number(b.alliance===preferredAlliance)-Number(a.alliance===preferredAlliance) || a.name.localeCompare(b.name)) .slice(0,includeAll?undefined:8);
  };
 }
 
