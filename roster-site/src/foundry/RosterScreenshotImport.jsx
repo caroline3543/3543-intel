@@ -21,7 +21,7 @@ function restorePaste(session, kind, alliance) {
   };
 }
 
-export function RosterScreenshotImport({ kind, title, alliance, activeLegion, storage, players, preferredIds, occurrenceIds, onSave, onRememberOcrAlias, children, onContinueTeams, extractionInstructions, onSaveExtractionInstructions }) {
+export function RosterScreenshotImport({ kind, title, alliance, activeLegion, storage, players, preferredIds, occurrenceIds, onSave, onRememberOcrAlias, children, onContinueTeams, extractionInstructions, onSaveExtractionInstructions, actionMode }) {
   const sessionKey = kind + ':' + alliance;
   const [session, setSession] = useState(null);
   const latest = useRef(null);
@@ -217,8 +217,8 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
   }
 
   return <section className="screenshot-import" aria-label="Roster import">
-    <button ref={launchRef} type="button" className="screenshot-primary" onClick={() => {setPowerOnly(false);setWorkspaceOpen(true)}}>Import roster</button>
-    <button type="button" onClick={()=>{setPowerOnly(true);setWorkspaceOpen(true)}}>Paste troop power only</button>
+    {(actionMode===undefined||actionMode==='add')&&<button ref={launchRef} type="button" className="screenshot-primary" onClick={() => {setPowerOnly(false);setWorkspaceOpen(true)}}>Import roster</button>}
+    {(actionMode===undefined||actionMode==='power')&&<button type="button" onClick={()=>{setPowerOnly(true);setWorkspaceOpen(true)}}>Paste troop power only</button>}
     {workspaceOpen && createPortal(<section ref={workspaceRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Roster import workspace" className="stage9-import-workspace">
       <header className="stage9-import-header"><div><small>{title} · {alliance} · Legion {review?.legion ?? activeLegion}</small><h2>{powerOnly?'Import troop power':'Import roster'}</h2></div><button type="button" disabled={checkingPending} onClick={closeWorkspace}>Close</button></header>
       <div className="stage9-import-content">
