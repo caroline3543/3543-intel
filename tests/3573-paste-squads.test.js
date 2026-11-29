@@ -90,3 +90,14 @@ test('unlocked squads differ by at most one player even with uneven or missing p
  assert.equal(Object.keys(result.teams).length,n);
  }
 });
+
+test('power optimisation preserves leaders, locks, manual moves and complete allocation',()=>{
+ for(let count=2;count<=6;count++)for(let n=count+3;n<=30;n++)for(let seed=0;seed<10;seed++){
+ const players=Array.from({length:n},(_,i)=>({id:String(i),name:'P'+i,power:(seed*17+i*31+i*i*7)%101,hasPower:i%7!==0}));
+ const result=balanceEventSquads({players,count,leaderIds:['0'],plan:{teams:{1:'Yellow',2:'Blue'},teamLocks:{1:true},manualTeams:{2:true}},preferences:{}});
+ assert.equal(result.teams['0'],Object.keys(result.leaders).find(team=>result.leaders[team]==='0'));
+ assert.equal(result.teams['1'],'Yellow');assert.equal(result.teams['2'],'Blue');
+ assert.equal(Object.keys(result.teams).length,n);
+ assert.equal(new Set(Object.values(result.members).flat().map(p=>p.id)).size,n);
+ }
+});
