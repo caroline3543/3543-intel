@@ -267,9 +267,11 @@ try {
     await page.getByRole('button',{name:'Open profile for Northvale'}).click();
     await eventPower.getByText('1.25B',{exact:true}).waitFor();
     await profile.getByText('Event reliability',{exact:true}).click();
-    await profile.getByText('Recent attendance',{exact:true}).click();
-    const attendanceHistory=profile.getByText('Recent attendance',{exact:true}).locator('..');
-    assert.match(await attendanceHistory.innerText(),/Combatant\s*No-show/);
+    await profile.getByText('Attendance history',{exact:true}).click();
+    await profile.getByRole('button',{name:/^Foundry, .*No-show$/}).click();
+    const attendanceHistory=profile.getByRole('region',{name:'Attendance occurrence'});
+    await attendanceHistory.getByText('Combatant',{exact:true}).waitFor();
+    await attendanceHistory.getByText('No-show',{exact:true}).waitFor();
     await profile.getByRole('button',{name:'Close profile'}).click();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await page.getByRole('button',{name:'Teams',exact:true}).click();

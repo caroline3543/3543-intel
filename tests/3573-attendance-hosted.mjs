@@ -3,15 +3,18 @@ import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
 
 const {ATTENDANCE_QA_ORIGIN: origin, ATTENDANCE_QA_CAPTURES: captures='attendance-hosted-captures'} = process.env;
-const password = process.env.ATTENDANCE_QA_PASSWORD ||
-  (process.argv.includes('--password-stdin') ? (await new Response(process.stdin.toWeb?.() ??
-    (await import('node:stream')).Readable.toWeb(process.stdin)).text()).trim() : '');
+const password = process.env.ATTENDANCE_QA_PASSWORD;
 assert.ok(origin && password, 'Set the isolated attendance preview origin and QA password.');
 assert.match(origin, /^https:\/\/3573-caroline-[a-z0-9-]+\.vercel\.app$/);
 const headers = {Origin: origin};
-const browser = await chromium.launch();
+const proxy = process.env.ATTENDANCE_QA_USE_PROXY && process.env.HTTPS_PROXY ? {server:process.env.HTTPS_PROXY} : undefined;
+const browser = await chromium.launch({proxy});
 async function signIn() {
   const context = await browser.newContext({viewport:{width:428,height:926}});
+  if (process.env.ATTENDANCE_QA_SHARE) {
+    const access = await context.request.get(origin + '/?_vercel_share=' + encodeURIComponent(process.env.ATTENDANCE_QA_SHARE));
+    assert.equal(access.status(), 200, 'Open the protected preview with the deployment-scoped share');
+  }
   const denied = await context.request.get(origin + '/api/workspace');
   assert.equal(denied.status(), 401);
   const login = await context.request.post(origin + '/api/session', {headers, data:{password}});
