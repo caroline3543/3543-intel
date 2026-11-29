@@ -358,11 +358,11 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
        }}>Confirm move</button>
      </div>
    </div></div>}
-   <div style={{...style,display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
-     {[['join','Combatants',joined.length],['sub','Substitutes',subs.length]].map(([role,label,count])=><button key={role} type="button" aria-pressed={roleFilter===role} onClick={()=>{setRoleFilter(roleFilter===role?'all':role)}} style={{...btn,textAlign:'left',minHeight:60,borderColor:roleFilter===role?'#a3cbef':'#40546a'}}>
-       <strong style={{display:'block',fontSize:19,color:role==='join'?'#a0e2bf':'#b7dbff'}}>{count}/{limits[role]}</strong>{label}
+   <div style={{...style,display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8,background:'#142335'}}>
+     {[['join','Combatants',joined.length],['sub','Substitutes',subs.length]].map(([role,label,count])=><button key={role} type="button" aria-pressed={roleFilter===role} onClick={()=>{setRoleFilter(roleFilter===role?'all':role)}} style={{...btn,textAlign:'left',minHeight:60,background:'transparent',borderColor:roleFilter===role?'#a3cbef':'transparent',padding:'4px'}}>
+       <strong style={{display:'block',fontSize:19,color:role==='join'?'#a0e2bf':'#b7dbff'}}>{count}/{limits[role]}</strong><small>{label}</small><div aria-hidden="true" style={{height:4,background:'#30465c',borderRadius:4,marginTop:8}}><div style={{height:4,width:Math.min(100,count/limits[role]*100)+'%',background:role==='join'?'#9ce0c3':'#b4d8f7',borderRadius:4}}/></div>
      </button>)}
-     <div style={{gridColumn:'1 / -1',fontSize:13,color:'#adc2d6'}}>Combatant power <strong style={{color:'#eef5fc'}}>{joined.length>0&&joined.length===missingPower.length?'—':format(total(joined))}</strong>{missingPower.length>0&&<span> · {missingPower.length} missing</span>}</div>
+     <div style={{fontSize:12,color:'#adc2d6',padding:4,minWidth:0}}><strong style={{display:'block',fontSize:19,color:'#eef5fc',overflowWrap:'anywhere'}}>{joined.length>0&&joined.length===missingPower.length?'—':format(total(joined))}</strong>Combatant power{missingPower.length>0&&<span> · {missingPower.length} missing</span>}</div>
    </div>
    {onResetPlanner&&plannerMenu&&<div style={style}>
      {!resetScope?<button type="button" style={btn} onClick={()=>setResetScope('both')}>Reset planner</button>:<div role="group" aria-label="Reset planner confirmation" style={{display:'grid',gap:8}}>
@@ -407,17 +407,16 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
    <div style={{...style,padding:12}}>
      {rosterAction==='add'&&<button type="button" style={{...btn,width:'100%',marginBottom:10}} onClick={beginRegistration}>{joined.length+subs.length?'Edit participants':'Manually register players'}</button>}
      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}>
-       <h2 style={{fontSize:16,margin:0}}>Legion {legion} roster</h2>
-       <button type="button" style={{...btn,background:bulkMode?'#344c63':'#21354b'}} aria-pressed={bulkMode} onClick={()=>{if(bulkMode)endSelection();else{setEditingPower(null);setManaging(null);setBulkMode(true)}}}>{bulkMode?'Done':'Select'}</button>
+       {(joined.length+subs.length>0||!participantsOnly)&&<button type="button" style={{...btn,background:bulkMode?'#344c63':'#21354b'}} aria-pressed={bulkMode} onClick={()=>{if(bulkMode)endSelection();else{setEditingPower(null);setManaging(null);setBulkMode(true)}}}>{bulkMode?'Done':'Select'}</button>}
      </div>
-     <div className="legion-roster-tools">
+     {(joined.length+subs.length>0||!participantsOnly)&&<div className="legion-roster-tools">
        <input type="search" aria-label="Search roster" placeholder="Search roster" style={btn} value={rosterSearch} onChange={e=>setRosterSearch(e.target.value)}/>
        <select aria-label="Sort roster" value={rosterSort} onChange={e=>setRosterSort(e.target.value)} style={btn}>
          <option value="power">Highest power</option><option value="name">Name A–Z</option><option value="rank">Rank, then power</option>
        </select>
-       <label><input type="checkbox" checked={participantsOnly} onChange={e=>{setParticipantsOnly(e.target.checked);setRoleFilter('all')}}/> Participants only</label>
+       <select aria-label="Roster filter" style={btn} value={participantsOnly?'participants':'all'} onChange={e=>{setParticipantsOnly(e.target.value==='participants');setRoleFilter('all')}}><option value="participants">Registered players</option><option value="all">All alliance members</option></select>
        {roleFilter!=='all'&&<button type="button" style={btn} onClick={()=>{setRoleFilter('all')}}>Clear role filter</button>}
-     </div>
+     </div>}
      {bulkMode&&<div className="legion-bulk-actions" aria-label="Bulk player actions">
        <strong role="status">{bulkSelected.length} selected</strong>
        <button type="button" style={btn} onClick={()=>setBulkSelected(ids=>[...new Set([...ids,...sortedRoster.filter(p=>p.matched).map(p=>p.id)])])}>Select all matching</button>
@@ -430,7 +429,7 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
          <button type="button" style={btn} onClick={()=>openEditor('actions',selectedIds())}>More actions</button>
        </div>}
      </div>}
-     {sortedRoster.length===0&&<p style={{color:'#adc2d6'}}>{rosterSearch?'No matching players.':participantsOnly&&joined.length+subs.length===0?'No players registered. Select players or import a roster to get started.':'No players in this view.'}</p>}
+     {sortedRoster.length===0&&(participantsOnly&&joined.length+subs.length===0?<div style={{textAlign:'center',padding:'28px 12px',color:'#adc2d6'}}><svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v2"/></svg><h3 style={{color:'#eef5fc',margin:'8px 0'}}>Your roster is empty</h3><p style={{margin:0}}>Import your in-game registration list or manually add players to this legion.</p></div>:<p style={{color:'#adc2d6'}}>{rosterSearch?'No matching players.':'No players in this view.'}</p>)}
      {(rosterSort==='rank'?groupedRanks:[null]).map(group=>{
        const rows=group?sortedRoster.filter(p=>p.rank===group):sortedRoster;
        if(!rows.length)return null;
