@@ -23,6 +23,8 @@ const foundry={
   registeredUnder:Object.fromEntries(players.slice(0,8).map(p=>[p.id,'ARC'])),teams:{},assignments:{},
   eventPlans:{[plannerKey('foundry','ARC',2)]:{...plannerSlot(null,'foundry','ARC',2),
     registrations:{'sample-8':'sub'},registeredUnder:{'sample-8':'ARC'}},
+    [plannerKey('canyon','ARC',1)]:{...plannerSlot(null,'canyon','ARC',1),
+      registrations:{'sample-0':'join'},registeredUnder:{'sample-0':'ARC'}},
     [plannerKey('canyon','WAR',2)]:{...plannerSlot(null,'canyon','WAR',2),
       registrations:{'sample-9':'sub'},registeredUnder:{'sample-9':'WAR'}}},
 };

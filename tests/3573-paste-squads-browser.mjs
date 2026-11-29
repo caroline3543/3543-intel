@@ -58,7 +58,8 @@ try{
    await page.screenshot({path:`${output}/${kind==='Foundry'?'foundry':'canyon'}-${width}-${stage}.png`,animations:'disabled'});
   };
   await page.getByRole('navigation',{name:'Choose event planner'}).getByRole('button',{name:kind,exact:true}).click();
-  await page.getByRole('button',{name:'Import roster'}).click();
+  await page.getByRole('button',{name:'Add players',exact:true}).click();
+  await page.getByRole('button',{name:'Import roster',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Roster import workspace'});
   assert.equal(await dialog.locator('input[type=file]').count(),0);
   assert.equal(await dialog.getByRole('button',{name:'Upload screenshots'}).count(),0);
@@ -164,7 +165,8 @@ Lumen\t${p[4]}\t1\tSubstitute`;
    const reopen=async()=>{
     await page.reload();
     await page.getByRole('navigation',{name:'Choose event planner'}).getByRole('button',{name:kind,exact:true}).click();
-    await page.getByRole('button',{name:'Import roster'}).click();
+    await page.getByRole('button',{name:'Add players',exact:true}).click();
+    await page.getByRole('button',{name:'Import roster',exact:true}).click();
    };
    await reopen();
    await dialog.getByRole('button',{name:'Check save status'}).click();

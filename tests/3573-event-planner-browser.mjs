@@ -66,6 +66,7 @@ try {
     await page.clock.setFixedTime(new Date('2026-11-26T00:30:00Z'));
     await page.goto(origin+'/event-preview.html'+(process.env.EVENT_PREVIEW_QUERY||''));
     const foundry=page.getByRole('combobox',{name:'Foundry registration alliance'});
+    await foundry.waitFor();
     assert.deepEqual((await foundry.locator('option').allTextContents()).slice(0,4),['ARC','HOT','RKG','WAR']);
     assert.ok(await page.getByRole('button',{name:'Buildings',exact:true}).isVisible());
     const roster=page.locator('.legion-player');
@@ -111,10 +112,12 @@ try {
     await participants.selectOption('participants');
     assert.equal(await roster.count(),7);
     await participants.selectOption('all');
-    const total=await page.getByText(/^Combatant power/).innerText();
+    const combatantPower=page.getByTestId('combatant-power');
+    const total=await combatantPower.innerText();
+    assert.equal(total,'123,497,249');
     await page.getByRole('button',{name:/1\/10 Substitutes/}).click();
     assert.equal(await roster.count(),1);
-    assert.equal(await page.getByText(/^Combatant power/).innerText(),total);
+    assert.equal(await combatantPower.innerText(),total);
     await page.getByRole('button',{name:'Clear role filter'}).click();
     const sort=page.getByRole('combobox',{name:'Sort roster'});
     assert.equal(await sort.inputValue(),'rank');
@@ -150,8 +153,9 @@ try {
     await page.getByRole('button',{name:'Aster · Legion 1 Combatant',exact:true}).waitFor();
     assert.deepEqual(await page.evaluate(()=>window.rolePulses),[14]);
     await page.getByRole('button',{name:'Legion 2',exact:true}).click();
-    await participants.selectOption('participants');
     assert.equal(await roster.count(),0);
+    assert.equal(await participants.count(),0);
+    await page.getByRole('heading',{name:'Your roster is empty'}).waitFor();
     await page.getByRole('button',{name:'Legion 1',exact:true}).click();
     await page.getByRole('button',{name:'Edit troop power for Northvale'}).click();
     const input=page.getByRole('textbox',{name:'Troop power for Northvale',exact:true});
@@ -246,6 +250,8 @@ try {
     await search.fill('Northvale');
     const north=crossGuided.getByRole('button',{name:/Northvale/});
     if(await north.getAttribute('aria-pressed')!=='true')await north.click();
+    await search.fill('Ember');
+    await crossGuided.getByRole('button',{name:/Ember/}).click();
     await search.fill('Cypress');
     const cypress=crossGuided.getByRole('button',{name:/Cypress/});
     if(await cypress.getAttribute('aria-pressed')!=='true')await cypress.click();

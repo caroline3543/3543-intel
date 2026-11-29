@@ -159,6 +159,10 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
  };
  useEffect(()=>{setRegistrationStep(0);setPowerOpen(false);setDraftPowers({});setPowerDraft({});setDraftRoles({});setDraftError('');},[chosen,legion,kind,saved.occurrenceId]);
  const selectPlannerContext=(tag,number)=>{if(tag===chosen&&number===legion)return;if((registrationStep>0||powerOpen)&&!window.confirm('Discard unsaved changes and switch roster?'))return;changeSelection(tag,number);};
+ const toggleRosterAction=action=>{
+  if((registrationStep>0||powerOpen)&&!window.confirm('Discard unsaved changes and switch roster actions?'))return;
+  setPowerOpen(false);setRegistrationStep(0);setRosterAction(current=>current===action?'':action);
+ };
  const beginRegistration=()=>{setCrossAlliance(false);setDraftMoves({});setPowerOpen(false);setDraftOriginal({...registrations});setDraftPowers({});setDraftError('');setDraftRoles(Object.fromEntries([...joined.map(p=>[p.id,'join']),...subs.map(p=>[p.id,'sub'])]));setRegistrationStep(1);setRosterSearch('');};
  const draftCount=role=>Object.values(draftRoles).filter(v=>v===role).length;
  const toggleDraft=(id,role)=>{const locations=elsewhereFor(id);if(draftRoles[id]!==role&&locations.length){if(locations.length!==1){setDraftError('Resolve duplicate assignments first.');return;}if(!window.confirm('Move player from '+assignmentLabel(locations[0])+'?'))return;setDraftMoves(old=>({...old,[id]:locations[0]}));}setDraftRoles(old=>{const next={...old};if(next[id]===role){delete next[id];return next;}if(Object.values(old).filter(v=>v===role).length>=limits[role])return old;next[id]=role;return next;});onRoleFeedback?.();};
@@ -328,14 +332,22 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
     </div>}
   </div>;
  };
- return <section style={{padding:'10px 16px 110px',color:'#eef5fc'}}>
-  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:9}}><div><h1 style={{fontSize:25,margin:'0 0 2px'}}>{title}</h1></div><div style={{display:'flex',gap:6}}>{undo&&<button style={btn} onClick={()=>{onSaveFoundry?.(undo);setUndo(null);setNotice('Last change undone')}}>Undo</button>}{onResetPlanner&&<button type="button" aria-label="Planner options" aria-expanded={plannerMenu} style={btn} onClick={()=>{setPlannerMenu(v=>!v);setResetScope('')}}>•••</button>}</div></div>
+ return <section style={{padding:'10px 16px 110px',background:'#0c1625',color:'#eef5fc'}}>
+  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:9}}><div><h1 style={{fontSize:25,margin:'0 0 2px'}}>{title}</h1></div><div style={{display:'flex',gap:6}}>{undo&&<button style={btn} onClick={()=>{onSaveFoundry?.(undo);setUndo(null);setNotice('Last change undone')}}>Undo</button>}{onResetPlanner&&<button type="button" aria-label="Planner options" aria-expanded={plannerMenu} style={{...btn,minWidth:44,minHeight:44}} onClick={()=>{setPlannerMenu(v=>!v);setResetScope('')}}>•••</button>}</div></div>
   <div className="legion-context">
     <label>Registration alliance<select aria-label={title+' registration alliance'} value={chosen} onChange={e=>selectPlannerContext(e.target.value,1)} style={{...btn,width:'100%',marginTop:4}}>{alliances.map(a=><option key={a}>{a}</option>)}</select></label>
     <fieldset><legend>Legion</legend><div className="legion-switch">{[1,2].map(number=><button key={number} type="button" aria-pressed={legion===number} onClick={()=>selectPlannerContext(chosen,number)} style={{...btn,padding:'6px 3px',borderColor:legion===number?'#a3cbef':'#40546a',background:legion===number?'#2b4660':'#21354b'}}>Legion {number}</button>)}</div></fieldset>
   </div>
-  <div style={{display:'grid',gridTemplateColumns:'repeat('+(isFoundry?3:2)+',minmax(0,1fr))',gap:6,marginBottom:10}}>{[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[])].map(([id,label])=><button key={id} onClick={()=>setView(id)} style={{...btn,background:view===id?'#30465c':'#172a3e',color:'#e9f2fa',padding:'8px 3px',minHeight:40}}>{label}</button>)}</div>
+  <div style={{display:'grid',gridTemplateColumns:'repeat('+(isFoundry?3:2)+',minmax(0,1fr))',gap:6,marginBottom:10}}>{[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[])].map(([id,label])=><button key={id} onClick={()=>setView(id)} style={{...btn,background:view===id?'#30465c':'#172a3e',color:'#e9f2fa',padding:'8px 3px',minHeight:44}}>{label}</button>)}</div>
   {notice&&<div role="status" style={{...style,fontSize:13,color:'#f5bd5b'}}>{notice}</div>}
+   {onResetPlanner&&plannerMenu&&<div style={style}>
+     {!resetScope?<button type="button" style={btn} onClick={()=>setResetScope('both')}>Reset planner</button>:<div role="group" aria-label="Reset planner confirmation" style={{display:'grid',gap:8}}>
+       <strong>Reset {chosen} {title} planner?</strong>
+       <label>Legions <select style={btn} value={resetScope} onChange={e=>setResetScope(e.target.value)}><option value="both">Both legions</option><option value="1">Legion 1 only</option><option value="2">Legion 2 only</option></select></label>
+       <small>Clears registrations, teams, assignments and schedule. Previous roster, troop power and attendance history are preserved.</small>
+       <div style={{display:'flex',gap:8}}><button type="button" style={btn} onClick={()=>setResetScope('')}>Cancel</button><button type="button" style={{...btn,color:'#f3adad'}} onClick={()=>{onResetPlanner(resetScope);setPlannerMenu(false);setResetScope('');setUndo(null);endSelection();setConfirmMove(null);setManaging(null);setNotice('Planner reset requested · syncing');}}>Confirm reset</button></div>
+     </div>}
+   </div>}
   {view==='players'&&<>
    {confirmMove&&<div className="legion-move-overlay"><div role="dialog" aria-modal="true" aria-label="Confirm player moves" className="legion-bulk-dialog legion-move-dialog"
      onKeyDown={event=>{if(event.key==='Escape')setConfirmMove(null)}}>
@@ -360,27 +372,22 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
    </div></div>}
    <div style={{...style,display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8,background:'#142335'}}>
      {[['join','Combatants',joined.length],['sub','Substitutes',subs.length]].map(([role,label,count])=><button key={role} type="button" aria-pressed={roleFilter===role} onClick={()=>{setRoleFilter(roleFilter===role?'all':role)}} style={{...btn,textAlign:'left',minHeight:60,background:'transparent',borderColor:roleFilter===role?'#a3cbef':'transparent',padding:'4px'}}>
-       <strong style={{display:'block',fontSize:19,color:role==='join'?'#a0e2bf':'#b7dbff'}}>{count}/{limits[role]}</strong><small>{label}</small><div aria-hidden="true" style={{height:4,background:'#30465c',borderRadius:4,marginTop:8}}><div style={{height:4,width:Math.min(100,count/limits[role]*100)+'%',background:role==='join'?'#9ce0c3':'#b4d8f7',borderRadius:4}}/></div>
+       <strong style={{display:'block',fontSize:19,color:role==='join'?'#9ce0c3':'#b4d8f7'}}>{count}/{limits[role]}</strong><small>{label}</small><div aria-hidden="true" style={{height:4,background:'#30465c',borderRadius:4,marginTop:8}}><div style={{height:4,width:Math.min(100,count/limits[role]*100)+'%',background:role==='join'?'#9ce0c3':'#b4d8f7',borderRadius:4}}/></div>
      </button>)}
-     <div style={{fontSize:12,color:'#adc2d6',padding:4,minWidth:0}}><strong style={{display:'block',fontSize:19,color:'#eef5fc',overflowWrap:'anywhere'}}>{joined.length>0&&joined.length===missingPower.length?'—':format(total(joined))}</strong>Combatant power{missingPower.length>0&&<span> · {missingPower.length} missing</span>}</div>
+     <div style={{fontSize:12,color:'#adc2d6',padding:4,minWidth:0}}><strong data-testid="combatant-power" style={{display:'block',fontSize:19,color:'#eef5fc',overflowWrap:'anywhere'}}>{joined.length>0&&joined.length===missingPower.length?'—':format(total(joined))}</strong>Combatant power{missingPower.length>0&&<span> · {missingPower.length} missing</span>}</div>
    <PlannerAttendance kind={kind} alliance={chosen} legion={legion} plan={saved} players={attendancePlayers}
     onSchedule={(date,time)=>update({date,time},'Schedule saved')} onNewEvent={()=>{setUndo(null);onNewEvent();}} onAttendance={onAttendance} card={{gridColumn:"1 / -1",borderTop:"1px solid #30465c",padding:"12px 4px 4px",marginTop:4}} button={btn}/>
    </div>
-   {onResetPlanner&&plannerMenu&&<div style={style}>
-     {!resetScope?<button type="button" style={btn} onClick={()=>setResetScope('both')}>Reset planner</button>:<div role="group" aria-label="Reset planner confirmation" style={{display:'grid',gap:8}}>
-       <strong>Reset {chosen} {title} planner?</strong>
-       <label>Legions <select style={btn} value={resetScope} onChange={e=>setResetScope(e.target.value)}><option value="both">Both legions</option><option value="1">Legion 1 only</option><option value="2">Legion 2 only</option></select></label>
-       <small>Clears registrations, teams, assignments and schedule. Previous roster, troop power and attendance history are preserved.</small>
-       <div style={{display:'flex',gap:8}}><button type="button" style={btn} onClick={()=>setResetScope('')}>Cancel</button><button type="button" style={{...btn,color:'#f3adad'}} onClick={()=>{onResetPlanner(resetScope);setPlannerMenu(false);setResetScope('');setUndo(null);endSelection();setConfirmMove(null);setManaging(null);setNotice('Planner reset requested · syncing');}}>Confirm reset</button></div>
-     </div>}
-   </div>}
 
-   <div style={{display:'grid',gap:8,margin:'12px 0'}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h2 style={{fontSize:16,margin:0}}>Legion {legion} roster</h2><small>{joined.length+subs.length} players</small></div><button type="button" aria-expanded={rosterAction==='add'} style={{...btn,background:'#f5ad36',color:'#101b29',fontWeight:700,minHeight:44}} onClick={()=>{setPowerOpen(false);setRegistrationStep(0);setRosterAction(v=>v==='add'?'':'add')}}>Add players</button><button type="button" aria-expanded={rosterAction==='power'} style={{...btn,minHeight:44}} onClick={()=>{setPowerOpen(false);setRegistrationStep(0);setRosterAction(v=>v==='power'?'':'power')}}>Update troop power</button></div>
-   <RosterScreenshotImport actionMode={rosterAction} key={chosen} kind={kind} title={title} alliance={chosen} activeLegion={legion} storage={screenshotStorage} players={entries.filter(p=>p.matched)} preferredIds={allianceEntries.filter(p=>p.matched).map(p=>p.id)}
+
+   <div style={{display:'grid',gap:8,margin:'12px 0'}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h2 style={{fontSize:16,margin:0}}>Legion {legion} roster</h2><small>{joined.length+subs.length} players</small></div><button type="button" aria-expanded={rosterAction==='add'} style={{...btn,background:'#f5ad36',color:'#101b29',fontWeight:700,minHeight:44}} onClick={()=>toggleRosterAction('add')}>Add players</button><button type="button" aria-expanded={rosterAction==='power'} style={{...btn,minHeight:44}} onClick={()=>toggleRosterAction('power')}>Update troop power</button></div>
+   <RosterScreenshotImport actionMode={registrationStep>0||powerOpen?'':rosterAction} key={chosen} kind={kind} title={title} alliance={chosen} activeLegion={legion} storage={screenshotStorage} players={entries.filter(p=>p.matched)} preferredIds={allianceEntries.filter(p=>p.matched).map(p=>p.id)}
      occurrenceIds={{[legion]:saved.occurrenceId,[otherLegion]:otherPlan.occurrenceId}} onSave={onSaveScreenshotPowers} onRememberOcrAlias={onRememberOcrAlias} extractionInstructions={extractionInstructions} onSaveExtractionInstructions={onSaveExtractionInstructions} onContinueTeams={()=>setView('teams')}>
 
+     {rosterAction==='add'&&registrationStep===0&&<button type="button" style={btn} onClick={beginRegistration}>{joined.length+subs.length?'Edit participants':'Manually register players'}</button>}
+     {rosterAction==='power'&&!powerOpen&&<button type="button" style={btn} onClick={()=>{setPowerOpen(true);setPowerDraft({});setPowerSearch('');setPowerFilter('all')}}>Manually record troop power</button>}
    </RosterScreenshotImport>
-   {rosterAction==='power'&&<button type="button" style={{...btn,width:'100%'}} onClick={()=>{setPowerOpen(v=>!v);setPowerDraft({});setPowerSearch('');setPowerFilter('all');setRegistrationStep(0)}}>{powerOpen?'Cancel power recording':'Manually record troop power'}</button>}
+   {rosterAction==='power'&&powerOpen&&<button type="button" style={{...btn,width:'100%'}} onClick={()=>setPowerOpen(false)}>Cancel power recording</button>}
    {powerOpen&&<section aria-label="Independent troop power" style={{...style,display:'grid',gap:10}}>
      <strong>Record troop power · {chosen}</strong><small>Power only. Registration and legion assignments will not change.</small>
      <input type="search" aria-label="Search power candidates" placeholder="Search players" value={powerSearch} onChange={e=>setPowerSearch(e.target.value)} style={btn}/>
@@ -406,7 +413,6 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
      <div style={{display:'flex',gap:8}}><button type="button" style={btn} onClick={()=>setRegistrationStep(v=>v-1)}>Back</button><button type="button" style={btn} onClick={()=>setRegistrationStep(0)}>Cancel</button><button type="button" disabled={invalidDraftPower} style={{...btn,background:'#d4a64c',color:'#171b22'}} onClick={()=>registrationStep===3?setRegistrationStep(4):confirmDraft()}>{registrationStep===3?'Review registration':'Confirm registration'}</button></div>
    </section>}
    <div style={{...style,padding:12}}>
-     {rosterAction==='add'&&<button type="button" style={{...btn,width:'100%',marginBottom:10}} onClick={beginRegistration}>{joined.length+subs.length?'Edit participants':'Manually register players'}</button>}
      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}>
        {(joined.length+subs.length>0||!participantsOnly)&&<button type="button" style={{...btn,background:bulkMode?'#344c63':'#21354b'}} aria-pressed={bulkMode} onClick={()=>{if(bulkMode)endSelection();else{setEditingPower(null);setManaging(null);setBulkMode(true)}}}>{bulkMode?'Done':'Select'}</button>}
      </div>
@@ -481,7 +487,8 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
         {eligibleSquad.map(player=><button key={player.id} type="button" style={btn} aria-pressed={leaders.includes(player.id)} disabled={!leaders.includes(player.id)&&leaders.length>=teamCount}
           onClick={()=>{setLeaderIds(leaders.includes(player.id)?leaders.filter(id=>id!==player.id):[...leaders,player.id]);setConfirmGenerate(false);}}>{player.name}</button>)}
       </div></>}
-      <button type="button" className="squad-primary" style={btn} disabled={!eligibleSquad.length} onClick={()=>{setSwapOpen(false);if(assignedCount)setConfirmGenerate(true);else autoTeams();}}>Auto-Balance {teamCount} Teams</button>
+      {eligibleSquad.length<teamCount&&<small>Register at least {teamCount} eligible combatants to balance {teamCount} teams.</small>}
+      <button type="button" className="squad-primary" style={btn} disabled={eligibleSquad.length<teamCount} onClick={()=>{setSwapOpen(false);if(assignedCount)setConfirmGenerate(true);else autoTeams();}}>Auto-Balance {teamCount} Teams</button>
       {confirmGenerate&&<div className="squad-confirm"><p>Rebalance the current teams? Locked and manually moved players stay assigned.</p>
         <button type="button" style={btn} onClick={()=>autoTeams()}>Confirm rebalance</button>
         <button type="button" style={btn} onClick={()=>setConfirmGenerate(false)}>Cancel</button>

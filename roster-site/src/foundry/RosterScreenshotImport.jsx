@@ -216,7 +216,7 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
     setWorkspaceOpen(false);
   }
 
-  return <section className="screenshot-import" aria-label="Roster import">
+  return <section className="screenshot-import" aria-label="Roster import" style={actionMode==='' ? {display:'none'} : undefined}>
     {(actionMode===undefined||actionMode==='add')&&<button ref={launchRef} type="button" className="screenshot-primary" onClick={() => {setPowerOnly(false);setWorkspaceOpen(true)}}>Import roster</button>}
     {(actionMode===undefined||actionMode==='power')&&<button type="button" onClick={()=>{setPowerOnly(true);setWorkspaceOpen(true)}}>Paste troop power only</button>}
     {workspaceOpen && createPortal(<section ref={workspaceRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Roster import workspace" className="stage9-import-workspace">
