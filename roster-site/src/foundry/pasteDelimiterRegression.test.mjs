@@ -23,3 +23,12 @@ test('custom instructions preserve protected header and output contract',()=>{
  assert.ok(custom.includes('Check every visible row.'));
  assert.ok(custom.includes('exactly three actual tab characters'));
 });
+
+ test('explicit FID preserves unreadable username for manual identity review',()=>{
+ const header='Username\tTroop power\tLegion\tRegistration\tFID\n';
+ const result=parseRosterPaste(header+'\t\t1\tCombatant\t123456\n\t\t\t\t654321',1);
+ assert.deepEqual(result.errors,[]);
+ assert.deepEqual(result.rows.map(r=>[r.name,r.power,r.fid,r.registration]),[['',null,'123456','combatant'],['',null,'654321','unknown']]);
+ assert.equal(parseRosterPaste(header+'\t\t1\tCombatant\t0',1).errors.length,1);
+ assert.equal(parseRosterPaste(header+'\t\t1\tCombatant\t',1).errors.length,1);
+ });
