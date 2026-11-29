@@ -70,12 +70,17 @@ export function balanceEventSquads({players, count, leaderIds, plan, preferences
         const next=score(colours.map(c=>totals[c]+(c===a?delta:c===b?-delta:0)));
         if(next>=bestScore) continue;
         // Do not sacrifice existing language or teammate affinity.
-        const before=affinity(p,a)+affinity(q,b);
-        const after=affinity(p,b)+affinity(q,a);
-        // affinity includes the player itself in its current team; remove that contribution.
-        const self=(player)=>preferencesEnabled? (links.some(group=>group.has(player.id))?2:0)+(player.languages?.length?1:0):0;
-        const mutual=preferencesEnabled? (links.some(group=>group.has(p.id)&&group.has(q.id))?2:0)+(p.languages?.some(l=>q.languages?.includes(l))?1:0):0;
-        if(after-2*mutual<before-self(p)-self(q)) continue;
+        const relationshipCounts = (player, colour, exclude) => members[colour].reduce((counts, other) => {
+          if(other.id===player.id || other.id===exclude) return counts;
+          counts[0]+=Number(links.some(group=>group.has(String(player.id))&&group.has(String(other.id))));
+          counts[1]+=Number(Boolean(player.languages?.some(l=>other.languages?.includes(l))));
+          return counts;
+        },[0,0]);
+        if(preferencesEnabled) {
+          const pa=relationshipCounts(p,a), qb=relationshipCounts(q,b);
+          const pb=relationshipCounts(p,b,q.id), qa=relationshipCounts(q,a,p.id);
+          if(pb.some((value,k)=>value+qa[k]<pa[k]+qb[k])) continue;
+        }
         best={a,b,p,q,delta};bestScore=next;
       }
     }
