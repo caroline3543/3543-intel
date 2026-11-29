@@ -30,12 +30,14 @@ export function createBulkCandidateSearch(players, preferredAlliance) {
   const numeric = /^\d+$/.test(raw);
   const maxDistance = key.length >= 8 ? 2 : 1;
   const matches = [];
+  const masks = new Map();
+  if(key.length<=30)for(let i=0;i<key.length;i++)masks.set(key[i],(masks.get(key[i])||0)|(1<<i));
   const previousRow = new Uint16Array(key.length+1), currentRow = new Uint16Array(key.length+1);
   for (const {player, fields, fid} of indexed) {
    const score = numeric && fid === raw ? 110
     : String(player.name || '').trim() === raw ? 100
     : key.length >= 3 && fields.includes(key) ? 90
-    : key.length >= 4 && fields.some(field => field.length >= 4 && (field.includes(key) || key.includes(field) || withinDistance(field,key,maxDistance,previousRow,currentRow))) ? 60 : 0;
+    : key.length >= 4 && fields.some(field => field.length >= 4 && (field.includes(key) || key.includes(field) || withinDistance(field,key,maxDistance,previousRow,currentRow,masks))) ? 60 : 0;
    if (score) matches.push({...player, score});
   }
   return matches.sort((a,b)=>b.score-a.score || Number(b.alliance===preferredAlliance)-Number(a.alliance===preferredAlliance) || a.name.localeCompare(b.name)) .slice(0,includeAll?undefined:8);
@@ -46,9 +48,16 @@ export function bulkCandidates(name,players,preferredAlliance){
  return createBulkCandidateSearch(players,preferredAlliance)(name);
 }
 
-function withinDistance(a,b,limit,previousRow,currentRow){
+function withinDistance(a,b,limit,previousRow,currentRow,masks){
  if(Math.abs(a.length-b.length)>limit)return false;
  const outside=limit+1;
+ // Bit-parallel Levenshtein for short UTF-16 strings; retain bounded DP for longer names.
+ if(b.length>0&&b.length<=30){
+  let pv=-1,mv=0,score=b.length;
+  const top=1<<(b.length-1);
+  for(let i=0;i<a.length;i++){const eq=masks.get(a[i])||0;const xv=eq|mv;const xh=(((eq&pv)+pv)^pv)|eq;let ph=mv|~(xh|pv),mh=pv&xh;if(ph&top)score++;if(mh&top)score--;ph=(ph<<1)|1;mh<<=1;pv=mh|~(xv|ph);mv=ph&xv;}
+  return score<=limit;
+ }
  let start=0,endA=a.length,endB=b.length;
  while(start<endA&&start<endB&&a.charCodeAt(start)===b.charCodeAt(start))start++;
  while(endA>start&&endB>start&&a.charCodeAt(endA-1)===b.charCodeAt(endB-1)){endA--;endB--;}
