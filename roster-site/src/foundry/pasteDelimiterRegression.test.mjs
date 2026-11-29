@@ -32,3 +32,9 @@ test('custom instructions preserve protected header and output contract',()=>{
  assert.equal(parseRosterPaste(header+'\t\t1\tCombatant\t0',1).errors.length,1);
  assert.equal(parseRosterPaste(header+'\t\t1\tCombatant\t',1).errors.length,1);
  });
+
+test('structured input preserves literal username prefixes',()=>{
+ for(const [input,name] of [['Username\tTroop power\tLegion\tRegistration\n1. Alice\t100\t1\tCombatant','1. Alice'],['- Alice|100','- Alice'],['• Alice,100','• Alice'],['1. Alice — 100','Alice'],['Alice, 443,581,938','Alice']]){
+ const result=parseRosterPaste(input,1);assert.deepEqual(result.errors,[]);assert.equal(result.rows[0].name,name);
+ }
+});
