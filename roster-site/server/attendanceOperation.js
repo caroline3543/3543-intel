@@ -25,7 +25,8 @@ export async function commitAttendance(input, actor, read, commit) {
     if (workspace === snapshot.data) return {changed, revision: snapshot.revision};
     const result = await commit(snapshot.revision, workspace);
     if (!result.conflict) {
-      if (result.data?.foundry?.attendanceOperations?.[action.operationId]?.changed !== changed) throw Error('Attendance save could not be verified.');
+      if (!Number.isSafeInteger(result.revision) || result.revision <= snapshot.revision ||
+          result.data?.foundry?.attendanceOperations?.[action.operationId]?.changed !== changed) throw Error('Attendance save could not be verified.');
       return {changed, revision: result.revision};
     }
     snapshot = result;

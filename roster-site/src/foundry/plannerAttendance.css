@@ -37,3 +37,10 @@
 @media (min-width:820px) {
   .attendance-rosters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 }
+.attendance-row button[aria-expanded] { min-width:44px; }
+.attendance-footer p { margin:0 0 6px; font-size:13px; }
+.attendance-footer [role=alert] { color:#f29a9a; }
+@media (max-width:360px) {
+  .attendance-filters { gap:3px; }
+  .attendance-filters button { font-size:12px; padding-inline:5px; }
+}

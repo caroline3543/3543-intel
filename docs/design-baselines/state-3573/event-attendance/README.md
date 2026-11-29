@@ -20,3 +20,11 @@ Attendance commands go through the existing signed leader session, same-origin c
 Each accepted command has an operation ID, confirmation time and signed-session actor. Undo restores only players whose last edit is that bulk confirmation. It remains available after refreshing the same browser tab with the same leader session. The shared leader password identifies the signed session and cannot identify a named individual.
 
 Use synthetic fixture rosters when running browser checks. The fixture page saves only to the browser's session storage. The production app connects to the existing Supabase workspace.
+
+## Browser references
+
+- [Foundry at 320 px](foundry-320-review.jpg)
+- [Canyon Clash at 820 px](canyon-820-review.jpg)
+- [Events page at all six widths](events-review.jpg)
+
+The implementation-checks workflow retains the individual screenshots of both planners and the Events page.

@@ -12,7 +12,7 @@ export function attendanceRows(players, {kind, alliance, legion, occurrenceId}) 
 
 export function attendanceCounts(rows) {
   const counts = {attended: 0, 'no-show': 0, excused: 0, '': 0};
-  for (const {record} of rows) if (attendanceEligible(record)) counts[record.result in counts ? record.result : '']++;
+  for (const {record} of rows) if (attendanceEligible(record)) counts[Object.hasOwn(counts, record.result) ? record.result : '']++;
   return counts;
 }
 

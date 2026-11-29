@@ -266,8 +266,9 @@ try {
     await canyon.fill('1251234567');await canyon.press('Enter');
     await page.getByRole('button',{name:'Open profile for Northvale'}).click();
     await eventPower.getByText('1.25B',{exact:true}).waitFor();
-    await profile.getByText('Event attendance',{exact:true}).click();
-    const attendanceHistory=profile.locator('details[open]').filter({hasText:'Event attendance'});
+    await profile.getByText('Event reliability',{exact:true}).click();
+    await profile.getByText('Recent attendance',{exact:true}).click();
+    const attendanceHistory=profile.getByText('Recent attendance',{exact:true}).locator('..');
     assert.match(await attendanceHistory.innerText(),/Combatant\s*No-show/);
     await profile.getByRole('button',{name:'Close profile'}).click();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);

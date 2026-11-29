@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import {chromium} from 'playwright';
+import {applyAttendanceOperation} from '../src/services/eventAttendance.js';
 import {plannerSlot,plannerKey,updateEventPlanner} from '../src/services/eventPlanner.js';
 
 const origin=process.env.EVENT_PREVIEW_ORIGIN||'http://127.0.0.1:4193';
@@ -9,7 +10,7 @@ const server=process.env.EVENT_PREVIEW_ORIGIN?null:spawn('./node_modules/.bin/vi
 const captures=process.env.ATTENDANCE_CAPTURES||'attendance-captures';
 const names=['Northvale','Juniper','Sółace 燈','Ember','Lumen'];
 const roles=['join','join','join','join','sub'];
-const players=names.map((username,index)=>({id:'p'+index,username,allianceTag:'ARC',avatarUrl:index===0?'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjNzNhMWI5Ii8+PC9zdmc+':undefined}));
+const players=names.map((username,index)=>({id:'p'+index,username,allianceTag:'ARC',avatarUrl:index===0?'https://attendance-fixture.invalid/northvale.png':undefined}));
 let fixture={players};
 for(const kind of ['foundry','canyon']){
  const plan={...plannerSlot(null,kind,'ARC',1),date:'2026-11-20',time:'01:00',registrations:Object.fromEntries(players.map((p,i)=>[p.id,roles[i]])),registeredUnder:Object.fromEntries(players.map(p=>[p.id,'ARC']))};
@@ -26,6 +27,10 @@ try{
  for(const width of [320,390,430,820,1180,1280]){
   for(const kind of ['foundry','canyon']){
    const page=await browser.newPage({viewport:{width,height:950},timezoneId:'Pacific/Auckland'});
+   await page.route('https://attendance-fixture.invalid/northvale.png',route=>route.fulfill({
+     contentType:'image/svg+xml',
+     body:'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#487b9d"/><circle cx="20" cy="15" r="8" fill="#d8edf8"/><circle cx="20" cy="42" r="16" fill="#d8edf8"/></svg>'
+   }));
    page.setDefaultTimeout(12000);
    const errors=[];
    page.on('pageerror',error=>errors.push(error.message));
@@ -48,6 +53,11 @@ try{
    await capture('locked');
    await page.clock.runFor(2000);
    await region.getByRole('button',{name:'Mark remaining 4 as attended'}).waitFor();
+   const avatar=region.getByRole('button',{name:'Open profile for Northvale'}).locator('img');
+   await avatar.scrollIntoViewIfNeeded();
+   await avatar.evaluate(img=>img.decode());
+   const footer=region.locator('.attendance-footer');
+   assert.ok((await footer.boundingBox()).y+(await footer.boundingBox()).height<=950-62);
    await capture('pending');
    for(const name of ['Northvale','Juniper']){
     await region.getByRole('button',{name:'Mark no show for '+name}).click();
@@ -94,5 +104,62 @@ try{
    await page.close();
   }
  }
+ let shared={...fixture,settings:{stateId:'3573'},events:[],customRoles:[]};
+ let revision=1;
+ let fail=true;
+ const contexts=[];
+ const pages=[];
+ for(const actor of ['organiser-a','organiser-b']){
+   const context=await browser.newContext({viewport:{width:390,height:844}});
+   contexts.push(context);
+   const page=await context.newPage();
+   pages.push(page);
+   await page.route('**/api/**',async route=>{
+     const request=route.request();
+     const url=new URL(request.url());
+     if(url.pathname==='/api/session')return route.fulfill({json:{authenticated:true,role:'leader'}});
+     if(url.pathname==='/api/transfers')return route.fulfill({json:{events:[]}});
+     if(url.pathname==='/api/workspace'){
+       if(request.method()==='GET')return route.fulfill({json:{data:shared,revision,updatedAt:new Date().toISOString()}});
+       const command=request.postDataJSON()?.attendance;
+       if(command){
+         if(fail){fail=false;return route.fulfill({status:409,json:{error:'Save could not be verified. Retry.'}});}
+         const result=applyAttendanceOperation(shared,command,actor);
+         shared=result.workspace;
+         revision++;
+         return route.fulfill({json:{changed:result.changed,revision}});
+       }
+     }
+     return route.fulfill({status:503,json:{error:'Synthetic workspace'}});
+   });
+   await page.goto(origin);
+   const tour=page.getByRole('dialog',{name:/Load your alliances/i});
+   await page.getByRole('navigation',{name:'Main navigation'}).waitFor();
+   if(await tour.isVisible())await tour.getByRole('button',{name:'Skip'}).click();
+   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Events'}).click();
+   await page.getByRole('button',{name:'ARC · Legion 1 · Attendance required'}).first().waitFor();
+ }
+ const [editor,viewer]=pages;
+ const eventCard=page=>page.getByRole('button',{name:/^Canyon Clash/}).locator('..');
+ await eventCard(editor).getByRole('button',{name:'ARC · Legion 1 · Attendance required'}).click();
+ const attendance=editor.getByRole('region',{name:'Record attendance'});
+ await attendance.getByRole('button',{name:'Mark remaining 4 as attended'}).click();
+ await editor.getByRole('dialog',{name:'Confirm attendance'}).getByRole('button',{name:'Confirm',exact:true}).click();
+ await attendance.getByRole('alert').getByText('Save could not be verified. Retry.',{exact:false}).waitFor();
+ assert.equal(await attendance.getByRole('button',{name:'Attendance complete'}).count(),0);
+ await attendance.getByRole('button',{name:'Retry',exact:true}).click();
+ await attendance.getByRole('button',{name:'Attendance complete'}).waitFor();
+ await viewer.getByRole('button',{name:'ARC · Legion 1 · Attendance complete'}).waitFor();
+ for(const width of [320,390,430,820,1180,1280]){
+   await viewer.setViewportSize({width,height:844});
+   await viewer.screenshot({path:captures+'/events-'+width+'-attendance.png'});
+ }
+ await viewer.getByRole('button',{name:'ARC · Legion 1 · Attendance complete'}).click();
+ await viewer.getByRole('button',{name:'Mark no show for Northvale'}).click();
+ await viewer.locator('.attendance-row[data-status="no-show"]').getByText('Northvale').waitFor();
+ await editor.getByRole('region',{name:'Record attendance'}).getByRole('button',{name:'Undo',exact:true}).click();
+ await attendance.getByRole('button',{name:'Mark remaining 3 as attended'}).waitFor();
+ assert.equal(shared.players[0].plannerAttendance[plannerKey('canyon','ARC',1)].result,'no-show');
+ for(const context of contexts)await context.close();
  console.log('PASS: Foundry and Canyon attendance browser interactions at six viewport widths');
 }finally{await browser?.close();server?.kill();}
