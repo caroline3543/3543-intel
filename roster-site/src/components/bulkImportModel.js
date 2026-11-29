@@ -49,6 +49,11 @@ export function bulkCandidates(name,players,preferredAlliance){
 function withinDistance(a,b,limit,previousRow,currentRow){
  if(Math.abs(a.length-b.length)>limit)return false;
  const outside=limit+1;
+ let start=0,endA=a.length,endB=b.length;
+ while(start<endA&&start<endB&&a.charCodeAt(start)===b.charCodeAt(start))start++;
+ while(endA>start&&endB>start&&a.charCodeAt(endA-1)===b.charCodeAt(endB-1)){endA--;endB--;}
+ a=a.slice(start,endA);b=b.slice(start,endB);
+ if(!a.length||!b.length)return Math.max(a.length,b.length)<=limit;
  let previous=previousRow, current=currentRow;
  for(let j=0;j<=Math.min(limit,b.length);j++)previous[j]=j;
  if(limit<b.length)previous[limit+1]=outside;
