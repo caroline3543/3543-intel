@@ -81,6 +81,7 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
  const [paste,setPaste]=useState(''),[showPaste,setShowPaste]=useState(false),[notice,setNotice]=useState(''),[selected,setSelected]=useState(null);
  const [undo,setUndo]=useState(null);
  const [plannerMenu,setPlannerMenu]=useState(false);
+ const [rosterAction,setRosterAction]=useState('');
  const [swapOpen,setSwapOpen]=useState(false),[swapFrom,setSwapFrom]=useState(''),[swapTo,setSwapTo]=useState('');
  const teamRefs=useRef({});
  const jumpToTeam=c=>{setFocusTeam(c);teamRefs.current[c]?.scrollIntoView({behavior:'smooth',block:'start'});};
@@ -373,11 +374,12 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
    </div>}
    <PlannerAttendance kind={kind} alliance={chosen} legion={legion} plan={saved} players={attendancePlayers}
     onSchedule={(date,time)=>update({date,time},'Schedule saved')} onNewEvent={()=>{setUndo(null);onNewEvent();}} onAttendance={onAttendance} card={style} button={btn}/>
-   <RosterScreenshotImport key={chosen} kind={kind} title={title} alliance={chosen} activeLegion={legion} storage={screenshotStorage} players={entries.filter(p=>p.matched)} preferredIds={allianceEntries.filter(p=>p.matched).map(p=>p.id)}
+   <div style={{display:'grid',gap:8,margin:'12px 0'}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h2 style={{fontSize:16,margin:0}}>Legion {legion} roster</h2><small>{joined.length+subs.length} players</small></div><button type="button" aria-expanded={rosterAction==='add'} style={{...btn,background:'#f5ad36',color:'#101b29',fontWeight:700,minHeight:44}} onClick={()=>setRosterAction(v=>v==='add'?'':'add')}>Add players</button><button type="button" aria-expanded={rosterAction==='power'} style={{...btn,minHeight:44}} onClick={()=>setRosterAction(v=>v==='power'?'':'power')}>Update troop power</button></div>
+   <RosterScreenshotImport actionMode={rosterAction} key={chosen} kind={kind} title={title} alliance={chosen} activeLegion={legion} storage={screenshotStorage} players={entries.filter(p=>p.matched)} preferredIds={allianceEntries.filter(p=>p.matched).map(p=>p.id)}
      occurrenceIds={{[legion]:saved.occurrenceId,[otherLegion]:otherPlan.occurrenceId}} onSave={onSaveScreenshotPowers} onRememberOcrAlias={onRememberOcrAlias} extractionInstructions={extractionInstructions} onSaveExtractionInstructions={onSaveExtractionInstructions} onContinueTeams={()=>setView('teams')}>
 
    </RosterScreenshotImport>
-   <button type="button" style={{...btn,width:'100%'}} onClick={()=>{setPowerOpen(v=>!v);setPowerDraft({});setPowerSearch('');setPowerFilter('all');setRegistrationStep(0)}}>{powerOpen?'Cancel power recording':'Record troop power'}</button>
+   {rosterAction==='power'&&<button type="button" style={{...btn,width:'100%'}} onClick={()=>{setPowerOpen(v=>!v);setPowerDraft({});setPowerSearch('');setPowerFilter('all');setRegistrationStep(0)}}>{powerOpen?'Cancel power recording':'Manually record troop power'}</button>}
    {powerOpen&&<section aria-label="Independent troop power" style={{...style,display:'grid',gap:10}}>
      <strong>Record troop power · {chosen}</strong><small>Power only. Registration and legion assignments will not change.</small>
      <input type="search" aria-label="Search power candidates" placeholder="Search players" value={powerSearch} onChange={e=>setPowerSearch(e.target.value)} style={btn}/>
@@ -403,7 +405,7 @@ export function FoundryTab({players=[],attendancePlayers=players,kind='foundry',
      <div style={{display:'flex',gap:8}}><button type="button" style={btn} onClick={()=>setRegistrationStep(v=>v-1)}>Back</button><button type="button" style={btn} onClick={()=>setRegistrationStep(0)}>Cancel</button><button type="button" disabled={invalidDraftPower} style={{...btn,background:'#d4a64c',color:'#171b22'}} onClick={()=>registrationStep===3?setRegistrationStep(4):confirmDraft()}>{registrationStep===3?'Review registration':'Confirm registration'}</button></div>
    </section>}
    <div style={{...style,padding:12}}>
-     <button type="button" style={{...btn,width:'100%',background:'#d4a64c',color:'#171b22',fontWeight:700,marginBottom:10}} onClick={beginRegistration}>{joined.length+subs.length?'Edit participants':'Register players'}</button>
+     {rosterAction==='add'&&<button type="button" style={{...btn,width:'100%',marginBottom:10}} onClick={beginRegistration}>{joined.length+subs.length?'Edit participants':'Manually register players'}</button>}
      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}>
        <h2 style={{fontSize:16,margin:0}}>Legion {legion} roster</h2>
        <button type="button" style={{...btn,background:bulkMode?'#344c63':'#21354b'}} aria-pressed={bulkMode} onClick={()=>{if(bulkMode)endSelection();else{setEditingPower(null);setManaging(null);setBulkMode(true)}}}>{bulkMode?'Done':'Select'}</button>
