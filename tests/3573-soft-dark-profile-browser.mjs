@@ -8,7 +8,7 @@ const origin = `http://127.0.0.1:${port}`;
 const server = spawn('./node_modules/.bin/vite',['preview','roster-site','--host','127.0.0.1','--port',String(port),'--strictPort'],{stdio:'inherit'});
 const route = '/profile-preview.html';
 const captures = process.env.PROFILE_CAPTURE_DIR || 'profile-review-captures';
-const order = ['Troop tiers','Quick stats','Last recorded event power','Last known location','Alliance rank','Last 4 alliance movements','Identity','Joiner heroes','Teamwork','Officer notes','More'];
+const order = ['Troop tiers','Quick stats','Last recorded event power','Last known location','Alliance rank','Last 4 alliance movements','Identity','Joiner heroes','Teamwork','Event reliability','Officer notes','More'];
 let browser;
 try {
   await mkdir(captures,{recursive:true});
@@ -28,7 +28,7 @@ try {
     await page.goto(origin+route);
     const profile=page.getByRole('dialog',{name:/Player profile/});
     await profile.waitFor();
-    assert.deepEqual(await profile.locator('.soft-profile-body > section > .soft-profile-card-heading > h3').allTextContents(),order);
+    assert.deepEqual(await profile.locator('.soft-profile-body > section > .soft-profile-card-heading > h3, .soft-profile-body > .event-reliability > summary').allTextContents(),order);
     assert.equal(await profile.getByRole('button',{name:/Copy player ID/}).count(),1);
     for(const event of ['Foundry','TAL','Canyon Clash']) await profile.locator('.soft-profile-stats.event-stats').getByText(event,{exact:true}).waitFor();
     assert.equal(await profile.locator('details[open]').count(),0);
@@ -43,6 +43,24 @@ try {
       await capture('middle','Alliance rank');
       await capture('bottom','Joiner heroes');
     }
+    const reliability=profile.locator('.event-reliability');
+    const reliabilityToggle=reliability.getByText('Event reliability',{exact:true});
+    await reliabilityToggle.click();
+    await reliability.getByText('7 of 10 attended',{exact:true}).waitFor();
+    await reliability.getByRole('progressbar',{name:'Foundry reliability'}).waitFor();
+    await reliability.getByRole('progressbar',{name:'Canyon Clash reliability'}).waitFor();
+    if(width===428)await reliability.screenshot({path:captures+'/reliability-overview-428.png'});
+    await reliability.getByText('Attendance history',{exact:true}).click();
+    const foundry=reliability.locator('.reliability-timeline').first();
+    assert.equal(await foundry.locator('.reliability-occurrences button').count(),8);
+    await foundry.getByRole('button',{name:'Older',exact:true}).click();
+    assert.equal(await foundry.locator('.reliability-occurrences button').count(),2);
+    await foundry.getByRole('button',{name:'Newer',exact:true}).click();
+    await foundry.locator('.reliability-occurrences button[data-attendance="excused"]').last().click();
+    await foundry.getByRole('region',{name:'Attendance occurrence'}).getByText('Excused',{exact:true}).waitFor();
+    assert.equal(await profile.evaluate(element=>element.scrollWidth<=element.clientWidth),true);
+    if(width===428)await reliability.screenshot({path:captures+'/reliability-history-428.png'});
+    await reliabilityToggle.click();
     await profile.getByRole('button',{name:/Edit infantry tier/}).click();
     await profile.getByRole('group',{name:'Infantry tier',exact:true}).getByRole('button',{name:'FC7',exact:true}).click();
     await profile.getByText('Tiers last changed just now').waitFor();
@@ -67,6 +85,10 @@ try {
     await profile.waitFor();
     assert.equal(await profile.evaluate(element=>element.scrollWidth<=element.clientWidth),true);
     assert.ok(await profile.getByText('Not recorded',{exact:true}).count() > 5);
+    await profile.getByText('Event reliability',{exact:true}).click();
+    await profile.locator('.reliability-ring').getByText('–',{exact:true}).waitFor();
+    assert.equal(await profile.getByRole('progressbar').count(),0);
+    if(width===428)await profile.locator('.event-reliability').screenshot({path:captures+'/reliability-empty-428.png'});
     assert.equal(await profile.getByRole('button',{name:/Edit infantry tier/}).isEnabled(),false);
     assert.equal(await profile.getByRole('switch',{name:'Voice chat'}).isEnabled(),false);
     assert.equal(await profile.getByRole('button',{name:'Edit identity'}).count(),0);

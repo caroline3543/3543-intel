@@ -22,7 +22,8 @@
 .attendance-row[data-status=no-show] { background:#38242e; }
 .planner-attendance .attendance-avatar { display:grid; place-items:center; padding:0; background:transparent; }
 .attendance-player { min-width:0; padding-inline:3px; overflow-wrap:anywhere; }
-.attendance-player small { display:block; }
+.attendance-player small { display:flex; align-items:center; gap:4px; }
+.attendance-player small svg { flex:none; }
 .attendance-row button[aria-pressed=true],.attendance-counts [data-status=no-show] strong,[data-status=no-show] .attendance-player small { color:#f29a9a; }
 .attendance-counts [data-status=attended] strong,[data-status=attended] .attendance-player small { color:#9ce0c3; }
 .attendance-counts [data-status=excused] strong,[data-status=excused] .attendance-player small { color:#b4d8f7; }
@@ -44,3 +45,5 @@
   .attendance-filters { gap:3px; }
   .attendance-filters button { font-size:12px; padding-inline:5px; }
 }
+
+.attendance-row[data-status="excused"] { background:#1b344b; box-shadow:inset 3px 0 #4789d9; }

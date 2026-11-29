@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {attendanceCompletion, attendanceReliability, applyAttendanceOperation} from '../src/services/eventAttendance.js';
 import {plannerKey, plannerSlot, recentNoShow, updateEventPlanner} from '../src/services/eventPlanner.js';
+import {attendanceHistory, attendanceSummary} from '../src/services/attendanceHistory.js';
 import {commitAttendance} from '../roster-site/server/attendanceOperation.js';
 
 const kind='foundry', alliance='ARC', legion=1;
@@ -66,7 +67,10 @@ test('revision conflict is recomputed against fresh exceptions, and undo preserv
    workspace=apply(workspace,bulk).workspace;
    return {revision:++revision,receipt:patch.receipt};
  };
- assert.deepEqual(await commitAttendance(bulk,'organiser',read,commit),{changed:29,revision:6});
+ const {patch,...result}=await commitAttendance(bulk,'organiser',read,commit);
+ assert.deepEqual(result,{changed:29,revision:6});
+ assert.equal(patch.operationId,bulk.operationId);
+ assert.equal(Object.keys(patch.records).length,29);
  assert.equal(rows(workspace)[0].result,'no-show');
  workspace=apply(workspace,edit(workspace,1,'excused'),'other').workspace;
  const undo=action('undo',{bulkId:bulk.operationId});
@@ -112,12 +116,55 @@ test('attendance opens after one hour, survives resets and keeps stable event an
  assert.equal(rows(later)[0].result,'attended');
 });
 
-test('reliability uses only attended and no-show outcomes from eligible registrations',()=>{
- const row=(result,role='join',calledUp=false)=>({kind,startAt,role,calledUp,result});
- const records={a:row('attended'),b:row('no-show'),c:row('excused'),d:row(''),e:row('attended','sub'),f:row('no-show','sub',true)};
- assert.deepEqual(attendanceReliability(records,kind),{rate:33,attended:1,noShows:2,sample:3});
- assert.deepEqual(attendanceReliability(records,'canyon'),{rate:null,attended:0,noShows:0,sample:0});
- const prior={...records.b,startAt:'2020-11-19T00:00:00Z'};
- assert.equal(recentNoShow({prior,now:records.c},null,kind),false);
- assert.equal(recentNoShow({prior,now:records.e},null,kind),true);
+const historyRow=(day,result,fields={})=>({
+ kind,alliance,legion,role:'join',startAt:'2020-11-'+day+'T00:00:00Z',result,...fields
+});
+
+test('reliability uses only resolved outcomes and weights combined event samples by size',()=>{
+ const row=historyRow;
+ const stats=records=>attendanceSummary(attendanceHistory(records));
+ for(const records of [{},{x:row(11,'excused')},{x:row(12,'')},{x:row(13,'attended',{role:'sub'})}]){
+  assert.equal(stats(records).overall.rate,null);
+ }
+ assert.equal(stats({x:row(11,'attended')}).overall.rate,100);
+ assert.equal(stats({x:row(11,'no-show')}).overall.rate,0);
+ const records={
+  a:row(11,'attended'),b:row(12,'attended'),c:row(13,'excused'),d:row(14,''),
+  e:row(15,'attended',{role:'sub'}),f:row(16,'no-show',{role:'sub',calledUp:true,kind:'canyon'}),
+  g:row(17,'no-show',{role:'out'})
+ };
+ assert.deepEqual(stats(records).overall,{rate:67,attended:2,noShows:1,excused:1,sample:3});
+ assert.equal(stats(records).foundry.rate,100);
+ assert.equal(stats(records).canyon.rate,0);
+});
+
+test('corrections and duplicate keys count a scheduled occurrence once',()=>{
+ const base=historyRow(11,'no-show',{markedAt:'2020-11-11T01:00:00Z'});
+ const corrected={...base,result:'attended',markedAt:'2020-11-11T02:00:00Z'};
+ const records={corrected,base,duplicate:{...base},later:historyRow(12,'attended')};
+ assert.deepEqual(attendanceReliability(records),{rate:100,attended:2,noShows:0,sample:2});
+ assert.equal(attendanceHistory(records).length,2);
+ assert.equal(attendanceReliability({...records,reset:{...base,result:'',markedAt:'2020-11-11T03:00:00Z'}}).sample,1);
+});
+
+test('latest resolved attendance controls the warning independently of historical totals',()=>{
+ const prior=historyRow(11,'no-show');
+ for(const [latest,warning] of [
+  [historyRow(12,'no-show'),true],[historyRow(12,'attended'),false],[historyRow(12,'excused'),false],
+  [historyRow(12,''),true],[historyRow(12,'attended',{role:'sub'}),true],
+  [historyRow(12,'attended',{kind:'canyon'}),true],
+ ]){
+  assert.equal(recentNoShow({prior,latest},null,kind),warning);
+  assert.ok(attendanceReliability({prior,latest},kind).noShows>=1);
+ }
+ assert.equal(recentNoShow({prior},prior.startAt,kind),false);
+});
+
+test('bulk confirmation cannot change a historical occurrence',()=>{
+ const workspace=fixture();
+ const nextId=occurrenceId+':'+randomUUID();
+ workspace.foundry.eventPlans[occurrenceId].occurrenceId=nextId;
+ assert.throws(()=>apply(workspace,bulkFor(workspace)),/only available for the current event/);
+ assert.ok(rows(workspace).every(row=>!row.result));
+ assert.equal(rows(apply(workspace,edit(workspace,0,'excused')).workspace)[0].result,'excused');
 });

@@ -63,6 +63,24 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
   }catch(e){error(e);}
   finally{running=false;state.syncing=false;if(!state.issue){state.checkedAt=new Date().toISOString();recovered();}emit();}
  }
+ function receiveAttendance({revision,patch}){
+  if(!state.joined||!state.base||state.conflicts.length)return false;
+  if(revision<=state.revision)return true;
+  if(running||revision!==state.revision+1||!patch){schedule();return false;}
+  const {occurrenceId,operationId,records,receipt}=patch;
+  const remote={
+   ...state.base,
+   players:state.base.players.map(player=>Object.hasOwn(records,player.id)?
+    {...player,plannerAttendance:{...player.plannerAttendance,[occurrenceId]:records[player.id]}}:player),
+   foundry:{...state.base.foundry,attendanceOperations:{...state.base.foundry?.attendanceOperations,[operationId]:receipt}}
+  };
+  integrate({data:remote,revision,updatedAt:receipt.at});
+  state.checkedAt=new Date().toISOString();
+  emit();
+  void persist().catch(error);
+  if(state.conflicts.length===0&&!equal(state.local,state.base))schedule();
+  return true;
+ }
  function update(value){
   const next=typeof value==='function'?value(state.local):value;
   if(next===state.local)return Promise.resolve({changed:false});
@@ -107,7 +125,7 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
   catch(e){state=previous;error(e);}
  }
 
- return {initialize,sync,update,publish,join,resolve,getState:()=>structuredClone(state),dispose(){disposed=true;clearTimeout(timer);clearTimeout(retryTimer);}};
+ return {initialize,sync,update,receiveAttendance,publish,join,resolve,getState:()=>structuredClone(state),dispose(){disposed=true;clearTimeout(timer);clearTimeout(retryTimer);}};
 }
 export function workspaceCache(){
  const db=new Promise((resolve,reject)=>{const request=indexedDB.open('caroline-shared-workspace',1);request.onupgradeneeded=()=>request.result.createObjectStore('workspace');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});

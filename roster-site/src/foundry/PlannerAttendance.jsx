@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {AttendanceIcon} from '../../../src/components/players/AttendanceIcon.jsx';
 import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
 import {attendanceCounts,attendanceRows,attendanceStatus} from '../../../src/services/eventAttendance.js';
 import './plannerAttendance.css';
@@ -58,7 +59,6 @@ export function PlannerSchedule({plan,onSchedule,onNewEvent,card,button}) {
 
 const statuses = [['','Pending'],['no-show','No show'],['excused','Excused'],['attended','Attended']];
 const labels = Object.fromEntries([...statuses,['not-called','Not called up']]);
-const icons = {attended:'✓', 'no-show':'×', excused:'○'};
 
 export function PlannerAttendance({kind,alliance,legion,plan,players,operations,attendanceRevision,onAttendance,onOpenPlayerProfile}) {
   const [clock,setClock]=useState(Date.now);
@@ -70,8 +70,11 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
   const [saving,setSaving]=useState(false);
   const [feedback,setFeedback]=useState(null);
   const [retry,setRetry]=useState(null);
-  const [noShows,setNoShows]=useState({});
-  const noShowQueue=useRef(Promise.resolve());
+  const [rowEdits,setRowEdits]=useState({});
+  const editQueue=useRef(Promise.resolve());
+  const queuedEdits=useRef(new Map());
+  const bulkInFlight=useRef(false);
+  const [bulkPreview,setBulkPreview]=useState(null);
   const [bulkIds,setBulkIds]=useState(()=>{try{return JSON.parse(sessionStorage.getItem('3573-attendance-undo'))||{};}catch{return {};}});
   useEffect(()=>{
     const interval=setInterval(()=>setClock(Date.now()),1000);
@@ -91,18 +94,27 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
   const settled=edit=>edit.phase==='saved'&&(operations?.[edit.action.operationId]||
     (Number.isSafeInteger(edit.revision)&&attendanceRevision>=edit.revision));
   useEffect(()=>{
-    setNoShows(edits=>{
+    setRowEdits(edits=>{
       const remaining=Object.entries(edits).filter(([,edit])=>!settled(edit));
       return remaining.length===Object.keys(edits).length?edits:Object.fromEntries(remaining);
     });
-  },[operations,attendanceRevision,noShows]);
-  const edits=Object.values(noShows).filter(edit=>edit.action.occurrenceId===selected);
-  const savingNoShows=edits.some(edit=>edit.phase==='saving');
-  const failedNoShows=edits.filter(edit=>edit.phase==='failed');
+  },[operations,attendanceRevision,rowEdits]);
+  const edits=Object.values(rowEdits).filter(edit=>edit.action.occurrenceId===selected);
+  const savingRows=edits.some(edit=>edit.phase==='saving');
+  const failedRows=edits.filter(edit=>edit.phase==='failed');
   const rows=attendanceRows(players,{kind,alliance,legion,occurrenceId:selected}).map(row=>{
-    const edit=noShows[JSON.stringify([selected,row.player.id])];
-    if(!edit||edit.phase==='failed'||settled(edit))return row;
-    return {...row,record:{...row.record,result:edit.action.result,attendanceEdit:edit.action.operationId}};
+    const edit=rowEdits[JSON.stringify([selected,row.player.id])];
+    const record=row.record;
+    if(edit&&edit.phase!=='failed'&&!settled(edit))return {...row,record:{...record,
+      result:edit.action.calledUp===false?'':edit.action.result??(record.result==='not-called'?'':record.result),
+      calledUp:edit.action.calledUp??record.calledUp,attendanceEdit:edit.action.operationId}};
+    if(bulkPreview?.occurrenceId!==selected||settled(bulkPreview))return row;
+    const {action}=bulkPreview;
+    if(action.type==='bulk'&&attendanceStatus(record)===''&&action.playerIds.includes(row.player.id))
+      return {...row,record:{...record,result:'attended',attendanceEdit:action.operationId}};
+    if(action.type==='undo'&&record.attendanceEdit===action.bulkId)
+      return {...row,record:{...record,result:'',attendanceEdit:action.operationId}};
+    return row;
   });
   const counts=attendanceCounts(rows);
   const resolved=counts.attended+counts['no-show']+counts.excused;
@@ -114,7 +126,10 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
     .sort((a,b)=>(a.player.username||a.player.id).localeCompare(b.player.username||b.player.id));
 
   async function save(fields) {
+    if(bulkInFlight.current||queuedEdits.current.size)return;
     const action={occurrenceId:selected,operationId:crypto.randomUUID(),...fields};
+    bulkInFlight.current=true;
+    setBulkPreview({action,occurrenceId:action.occurrenceId,phase:'saving'});
     setSaving(true);
     setFeedback(null);
     setRetry(null);
@@ -124,6 +139,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
       const result=await onAttendance(action);
       if(result?.error) throw Error(result.error);
       if(!Number.isInteger(result?.changed)) throw Error('Attendance save could not be verified.');
+      setBulkPreview({action,occurrenceId:action.occurrenceId,phase:'saved',revision:result.revision});
       if(action.type==='bulk'&&result.changed||action.type==='undo'){
         const next={...bulkIds};
         if(action.type==='undo') delete next[action.occurrenceId];
@@ -133,23 +149,44 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
       }
       setFeedback({text:action.type==='bulk'?result.changed+' marked attended.':action.type==='undo'?result.changed+' restored to pending.':'Attendance saved.'});
     }catch(error){
+      setBulkPreview(null);
       setFeedback({error:true,text:error.message});
       setRetry(action);
-    }finally{setSaving(false);}
+    }finally{bulkInFlight.current=false;setSaving(false);}
   }
 
-  function saveNoShow(key, action, name) {
-    setNoShows(edits=>({...edits,[key]:{action,name,phase:'saving'}}));
+  function saveIndividual(fields, name) {
+    if(bulkInFlight.current)return;
+    const key=JSON.stringify([fields.occurrenceId||selected,fields.playerId]);
+    const previous=queuedEdits.current.get(key);
+    const action={occurrenceId:selected,operationId:crypto.randomUUID(),...fields};
+    if(previous){
+      const last=previous.action;
+      if(last.result===action.result&&last.calledUp===action.calledUp)return;
+      action.expectedEdit=last.operationId;
+      // Preserve unacknowledged fields when replacing the projected row.
+      if(action.calledUp!==false)action.result??=last.result;
+      action.calledUp??=last.calledUp;
+    }
+    const job={action,name,phase:'saving'};
+    queuedEdits.current.set(key,job);
+    setRowEdits(edits=>({...edits,[key]:job}));
     setFeedback(null);
     setMenu(null);
-    noShowQueue.current=noShowQueue.current.then(async()=>{
+    setConfirmation(null);
+    editQueue.current=editQueue.current.then(async()=>{
+      function finish(fields){
+        if(queuedEdits.current.get(key)!==job)return;
+        queuedEdits.current.delete(key);
+        setRowEdits(edits=>({...edits,[key]:{...job,...fields}}));
+      }
       try{
         const result=await onAttendance(action);
         if(result?.error)throw Error(result.error);
         if(!Number.isInteger(result?.changed))throw Error('Attendance save could not be verified.');
-        setNoShows(edits=>({...edits,[key]:{action,name,phase:'saved',revision:result.revision}}));
+        finish({phase:'saved',revision:result.revision});
       }catch(error){
-        setNoShows(edits=>({...edits,[key]:{action,name,phase:'failed',error:error.message}}));
+        finish({phase:'failed',error:error.message});
       }
     });
   }
@@ -159,24 +196,22 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
     const sub=record.role==='sub';
     const status=attendanceStatus(record);
     const editKey=JSON.stringify([selected,player.id]);
-    const rowEdit=noShows[editKey];
+    const rowEdit=rowEdits[editKey];
     const rowSaving=rowEdit?.phase==='saving';
     const individual={type:'individual',playerId:player.id,expectedEdit:record.attendanceEdit||record.markedAt||''};
     return <div key={player.id} className="attendance-row" data-status={status}>
       <button className="attendance-avatar" aria-label={'Open profile for '+name} onClick={()=>onOpenPlayerProfile?.(player.id)}><PlayerAvatar player={player} size={40}/></button>
-      <div className="attendance-player"><strong>{name}</strong><small>{icons[status]&&<span aria-hidden="true">{icons[status]} </span>}{labels[status]}{rowSaving&&' · Saving…'}</small></div>
-      <button type="button" aria-label={'Mark no show for '+name} aria-pressed={status==='no-show'} disabled={saving||rowSaving||rowEdit?.phase==='failed'||status==='not-called'} onClick={()=>saveNoShow(editKey,{
-        ...individual,occurrenceId:selected,operationId:crypto.randomUUID(),result:status==='no-show'?'':'no-show'
-      },name)}>No show</button>
-      <button type="button" aria-label={'Attendance actions for '+name} disabled={saving||savingNoShows||status==='not-called'} aria-expanded={menu===player.id} onClick={()=>setMenu(menu===player.id?null:player.id)}>•••</button>
-      {sub&&<label className="attendance-callup"><input type="checkbox" checked={!!record.calledUp} disabled={saving||savingNoShows} onChange={e=>{
+      <div className="attendance-player"><strong>{name}</strong><small><AttendanceIcon status={status} size={15}/>{labels[status]}{rowSaving&&' · Saving…'}</small></div>
+      <button type="button" aria-label={'Mark no show for '+name} aria-pressed={status==='no-show'} disabled={saving||rowEdit?.phase==='failed'||status==='not-called'} onClick={()=>saveIndividual({...individual,result:status==='no-show'?'':'no-show'},name)}>No show</button>
+      <button type="button" aria-label={'Attendance actions for '+name} disabled={saving||rowEdit?.phase==='failed'||status==='not-called'} aria-expanded={menu===player.id} onClick={()=>setMenu(menu===player.id?null:player.id)}>•••</button>
+      {sub&&<label className="attendance-callup"><input type="checkbox" checked={!!record.calledUp} disabled={saving||rowEdit?.phase==='failed'} onChange={e=>{
         const calledUp=e.target.checked;
         if(!calledUp&&record.result&&record.result!=='not-called'){
-          setConfirmation({title:'Remove call-up?',text:'Attendance for '+name+' will be cleared.',action:{...individual,calledUp,clearResult:true}});
-        }else save({...individual,calledUp});
+          setConfirmation({title:'Remove call-up?',text:'Attendance for '+name+' will be cleared.',action:{...individual,calledUp,clearResult:true},name});
+        }else saveIndividual({...individual,calledUp},name);
       }}/> Called up</label>}
       {menu===player.id&&<div className="attendance-actions" aria-label={'Set attendance for '+name}>
-        {[['attended','Mark attended'],['excused','Mark excused'],['','Reset to pending']].map(([result,label])=><button type="button" key={label} onClick={()=>save({...individual,result})}>{label}</button>)}
+        {[['attended','Mark attended'],['excused','Mark excused'],['','Reset to pending']].map(([result,label])=><button type="button" key={label} onClick={()=>saveIndividual({...individual,result},name)}>{label}</button>)}
       </div>}
     </div>;
   }
@@ -185,7 +220,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
     <h2>Attendance</h2>
     <div>{alliance} · Legion {legion}</div>
     {start&&<div className="attendance-secondary">{utc(start)}</div>}
-    {choices.size>1&&<label>Attendance event <select value={selected} disabled={saving||savingNoShows} onChange={e=>{setOccurrence(e.target.value);setFeedback(null);setRetry(null);setMenu(null);}}>
+    {choices.size>1&&<label>Attendance event <select value={selected} disabled={saving||savingRows} onChange={e=>{setOccurrence(e.target.value);setFeedback(null);setRetry(null);setMenu(null);}}>
       {[...choices].sort((a,b)=>b[1].localeCompare(a[1])).map(([id,date])=><option value={id} key={id}>{utc(date)}{id===plan.occurrenceId?' · Current':''}</option>)}
     </select></label>}
     {!start&&<p className="attendance-card">Set the event schedule under Players to record attendance.</p>}
@@ -210,24 +245,24 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
       </div>
       <footer className="attendance-footer">
         {feedback&&<p role={feedback.error?'alert':'status'}>{feedback.text} {retry&&<button type="button" onClick={()=>save(retry)}>Retry</button>}</p>}
-        {(saving||savingNoShows)&&<span role="status">Saving to shared workspace…</span>}
-        {failedNoShows.map(({action,name,error})=>{
+        {(saving||savingRows)&&<span role="status">Saving to shared workspace…</span>}
+        {failedRows.map(({action,name,error})=>{
           const key=JSON.stringify([action.occurrenceId,action.playerId]);
           return <p key={key} role="alert">{name} · {error}{' '}
-            <button type="button" disabled={saving} onClick={()=>saveNoShow(key,action,name)}>Retry</button>{' '}
-            <button type="button" onClick={()=>setNoShows(({[key]:dismissed,...edits})=>edits)}>Dismiss</button>
+            <button type="button" disabled={saving} onClick={()=>saveIndividual(action,name)}>Retry</button>{' '}
+            <button type="button" onClick={()=>setRowEdits(({[key]:dismissed,...edits})=>edits)}>Dismiss</button>
           </p>;
         })}
-        <div>{undoId&&<button disabled={saving||savingNoShows||failedNoShows.length>0} type="button" onClick={()=>save({type:'undo',bulkId:undoId})}>Undo</button>}
-          <button className="attendance-primary" type="button" disabled={saving||savingNoShows||failedNoShows.length>0||!pending.length} onClick={()=>setConfirmation({
+        <div>{undoId&&<button disabled={saving||savingRows||failedRows.length>0} type="button" onClick={()=>save({type:'undo',bulkId:undoId})}>Undo</button>}
+          {selected===plan.occurrenceId&&<button className="attendance-primary" type="button" disabled={saving||savingRows||failedRows.length>0||!pending.length} onClick={()=>setConfirmation({
             title:'Confirm attendance',
             text:pending.length+' pending players across the entire legion will be marked attended, including players hidden by search or filters. '+(counts['no-show']+counts.excused)+' existing exceptions will be kept.',
             action:{type:'bulk',playerIds:pending.map(({player})=>player.id)}
-          })}>{pending.length?'Mark remaining '+pending.length+' as attended':resolved?'Attendance complete':'No eligible players'}</button>
+          })}>{pending.length?'Mark remaining '+pending.length+' as attended':resolved?'Attendance complete':'No eligible players'}</button>}
         </div>
       </footer>
     </>}
-    {confirmation&&<AttendanceConfirmation confirmation={confirmation} onCancel={()=>setConfirmation(null)} onConfirm={()=>save(confirmation.action)}/>}
+    {confirmation&&<AttendanceConfirmation confirmation={confirmation} onCancel={()=>setConfirmation(null)} onConfirm={()=>confirmation.name?saveIndividual(confirmation.action,confirmation.name):save(confirmation.action)}/>}
   </section>;
 }
 

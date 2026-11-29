@@ -22,11 +22,18 @@ const complete = {
   notes:'Prefers early UTC events.',
   totalHeroPower:16800000,totalPetPower:9200000,totalExpertPower:4600000,
 };
+const attendance = Object.fromEntries([
+  ['foundry', ['attended','attended','no-show','attended','excused','attended','no-show','attended','excused','attended']],
+  ['canyon', ['no-show','attended','excused','not-called','']],
+].flatMap(([kind, results]) => results.map((result, index) => [kind + '-' + index, {
+  kind, alliance: 'WAR', legion: kind === 'foundry' ? 1 : 2, startAt: ago(24 * (results.length-index+1)),
+  role: result === 'not-called' ? 'sub' : 'join', result,
+}])));
 const sparse = {id:'sample-1',fid:'357300012',username:'NorthvaleWithAVeryLongDecoratedUsername✦'};
 const params = new URLSearchParams(window.location.search);
 
 function Preview() {
-  const [player,setPlayer] = useState(params.has('sparse') ? sparse : complete);
+  const [player,setPlayer] = useState(params.has('sparse') ? sparse : {...complete,plannerAttendance:attendance});
   const [open,setOpen] = useState(true);
   const [teamwork,setTeamwork] = useState({players:{[player.id]:{voice:true,reliable:true}},pairs:[[player.id,teammate.id]]});
   const editable = !params.has('readonly');

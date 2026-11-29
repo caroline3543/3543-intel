@@ -38,7 +38,7 @@ export async function commitAttendance(input, actor, read, commit) {
     if (!Number.isSafeInteger(result.revision) || result.revision <= snapshot.revision ||
         result.receipt?.changed !== changed || result.receipt?.actor !== actor ||
         result.receipt?.occurrenceId !== occurrenceId) throw Error('Attendance save could not be verified.');
-    return {changed, revision:result.revision};
+    return {changed, revision:result.revision, patch:{occurrenceId, operationId, records, receipt}};
   }
   throw Error('Attendance changed during saving. Retry after reviewing the latest roster.');
 }

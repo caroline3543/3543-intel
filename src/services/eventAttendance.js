@@ -1,7 +1,7 @@
 import {attendanceOpen, eventStart, plannerKey, plannerSlot} from './eventPlanner.js';
 
-export const attendanceEligible = row => row.role === 'join' || (row.role === 'sub' && row.calledUp === true);
-export const attendanceStatus = row => attendanceEligible(row) ? row.result || '' : 'not-called';
+import {attendanceEligible, attendanceStatus, attendanceHistory, attendanceSummary} from './attendanceHistory.js';
+export {attendanceStatus};
 
 export function attendanceRows(players, {kind, alliance, legion, occurrenceId}) {
   return players.flatMap(player => {
@@ -27,11 +27,8 @@ export function attendanceCompletion(players, context, plan, now) {
 }
 
 export function attendanceReliability(records, kind) {
-  const rows = Object.values(records || {}).filter(row => (!kind || row.kind === kind) && attendanceEligible(row));
-  const attended = rows.filter(row => row.result === 'attended').length;
-  const noShows = rows.filter(row => row.result === 'no-show').length;
-  const sample = attended + noShows;
-  return {attended, noShows, sample, rate: sample ? Math.round(100 * attended / sample) : null};
+  const {excused, ...stats} = attendanceSummary(attendanceHistory(records))[kind || 'overall'];
+  return stats;
 }
 
 export function applyAttendanceOperation(workspace, action, actor, now = Date.now()) {
@@ -48,6 +45,7 @@ export function applyAttendanceOperation(workspace, action, actor, now = Date.no
     if (previous.occurrenceId !== occurrenceId || previous.type !== type || previous.actor !== actor) throw Error('Attendance request ID already used.');
     return {workspace, changed: previous.changed};
   }
+  if (type === 'bulk' && slot.occurrenceId !== occurrenceId) throw Error('Bulk confirmation is only available for the current event.');
   const at = new Date(now).toISOString();
   const updates = new Map();
   const add = (player, record, values) => updates.set(player.id, {

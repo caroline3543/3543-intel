@@ -140,3 +140,24 @@ test('simultaneous changes to the same TAL team leader produce an explicit confl
  const result=mergeWorkspace(base,mine,shared);
  assert.ok(result.conflicts.length,'Conflicting team leaders must not silently overwrite each other');
 });
+
+test('consecutive attendance receipts reconcile locally without downloading a roster',async()=>{
+ const s=server(),publisher=client(s);
+ await publisher.c.initialize();
+ await publisher.c.publish();
+ let requests=0;
+ const b=client({request:(...args)=>{requests++;return s.request(...args);}},initial(),publisher.cache);
+ await b.c.initialize();
+ const occurrenceId='["foundry","ARC",1]',operationId='attendance-op';
+ const receipt={occurrenceId,type:'individual',at:'2026-11-08T01:00:00Z'};
+ const result={revision:2,patch:{occurrenceId,operationId,records:{a:{result:'excused'}},receipt}};
+ try{
+  assert.equal(b.c.receiveAttendance(result),true);
+  assert.equal(b.c.getState().local.players[0].plannerAttendance[occurrenceId].result,'excused');
+  assert.equal(b.c.getState().local.foundry.attendanceOperations[operationId].type,'individual');
+  assert.equal(b.c.receiveAttendance({...result,revision:1}),true);
+  assert.equal(b.c.receiveAttendance({...result,revision:4}),false);
+  assert.equal(b.c.getState().revision,2);
+  assert.equal(requests,1);
+ }finally{publisher.c.dispose();b.c.dispose();}
+});

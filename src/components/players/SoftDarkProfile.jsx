@@ -1,5 +1,4 @@
-import {attendanceReliability, attendanceStatus} from '../../services/eventAttendance.js';
-import {EVENT_NAMES,attendanceLabel,formatPlannerPower} from '../../services/eventPlanner.js';
+import {EVENT_NAMES,formatPlannerPower} from '../../services/eventPlanner.js';
 import {useEffect, useRef, useState} from 'react';
 import {ALLIANCE_RANKS} from '../../utils/constants.js';
 import {verifiedMembershipTime} from '../../services/rosterViewService.js';
@@ -12,6 +11,7 @@ import {ProfileSection, ProfileRow} from './ProfileParts.jsx';
 import {ProfileTroops} from './ProfileTroops.jsx';
 import {ProfileIdentity} from './ProfileIdentity.jsx';
 import {ProfileJoiners} from './ProfileJoiners.jsx';
+import {ProfileEventReliability} from './ProfileEventReliability.jsx';
 import {ProfileTeamwork} from './ProfileTeamwork.jsx';
 import {ProfileNotes} from './ProfilePlanning.jsx';
 import {RecordedActivity} from './RecordedActivity.jsx';
@@ -111,23 +111,10 @@ function More({player,onSave,canFetchEquipment}) {
   delete details.labyrinth;
   delete details.labyrinth_rank;
   const readings=Object.values(player.plannerPowerReadings||{}).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
-  const attendance=Object.values(player.plannerAttendance||{}).sort((a,b)=>b.startAt.localeCompare(a.startAt));
   const utc=at=>Number.isFinite(Date.parse(at))?new Date(at).toISOString().slice(0,16).replace('T',' ')+' UTC':'Date not recorded';
   return <ProfileSection title="More">
     <details><summary>Power history</summary><PlayerHistorySection player={player}/>
       {readings.map((row,index)=><ProfileRow key={index} label={EVENT_NAMES[row.kind]+' · '+utc(row.at)} value={formatPlannerPower(row.value,row.kind)}/>)}
-    </details>
-    <details><summary>Event reliability</summary>
-      {[[undefined,'All events'],...Object.entries(EVENT_NAMES)].map(([kind,label])=>{
-        const stats=attendanceReliability(player.plannerAttendance,kind);
-        return <ProfileRow key={label} label={label} value={stats.sample
-          ? stats.rate+'% · '+stats.sample+' eligible · '+stats.attended+' attended · '+stats.noShows+' no-shows'
-          : 'No resolved eligible attendance'}/>;
-      })}
-      {attendance.length>0&&<details><summary>Recent attendance</summary>{attendance.map((row,index)=><div key={index} className="soft-profile-row soft-profile-divider">
-      <span>{EVENT_NAMES[row.kind]} · {row.alliance} · Legion {row.legion}<br/><small>{utc(row.startAt)}</small></span>
-      <span>{row.role==='sub'?'Substitute':'Combatant'}<br/>{attendanceLabel(attendanceStatus(row))}</span>
-    </div>)}</details>}
     </details>
     <details><summary>Kills &amp; activity</summary>
       <ProfileRow label="Kills" value={number(player.kills ?? player.providerStats?.kills)?.toLocaleString() ?? 'Not recorded'}/>
@@ -173,6 +160,7 @@ export function SoftDarkProfile({player,onClose,events = [],onSave,players,teamw
     document.body.style.overflow = 'hidden';
     sheet.focus({preventScroll:true});
     function handleKey(event) {
+      if (event.defaultPrevented) return;
       if (event.key === 'Escape') {event.preventDefault();close.current();}
       if (event.key !== 'Tab') return;
       const controls = [...sheet.querySelectorAll('button,input,select,textarea,summary,a[href]')]
@@ -236,6 +224,7 @@ export function SoftDarkProfile({player,onClose,events = [],onSave,players,teamw
         </details>
         <ProfileJoiners player={player} onSave={onSave} softDark/>
         <ProfileTeamwork player={player} players={players} preferences={teamworkPreferences} onSavePreferences={onSaveTeamworkPreferences} softDark/>
+        <ProfileEventReliability key={player.id} records={player.plannerAttendance}/>
         <ProfileNotes player={player} onSave={onSave} softDark/>
         <More player={player} onSave={onSave} canFetchEquipment={canFetchEquipment}/>
       </div>

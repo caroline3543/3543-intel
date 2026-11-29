@@ -60,7 +60,9 @@ test('attendance command requires the signed leader session and records its acto
   req.headers.origin='https://'+host;
   res=response();
   await workspace(req,res);
-  assert.deepEqual(res.body,{changed:1,revision:2});
+  const {patch,...result}=res.body;
+  assert.deepEqual(result,{changed:1,revision:2});
+  assert.equal(patch.records['1'].result,'attended');
   assert.equal(calls,2);
  }finally{
   global.fetch=oldFetch;

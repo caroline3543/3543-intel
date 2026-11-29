@@ -1,3 +1,5 @@
+import {attendanceHistory, attendanceStatus} from './attendanceHistory.js';
+
 export const EVENT_NAMES = {foundry:'Foundry', canyon:'Canyon Clash'};
 const FOUNDRY_LIMITS = Object.freeze({join:30,sub:10});
 export const EVENT_LIMITS = Object.freeze({foundry:FOUNDRY_LIMITS,canyon:FOUNDRY_LIMITS,tal:Object.freeze({join:30,sub:20})});
@@ -51,11 +53,10 @@ export function changeAttendance(record, update, now=Date.now()) {
 
 export function recentNoShow(records, currentStart, kind) {
   const before = Date.parse(currentStart)||Infinity;
-  const latest = Object.values(records||{}).filter(row=>
-    (!kind||row.kind===kind)&&(row.role!=='sub'||row.calledUp===true)&&
-    ['attended','no-show','excused'].includes(row.result)&&Date.parse(row.startAt)<before
-  ).sort((a,b)=>b.startAt.localeCompare(a.startAt)||String(b.markedAt).localeCompare(String(a.markedAt)))[0];
-  return latest?.result==='no-show';
+  const latest = attendanceHistory(records).findLast(({record, start}) =>
+    start < before && (!kind || record.kind === kind) &&
+    ['attended', 'no-show', 'excused'].includes(attendanceStatus(record)));
+  return latest?.record.result === 'no-show';
 }
 
 function reconcileSchedule(player,plan,details,now) {
