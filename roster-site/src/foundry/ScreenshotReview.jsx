@@ -170,7 +170,7 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
         <div className="stage9-change-list">{Array.from(new Set(preview.changes.map(change=>change.id))).map(id=>{
           const changes=preview.changes.filter(change=>change.id===id);
           return <article className="stage9-change-card" key={id}><h5>{changes[0].name}</h5>
-            {changes.map((change,i)=><div className="stage9-change-values" key={i}><small>{change.after?'Registration':'Troop power'}</small><span>{change.after?assignmentLabel(change.before):change.previousPower?.toLocaleString()??'Not recorded'}</span><span aria-hidden="true">→</span><strong>{change.after?assignmentLabel(change.after):change.power.toLocaleString()}</strong></div>)}
+            {changes.map((change,i)=><div className={change.after?"stage9-change-values":"stage9-change-values stage9-power-values"} key={i}><small>{change.after?'Registration':'Troop power'}</small><span>{change.after?assignmentLabel(change.before):change.previousPower?.toLocaleString()??'Not recorded'}</span><span aria-hidden="true">→</span><strong>{change.after?assignmentLabel(change.after):change.power.toLocaleString()}</strong></div>)}
             <button type="button" disabled={working} onClick={()=>{const item=confirmed.find(entry=>entry.player.id===id);if(item){update(item.row.rowId,{skip:true});setFilter('all');}}}>Exclude player</button>
           </article>;
         })}</div>
