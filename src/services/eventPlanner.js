@@ -262,7 +262,10 @@ export function updateEventPlanner(workspace,{kind,alliance,legion,plan,powers=[
     return next!==record ? {...player,plannerAttendance:{...player.plannerAttendance,[occurrenceId]:next}} : player;
   });
   const shouldSave = plan||matched.size;
-  return {...workspace,players,...(shouldSave?{foundry:{...storage,eventPlans:{...storage.eventPlans,[key]:{
+  const eventArchives = fresh.occurrenceId !== current.occurrenceId
+    ? {...storage.eventArchives, [current.occurrenceId]: {kind,alliance,legion,archivedAt:at,plan:current}}
+    : storage.eventArchives;
+  return {...workspace,players,...(shouldSave?{foundry:{...storage,eventArchives,eventPlans:{...storage.eventPlans,[key]:{
     ...fresh,...(matched.size?{powerByPlayer:perPlayer}:{}),
   }}}}:{})};
 }

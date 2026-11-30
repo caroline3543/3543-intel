@@ -93,6 +93,7 @@ export function ProfileEventReliability({records}) {
         <strong>{percent(rate)}</strong>
       </div>;
     })}
+    {overall.participated > 0 && <p className="reliability-muted">Substitute appearances · {overall.participated}</p>}
     <details className="reliability-history">
       <summary>Attendance history</summary>
       {Object.keys(EVENT_NAMES).map(kind => <Timeline key={kind} kind={kind}

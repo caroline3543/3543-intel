@@ -131,9 +131,10 @@ test('reliability uses only resolved outcomes and weights combined event samples
  const records={
   a:row(11,'attended'),b:row(12,'attended'),c:row(13,'excused'),d:row(14,''),
   e:row(15,'attended',{role:'sub'}),f:row(16,'no-show',{role:'sub',calledUp:true,kind:'canyon'}),
-  g:row(17,'no-show',{role:'out'})
+  g:row(17,'no-show',{role:'out'}), h:row(18,'no-show',{kind:'canyon'}),
+  i:row(19,'attended',{role:'sub',calledUp:true})
  };
- assert.deepEqual(stats(records).overall,{rate:67,attended:2,noShows:1,excused:1,sample:3});
+ assert.deepEqual(stats(records).overall,{rate:67,attended:2,noShows:1,excused:1,participated:1,sample:3});
  assert.equal(stats(records).foundry.rate,100);
  assert.equal(stats(records).canyon.rate,0);
 });
@@ -222,7 +223,8 @@ test('one participation edit records eligibility and attendance, survives bulk U
  Object.assign(rows(workspace)[30],{calledUp:true,result:null});
  const individual=action('individual',{playerId:'30',expectedEdit:'',calledUp:true,result:'attended'});
  workspace=apply(workspace,individual).workspace;
- assert.deepEqual(attendanceReliability(workspace.players[30].plannerAttendance),{attended:1,noShows:0,sample:1,rate:100});
+ assert.equal(attendanceReliability(workspace.players[30].plannerAttendance).rate,null);
+ assert.equal(attendanceSummary(attendanceHistory(workspace.players[30].plannerAttendance)).overall.participated,1);
  const bulk=bulkFor(workspace);
  workspace=apply(workspace,bulk).workspace;
  assert.equal(attendanceCompletion(workspace.players,context,plannerSlot(workspace.foundry,kind,alliance,legion),opens),'Attendance complete');
@@ -242,7 +244,8 @@ test('an unresolved duplicate call-up cannot hide a recorded substitute result',
  const callUp=historyRow(12,null,{role:'sub',calledUp:true});
  const recorded={...callUp,result:'attended'};
  for (const records of [{callUp,recorded},{recorded,callUp}]) {
-  assert.equal(attendanceReliability(records).attended,1);
+  assert.equal(attendanceReliability(records).attended,0);
+  assert.equal(attendanceSummary(attendanceHistory(records)).overall.participated,1);
   assert.equal(attendanceHistory(records)[0].record.result,'attended');
  }
 });

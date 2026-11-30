@@ -1,6 +1,6 @@
 import {attendanceOpen, eventStart, plannerKey, plannerSlot} from './eventPlanner.js';
 
-import {attendanceEligible, attendancePending, attendanceStatus, attendanceHistory, attendanceSummary} from './attendanceHistory.js';
+import {attendanceEligible, attendancePending, attendanceStatus, attendanceHistory, attendanceSummary, combatantAttendance} from './attendanceHistory.js';
 export {attendancePending, attendanceStatus};
 export const pendingCombatant = attendancePending;
 export const canUndoBulkAttendance = (record, bulkId) =>
@@ -24,13 +24,11 @@ export function attendanceCounts(rows) {
 
 export function attendanceProgress(rows) {
   const counts = attendanceCounts(rows);
-  const resolved = counts.attended + counts['no-show'] + counts.excused;
-  const total = resolved + counts[''];
-  const rateSample = counts.attended + counts['no-show'];
+  const {resolved, registered: total, rate} = combatantAttendance(rows.map(({record}) => record));
   const label = counts['']
     ? (resolved ? 'Attendance in progress' : 'Attendance required')
     : (total ? 'Attendance complete' : 'No eligible players');
-  return {counts, resolved, total, label, rate: rateSample ? Math.round(counts.attended * 100 / rateSample) : null};
+  return {counts, resolved, total, label, rate};
 }
 
 export function attendanceCompletion(players, context, plan, now) {
@@ -41,7 +39,7 @@ export function attendanceCompletion(players, context, plan, now) {
 }
 
 export function attendanceReliability(records, kind) {
-  const {excused, ...stats} = attendanceSummary(attendanceHistory(records))[kind || 'overall'];
+  const {excused, participated, ...stats} = attendanceSummary(attendanceHistory(records))[kind || 'overall'];
   return stats;
 }
 

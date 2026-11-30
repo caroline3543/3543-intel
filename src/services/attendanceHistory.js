@@ -30,19 +30,31 @@ export function attendanceHistory(records) {
   return [...occurrences.values()].sort((a, b) => a.start - b.start || a.edited - b.edited);
 }
 
+export const attendancePercent = (numerator, denominator) =>
+  denominator ? Math.round(100 * numerator / denominator) : null;
+
+export const substituteParticipated = row => row.role === 'sub' && attendanceStatus(row) === 'attended';
+
+export function combatantAttendance(records) {
+  const counts = {attended: 0, noShows: 0, excused: 0, pending: 0, participated: 0};
+  const fields = {attended: 'attended', 'no-show': 'noShows', excused: 'excused', '': 'pending'};
+  for (const record of records) {
+    if (record.role === 'join') counts[fields[attendanceStatus(record)]]++;
+    if (substituteParticipated(record)) counts.participated++;
+  }
+  const sample = counts.attended + counts.noShows;
+  const resolved = sample + counts.excused;
+  const registered = resolved + counts.pending;
+  return {...counts, sample, resolved, registered, rate: attendancePercent(counts.attended, sample),
+    completion: attendancePercent(resolved, registered)};
+}
+
 export function attendanceSummary(history) {
-  const totals = () => ({attended: 0, noShows: 0, excused: 0, sample: 0, rate: null});
-  const summary = {overall: totals(), foundry: totals(), canyon: totals()};
-  const fields = {attended: 'attended', 'no-show': 'noShows', excused: 'excused'};
-  for (const {record} of history) {
-    const field = fields[attendanceStatus(record)];
-    if (!field) continue;
-    summary.overall[field]++;
-    summary[record.kind][field]++;
-  }
-  for (const total of Object.values(summary)) {
-    total.sample = total.attended + total.noShows;
-    if (total.sample) total.rate = Math.round(100 * total.attended / total.sample);
-  }
-  return summary;
+  const records = history.map(({record}) => record);
+  const count = rows => {
+    const {attended,noShows,excused,participated,sample,rate} = combatantAttendance(rows);
+    return {attended,noShows,excused,participated,sample,rate};
+  };
+  return {overall: count(records), foundry: count(records.filter(row => row.kind === 'foundry')),
+    canyon: count(records.filter(row => row.kind === 'canyon'))};
 }
