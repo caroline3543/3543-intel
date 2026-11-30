@@ -8,6 +8,7 @@
 }
 .planner-segments button[aria-pressed="true"] { background:#30465c; color:#eef5fc; }
 .planner-view-switch { margin:0 0 10px; }
+.planner-view-switch button { flex:1 1 auto; overflow-wrap:anywhere; }
 .planner-registration-actions { display:flex; flex-wrap:wrap; gap:6px; margin:7px 0; }
 .planner-registration-actions button { min-height:44px; }
 .planner-schedule-summary { display:flex; align-items:center; gap:8px; min-height:36px; cursor:pointer; font-weight:650; }

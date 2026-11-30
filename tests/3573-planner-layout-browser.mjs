@@ -34,7 +34,10 @@ try {
     await page.getByRole('navigation',{name:'Choose event planner'}).getByRole('button',{name:event,exact:true}).click();
     await heading.waitFor();
     const capture=async name=>{
-      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),event+' '+width+' '+name);
+      const viewport=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,
+        overflowing:[...document.querySelectorAll('button,input,select,summary')].filter(el=>el.getBoundingClientRect().right>innerWidth)
+          .slice(0,5).map(el=>el.getAttribute('aria-label')||el.textContent.trim())}));
+      assert.ok(viewport.scroll<=viewport.width,event+' '+width+' '+name+' '+JSON.stringify(viewport));
       const content=page.locator('.stage9-import-content');
       if(await content.count())assert.ok(await content.evaluate(el=>el.scrollWidth<=el.clientWidth+1),name+' import overflow');
       const registration=page.locator('.registration-dialog[open]');
@@ -57,6 +60,12 @@ try {
     await menu.click();
     await button('Reset planner').waitFor();
     await capture('overflow');
+    if(width===320){
+      const widerFont=await page.addStyleTag({content:'.planner-view-switch button { font-family: DejaVu Sans, monospace; font-size:14px; }'});
+      assert.ok(await page.locator('.planner-view-switch').evaluate(control=>control.scrollWidth<=control.clientWidth));
+      await capture('overflow-wide-font');
+      await widerFont.evaluate(el=>el.remove());
+    }
     await button('Reset planner').click();
     await button('Confirm reset').click();
     await page.getByRole('heading',{name:'Your roster is empty'}).waitFor();
