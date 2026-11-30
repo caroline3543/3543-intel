@@ -36,9 +36,10 @@ async function openPlanner(context, kind) {
   const skip = page.getByRole('button',{name:'Skip',exact:true});
   if (await skip.isVisible()) await skip.click();
   await navigation.getByRole('button',{name:'Events'}).click();
-  const summary=page.locator('summary').filter({hasText:(kind==='foundry'?'Foundry':'Canyon Clash')+' · ARC · Legion 1'}).first();
-  await summary.click();
-  await summary.locator('..').getByRole('button',{name:'Open attendance',exact:true}).click();
+  const label=kind==='foundry'?'Foundry':'Canyon Clash';
+  const card=page.getByRole('article',{name:label,exact:true});
+  await card.getByRole('button',{name:label,exact:true}).click();
+  await page.getByRole('button',{name:'Attendance',exact:true}).click();
   await page.getByRole('region',{name:'Record attendance'}).waitFor();
   return page;
 }
