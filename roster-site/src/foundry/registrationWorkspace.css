@@ -107,5 +107,6 @@ button.registration-player .registration-identity { align-self:end; }
 .registration-footer p { color:#f29a9a; font-size:13px; margin:0 0 6px; }
 .registration-dialog button.registration-primary { flex:1; background:#f5ad36; color:#0c1625; }
 @media (max-width:359px) {
+  .registration-header li { font-size:11px; }
   .registration-dialog .registration-filter-row button { padding-inline:4px; font-size:12px; }
 }

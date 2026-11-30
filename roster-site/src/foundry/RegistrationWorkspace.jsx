@@ -63,7 +63,7 @@ export function RegistrationWorkspace({kind,title,alliance,legion,draftKey,entri
   const changes=[...new Set([...Object.keys(original).filter(id=>isParticipant(original[id])),...Object.keys(roles)])]
     .filter(id=>(roles[id]||'')!==(original[id]||'')&&(!isParticipant(original[id])?Boolean(roles[id]):true))
     .map(id=>({id,role:roles[id]||'',expectedRole:original[id]||'',...(roles[id]&&moves[id]?{moveFrom:moves[id]}:{})}));
-  const invalidPower=Object.values(powers).some(value=>!validPower(value));
+  const invalidPower=Object.values(powers).some(value=>value!==''&&!validPower(value));
   const warning=onValidate(changes,original);
   const role=step===1?'join':'sub';
   const query=norm(search);
@@ -142,8 +142,17 @@ export function RegistrationWorkspace({kind,title,alliance,legion,draftKey,entri
     const text=value.replace(/,/g,'').trim();
     setDraft(previous=>{
       const next={...previous.powers};
-      if(text===''||(player.hasPower&&text===String(player.power)))delete next[player.id];
+      if(player.hasPower&&text===String(player.power))delete next[player.id];
       else next[player.id]=text;
+      return {...previous,powers:next};
+    });
+  }
+  function finishPowerEdit(player) {
+    setEditingPower(null);
+    if(powers[player.id]!=='')return;
+    setDraft(previous=>{
+      const next={...previous.powers};
+      delete next[player.id];
       return {...previous,powers:next};
     });
   }
@@ -168,7 +177,7 @@ export function RegistrationWorkspace({kind,title,alliance,legion,draftKey,entri
   }
   async function save() {
     if(inFlight.current||(!pendingAction&&(invalidPower||warning)))return;
-    const readings=selected.filter(p=>powers[p.id]!==undefined&&(!p.hasPower||Number(powers[p.id])!==p.power))
+    const readings=selected.filter(p=>powers[p.id]!==undefined&&powers[p.id]!==''&&(!p.hasPower||Number(powers[p.id])!==p.power))
       .map(p=>({id:p.id,value:Number(powers[p.id])}));
     if(!pendingAction&&!changes.length&&!readings.length){close(true);return;}
     inFlight.current=true;setSaving(true);setError('');
@@ -204,8 +213,8 @@ export function RegistrationWorkspace({kind,title,alliance,legion,draftKey,entri
         <small>{powerFor(p)===null?'Missing power':format(powerFor(p))}</small></div>)}</div></details>;
     return <section key={id} aria-label={label}><h3>{label}</h3><div className="registration-group">{rows.map(p=><label className="registration-player" key={p.id}>
       {identity(p)}<input aria-label={'Draft troop power for '+p.name} inputMode="numeric" type="text" maxLength={20}
-        placeholder="Missing" aria-invalid={powers[p.id]!==undefined&&!validPower(powers[p.id])||undefined}
-        value={powers[p.id]??(p.hasPower?String(p.power):'')} onFocus={()=>setEditingPower(p.id)} onBlur={()=>setEditingPower(null)} onChange={e=>editPower(p,e.target.value)}/>
+        placeholder="Missing" aria-invalid={powers[p.id]!==undefined&&powers[p.id]!==''&&!validPower(powers[p.id])||undefined}
+        value={powers[p.id]??(p.hasPower?String(p.power):'')} onFocus={()=>setEditingPower(p.id)} onBlur={()=>finishPowerEdit(p)} onChange={e=>editPower(p,e.target.value)}/>
     </label>)}{!rows.length&&<p className="registration-empty">{scope==='missing'?'No missing power in this group.':'No '+label.toLowerCase()+' selected.'}</p>}</div></section>;
   }
   return <dialog ref={dialog} className="registration-dialog" aria-labelledby="registration-title" onCancel={event=>{event.preventDefault();close();}}>
@@ -252,7 +261,7 @@ export function RegistrationWorkspace({kind,title,alliance,legion,draftKey,entri
         {step===4&&changes.some(change=>change.moveFrom)&&<p className="registration-warning">Confirmed moves will update the source legions when you save.</p>}
       </div>
       <footer className="registration-footer">
-        {(error||pendingAction)&&<p role="alert">{error||'A previous save is waiting for shared confirmation.'}</p>}
+        {!saving&&(error||pendingAction)&&<p role="alert">{error||'A previous save is waiting for shared confirmation.'}</p>}
         <div>{step>1&&<button type="button" onClick={()=>go(step-1)} disabled={saving||Boolean(pendingAction)}>Back</button>}
         <button type="button" className="registration-primary" disabled={saving||(!pendingAction&&(step===3&&invalidPower||step===4&&Boolean(warning)))}
           onClick={()=>step<4?go(step+1):void save()}>

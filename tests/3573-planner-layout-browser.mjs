@@ -136,6 +136,8 @@ try {
     }
     const original=event==='Foundry'?'3630':'1520000000';
     const field=power.getByRole('textbox',{name:'Draft troop power for Northvale'});
+    await field.fill('');
+    assert.equal(await field.inputValue(),'');
     await field.fill('1234567890');
     assert.equal(await power.locator('.registration-summary small').first().getAttribute('title'),event==='Foundry'?'1234595350':'4984567890');
     await power.getByRole('button',{name:'Back',exact:true}).click();
