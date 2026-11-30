@@ -10,6 +10,7 @@ export const percent = value => value == null ? '—' : value + '%';
 const localTime = new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
 export const utcTime = value => Number.isFinite(value) ? new Date(value).toISOString().slice(0,16).replace('T',' · ') + ' UTC' : 'Schedule unavailable';
 export const eventTitle = event => EVENT_NAMES[event.kind] + ' · ' + event.alliance + ' · Legion ' + event.legion;
+const countLabel = (number, singular, plural = singular + 's') => number + ' ' + (number === 1 ? singular : plural);
 const countdown = (start, now) => {
   const minutes = Math.max(1, Math.ceil((start - now) / 60000));
   const hours = Math.floor(minutes / 60);
@@ -24,18 +25,18 @@ function EventSummary({event, now, onPlanner, onReport, calendar = false}) {
   const open = view => onPlanner(event.kind,{alliance:event.alliance,legion:event.legion,view});
   return <details className="command-event">
     <summary>
-      <span className="command-event-name"><strong>{title}</strong><small>{utcTime(event.start)}</small></span>
+      <span className="command-event-name"><strong>{title}</strong><small>{utcTime(event.start)}</small>{calendar && state.scheduled && <small>{localTime.format(event.start)} local</small>}</span>
       <span className={state.completion === 100 && state.opened ? 'command-success' : state.needsAttention ? 'command-gold' : 'command-muted'}>
         {state.opened ? state.tasks.at(-1).value : state.ended ? 'Attendance opens soon' :
           state.scheduled ? countdown(event.start, now) : 'Schedule needed'}
       </span>
-      {state.opened && <small className="command-event-stats">{percent(metrics.rate)} combatant attendance · {metrics.noShows} no-shows · {metrics.participated} substitutes participated</small>}
+      {state.opened && <small className="command-event-stats">{percent(metrics.rate)} combatant attendance · {countLabel(metrics.noShows,'no-show')} · {countLabel(metrics.participated,'substitute')} participated</small>}
     </summary>
     <div className="command-event-body">
-      {state.scheduled && <p className="command-muted">{localTime.format(event.start)} local</p>}
+      {state.scheduled && !calendar && <p className="command-muted">{localTime.format(event.start)} local</p>}
       {event.current && <ul className="command-tasks">
         {state.tasks.map(task => <li key={task.title}><div><strong>{task.title}</strong><small>{task.value}{task.optional ? ' · Optional' : ''}</small></div>
-          {task.outstanding && <button type="button" className="command-button" onClick={() => open(task.view)}>Open {task.title.toLowerCase()}</button>}</li>)}
+          {task.outstanding && task.view !== 'attendance' && <button type="button" className="command-button" onClick={() => open(task.view)}>Open {task.title.toLowerCase()}</button>}</li>)}
       </ul>}
       <div className="command-actions">
         {event.current && <button type="button" className="command-button" onClick={() => open(state.opened ? 'attendance' : 'players')}>{state.opened ? 'Open attendance' : 'Open planner'}</button>}

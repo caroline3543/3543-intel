@@ -75,8 +75,9 @@ try{
     assert.ok(await section.getByRole('button',{name:/^Castle Battle/}).isDisabled());
     await capture('overview');
     await section.getByRole('button',{name:'Calendar',exact:true}).click();
-    await section.locator('summary').filter({hasText:'Canyon Clash · HOT · Legion 2'}).click();
-    await section.locator('.command-event[open]').getByText(/local$/).waitFor();
+    const upcoming=section.locator('summary').filter({hasText:'Canyon Clash · HOT · Legion 2'});
+    await upcoming.getByText(/local$/).waitFor();
+    await upcoming.click();
     await section.locator('.command-event[open]').getByText('Schedule',{exact:true}).waitFor();
     await capture('calendar');
     await section.getByLabel('Alliance',{exact:true}).selectOption('ARC');

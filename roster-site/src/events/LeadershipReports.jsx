@@ -59,7 +59,7 @@ function EventReport({event, reliability, onProfile, onPlanner, onClose, previou
   const absentText = absent.map(row => name(row) + ' (' + powerText(row.power) + ')').join(', ') || 'None recorded';
   const text = [heading, 'Combatant attendance: ' + rateText(m), 'Absent: ' + absentText,
     'Excused: ' + names(excused), 'Participating substitutes: ' + names(participating),
-    'Registered power unavailable through no-shows: ' + coverage(power.noShows),
+    'Registered power missed through no-shows: ' + coverage(power.noShows),
     'Net registered power: ' + powerText(power.net),
     'Repeat combatant no-shows in recorded history: ' + names(absent.filter(row => reliability.get(row.id)?.noShows >= 2))].join('\n');
   return <article className="command-section command-report" aria-label="Event attendance report">
@@ -71,6 +71,8 @@ function EventReport({event, reliability, onProfile, onPlanner, onClose, previou
       ['Combatant no-shows',m.noShows],['Excused combatants',m.excused],['Pending combatants',m.pending],
       ['Registered substitutes',plan ? substitutes.length : 'Unavailable'],['Participating substitutes',m.participated],
       ['Unused substitutes',plan ? unused : 'Unavailable'],
+      ...(substitutes.length-unused-m.participated>0 ?
+        [['Historical substitute exceptions',substitutes.length-unused-m.participated]] : []),
       ['Substitute utilisation',plan ? percent(attendancePercent(m.participated,substitutes.length)) : 'Unavailable'],
     ]}/>
     {!plan && <p className="command-muted">The saved player records are available. Registration totals and completion require the historical roster.</p>}
@@ -211,6 +213,10 @@ function Comparisons({events,onSelect}) {
             ['Substitute appearances',m.participated],['Registered substitutes',registeredSubstitutes ?? 'Unavailable'],
             ['Substitute utilisation',percent(attendancePercent(m.participated,registeredSubstitutes))],
           ]}/>
+          <div className="command-trend-bars">
+            {m.sample > 0 && <label>No-shows<progress className="command-bar-absence" value={m.noShows} max={m.sample}/></label>}
+            {registeredSubstitutes > 0 && <label>Substitute utilisation<progress className="command-bar-substitute" value={m.participated} max={registeredSubstitutes}/></label>}
+          </div>
           {m.sample < 5 && <p className="command-muted">Limited attendance history.</p>}
           {!!participationPower.length && <p className="command-muted">Participating substitute power · {participationPower.join(' · ')}</p>}
           {records.map(event => <button type="button" className="command-history-link" key={event.key} onClick={()=>onSelect(event.key)}>
