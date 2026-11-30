@@ -1,6 +1,6 @@
 # State 3573 event attendance
 
-Foundry and Canyon Clash have the same attendance workflow. Open Attendance from the planner or a scheduled legion on Events. Record no-shows and excused absences first. Use Participated on substitutes who took part, then confirm pending combatants. Search and filters only affect the rows on screen. The confirmation applies to pending combatants across the selected occurrence, including hidden rows. Resolve previously recorded call-ups individually. Unused substitutes are excluded and require no action.
+Foundry and Canyon Clash have the same attendance workflow. Open Attendance from the planner or a scheduled legion on Events. Record no-shows and excused absences first. Use Participated on substitutes who took part, then confirm pending combatants. Search and filters only affect the rows on screen. The confirmation applies to pending combatants across the selected occurrence, including hidden rows. Completion depends on combatants. A legacy call-up without a result appears as Not called up. The organiser can tap Participated or confirm Not called up through the row menu.
 
 The planner keeps scheduling under Players and makes attendance available one hour after the UTC start. The locked state shows the opening in local time and UTC. Historical occurrences keep the original alliance, legion and registration roles. Reliability uses attended and no-show outcomes, with separate Foundry and Canyon Clash sample sizes.
 

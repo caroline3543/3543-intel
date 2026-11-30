@@ -2,7 +2,7 @@ import {attendanceOpen, eventStart, plannerKey, plannerSlot} from './eventPlanne
 
 import {attendanceEligible, attendancePending, attendanceStatus, attendanceHistory, attendanceSummary} from './attendanceHistory.js';
 export {attendancePending, attendanceStatus};
-export const pendingCombatant = record => record.role === 'join' && attendancePending(record);
+export const pendingCombatant = attendancePending;
 export const canUndoBulkAttendance = (record, bulkId) =>
   record.role === 'join' && record.attendanceEdit === bulkId && record.result === 'attended';
 
@@ -16,8 +16,8 @@ export function attendanceRows(players, {kind, alliance, legion, occurrenceId}) 
 export function attendanceCounts(rows) {
   const counts = {attended: 0, 'no-show': 0, excused: 0, '': 0};
   for (const {record} of rows) {
-    if (attendancePending(record)) counts['']++;
-    else if (attendanceEligible(record) && Object.hasOwn(counts, record.result)) counts[record.result]++;
+    const status=attendanceStatus(record);
+    if (Object.hasOwn(counts, status)) counts[status]++;
   }
   return counts;
 }

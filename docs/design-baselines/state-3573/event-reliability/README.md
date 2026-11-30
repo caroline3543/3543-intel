@@ -16,7 +16,7 @@
 
 ## Attendance recording
 
-- Record no-shows and excused absences, mark participating substitutes, and confirm pending combatants for the current occurrence. Preserve recorded outcomes and resolve legacy call-ups individually. Show a green Attendance complete indicator after all eligible attendance is resolved.
+- Record no-shows and excused absences, mark participating substitutes, and confirm pending combatants for the current occurrence. Preserve recorded outcomes. Unresolved legacy call-ups stay outside completion and reliability. Show a green Attendance complete indicator after all combatants have a result.
 - The excused state uses a blue shield-check, explicit label, subtle blue fill and accent, the original full-colour avatar and light haptic feedback where supported.
 - Individual attendance actions update row appearance and counts immediately. Serialize dependent operations, retain existing scoped revision checks, surface recoverable errors and reconcile against saved records without replacing the full roster on each tap.
 

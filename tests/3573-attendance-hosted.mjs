@@ -62,7 +62,9 @@ try {
     await saved(region);
     await region.getByRole('button',{name:'Mark remaining 1 combatants as attended'}).click();
     await page.getByRole('dialog',{name:'Confirm attendance'}).getByRole('button',{name:'Confirm',exact:true}).click();
-    await region.getByText('Resolve 1 called-up substitute in the roster.').waitFor();
+    await region.getByText('Attendance complete',{exact:true}).waitFor();
+    await status(region,'QA Lumen','not-called');
+    assert.equal(await region.getByText(/Resolve .* called-up/).count(),0);
     await saved(region);
     await region.getByRole('button',{name:'Attendance actions for QA Lumen'}).click();
     await region.getByRole('button',{name:'Mark not called up'}).click();

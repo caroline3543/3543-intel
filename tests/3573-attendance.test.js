@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {attendanceCompletion, attendanceCounts, attendanceProgress, pendingCombatant, attendanceReliability, applyAttendanceOperation} from '../src/services/eventAttendance.js';
+import {attendanceCompletion, attendanceCounts, attendanceProgress, attendanceStatus, pendingCombatant, attendanceReliability, applyAttendanceOperation} from '../src/services/eventAttendance.js';
 import {plannerKey, plannerSlot, recentNoShow, updateEventPlanner} from '../src/services/eventPlanner.js';
 import {attendanceHistory, attendanceSummary} from '../src/services/attendanceHistory.js';
 import {commitAttendance} from '../roster-site/server/attendanceOperation.js';
@@ -48,7 +48,7 @@ test('bulk preserves exceptions and all substitute records, including legacy cal
  assert.equal(saved.changed,28);
  assert.deepEqual(rows(saved.workspace).slice(0,2),rows(workspace).slice(0,2));
  assert.deepEqual(rows(saved.workspace).slice(30),rows(workspace).slice(30));
- assert.equal(attendanceProgress(rows(saved.workspace).map(record=>({record}))).label,'Attendance in progress');
+ assert.equal(attendanceProgress(rows(saved.workspace).map(record=>({record}))).label,'Attendance complete');
 });
 
 test('revision conflict is recomputed against fresh exceptions, and undo preserves later edits',async()=>{
@@ -180,7 +180,7 @@ for (const eventKind of ['foundry','canyon']) {
    [slotId]:{kind:eventKind,alliance,legion,startAt,...entry},
   }})),foundry:{eventPlans:{[slotId]:{...plannerSlot(null,eventKind,alliance,legion),date:'2020-11-20',time:'00:00'}}}};
   const getRows=state=>state.players.map(player=>({record:player.plannerAttendance[slotId]}));
-  assert.equal(attendanceCounts(getRows(workspace))[''],2);
+  assert.equal(attendanceCounts(getRows(workspace))[''],1);
   const confirmed=workspace.players.filter(player=>pendingCombatant(player.plannerAttendance[slotId]));
   assert.deepEqual(confirmed.map(player=>player.id),['0']);
   const staleRequest=action('bulk',{kind:eventKind,occurrenceId:slotId,playerIds:['0','1','2','3','4']});
@@ -188,30 +188,38 @@ for (const eventKind of ['foundry','canyon']) {
   assert.equal(outcome.changed,1);
   const saved=JSON.parse(JSON.stringify(outcome.workspace));
   assert.deepEqual(getRows(saved).map(({record})=>record.result),['attended',undefined,undefined,'not-called','excused']);
-  assert.deepEqual(attendanceCounts(getRows(saved)),{attended:1,'no-show':0,excused:1,'':1});
+  assert.deepEqual(attendanceCounts(getRows(saved)),{attended:1,'no-show':0,excused:1,'':0});
   assert.equal(attendanceReliability(saved.players[2].plannerAttendance).sample,0);
+  assert.equal(attendanceStatus(getRows(saved)[1].record),'not-called');
+  assert.equal(attendanceReliability(saved.players[1].plannerAttendance).sample,0);
+  assert.equal(attendanceCompletion(saved.players,{...context,kind:eventKind},
+   plannerSlot(saved.foundry,eventKind,alliance,legion),opens),'Attendance complete');
   assert.equal(attendanceCompletion([saved.players[2]],{...context,kind:eventKind},
    plannerSlot(saved.foundry,eventKind,alliance,legion),opens),'No eligible players');
  });
 }
 
-test('24 attended plus six no-shows completes a 30-combatant roster with ten unused substitutes',()=>{
+test('24 attended plus six no-shows completes a 30-combatant roster with ten unused or unresolved legacy substitutes',()=>{
  const workspace=fixture();
  for (const [index,record] of rows(workspace).entries()) {
   if (index<30) record.result=index<24?'attended':'no-show';
-  else if (index%2===0) record.result=null;
+  else if (index<35) Object.assign(record,{calledUp:true,result:[undefined,null,'','pending',null][index-30]});
  }
  const progress=attendanceProgress(rows(workspace).map(record=>({record})));
  assert.deepEqual(progress,{counts:{attended:24,'no-show':6,excused:0,'':0},resolved:30,total:30,
   label:'Attendance complete',rate:80});
  assert.equal(attendanceCompletion(workspace.players,context,plannerSlot(workspace.foundry,kind,alliance,legion),opens),'Attendance complete');
- for (const player of workspace.players.slice(30)) assert.equal(attendanceReliability(player.plannerAttendance).sample,0);
+ for (const player of workspace.players.slice(30)) {
+  assert.equal(attendanceStatus(player.plannerAttendance[occurrenceId]),'not-called');
+  assert.equal(attendanceReliability(player.plannerAttendance).sample,0);
+ }
 });
 
 test('one participation edit records eligibility and attendance, survives bulk Undo and can be corrected',()=>{
  let workspace=fixture();
  const historic='previous-substitute-event';
  workspace.players[30].plannerAttendance[historic]=historyRow(12,'excused',{role:'sub',calledUp:true});
+ Object.assign(rows(workspace)[30],{calledUp:true,result:null});
  const individual=action('individual',{playerId:'30',expectedEdit:'',calledUp:true,result:'attended'});
  workspace=apply(workspace,individual).workspace;
  assert.deepEqual(attendanceReliability(workspace.players[30].plannerAttendance),{attended:1,noShows:0,sample:1,rate:100});

@@ -29,7 +29,7 @@
 .attendance-counts [data-status=excused] strong,[data-status=excused] .attendance-player small { color:#b4d8f7; }
 .attendance-actions { grid-column:2 / -1; }
 .attendance-menu { grid-column:4; }
-.attendance-row[data-status="not-called"] .attendance-participated { grid-column:3 / -1; }
+.attendance-row[data-status="not-called"]:not(:has(.attendance-menu)) .attendance-participated { grid-column:3 / -1; }
 .attendance-rate { display:block; }
 .attendance-footer { position:sticky; bottom:calc(63px + env(safe-area-inset-bottom,0px)); z-index:80; background:#0c1625; padding:8px 0; }
 .attendance-footer div,.attendance-dialog div { display:flex; align-items:center; gap:8px; }

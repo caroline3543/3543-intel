@@ -1,11 +1,12 @@
 export const attendanceEligible = row => row.role === 'join' || (row.role === 'sub' && row.calledUp === true && row.result !== 'not-called');
 
-export const attendancePending = row => attendanceEligible(row) && !row.result;
-
 export function attendanceStatus(row) {
   if (!attendanceEligible(row)) return 'not-called';
-  return ['attended', 'no-show', 'excused'].includes(row.result) ? row.result : '';
+  if (['attended', 'no-show', 'excused'].includes(row.result)) return row.result;
+  return row.role === 'join' ? '' : 'not-called';
 }
+
+export const attendancePending = row => attendanceStatus(row) === '';
 
 // Legacy imports may carry the same occurrence under two keys.
 export function attendanceHistory(records) {

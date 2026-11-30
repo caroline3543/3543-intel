@@ -121,7 +121,6 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
   });
   const {counts,resolved,total,label,rate}=attendanceProgress(rows);
   const pending=rows.filter(({record})=>pendingCombatant(record));
-  const pendingSubstitutes=counts['']-pending.length;
   const complete=label==='Attendance complete';
   const uncalled=rows.filter(({record})=>record.role==='sub'&&attendanceStatus(record)==='not-called').length;
   const bulkId=bulkIds[selected];
@@ -200,6 +199,8 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
     const name=player.username||player.alias||String(player.id);
     const sub=record.role==='sub';
     const status=attendanceStatus(record);
+    const legacyCallUp=sub&&status==='not-called'&&record.calledUp===true&&
+      (record.result==null||record.result===''||record.result==='pending');
     const editKey=JSON.stringify([selected,player.id]);
     const rowEdit=rowEdits[editKey];
     const rowSaving=rowEdit?.phase==='saving';
@@ -207,7 +208,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
     const disabled=saving||rowEdit?.phase==='failed';
     function clearCallUp() {
       const action={...individual,calledUp:false,clearResult:true};
-      if(status==='')saveIndividual(action,name);
+      if(legacyCallUp)saveIndividual(action,name);
       else setConfirmation({title:'Mark as not called up?',text:'The recorded attendance for '+name+' will be cleared.',action,name});
     }
     const actions=sub
@@ -215,15 +216,15 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
       : [['attended','Mark attended'],['excused','Mark excused'],['','Reset to pending']];
     return <div key={player.id} className="attendance-row" data-status={status}>
       <button className="attendance-avatar" aria-label={'Open profile for '+name} onClick={()=>onOpenPlayerProfile?.(player.id)}><PlayerAvatar player={player} size={40}/></button>
-      <div className="attendance-player"><strong>{name}</strong><small><AttendanceIcon status={status} size={15}/>{sub&&status===''?'Called up · Pending':labels[status]}{rowSaving&&' · Saving…'}</small></div>
-      {sub ? (status==='not-called'||status==='')&&<button type="button" className="attendance-participated" aria-label={'Mark '+name+' as participated'}
+      <div className="attendance-player"><strong>{name}</strong><small><AttendanceIcon status={status} size={15}/>{labels[status]}{rowSaving&&' · Saving…'}</small></div>
+      {sub ? status==='not-called'&&<button type="button" className="attendance-participated" aria-label={'Mark '+name+' as participated'}
         disabled={disabled} onClick={()=>saveIndividual({...individual,calledUp:true,result:'attended'},name)}>Participated</button>
         : <button type="button" aria-label={'Mark no show for '+name} aria-pressed={status==='no-show'} disabled={disabled}
           onClick={()=>saveIndividual({...individual,result:status==='no-show'?'':'no-show'},name)}>No show</button>}
-      {status!=='not-called'&&<button type="button" className="attendance-menu" aria-label={'Attendance actions for '+name}
+      {(status!=='not-called'||legacyCallUp)&&<button type="button" className="attendance-menu" aria-label={'Attendance actions for '+name}
         disabled={disabled} aria-expanded={menu===player.id} onClick={()=>setMenu(menu===player.id?null:player.id)}>•••</button>}
       {menu===player.id&&<div className="attendance-actions" aria-label={'Set attendance for '+name}>
-        {actions.filter(([result])=>result!==status).map(([result,label])=><button type="button" key={label} onClick={()=>saveIndividual({...individual,result},name)}>{label}</button>)}
+        {!legacyCallUp&&actions.filter(([result])=>result!==status).map(([result,label])=><button type="button" key={label} onClick={()=>saveIndividual({...individual,result},name)}>{label}</button>)}
         {sub&&<button type="button" onClick={clearCallUp}>Mark not called up</button>}
       </div>}
     </div>;
@@ -275,9 +276,6 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
             action:{type:'bulk',occurrenceId:selected,playerIds:pending.map(({player})=>player.id)}
           })}>Mark remaining {pending.length} combatants as attended</button>}
           {complete&&<span className="attendance-complete" role="status"><AttendanceIcon status="attended" size={16}/>Attendance complete</span>}
-          {!pending.length&&pendingSubstitutes>0&&<span className="attendance-secondary attendance-footer-note">
-            Resolve {pendingSubstitutes} called-up {pendingSubstitutes===1?'substitute':'substitutes'} in the roster.
-          </span>}
           {!total&&<span className="attendance-secondary attendance-footer-note">No eligible players</span>}
         </div>
       </footer>
