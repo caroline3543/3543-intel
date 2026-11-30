@@ -184,9 +184,13 @@ export function EventCommandCentre({workspace, eventCards, onPlanner, onProfile}
       <button key={tab} type="button" aria-pressed={view === tab} onClick={() => {setView(tab);closeDetails();}}>{tab}</button>
     )}</nav></>}
     {details ? <Suspense fallback={<p role="status">Opening details…</p>}>
-      {details !== 'event' && <button type="button" className="events-secondary" onClick={closeDetails}>‹ Back to {view}</button>}
+      {details !== 'event' && !selected && <button type="button" className="events-secondary" onClick={closeDetails}>‹ Back to {view}</button>}
       <LeadershipReports events={filtered} now={now} selected={selected}
-        onSelect={key => details === 'event' && !key ? closeDetails() : setSelected(key)}
+        onSelect={key => {
+          if (details === 'event' && !key) closeDetails();
+          else setSelected(key);
+          if (key) window.scrollTo(0,0);
+        }}
         onProfile={onProfile} onPlanner={onPlanner} returnLabel={details === 'event' ? view : undefined}/>
     </Suspense> : <>
       {view === 'Events' && <div className="events-stack">

@@ -172,6 +172,11 @@ try{
     await capture('reliability');
     await section.getByRole('button',{name:'Attendance history & trends'}).click();
     await section.getByRole('heading',{name:'Event archive'}).waitFor();
+    await section.getByRole('button',{name:/Foundry · ARC · Legion 1/}).click();
+    const archiveReport=section.getByRole('article',{name:'Event attendance report'});
+    await archiveReport.getByRole('button',{name:'Back to archive'}).waitFor();
+    assert.equal(await section.getByRole('button',{name:'‹ Back to Reliability'}).count(),0);
+    await archiveReport.getByRole('button',{name:'Back to archive'}).click();
     await section.getByRole('button',{name:'Comparisons',exact:true}).click();
     await section.getByLabel('Group by').selectOption('legion');
     await section.locator('summary').filter({hasText:'ARC · Legion 1'}).click();
