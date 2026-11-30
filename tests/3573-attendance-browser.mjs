@@ -8,13 +8,17 @@ import {plannerSlot,plannerKey,updateEventPlanner} from '../src/services/eventPl
 const origin=process.env.EVENT_PREVIEW_ORIGIN||'http://127.0.0.1:4193';
 const server=process.env.EVENT_PREVIEW_ORIGIN?null:spawn('./node_modules/.bin/vite',['preview','roster-site','--host','127.0.0.1','--port','4193','--strictPort'],{stdio:'inherit'});
 const captures=process.env.ATTENDANCE_CAPTURES||'attendance-captures';
-const names=['Northvale','Juniper','Sółace 燈','Ember','Lumen','Cypress'];
-const roles=['join','join','join','join','sub','sub'];
+const names=['Northvale','Juniper','Sółace 燈','Ember','Lumen','Cypress','Wren'];
+const roles=['join','join','join','join','sub','sub','sub'];
 const players=names.map((username,index)=>({id:'p'+index,username,allianceTag:'ARC',avatarUrl:index===0?'https://attendance-fixture.invalid/northvale.png':undefined}));
 let fixture={players};
 for(const kind of ['foundry','canyon']){
  const plan={...plannerSlot(null,kind,'ARC',1),date:'2026-11-20',time:'01:00',registrations:Object.fromEntries(players.map((p,i)=>[p.id,roles[i]])),registeredUnder:Object.fromEntries(players.map(p=>[p.id,'ARC']))};
  fixture=updateEventPlanner(fixture,{kind,alliance:'ARC',legion:1,plan},Date.parse('2026-11-19T01:00:00Z'));
+}
+const legacyFixture=structuredClone(fixture);
+for (const kind of ['foundry','canyon']) {
+  Object.assign(legacyFixture.players[6].plannerAttendance[plannerKey(kind,'ARC',1)],{calledUp:true,result:null});
 }
 let browser;
 try{
@@ -37,7 +41,7 @@ try{
    await page.clock.install({time:new Date('2026-11-20T01:59:50Z')});
    await page.clock.pauseAt(new Date('2026-11-20T01:59:59Z'));
    await page.goto(origin+'/event-preview.html');
-   await page.evaluate(data=>sessionStorage.setItem('3573-event-preview-fixture-v1',JSON.stringify(data)),fixture);
+   await page.evaluate(data=>sessionStorage.setItem('3573-event-preview-fixture-v1',JSON.stringify(data)),legacyFixture);
    await page.reload();
    if(kind==='canyon')await page.getByRole('button',{name:'Canyon Clash',exact:true}).click();
    const tab=page.getByRole('button',{name:'Attendance',exact:true});
@@ -52,7 +56,7 @@ try{
    assert.equal(await region.getByRole('searchbox').count(),0);
    await capture('locked');
    await page.clock.runFor(2000);
-   await region.getByRole('button',{name:'Mark remaining 4 as attended'}).waitFor();
+   await region.getByRole('button',{name:'Mark remaining 4 combatants as attended'}).waitFor();
    const avatar=region.getByRole('button',{name:'Open profile for Northvale'}).locator('img');
    await avatar.scrollIntoViewIfNeeded();
    await avatar.evaluate(img=>img.decode());
@@ -69,13 +73,12 @@ try{
    await region.locator('.attendance-row[data-status="excused"]').getByText('Ember').waitFor();
    await capture('excused');
    const sub=region.getByRole('region',{name:'Substitutes'});
-   assert.equal(await sub.getByRole('button',{name:'Mark no show for Lumen'}).isDisabled(),true);
-   await sub.locator('.attendance-row').filter({hasText:'Lumen'}).getByRole('checkbox',{name:'Called up'}).check();
-   await region.getByRole('button',{name:'Mark remaining 2 as attended'}).waitFor();
+   await sub.getByRole('button',{name:'Mark Lumen as participated'}).click();
+   await sub.locator('.attendance-row[data-status="attended"]').getByText('Lumen').waitFor();
    await region.getByText('Not called up: 1 substitute excluded from attendance.').waitFor();
-   assert.deepEqual(await region.getByRole('progressbar').evaluate(bar=>[bar.value,bar.max]),[3,5]);
-   await capture('called-up');
-   const bulk=region.getByRole('button',{name:'Mark remaining 2 as attended'});
+   assert.deepEqual(await region.getByRole('progressbar').evaluate(bar=>[bar.value,bar.max]),[4,6]);
+   await capture('participated');
+   const bulk=region.getByRole('button',{name:'Mark remaining 1 combatants as attended'});
    await region.getByRole('searchbox').fill('Northvale');
    await region.getByLabel('Attendance filters').getByRole('button',{name:'No show',exact:true}).click();
    await bulk.click();
@@ -85,10 +88,23 @@ try{
    await dialog.getByRole('button',{name:'Cancel'}).click();
    await bulk.click();
    await dialog.getByRole('button',{name:'Confirm',exact:true}).click();
-   await region.getByRole('button',{name:'Attendance complete'}).waitFor();
+   await region.getByText('Resolve 1 called-up substitute in the roster.').waitFor();
    await region.getByRole('status').filter({hasText:'Saving to shared workspace'}).waitFor({state:'hidden'});
    await region.getByRole('searchbox').clear();
    await region.getByRole('button',{name:'All',exact:true}).click();
+   await sub.getByRole('button',{name:'Attendance actions for Wren'}).click();
+   await sub.getByRole('button',{name:'Mark not called up'}).click();
+   const complete=region.locator('.attendance-complete');
+   await complete.getByText('Attendance complete').waitFor();
+   assert.equal(await region.getByRole('button',{name:/Mark remaining/}).count(),0);
+   await sub.getByRole('button',{name:'Attendance actions for Lumen'}).click();
+   await sub.getByRole('button',{name:'Mark not called up'}).click();
+   await page.getByRole('dialog',{name:'Mark as not called up?'}).getByRole('button',{name:'Confirm',exact:true}).click();
+   await sub.locator('.attendance-row[data-status="not-called"]').getByText('Lumen').waitFor();
+   await complete.getByText('Attendance complete').waitFor();
+   await sub.getByRole('button',{name:'Mark Lumen as participated'}).click();
+   await sub.locator('.attendance-row[data-status="attended"]').getByText('Lumen').waitFor();
+   await region.getByRole('status').filter({hasText:'Saving to shared workspace'}).waitFor({state:'hidden'});
    await capture('complete');
    await region.getByRole('button',{name:'Open profile for Northvale'}).click();
    await page.getByText('Event reliability',{exact:true}).click();
@@ -107,7 +123,7 @@ try{
    await page.reload();
    if(kind==='canyon')await page.getByRole('button',{name:'Canyon Clash',exact:true}).click();
    await tab.click();
-   await region.getByRole('button',{name:'Attendance complete'}).waitFor();
+   await region.getByText('Attendance complete',{exact:true}).waitFor();
    const savedSnapshot=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('3573-event-preview-fixture-v1')));
    const savedId=plannerKey(kind,'ARC',1);
    assert.equal(savedSnapshot.players[4].plannerAttendance[savedId].result,'attended');
@@ -115,8 +131,9 @@ try{
    assert.deepEqual(await region.getByRole('progressbar').evaluate(bar=>[bar.value,bar.max]),[5,5]);
    await region.getByRole('button',{name:'Undo',exact:true}).click();
    await bulk.waitFor();
-   await region.getByRole('status').filter({hasText:'2 restored to pending.'}).waitFor();
+   await region.getByRole('status').filter({hasText:'1 restored to pending.'}).waitFor();
    const snapshot=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('3573-event-preview-fixture-v1')));
+   assert.equal(snapshot.players[4].plannerAttendance[savedId].result,'attended');
    assert.equal(snapshot.players[0].plannerAttendance[plannerKey(kind,'ARC',1)].result,'no-show');
    assert.deepEqual(errors,[]);
    await page.close();
@@ -173,12 +190,12 @@ try{
  const eventCard=page=>page.getByRole('button',{name:/^Canyon Clash/}).locator('..');
  await eventCard(editor).getByRole('button',{name:'ARC · Legion 1 · Attendance required'}).click();
  const attendance=editor.getByRole('region',{name:'Record attendance'});
- await attendance.getByRole('button',{name:'Mark remaining 4 as attended'}).click();
+ await attendance.getByRole('button',{name:'Mark remaining 4 combatants as attended'}).click();
  await editor.getByRole('dialog',{name:'Confirm attendance'}).getByRole('button',{name:'Confirm',exact:true}).click();
  await attendance.getByRole('alert').getByText('Save could not be verified. Retry.',{exact:false}).waitFor();
- assert.equal(await attendance.getByRole('button',{name:'Attendance complete'}).count(),0);
+ assert.equal(await attendance.getByText('Attendance complete',{exact:true}).count(),0);
  await attendance.getByRole('button',{name:'Retry',exact:true}).click();
- await attendance.getByRole('button',{name:'Attendance complete'}).waitFor();
+ await attendance.getByText('Attendance complete',{exact:true}).waitFor();
  await viewer.getByRole('button',{name:'ARC · Legion 1 · Attendance complete'}).waitFor();
  for(const width of [320,390,428,820,1180,1280]){
    await viewer.setViewportSize({width,height:844});
@@ -198,7 +215,7 @@ try{
  finishNoShow();
  await viewer.getByRole('status').filter({hasText:'Saving to shared workspace'}).waitFor({state:'hidden'});
  await editor.getByRole('region',{name:'Record attendance'}).getByRole('button',{name:'Undo',exact:true}).click();
- await attendance.getByRole('button',{name:'Mark remaining 2 as attended'}).waitFor();
+ await attendance.getByRole('button',{name:'Mark remaining 2 combatants as attended'}).waitFor();
  await attendance.getByRole('status').filter({hasText:'2 restored to pending.'}).waitFor();
  assert.equal(shared.players[0].plannerAttendance[plannerKey('canyon','ARC',1)].result,'excused');
  assert.equal(shared.players[1].plannerAttendance[plannerKey('canyon','ARC',1)].result,'no-show');
@@ -207,7 +224,7 @@ try{
  const error=attendance.getByRole('alert').filter({hasText:'Ember · Could not save this mark.'});
  await error.waitFor();
  await attendance.locator('.attendance-row[data-status=""]').getByText('Ember').waitFor();
- assert.equal(await attendance.getByRole('button',{name:'Mark remaining 2 as attended'}).isDisabled(),true);
+ assert.equal(await attendance.getByRole('button',{name:'Mark remaining 2 combatants as attended'}).isDisabled(),true);
  await error.getByRole('button',{name:'Retry'}).click();
  await attendance.locator('.attendance-row[data-status="no-show"]').getByText('Ember').waitFor();
  await attendance.getByRole('status').filter({hasText:'Saving to shared workspace'}).waitFor({state:'hidden'});

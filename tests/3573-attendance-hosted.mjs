@@ -54,17 +54,19 @@ try {
     const region = page.getByRole('region',{name:'Record attendance'});
     await region.getByRole('button',{name:'Mark no show for QA Northvale'}).click();
     await status(region,'QA Northvale','no-show');
-    for (const [name,label] of [['QA Juniper','Mark excused'],['QA Ember','Mark attended']]) {
-      await region.getByRole('button',{name:'Attendance actions for '+name}).click();
-      await region.getByRole('button',{name:label,exact:true}).click();
-      await status(region,name,label.endsWith('excused')?'excused':'attended');
-    }
-    const sub = region.locator('.attendance-row').filter({hasText:'QA Amber'});
-    await sub.getByRole('checkbox',{name:'Called up'}).check();
+    await region.getByRole('button',{name:'Attendance actions for QA Juniper'}).click();
+    await region.getByRole('button',{name:'Mark excused',exact:true}).click();
+    await status(region,'QA Juniper','excused');
+    await region.getByRole('button',{name:'Mark QA Amber as participated'}).click();
+    await status(region,'QA Amber','attended');
     await saved(region);
-    await region.getByRole('button',{name:'Mark remaining 1 as attended'}).click();
+    await region.getByRole('button',{name:'Mark remaining 1 combatants as attended'}).click();
     await page.getByRole('dialog',{name:'Confirm attendance'}).getByRole('button',{name:'Confirm',exact:true}).click();
-    await region.getByRole('button',{name:'Attendance complete'}).waitFor();
+    await region.getByText('Resolve 1 called-up substitute in the roster.').waitFor();
+    await saved(region);
+    await region.getByRole('button',{name:'Attendance actions for QA Lumen'}).click();
+    await region.getByRole('button',{name:'Mark not called up'}).click();
+    await region.getByText('Attendance complete',{exact:true}).waitFor();
     await saved(region);
     assert.equal(await region.getByRole('alert').count(),0);
     for (const [name,result] of Object.entries(expected)) await status(region,name,result);
@@ -75,7 +77,7 @@ try {
   const {context: reader, workspace: retrieved} = await signIn();
   assert.ok(retrieved.revision > initial.revision);
   for (const kind of ['foundry','canyon']) {
-    const key = JSON.stringify([kind,'ARC',1]);
+    const key = retrieved.data.foundry.eventPlans[JSON.stringify([kind,'ARC',1])].occurrenceId;
     for (const player of retrieved.data.players) {
       const record = player.plannerAttendance[key];
       const effective = record.role==='sub'&&!record.calledUp ? 'not-called' : record.result;

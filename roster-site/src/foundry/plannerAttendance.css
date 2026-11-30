@@ -27,11 +27,14 @@
 .attendance-row button[aria-pressed=true],.attendance-counts [data-status=no-show] strong,[data-status=no-show] .attendance-player small { color:#f29a9a; }
 .attendance-counts [data-status=attended] strong,[data-status=attended] .attendance-player small { color:#9ce0c3; }
 .attendance-counts [data-status=excused] strong,[data-status=excused] .attendance-player small { color:#b4d8f7; }
-.attendance-callup,.attendance-actions { grid-column:2 / -1; }
-.attendance-callup { display:flex; align-items:center; min-height:44px; gap:8px; font-size:13px; }
-.attendance-callup input { width:20px; height:20px; accent-color:#9ce0c3; }
+.attendance-actions { grid-column:2 / -1; }
+.attendance-menu { grid-column:4; }
+.attendance-row[data-status="not-called"] .attendance-participated { grid-column:3 / -1; }
+.attendance-rate { display:block; }
 .attendance-footer { position:sticky; bottom:calc(63px + env(safe-area-inset-bottom,0px)); z-index:80; background:#0c1625; padding:8px 0; }
-.attendance-footer div,.attendance-dialog div { display:flex; gap:8px; }
+.attendance-footer div,.attendance-dialog div { display:flex; align-items:center; gap:8px; }
+.attendance-complete { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:9px; background:#203c3b; color:#9ce0c3; font-size:13px; font-weight:650; }
+.attendance-footer-note { font-size:13px; }
 .planner-attendance .attendance-primary { flex:1; background:#f5ad36; color:#101b29; }
 .attendance-dialog { color:#eef5fc; width:min(410px,calc(100% - 24px)); box-sizing:border-box; border:1px solid #30465c; padding:16px; }
 .attendance-dialog::backdrop { background:#08111bb3; }

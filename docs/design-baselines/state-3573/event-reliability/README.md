@@ -16,7 +16,7 @@
 
 ## Attendance recording
 
-- Record no-shows and excused absences, call up substitutes, and confirm the remaining players. Bulk confirmation only resolves eligible pending rows for the current occurrence of the selected alliance and legion. It preserves exceptions and older occurrences.
+- Record no-shows and excused absences, mark participating substitutes, and confirm pending combatants for the current occurrence. Preserve recorded outcomes and resolve legacy call-ups individually. Show a green Attendance complete indicator after all eligible attendance is resolved.
 - The excused state uses a blue shield-check, explicit label, subtle blue fill and accent, the original full-colour avatar and light haptic feedback where supported.
 - Individual attendance actions update row appearance and counts immediately. Serialize dependent operations, retain existing scoped revision checks, surface recoverable errors and reconcile against saved records without replacing the full roster on each tap.
 

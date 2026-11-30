@@ -2,6 +2,9 @@ import {attendanceOpen, eventStart, plannerKey, plannerSlot} from './eventPlanne
 
 import {attendanceEligible, attendancePending, attendanceStatus, attendanceHistory, attendanceSummary} from './attendanceHistory.js';
 export {attendancePending, attendanceStatus};
+export const pendingCombatant = record => record.role === 'join' && attendancePending(record);
+export const canUndoBulkAttendance = (record, bulkId) =>
+  record.role === 'join' && record.attendanceEdit === bulkId && record.result === 'attended';
 
 export function attendanceRows(players, {kind, alliance, legion, occurrenceId}) {
   return players.flatMap(player => {
@@ -19,14 +22,22 @@ export function attendanceCounts(rows) {
   return counts;
 }
 
+export function attendanceProgress(rows) {
+  const counts = attendanceCounts(rows);
+  const resolved = counts.attended + counts['no-show'] + counts.excused;
+  const total = resolved + counts[''];
+  const rateSample = counts.attended + counts['no-show'];
+  const label = counts['']
+    ? (resolved ? 'Attendance in progress' : 'Attendance required')
+    : (total ? 'Attendance complete' : 'No eligible players');
+  return {counts, resolved, total, label, rate: rateSample ? Math.round(counts.attended * 100 / rateSample) : null};
+}
+
 export function attendanceCompletion(players, context, plan, now) {
   const start = eventStart(plan.date, plan.time);
   if (!start || now < Date.parse(start)) return 'Upcoming event';
   if (!attendanceOpen(start, now)) return 'Attendance opens ' + new Date(Date.parse(start) + 3600000).toLocaleString();
-  const counts = attendanceCounts(attendanceRows(players, {...context, occurrenceId: plan.occurrenceId}));
-  const resolved = counts.attended + counts['no-show'] + counts.excused;
-  if (!resolved) return counts[''] ? 'Attendance required' : 'No eligible players';
-  return counts[''] ? 'Attendance in progress' : 'Attendance complete';
+  return attendanceProgress(attendanceRows(players, {...context, occurrenceId: plan.occurrenceId})).label;
 }
 
 export function attendanceReliability(records, kind) {
@@ -58,7 +69,7 @@ export function applyAttendanceOperation(workspace, action, actor, now = Date.no
   if (type === 'bulk') {
     const confirmed = new Set(action.playerIds);
     for (const {player, record} of rows) {
-      if (!attendancePending(record)) continue;
+      if (!pendingCombatant(record)) continue;
       if (!confirmed.has(player.id)) throw Error('The pending roster changed. Review attendance and confirm again.');
       add(player, record, {result: 'attended'});
     }
@@ -66,7 +77,7 @@ export function applyAttendanceOperation(workspace, action, actor, now = Date.no
     const bulk = operations[action.bulkId];
     if (bulk?.type !== 'bulk' || bulk.occurrenceId !== occurrenceId || bulk.actor !== actor) throw Error('This attendance confirmation cannot be undone from this session.');
     for (const {player, record} of rows) {
-      if (record.attendanceEdit === action.bulkId && record.result === 'attended') add(player, record, {result: ''});
+      if (canUndoBulkAttendance(record, action.bulkId)) add(player, record, {result: ''});
     }
   } else {
     const row = rows.find(({player}) => player.id === action.playerId);

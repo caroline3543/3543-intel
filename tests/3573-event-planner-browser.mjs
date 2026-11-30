@@ -223,7 +223,8 @@ try {
     const noShow=page.getByRole('button',{name:'Mark no show for Northvale'});
     await noShow.click();
     await page.locator('.attendance-row[data-status="no-show"]').getByText('Northvale').waitFor();
-    assert.equal(await page.getByRole('button',{name:'Mark no show for Lumen'}).isDisabled(),true);
+    await page.getByRole('button',{name:'Mark Lumen as participated'}).waitFor();
+    assert.equal(await page.getByRole('button',{name:'Mark no show for Lumen'}).count(),0);
     assert.equal(await page.getByRole('button',{name:'Mark no show for Cypress'}).count(),0);
 
     await page.getByRole('navigation',{name:'Choose event planner'}).getByRole('button',{name:'Canyon Clash'}).click();
