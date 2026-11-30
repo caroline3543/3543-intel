@@ -44,8 +44,8 @@ function InlineAttendance({event,onProfile,onPlanner,onReport}) {
         ? <button type="button" className="events-absence" onClick={() => onProfile(row.player.id)}>{identity}</button>
         : <div className="events-absence">{identity}</div>}</li>;
     })}</ul> : <small>No no-shows recorded.</small>}
-    <div className="command-actions">
-      <ShareReport text={summary} label="Copy summary"/>
+    <div className="command-actions events-inline-actions">
+      <ShareReport variant="outline" text={summary} label="Copy summary"/>
       <button type="button" className="events-secondary" onClick={() => onReport(event.key)}>Event details</button>
       {event.current && <button type="button" className="events-secondary" onClick={() => onPlanner(event.kind,plannerTarget(event,'attendance'))}>Open attendance</button>}
     </div>
@@ -168,11 +168,11 @@ export function EventCommandCentre({workspace, eventCards, onPlanner, onProfile}
   const filtered = events.filter(event => !alliance || event.alliance === alliance);
   const upcoming = filtered.filter(event => event.current && event.start > now).sort((a,b) => a.start-b.start);
   const closeDetails = () => {setDetails(null);setSelected(null);};
-  const showReport = key => {setSelected(key);setDetails('event');};
+  const showReport = key => {setSelected(key);setDetails('event');window.scrollTo(0,0);};
 
   return <section className="command-centre" aria-label="Events">
-    <header className="command-heading">
-      <h2 className="events-sr-only">Events</h2>
+    {!selected && <><header className="command-heading">
+      <h2>Events</h2>
       <div className="events-filter"><select aria-label="Alliance" value={alliance} onChange={event => {
         setAlliance(event.target.value);
         localStorage.setItem(filterKey,event.target.value);
@@ -182,7 +182,7 @@ export function EventCommandCentre({workspace, eventCards, onPlanner, onProfile}
     </header>
     <nav className="command-segments" aria-label="Events views">{['Events','Calendar','Reliability'].map(tab =>
       <button key={tab} type="button" aria-pressed={view === tab} onClick={() => {setView(tab);closeDetails();}}>{tab}</button>
-    )}</nav>
+    )}</nav></>}
     {details ? <Suspense fallback={<p role="status">Opening details…</p>}>
       {details !== 'event' && <button type="button" className="events-secondary" onClick={closeDetails}>‹ Back to {view}</button>}
       <LeadershipReports events={filtered} now={now} selected={selected}

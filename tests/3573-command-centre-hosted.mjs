@@ -43,7 +43,7 @@ async function openEvents(context) {
 
 const matches=(page,title)=>page.getByRole('article',{name:title,exact:true});
 const reportFor=page=>page.getByRole('article',{name:'Event attendance report'});
-const rate=(attended,sample)=>Math.round(100*attended/sample)+'% · '+attended+'/'+sample;
+const rate=(report,attended,sample)=>report.getByRole('img',{name:attended+' of '+sample+' eligible combatants attended',exact:true});
 
 try {
   await mkdir(captures,{recursive:true});
@@ -61,9 +61,10 @@ try {
     await matches(readPage,title).getByRole('button',legion).click();
     await matches(readPage,title).getByRole('button',{name:'Event details'}).click();
     const report=reportFor(readPage);
-    await report.getByRole('heading',{name:title+' · ARC · Legion 1'}).waitFor();
-    await report.getByText(new Date(event.start).toISOString().slice(0,16).replace('T',' · ')+' UTC',{exact:true}).waitFor();
-    await report.getByText(rate(event.metrics.attended,event.metrics.sample),{exact:true}).waitFor();
+    await report.getByRole('heading',{name:title}).waitFor();
+    await report.locator('time').waitFor();
+    assert.equal(await report.locator('time').getAttribute('datetime'),new Date(event.start).toISOString());
+    await rate(report,event.metrics.attended,event.metrics.sample).waitFor();
     await matches(writePage,title).getByRole('button',legion).click();
     await matches(writePage,title).getByRole('button',{name:'Open attendance',exact:true}).click();
     const planner=writePage.getByRole('region',{name:'Record attendance'});
@@ -72,7 +73,7 @@ try {
       await planner.getByRole('button',{name:'Attendance actions for QA Northvale'}).click();
       await planner.getByRole('button',{name:'Mark attended',exact:true}).click();
       await waitForSave();
-      await report.getByText(rate(event.metrics.attended+1,event.metrics.sample),{exact:true}).waitFor({timeout:45000});
+      await rate(report,event.metrics.attended+1,event.metrics.sample).waitFor({timeout:45000});
       const retrieved=await getWorkspace(reader);
       assert.equal(retrieved.data.players.find(p=>p.id===qa.id).plannerAttendance[event.occurrenceId].result,'attended');
       await readPage.screenshot({path:captures+'/'+kind+'-corrected-428.png'});
@@ -81,7 +82,7 @@ try {
       if(latest.data.players.find(p=>p.id===qa.id).plannerAttendance[event.occurrenceId].result==='attended'){
         await planner.getByRole('button',{name:'Mark no show for QA Northvale'}).click();
         await waitForSave();
-        await report.getByText(rate(event.metrics.attended,event.metrics.sample),{exact:true}).waitFor({timeout:45000});
+        await rate(report,event.metrics.attended,event.metrics.sample).waitFor({timeout:45000});
       }
     }
     await writePage.close();

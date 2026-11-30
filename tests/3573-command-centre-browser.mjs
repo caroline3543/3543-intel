@@ -31,7 +31,7 @@ const canyonId=plannerKey('canyon','ARC',2);
 const [canyonDate,canyonTime]=start(new Date(now-5*86400000)).split('T');
 data=updateEventPlanner(data,{kind:'canyon',alliance:'ARC',legion:2,plan:{
   occurrenceId:canyonId,date:canyonDate,time:canyonTime,registrations:roles,registeredUnder:{},teams:{},
-}},now-10*86400000);
+},powers:[{id:'1',value:200000000},{id:'2',value:150000000},{id:'3',value:50000000}]},now-10*86400000);
 for(const [index,result] of ['no-show','attended','attended',''].entries()){
   Object.assign(data.players[index].plannerAttendance[canyonId],{result,calledUp:false});
 }
@@ -108,15 +108,46 @@ try{
     await canyon.getByRole('button',{name:/ARC · Legion 2/}).click();
     assert.equal(await section.locator('.events-legion-row[aria-expanded=true]').count(),1);
     assert.equal(await foundry.getByRole('list',{name:'Absent players'}).count(),0);
+    let releaseDetails;
+    const waitForDetails=new Promise(resolve=>{releaseDetails=resolve;});
+    await page.route('**/assets/LeadershipReports-*.js',async route=>{
+      await waitForDetails;
+      await route.continue();
+    },{times:1});
+    try {
+      await canyon.getByRole('button',{name:'Event details'}).click();
+      await section.getByRole('status').filter({hasText:'Opening details'}).waitFor();
+      await capture('report-loading');
+    } finally {
+      releaseDetails();
+    }
+    const canyonReport=section.getByRole('article',{name:'Event attendance report'});
+    await canyonReport.getByText('−200M',{exact:true}).waitFor();
+    await canyonReport.getByRole('img',{name:'50% power retained'}).waitFor();
+    await capture('power-impact');
+    await canyonReport.getByRole('button',{name:'Back to events'}).click();
     await foundry.getByRole('button',{name:/ARC · Legion 1/}).click();
     await foundry.getByRole('button',{name:'Event details'}).click();
     const report=section.getByRole('article',{name:'Event attendance report'});
-    await report.getByText('50% · 1/2',{exact:true}).waitFor();
-    await report.getByText('Registered troop power impact',{exact:true}).click();
+    await report.getByRole('img',{name:'1 of 2 eligible combatants attended'}).waitFor();
+    await report.getByText('50%',{exact:true}).waitFor();
+    await report.getByText('3/3 recorded',{exact:true}).waitFor();
+    await report.getByText('200M · Reliability 0/2',{exact:true}).waitFor();
+    await report.getByRole('button',{name:'Copy absence report'}).click();
+    assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Absent: Northvale/);
+    await capture('event-details');
+    await report.getByText('Absent combatants',{exact:false}).first().click();
+    assert.equal(await report.getByRole('button',{name:'Copy absence report'}).isVisible(),false);
+    await capture('absences-collapsed');
+    await report.getByText('Absent combatants',{exact:false}).first().click();
+    await report.getByRole('button',{name:'Copy leadership report'}).click();
+    assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Combatant attendance: 50%/);
+    await report.getByText('View breakdown',{exact:true}).click();
     await report.getByText('350M · 2/3 readings',{exact:true}).waitFor();
+    await capture('power-breakdown');
     await report.getByText('Team attendance',{exact:true}).click();
     await report.getByText(/historical team assignment snapshot is unavailable/).waitFor();
-    await report.getByRole('button',{name:'‹ Back to events'}).click();
+    await report.getByRole('button',{name:'Back to events'}).click();
     await foundry.getByRole('list',{name:'Absent players'}).waitFor();
     await tabs.getByRole('button',{name:'Calendar',exact:true}).click();
     assert.equal(await tabs.getByRole('button',{name:'Calendar',exact:true}).getAttribute('aria-pressed'),'true');
@@ -125,6 +156,7 @@ try{
     await capture('calendar');
     await section.getByLabel('Alliance',{exact:true}).selectOption('ARC');
     await section.getByText('No upcoming events scheduled.').waitFor();
+    await capture('calendar-empty');
     await tabs.getByRole('button',{name:'Reliability',exact:true}).click();
     assert.equal(await tabs.getByRole('button',{name:'Reliability',exact:true}).getAttribute('aria-pressed'),'true');
     assert.deepEqual(await section.getByRole('heading',{level:3}).allTextContents(),['Alliance attendance','Repeat no-shows']);

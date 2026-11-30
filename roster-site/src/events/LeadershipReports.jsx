@@ -4,10 +4,12 @@ import {AttendanceIcon} from '../../../src/components/players/AttendanceIcon.jsx
 import {attendancePercent, combatantAttendance, substituteParticipated} from '../../../src/services/attendanceHistory.js';
 import {EVENT_NAMES, attendanceLabel} from '../../../src/services/eventPlanner.js';
 import {groupLeadershipEvents, leadershipPower, leadershipTeams, leadershipWatchlist} from '../../../src/services/eventLeadership.js';
-import {eventTitle, percent, utcTime, playerName as name} from './eventPresentation.js';
+import {eventTitle, legionTitle, percent, utcTime, playerName as name} from './eventPresentation.js';
 import {ShareReport} from './ShareReport.jsx';
 const powerFormat = new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:2});
 const powerText = value => value == null ? 'Unavailable' : powerFormat.format(value);
+const powerTotal = value => value.known === value.total ? powerText(value.value) :
+  value.known ? powerText(value.value)+' · partial' : 'Unavailable';
 const coverage = value => value.known || !value.total ? powerText(value.value) + ' · ' + value.known + '/' + value.total + ' readings' :
   'Unavailable · 0/' + value.total + ' readings';
 const rateText = m => percent(m.rate) + ' · ' + m.attended + '/' + m.sample;
@@ -26,6 +28,28 @@ function Identity({row, description, onProfile}) {
     <div className="command-identity">{identity}</div>;
 }
 
+const reportDate = new Intl.DateTimeFormat('en-NZ',{day:'numeric',month:'short',timeZone:'UTC'});
+
+function ReportValues({entries}) {
+  return <dl className="report-values">{entries.map(([label,value],index) =>
+    <div key={typeof label === 'string' ? label : index}><dt>{label}</dt><dd>{value}</dd></div>
+  )}</dl>;
+}
+
+function ReportPlayers({players,reliability,onProfile,absent=false}) {
+  if (!players.length) return <p className="command-muted">None recorded.</p>;
+  return <ul className="report-players">{players.map(row => {
+    const stats = reliability.get(row.id);
+    const reading = row.power === null ? 'Power unavailable' : powerText(row.power);
+    const description = reading + (stats?.sample ? ' · Reliability '+stats.attended+'/'+stats.sample : ' · Reliability unavailable');
+    const identity = <><PlayerAvatar player={row.player} size={34}/><span><strong>{name(row)}</strong><small>{description}</small></span>
+      {absent && <AttendanceIcon status="no-show" size={16}/>}</>;
+    return <li key={row.id}>{row.player
+      ? <button className="report-player" type="button" onClick={() => onProfile(row.player.id)}>{identity}</button>
+      : <div className="report-player">{identity}</div>}</li>;
+  })}</ul>;
+}
+
 function EventReport({event, reliability, onProfile, onPlanner, onClose, previousView}) {
   const {metrics:m,rows,plan} = event;
   const power = leadershipPower(event);
@@ -36,9 +60,11 @@ function EventReport({event, reliability, onProfile, onPlanner, onClose, previou
   const excused = combatants.filter(row => row.status === 'excused');
   const participating = substitutes.filter(row => substituteParticipated(row.record));
   const unused = substitutes.filter(row => row.status === 'not-called').length;
+  const exceptions = substitutes.length-unused-m.participated;
   const lists = [
-    ['Absent combatants',absent],['Excused combatants',excused],['Attended combatants',combatants.filter(row => row.status === 'attended')],
-    ['Participating substitutes',participating],['Pending combatants',combatants.filter(row => !row.status)],
+    ['Attended combatants',combatants.filter(row => row.status === 'attended')],['Excused combatants',excused],
+    ['Participating substitutes',participating],
+    ...(m.pending ? [['Pending combatants',combatants.filter(row => !row.status)]] : []),
   ];
   const names = rows => rows.map(name).join(', ') || 'None recorded';
   const heading = eventTitle(event) + ' · ' + utcTime(event.start);
@@ -48,57 +74,89 @@ function EventReport({event, reliability, onProfile, onPlanner, onClose, previou
     'Registered power missed through no-shows: ' + coverage(power.noShows),
     'Net registered power: ' + powerText(power.net),
     'Repeat combatant no-shows in recorded history: ' + names(absent.filter(row => reliability.get(row.id)?.noShows >= 2))].join('\n');
+  const completion = !plan || m.completion == null ? 'Completion unavailable' :
+    m.completion === 100 ? 'Attendance complete' : 'Attendance in progress';
+  const signedPower = power.net == null ? '—' : power.net === 0 ? '0' :
+    (power.net < 0 ? '−' : '+')+powerText(Math.abs(power.net));
+  const stamp = new Date(event.start);
   return <article className="command-section command-report" aria-label="Event attendance report">
-    <button type="button" className="command-button" onClick={onClose}>‹ Back to {previousView.toLowerCase()}</button>
-    <h3>{eventTitle(event)}</h3><p className="command-muted">{utcTime(event.start)}</p>
-    <Metrics entries={[
-      ['Combatant attendance',rateText(m)],['Attendance completion',plan ? percent(m.completion)+' · '+m.resolved+'/'+m.registered : 'Unavailable'],
-      ['Registered combatants',plan ? m.registered : 'Unavailable'],['Attended combatants',m.attended],
-      ['Combatant no-shows',m.noShows],['Excused combatants',m.excused],['Pending combatants',m.pending],
-      ['Registered substitutes',plan ? substitutes.length : 'Unavailable'],['Participating substitutes',m.participated],
-      ['Unused substitutes',plan ? unused : 'Unavailable'],
-      ...(substitutes.length-unused-m.participated>0 ?
-        [['Historical substitute exceptions',substitutes.length-unused-m.participated]] : []),
-      ['Substitute utilisation',plan ? percent(attendancePercent(m.participated,substitutes.length)) : 'Unavailable'],
-    ]}/>
-    {!plan && <p className="command-muted">The saved player records are available. Registration totals and completion require the historical roster.</p>}
-    <div className="command-card">{lists.map(([label,players],index) =>
-      <details className="command-detail" key={label} open={index === 0 ? true : undefined}>
-        <summary>{label} <span>{players.length}</span></summary>
-        {players.length ? players.map(row => {
-          const stats = reliability.get(row.id);
-          return <Identity key={row.id} row={row} onProfile={onProfile}
-            description={statusText(row.status) + ' · ' + (row.power === null ? 'Power unavailable' : powerText(row.power) + ' troop power') +
-              (stats?.sample ? ' · Reliability ' + rateText(stats) : ' · Limited reliability history')}/>;
-        }) : <p className="command-empty">None recorded.</p>}
-      </details>
-    )}</div>
-    <details className="command-card command-detail">
-      <summary>Registered troop power impact</summary>
-      <div className="command-detail-body">
-        <p className="command-muted">{EVENT_NAMES[event.kind]} registration estimates. Coverage shows which players have a reading saved by event start.</p>
-        <Metrics entries={[
+    <header className="report-identity">
+      <button type="button" className="report-back" aria-label={'Back to '+previousView.toLowerCase()} onClick={onClose}>‹ {previousView}</button>
+      <h3>{EVENT_NAMES[event.kind]}</h3>
+      <div><strong>{legionTitle(event)}</strong><time dateTime={stamp.toISOString()}>
+        {reportDate.format(stamp)} · {stamp.toISOString().slice(11,16)} UTC
+      </time></div>
+    </header>
+    <section className="command-card report-card" aria-label="Combatant attendance">
+      <div className="report-attendance-hero">
+        <div><strong className="report-rate" data-tone={m.rate == null ? undefined : m.rate >= 90 ? 'good' : 'caution'}>{percent(m.rate)}</strong>
+          <p>Combatant attendance</p></div>
+        <div className="report-ring" data-empty={!m.sample} style={{'--attendance-fill':(m.sample ? m.attended/m.sample*100 : 0)+'%'}}
+          role="img" aria-label={m.attended+' of '+m.sample+' eligible combatants attended'}><span>{m.attended}/{m.sample}</span></div>
+      </div>
+      <dl className="report-tally">{[['Attended',m.attended,'good'],['No-shows',m.noShows,'absence'],['Excused',m.excused,'info']].map(([label,value,tone]) =>
+        <div key={label}><dt>{label}</dt><dd data-tone={tone}>{value}</dd></div>
+      )}</dl>
+      <ReportValues entries={[[ 'Substitutes participated',plan ? m.participated+'/'+substitutes.length : m.participated+' recorded'],
+        [<span key="completion" className="report-completion" data-tone={m.completion===100 ? 'good' : undefined}>
+          {m.completion===100 && <AttendanceIcon status="attended" size={14}/>} {completion}</span>,
+        plan ? m.resolved+'/'+m.registered+' recorded' : 'Roster unavailable'] ]}/>
+    </section>
+    <details className="command-card report-card report-absences" open>
+      <summary><strong><AttendanceIcon status="no-show" size={17}/> Absent combatants <span>{absent.length}</span></strong></summary>
+      <div className="report-absence-body">
+        <ReportPlayers players={absent} reliability={reliability} onProfile={onProfile} absent/>
+        <ShareReport variant="outline" label="Copy absence report" text={heading+'\nAbsent: '+absentText+'\nExcused: '+names(excused)}/>
+      </div>
+    </details>
+    <section className="command-card report-card report-power" aria-label="Troop power impact">
+      <h4><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M13 2 3 14h8l-1 8 11-13h-9z"/></svg>Troop power impact</h4>
+      <div className="report-power-hero">
+        <div><strong data-tone={power.net < 0 ? 'absence' : power.net > 0 ? 'good' : undefined}>{signedPower}</strong>
+          <p>{power.net == null ? 'Power change unavailable' : power.net === 0 ? 'Net power change' : power.net < 0 ? 'Power lost' : 'Power gained'}</p></div>
+        <div><strong data-tone={power.retained == null ? undefined : 'good'}>{percent(power.retained)}</strong><p>Power retained</p></div>
+      </div>
+      <div className="report-power-bar" data-empty={power.retained == null} style={{'--power-fill':Math.min(100,power.retained ?? 0)+'%'}}
+        role="img" aria-label={power.retained == null ? 'Power retention unavailable' : power.retained+'% power retained'}/>
+      <ReportValues entries={[
+        ['Registered power',powerTotal(power.registered)],
+        ['Available power',powerTotal(power.available)],
+      ]}/>
+      <details className="report-breakdown">
+        <summary>View breakdown</summary>
+        <p className="command-muted">{EVENT_NAMES[event.kind]} registration estimates. Coverage shows readings saved by event start.</p>
+        <ReportValues entries={[
           ['Registered combatant power',coverage(power.registered)],['Attended combatant power',coverage(power.attended)],
           ['No-show combatant power',coverage(power.noShows)],['Excused combatant power',coverage(power.excused)],
           ['Participating substitute power',coverage(power.substitutes)],['Available registered power',coverage(power.available)],
-          ['Net shortfall or surplus',powerText(power.net)],['Registered combatant power retained',percent(power.retained)],
         ]}/>
-      </div>
-    </details>
-    <details className="command-card command-detail">
-      <summary>Team attendance</summary>
-      <div className="command-detail-body">
+      </details>
+    </section>
+    <div className="command-card report-card report-records" aria-label="Additional attendance records">
+      {lists.map(([label,players]) => <details key={label}>
+        <summary>{label}<span>{players.length}</span></summary>
+        <ReportPlayers players={players} reliability={reliability} onProfile={onProfile}/>
+        {label === 'Participating substitutes' && <><ReportValues entries={[
+          ['Registered combatants',plan ? m.registered : 'Unavailable'],
+          ['Registered substitutes',plan ? substitutes.length : 'Unavailable'],
+          ['Unused substitutes',plan ? unused : 'Unavailable'],
+          ['Substitute utilisation',plan ? percent(attendancePercent(m.participated,substitutes.length)) : 'Unavailable'],
+          ...(exceptions>0 ? [['Historical substitute exceptions',exceptions]] : []),
+        ]}/>
+        {!plan && <p className="command-muted">Registration totals require the historical roster.</p>}</>}
+      </details>)}
+      <details>
+        <summary>Team attendance{teams.length > 0 && <span>{teams.length}</span>}</summary>
         {teams.length ? <><p className="command-muted">Team assignments from the archived roster. Ranked by no-shows.</p>
           {teams.map(team => <div className="command-team" key={team.id}><strong>{team.name} · {rateText(team.metrics)}</strong>
             <small>{team.metrics.registered} assigned · {team.metrics.attended} attended · {team.metrics.noShows} no-shows · {team.metrics.excused} excused · {team.metrics.pending} pending</small>
             <small>No-show power · {coverage(team.power)}</small></div>)}</> :
           <p className="command-muted">A historical team assignment snapshot is unavailable.</p>}
-      </div>
-    </details>
-    <div className="command-actions">
-      <ShareReport label="Copy leadership report" text={text}/>
-      <ShareReport label="Copy absence report" text={heading+'\nAbsent: '+absentText+'\nExcused: '+names(excused)}/>
-      {event.current && <button className="command-button" type="button" onClick={() => onPlanner(event.kind,{
+      </details>
+    </div>
+    <div className="report-actions">
+      <ShareReport variant="outline" label="Copy leadership report" text={text}/>
+      {event.current && <button className="events-secondary" type="button" onClick={() => onPlanner(event.kind,{
         alliance:event.alliance,legion:event.legion,view:'attendance'
       })}>Open attendance</button>}
     </div>
