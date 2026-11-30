@@ -1,106 +1,184 @@
 import {lazy, Suspense, useEffect, useMemo, useState} from 'react';
-import {EVENT_NAMES} from '../../../src/services/eventPlanner.js';
-import {eventLeadershipState, indexLeadershipEvents} from '../../../src/services/eventLeadership.js';
+import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
+import {AttendanceIcon} from '../../../src/components/players/AttendanceIcon.jsx';
+import {EVENT_NAMES, attendanceLabel} from '../../../src/services/eventPlanner.js';
+import {eventLeadershipState, groupLeadershipEvents, indexLeadershipEvents, leadershipWatchlist} from '../../../src/services/eventLeadership.js';
+import {eventTitle, legionTitle, noShowLabel, percent, playerName, utcTime} from './eventPresentation.js';
+import {ShareReport} from './ShareReport.jsx';
 import './eventCommandCentre.css';
 
 const LeadershipReports = lazy(() => import('./LeadershipReports.jsx'));
 const priority = ['ARC','HOT','RKG','WAR','LUN'];
 const filterKey = 'caroline3573-events-alliance';
-export const percent = value => value == null ? '—' : value + '%';
+const monthFormat = new Intl.DateTimeFormat('en-NZ',{month:'short',timeZone:'UTC'});
 const localTime = new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
-export const utcTime = value => Number.isFinite(value) ? new Date(value).toISOString().slice(0,16).replace('T',' · ') + ' UTC' : 'Schedule unavailable';
-export const eventTitle = event => EVENT_NAMES[event.kind] + ' · ' + event.alliance + ' · Legion ' + event.legion;
-const countLabel = (number, singular, plural = singular + 's') => number + ' ' + (number === 1 ? singular : plural);
-const countdown = (start, now) => {
-  const minutes = Math.max(1, Math.ceil((start - now) / 60000));
-  const hours = Math.floor(minutes / 60);
-  return hours >= 24 ? 'In ' + Math.floor(hours / 24) + 'd ' + hours % 24 + 'h' :
-    hours ? 'In ' + hours + 'h ' + minutes % 60 + 'm' : 'In ' + minutes + 'm';
-};
+const plannerTarget = (event,view) => ({alliance:event.alliance,legion:event.legion,view});
 
-function EventSummary({event, now, onPlanner, onReport, calendar = false}) {
-  const state = eventLeadershipState(event, now);
-  const {metrics} = event;
-  const title = eventTitle(event);
-  const open = view => onPlanner(event.kind,{alliance:event.alliance,legion:event.legion,view});
-  return <details className="command-event">
-    <summary>
-      <span className="command-event-name"><strong>{title}</strong><small>{utcTime(event.start)}</small>{calendar && state.scheduled && <small>{localTime.format(event.start)} local</small>}</span>
-      <span className={state.completion === 100 && state.opened ? 'command-success' : state.needsAttention ? 'command-gold' : 'command-muted'}>
-        {state.opened ? state.tasks.at(-1).value : state.ended ? 'Attendance opens soon' :
-          state.scheduled ? countdown(event.start, now) : 'Schedule needed'}
-      </span>
-      {state.opened && <small className="command-event-stats">{percent(metrics.rate)} combatant attendance · {countLabel(metrics.noShows,'no-show')} · {countLabel(metrics.participated,'substitute')} participated</small>}
-    </summary>
-    <div className="command-event-body">
-      {state.scheduled && !calendar && <p className="command-muted">{localTime.format(event.start)} local</p>}
-      {event.current && <ul className="command-tasks">
-        {state.tasks.map(task => <li key={task.title}><div><strong>{task.title}</strong><small>{task.value}{task.optional ? ' · Optional' : ''}</small></div>
-          {task.outstanding && task.view !== 'attendance' && <button type="button" className="command-button" onClick={() => open(task.view)}>Open {task.title.toLowerCase()}</button>}</li>)}
-      </ul>}
-      <div className="command-actions">
-        {event.current && <button type="button" className="command-button" onClick={() => open(state.opened ? 'attendance' : 'players')}>{state.opened ? 'Open attendance' : 'Open planner'}</button>}
-        {state.opened && <button type="button" className="command-button" onClick={() => onReport(event.key)}>View attendance report</button>}
-        {calendar && state.ended && !state.opened && <small>Attendance opens {utcTime(event.start + 3600000)}</small>}
-      </div>
+function InlineAttendance({event,onProfile,onPlanner,onReport}) {
+  const {metrics,rows} = event;
+  const absences = rows.filter(({record,status}) => record.role === 'join' && status === 'no-show');
+  const names = absences.map(playerName);
+  const summary = [
+    eventTitle(event), utcTime(event.start),
+    metrics.attended + '/' + metrics.sample + ' eligible combatants attended',
+    absences.length ? noShowLabel(absences.length) + ': ' + names.join(', ') : 'No no-shows recorded',
+  ].join('\n');
+
+  return <div className="events-inline">
+    <p><strong>{metrics.attended} of {metrics.sample}</strong> eligible combatants attended</p>
+    {absences.length ? <ul aria-label="Absent players">{absences.map(row => {
+      const identity = <><PlayerAvatar player={row.player} size={28}/><span>{playerName(row)}</span><AttendanceIcon status="no-show" size={15}/></>;
+      return <li key={row.id}>{row.player
+        ? <button type="button" className="events-absence" onClick={() => onProfile(row.player.id)}>{identity}</button>
+        : <div className="events-absence">{identity}</div>}</li>;
+    })}</ul> : <small>No no-shows recorded.</small>}
+    <div className="command-actions">
+      <ShareReport text={summary} label="Copy summary"/>
+      <button type="button" className="events-secondary" onClick={() => onReport(event.key)}>Event details</button>
+      {event.current && <button type="button" className="events-secondary" onClick={() => onPlanner(event.kind,plannerTarget(event,'attendance'))}>Open attendance</button>}
     </div>
-  </details>;
+  </div>;
 }
 
-function EventSection({title, rows, empty, ...props}) {
-  return <section className="command-section">
-    <h3>{title}</h3>
-    {rows.length ? <div className="command-card">{rows.map(event => <EventSummary key={event.key} event={event} {...props}/>)}</div> :
-      <p className="command-empty">{empty}</p>}
-  </section>;
+function PlannerCard({card,events,alliance,now,expanded,onExpand,onPlanner,onProfile,onReport}) {
+  const {id,label,description,available,icon} = card;
+  const scoped = events.filter(event => event.kind === id);
+  const recentByLegion = new Map();
+  for (const event of scoped) {
+    const key = legionTitle(event);
+    if (event.start <= now && event.metrics.resolved > 0 && !recentByLegion.has(key)) recentByLegion.set(key,event);
+  }
+  const recent = [...recentByLegion.values()].sort((a,b) => a.alliance.localeCompare(b.alliance) || a.legion-b.legion);
+  const attention = scoped.filter(event => event.current)
+    .flatMap(event => eventLeadershipState(event,now).tasks.filter(task => task.outstanding && !task.optional).map(task => ({event,task})));
+  return <article className="command-card events-card" aria-label={label}>
+    <button type="button" className="command-planner events-card-heading" disabled={!available}
+      onClick={() => onPlanner(id,alliance && EVENT_NAMES[id] ? {alliance,legion:1,view:'players'} : null)}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon}/></svg>
+      <strong>{label}</strong>
+      {EVENT_NAMES[id] ? <span aria-hidden="true">›</span> : <small>{description}</small>}
+    </button>
+    {attention.length > 0 && <details className="events-task-list">
+      <summary>{attention.length} outstanding {attention.length === 1 ? 'task' : 'tasks'}</summary>
+      {attention.map(({event,task}) => <button key={event.key+task.title} type="button" className="events-secondary"
+        onClick={() => onPlanner(id,plannerTarget(event,task.view))}>{legionTitle(event)} · {task.value}</button>)}
+    </details>}
+    {recent.map(event => {
+      const open = expanded === event.key;
+      return <div className="events-legion" key={event.key}>
+        <button className="events-legion-row" type="button" aria-expanded={open}
+          onClick={() => onExpand(open ? null : event.key)}>
+          <span><strong>{legionTitle(event)}</strong><small className={event.metrics.noShows ? 'command-danger' : undefined}>{noShowLabel(event.metrics.noShows)}</small></span>
+          <strong className="events-rate">{percent(event.metrics.rate)}</strong><span className="events-chevron" aria-hidden="true">{open ? '⌄' : '›'}</span>
+        </button>
+        {open && <InlineAttendance event={event} onProfile={onProfile} onPlanner={onPlanner} onReport={onReport}/>}
+      </div>;
+    })}
+  </article>;
+}
+
+function Schedule({events,onPlanner}) {
+  if (!events.length) return <p className="command-empty">No upcoming events scheduled.</p>;
+  return <div className="command-card events-schedule" aria-label="Upcoming events">
+    {events.map(event => {
+      const stamp = new Date(event.start);
+      return <button type="button" className="events-calendar-row" key={event.key} onClick={() => onPlanner(event.kind,plannerTarget(event,'players'))}>
+        <span className="events-date"><strong>{stamp.getUTCDate()}</strong><small>{monthFormat.format(stamp)}</small></span>
+        <span><strong>{EVENT_NAMES[event.kind]}</strong><small>{legionTitle(event)}</small></span>
+        <time dateTime={stamp.toISOString()} title={localTime.format(stamp)}>{stamp.toISOString().slice(11,16)} UTC</time>
+      </button>;
+    })}
+  </div>;
+}
+
+function Reliability({events,alliance,now,onProfile,onReport,onAnalytics}) {
+  const historical = events.filter(event => Number.isFinite(event.start) && event.start <= now);
+  const totals = new Map(groupLeadershipEvents(historical,event => event.alliance).map(group => [group.label,group.metrics]));
+  const threshold = Number(localStorage.getItem('caroline3573-repeat-no-show')) || 2;
+  const players = leadershipWatchlist(historical,'all',now)
+    .filter(row => row.metrics.noShows >= threshold)
+    .sort((a,b) => b.metrics.noShows-a.metrics.noShows || a.metrics.rate-b.metrics.rate || playerName(a).localeCompare(playerName(b)));
+  return <div className="events-stack">
+    <section className="events-reliability">
+      <h3>Alliance attendance</h3>
+      <div className="command-card">
+        {(alliance ? [alliance] : priority).map(tag => {
+          const metrics = totals.get(tag);
+          return <div className="events-alliance-row" key={tag}>
+            <strong>{tag}</strong>
+            {metrics?.sample ? <progress aria-label={tag+' combatant attendance'} value={metrics.attended} max={metrics.sample}/> : <span className="events-empty-bar" aria-hidden="true"/>}
+            <strong className="events-rate">{metrics?.sample ? percent(metrics.rate) : <small>Unavailable</small>}</strong>
+          </div>;
+        })}
+      </div>
+    </section>
+    <section className="events-reliability">
+      <h3>Repeat no-shows</h3>
+      <div className="command-card">
+        {players.length ? players.map(row => <details className="events-repeat" key={row.id}>
+          <summary>
+            <PlayerAvatar player={row.player} size={32}/>
+            <span><strong>{playerName(row)}</strong><small>{row.player?.allianceTag || '—'} · <span className="command-danger">{noShowLabel(row.metrics.noShows)}</span></small></span>
+            <strong className="events-rate">{percent(row.metrics.rate)}</strong>
+          </summary>
+          <div className="events-inline">
+            {row.player && <button className="events-secondary" type="button" onClick={() => onProfile(row.player.id)}>Open profile</button>}
+            {row.history.map(item => <button key={item.event.key} type="button" className="events-history-row" onClick={() => onReport(item.event.key)}>
+              <span>{eventTitle(item.event)}<small>{utcTime(item.event.start)}</small></span><small>{attendanceLabel(item.status)}</small>
+            </button>)}
+          </div>
+        </details>) : <p className="command-empty">No repeat no-shows recorded.</p>}
+      </div>
+      <button type="button" className="events-secondary" onClick={onAnalytics}>Attendance history &amp; trends</button>
+    </section>
+  </div>;
 }
 
 export function EventCommandCentre({workspace, eventCards, onPlanner, onProfile}) {
-  const [view, setView] = useState('Overview');
-  const [alliance, setAlliance] = useState(() => localStorage.getItem(filterKey) || '');
-  const [selected, setSelected] = useState(null);
-  const [now, setNow] = useState(Date.now);
+  const [view,setView] = useState('Events');
+  const [alliance,setAlliance] = useState(() => localStorage.getItem(filterKey) || '');
+  const [expanded,setExpanded] = useState(null);
+  const [details,setDetails] = useState(null);
+  const [selected,setSelected] = useState(null);
+  const [now,setNow] = useState(Date.now);
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30000);
+    const timer = setInterval(() => setNow(Date.now()),30000);
     return () => clearInterval(timer);
-  }, []);
+  },[]);
   const events = useMemo(() => indexLeadershipEvents(workspace),[workspace]);
-  const alliances = [...priority, ...new Set([...events.map(event => event.alliance),alliance]
+  const alliances = [...priority,...new Set([...events.map(event => event.alliance),alliance]
     .filter(tag => tag && !priority.includes(tag)).sort())];
-  const filtered = useMemo(() => events.filter(event => !alliance || event.alliance === alliance),[events,alliance]);
-  const current = filtered.filter(event => event.current);
-  const upcoming = current.filter(event => event.start > now).sort((a,b) => a.start - b.start);
-  const attention = current.filter(event => eventLeadershipState(event, now).needsAttention);
-  const completed = filtered.filter(event => event.start <= now && event.metrics.completion === 100 && event.plan);
-  const selectReport = key => {setSelected(key); setView('Reports');};
-  const summaryProps = {now, onPlanner, onReport:selectReport};
+  const filtered = events.filter(event => !alliance || event.alliance === alliance);
+  const upcoming = filtered.filter(event => event.current && event.start > now).sort((a,b) => a.start-b.start);
+  const closeDetails = () => {setDetails(null);setSelected(null);};
+  const showReport = key => {setSelected(key);setDetails('event');};
 
   return <section className="command-centre" aria-label="Events">
-    <header className="command-heading"><h2>Event Command Centre</h2>
-      <label>Alliance<select aria-label="Alliance" value={alliance} onChange={event => {
-        setAlliance(event.target.value); localStorage.setItem(filterKey,event.target.value); setSelected(null);
-      }}><option value="">All alliances</option>{alliances.map(tag => <option key={tag}>{tag}</option>)}</select></label>
+    <header className="command-heading">
+      <h2>Events</h2>
+      <select aria-label="Alliance" value={alliance} onChange={event => {
+        setAlliance(event.target.value);
+        localStorage.setItem(filterKey,event.target.value);
+        setExpanded(null);
+        closeDetails();
+      }}><option value="">All alliances</option>{alliances.map(tag => <option key={tag}>{tag}</option>)}</select>
     </header>
-    <nav className="command-segments" aria-label="Events views">{['Overview','Calendar','Reports'].map(tab =>
-      <button key={tab} type="button" aria-pressed={view === tab} onClick={() => setView(tab)}>{tab}</button>
+    <nav className="command-segments" aria-label="Events views">{['Events','Calendar','Reliability'].map(tab =>
+      <button key={tab} type="button" aria-pressed={view === tab} onClick={() => {setView(tab);closeDetails();}}>{tab}</button>
     )}</nav>
-    {view === 'Overview' && <div className="command-grid">
-      <EventSection title="Needs attention" rows={attention} empty="No outstanding schedule, registration or attendance tasks." {...summaryProps}/>
-      <EventSection title="Upcoming events" rows={upcoming} empty="No upcoming events have been scheduled." {...summaryProps}/>
-      <section className="command-section"><h3>Event planners</h3><div className="command-card">
-        {eventCards.map(({id,label,description,available,icon}) => <button key={id} type="button" className="command-planner" disabled={!available}
-          onClick={() => onPlanner(id,alliance && EVENT_NAMES[id] ? {alliance,legion:1,view:'players'} : null)}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon}/></svg>
-          <span><strong>{label}</strong><small>{description}</small></span><span aria-hidden="true">{available ? '›' : 'Locked'}</span>
-        </button>)}
-      </div></section>
-      <EventSection title="Recently completed" rows={completed.slice(0,6)} empty="No completed event attendance yet." {...summaryProps}/>
-    </div>}
-    {view === 'Calendar' && <div className="command-grid">
-      <EventSection title="Upcoming schedule" rows={upcoming} empty="No scheduled upcoming events." calendar {...summaryProps}/>
-      <EventSection title="Past events and attendance" rows={filtered.filter(event => event.start <= now).slice(0,12)} empty="No past scheduled events." calendar {...summaryProps}/>
-    </div>}
-    {view === 'Reports' && <Suspense fallback={<p role="status">Opening reports…</p>}><LeadershipReports
-      events={filtered} now={now} selected={selected} onSelect={setSelected} onProfile={onProfile} onPlanner={onPlanner}/></Suspense>}
+    {details ? <Suspense fallback={<p role="status">Opening details…</p>}>
+      {details !== 'event' && <button type="button" className="events-secondary" onClick={closeDetails}>‹ Back to {view}</button>}
+      <LeadershipReports events={filtered} now={now} selected={selected}
+        onSelect={key => details === 'event' && !key ? closeDetails() : setSelected(key)}
+        onProfile={onProfile} onPlanner={onPlanner} returnLabel={details === 'event' ? view : undefined}/>
+    </Suspense> : <>
+      {view === 'Events' && <div className="events-stack">
+        {eventCards.map(card => <PlannerCard key={card.id} card={card} events={filtered} alliance={alliance}
+          now={now} expanded={expanded} onExpand={setExpanded} onPlanner={onPlanner} onProfile={onProfile} onReport={showReport}/>)}
+      </div>}
+      {view === 'Calendar' && <Schedule events={upcoming} onPlanner={onPlanner}/>}
+      {view === 'Reliability' && <Reliability events={filtered} alliance={alliance} now={now}
+        onProfile={onProfile} onReport={showReport} onAnalytics={() => setDetails('analytics')}/>}
+    </>}
   </section>;
 }

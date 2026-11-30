@@ -4,9 +4,8 @@ import {AttendanceIcon} from '../../../src/components/players/AttendanceIcon.jsx
 import {attendancePercent, combatantAttendance, substituteParticipated} from '../../../src/services/attendanceHistory.js';
 import {EVENT_NAMES, attendanceLabel} from '../../../src/services/eventPlanner.js';
 import {groupLeadershipEvents, leadershipPower, leadershipTeams, leadershipWatchlist} from '../../../src/services/eventLeadership.js';
-import {eventTitle, percent, utcTime} from './EventCommandCentre.jsx';
-
-const name = row => row.player?.username || row.player?.alias || 'Player ' + row.id;
+import {eventTitle, percent, utcTime, playerName as name} from './eventPresentation.js';
+import {ShareReport} from './ShareReport.jsx';
 const powerFormat = new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:2});
 const powerText = value => value == null ? 'Unavailable' : powerFormat.format(value);
 const coverage = value => value.known || !value.total ? powerText(value.value) + ' · ' + value.known + '/' + value.total + ' readings' :
@@ -25,19 +24,6 @@ function Identity({row, description, onProfile}) {
   const identity = <><PlayerAvatar player={row.player} size={36}/><span><strong>{name(row)}</strong><small>{description}</small></span></>;
   return row.player ? <button className="command-identity" type="button" onClick={() => onProfile(row.player.id)}>{identity}</button> :
     <div className="command-identity">{identity}</div>;
-}
-
-function ShareReport({text,label}) {
-  const [message,setMessage] = useState('');
-  const [showText,setShowText] = useState(false);
-  return <div>
-    <button className="command-button" type="button" onClick={async () => {
-      try {await navigator.clipboard.writeText(text); setMessage('Copied');}
-      catch {setShowText(true); setMessage('Select the report text to copy');}
-    }}>{label}</button>
-    {message && <span className="command-copy-status" role="status">{message}</span>}
-    {showText && <textarea className="command-copy-text" aria-label={label + ' text'} readOnly value={text} onFocus={e => e.target.select()}/>}
-  </div>;
 }
 
 function EventReport({event, reliability, onProfile, onPlanner, onClose, previousView}) {
@@ -228,7 +214,7 @@ function Comparisons({events,onSelect}) {
   </section>;
 }
 
-export default function LeadershipReports({events,now,selected,onSelect,onProfile,onPlanner}) {
+export default function LeadershipReports({events,now,selected,onSelect,onProfile,onPlanner,returnLabel}) {
   const [view,setView] = useState('Archive');
   const [kind,setKind] = useState('');
   const [legion,setLegion] = useState('');
@@ -251,7 +237,7 @@ export default function LeadershipReports({events,now,selected,onSelect,onProfil
     return new Map([...records].map(([id,rows])=>[id,combatantAttendance(rows)]));
   },[historical,event]);
   if (event) return <EventReport key={event.key} event={event} reliability={reliability} onProfile={onProfile}
-    onPlanner={onPlanner} onClose={()=>onSelect(null)} previousView={view}/>;
+    onPlanner={onPlanner} onClose={()=>onSelect(null)} previousView={returnLabel || view}/>;
   return <div className="command-section">
     <nav className="command-segments" aria-label="Report views">{['Archive','Watchlist','Comparisons'].map(tab=>
       <button type="button" key={tab} aria-pressed={view===tab} onClick={()=>setView(tab)}>{tab}</button>)}</nav>

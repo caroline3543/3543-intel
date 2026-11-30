@@ -41,8 +41,7 @@ async function openEvents(context) {
   return page;
 }
 
-const matches=(page,title,start)=>page.locator('.command-event').filter({has:page.locator('summary')
-  .filter({hasText:title}).filter({hasText:new Date(start).toISOString().slice(0,16).replace('T',' · ')+' UTC'})});
+const matches=(page,title)=>page.getByRole('article',{name:title,exact:true});
 const reportFor=page=>page.getByRole('article',{name:'Event attendance report'});
 const rate=(attended,sample)=>Math.round(100*attended/sample)+'% · '+attended+'/'+sample;
 
@@ -56,15 +55,17 @@ try {
     assert.match(event.occurrenceId,/:sub-completion-qa$/);
     const qa=event.rows.find(row=>row.player?.username==='QA Northvale');
     assert.equal(qa.status,'no-show');
-    const label=title+' · ARC · Legion 1';
+    const legion={name:/ARC · Legion 1/};
     const writePage=await openEvents(writer);
     const readPage=await openEvents(reader);
-    await matches(readPage,label,event.start).locator('summary').click();
-    await matches(readPage,label,event.start).getByRole('button',{name:'View attendance report'}).click();
+    await matches(readPage,title).getByRole('button',legion).click();
+    await matches(readPage,title).getByRole('button',{name:'Event details'}).click();
     const report=reportFor(readPage);
+    await report.getByRole('heading',{name:title+' · ARC · Legion 1'}).waitFor();
+    await report.getByText(new Date(event.start).toISOString().slice(0,16).replace('T',' · ')+' UTC',{exact:true}).waitFor();
     await report.getByText(rate(event.metrics.attended,event.metrics.sample),{exact:true}).waitFor();
-    await matches(writePage,label,event.start).locator('summary').click();
-    await matches(writePage,label,event.start).getByRole('button',{name:'Open attendance',exact:true}).click();
+    await matches(writePage,title).getByRole('button',legion).click();
+    await matches(writePage,title).getByRole('button',{name:'Open attendance',exact:true}).click();
     const planner=writePage.getByRole('region',{name:'Record attendance'});
     const waitForSave=()=>planner.getByText(/Saving to shared workspace/).waitFor({state:'hidden'});
     try {

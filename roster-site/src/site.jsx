@@ -39,13 +39,13 @@ const button={minHeight:44,padding:'10px 14px',fontSize:14,fontWeight:600,border
 const eventCards=[
   {id:'canyon',label:'Canyon Clash',description:'Team planning and attendance',available:true,
     icon:'m2 19 6-10 4 6 4-11 6 15H2Zm4-6 2 2 2-2m4-4 2 2 2-2'},
-  {id:'castle',label:'Castle Battle',description:'Coming soon',available:false,
-    icon:'M4 21V9H2V4h3v3h3V4h3v5H9v3h6V9h-2V4h3v3h3V4h3v5h-2v12H4Zm6 0v-4h4v4'},
   {id:'foundry',label:'Foundry',description:'Team planning and assignments',available:true,
     icon:'M3 21V11l6-4v5l6-4v5l6-4v12H3Zm4-4h2m3 0h2m3 0h2M4 9V3h3v4'},
+  {id:'castle',label:'Castle Battle',description:'Coming soon',available:false,
+    icon:'M4 21V9H2V4h3v3h3V4h3v5H9v3h6V9h-2V4h3v3h3V4h3v5h-2v12H4Zm6 0v-4h4v4'},
   {id:'tal',label:'Tundra Arms League',description:'Under development',available:true,
     icon:'M8 21h8m-4-4v4M7 4h10v7a5 5 0 0 1-10 0V4Zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4'},
-].sort((a,b)=>a.label.localeCompare(b.label));
+];
 const empty={players:[],events:[],customRoles:[],settings:{stateId:'3573'}};
 export function relativeRefreshAge(timestamp,now=Date.now()){
   const ms=Date.parse(timestamp||'');
