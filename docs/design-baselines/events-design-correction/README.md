@@ -1,22 +1,21 @@
 # Events design correction
 
-The written acceptance specification defines the component hierarchy below. The original interactive preview screenshot is pending retrieval. The [production phone capture](previous-production.webp) shows the previous live Command Centre layout supplied by Caroline. It is the before-state for comparison.
+Caroline's approved mobile captures are the visual reference for [Events](approved-events.webp), [Calendar](approved-calendar.webp) and [Reliability](approved-reliability.webp). The [production phone capture](previous-production.webp) records the previous live layout.
 
-- Existing app header and bottom navigation.
-- Events title and alliance selector in the same row.
-- Events / Calendar / Reliability segmented control.
-- Events: Canyon Clash, Foundry, Castle Battle, Tundra Arms League. Legion summaries belong to their event card. Each type shows the most recent recorded report per alliance and legion, with one expanded row across the page. Compact contextual actions link to real outstanding tasks. Event headers open existing planners. Expanded attendance shows the eligible denominator, absent combatants, copy and secondary details.
-- Calendar: upcoming stored events in time order, with date tiles and an empty state if there are none.
-- Reliability: five priority alliance rates and repeat no-shows. Both respect the filter. Individual history and the complete archive, trends, troop power and team reports are available through secondary actions.
+- The existing app header and bottom navigation frame the full-width outlined selector. The original page title is available to assistive technology. The app subtitle identifies Events visually.
+- The Events, Calendar and Reliability tabs use an individually selected pill. Canyon Clash and Foundry use icon tiles, inset separators and grouped legion rows with large attendance rates. Castle Battle and Tundra Arms League use single rows. Tundra retains its existing entry to the under-development screen.
+- A main card chevron collapses the legion group. A legion row expands its own detail and closes any other open legion. Event names open planners. A genuine outstanding task is shown in the relevant card.
+- Calendar uses separate date-tile cards with real upcoming schedules. Reliability uses one alliance attendance card and separate repeat no-show rows. The small action next to Alliance attendance opens the complete archive and trends. A legion's secondary event details show outcomes, troop-power impact and team attendance.
+- Shared attendance, history, eligibility and workspace APIs continue to provide the data.
 
-The palette follows the requested dark page, cards, controls, muted text, green attendance and red no-show colours. Compact grouped rows have subdued separators. The attendance service and workspace API remain the source of existing eligibility, history and access rules.
+## Three-way comparisons
 
-## Review captures
+| View | Approved preview, previous production design and corrected browser |
+| --- | --- |
+| Events | [Events comparison](production-and-corrected.webp) |
+| Calendar | [Calendar comparison](calendar-comparison.webp) |
+| Reliability | [Reliability comparison](reliability-comparison.webp) |
 
-- [Previous production and corrected Events](production-and-corrected.webp). The left image is the supplied production screenshot. The right is a 428px browser capture with synthetic attendance records.
-- [Expanded legion, calendar and reliability on iPhone](iphone-states.webp)
-- [iPhone, iPad and desktop examples](responsive-states.webp)
+The Events baseline is Caroline's live screenshot. The Calendar and Reliability baselines were captured with fixture data from the production implementation. Corrected captures use test records, so rates, counts, names, dates and available schedules differ from the references. The crop of the approved design excludes the existing app header. The corrected app retains it and the existing fixed navigation. Usernames and schedule metadata wrap when required for readability. The reference's placeholder data is replaced by actual workspace records in the preview and live app.
 
-Browser review used 320, 428, 820 and 1280 CSS pixels. The corrected header has a single row and an intrinsic-width selector. Event order is fixed, and attendance, dates and secondary actions appear only at their designated levels. No width overflow was observed. The full screenshot matrix is captured by the Command Centre browser workflow.
-
-The original interactive preview was unavailable at the time of this comparison. Exact visual matching against that artifact remains an approval gate.
+[Inline and expanded phone states](iphone-states.webp) and [representative screen widths](responsive-states.webp) supplement the comparisons. Browser checks cover all three tabs and expansion at 320, 428, 820 and 1280 CSS pixels. The preceding screenshot comparison caught a tab animation mid-transition, so the final captures use reduced motion and assert the selected tab before capture.
