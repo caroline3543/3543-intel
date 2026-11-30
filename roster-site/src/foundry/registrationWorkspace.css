@@ -18,7 +18,7 @@
 .registration-dialog {
   --registration-safe-bottom:env(safe-area-inset-bottom,0px);
   position:fixed; inset:var(--registration-offset,0px) 0 auto;
-  width:100%; max-width:none; height:var(--registration-viewport,100dvh); max-height:none;
+  width:100%; max-width:none; height:var(--registration-viewport,100dvh); max-height:calc(100dvh - var(--registration-offset,0px));
   margin:0; padding:0; border:0; overflow:hidden; color:#eef5fc; background:#0c1625; color-scheme:dark;
   font-family:system-ui,-apple-system,sans-serif;
 }

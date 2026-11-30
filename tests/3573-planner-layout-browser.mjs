@@ -161,6 +161,10 @@ try {
       const dialog=page.locator('.registration-dialog');
       await page.setViewportSize({width,height:590});
       await dialog.evaluate(el=>el.style.setProperty('--registration-safe-bottom','34px'));
+      await page.waitForFunction(()=>{
+        const footer=document.querySelector('.registration-footer');
+        return visualViewport.height===590 && footer?.getBoundingClientRect().bottom<=innerHeight+1;
+      });
       await capture('registration-power-short-viewport');
       assert.ok(await dialog.locator('.registration-footer').evaluate(el=>parseFloat(getComputedStyle(el).paddingBottom)>=34));
       await dialog.evaluate(el=>el.style.removeProperty('--registration-safe-bottom'));
