@@ -237,3 +237,12 @@ test('one participation edit records eligibility and attendance, survives bulk U
  rows(workspace)[31].attendanceEdit=bulk.operationId;
  assert.deepEqual(rows(apply(workspace,undo).workspace)[31],rows(workspace)[31]);
 });
+
+test('an unresolved duplicate call-up cannot hide a recorded substitute result',()=>{
+ const callUp=historyRow(12,null,{role:'sub',calledUp:true});
+ const recorded={...callUp,result:'attended'};
+ for (const records of [{callUp,recorded},{recorded,callUp}]) {
+  assert.equal(attendanceReliability(records).attended,1);
+  assert.equal(attendanceHistory(records)[0].record.result,'attended');
+ }
+});

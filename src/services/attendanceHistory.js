@@ -8,6 +8,11 @@ export function attendanceStatus(row) {
 
 export const attendancePending = row => attendanceStatus(row) === '';
 
+const historyPriority = row => {
+  const status=attendanceStatus(row);
+  return status==='not-called'?1:status?2:0;
+};
+
 // Legacy imports may carry the same occurrence under two keys.
 export function attendanceHistory(records) {
   const occurrences = new Map();
@@ -19,7 +24,7 @@ export function attendanceHistory(records) {
     const previous = occurrences.get(key);
     const edited = Date.parse(row.markedAt) || 0;
     if (previous && (edited < previous.edited ||
-      (edited === previous.edited && (!attendanceStatus(row) || attendanceStatus(previous.record))))) continue;
+      (edited === previous.edited && historyPriority(row)<=historyPriority(previous.record)))) continue;
     occurrences.set(key, {id, record: row, start, edited});
   }
   return [...occurrences.values()].sort((a, b) => a.start - b.start || a.edited - b.edited);
