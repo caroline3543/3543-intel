@@ -73,7 +73,7 @@ try{
   stage='events';
   await mainNav.getByRole('button',{name:'Events',exact:true}).click();
   assert.equal(await page.getByRole('button',{name:/Castle Battle/}).isDisabled(),true,'Unavailable Castle Battle must not be clickable');
-  assert.equal(await page.getByRole('button',{name:/Canyon Clash/}).isEnabled(),true);
+  assert.equal(await page.getByRole('button',{name:'Canyon Clash',exact:true}).isEnabled(),true);
   const events=page.getByRole('region',{name:'Events'});
   assert.deepEqual(await events.locator('.events-card-heading strong').allTextContents(),['Canyon Clash','Foundry','Castle Battle','Tundra Arms League']);
   assert.equal(await events.locator('button svg[aria-hidden="true"]').count(),4);
