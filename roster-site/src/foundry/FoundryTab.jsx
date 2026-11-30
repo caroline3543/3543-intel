@@ -71,14 +71,14 @@ function InlinePower({player,onSave,metric,onClose}){
  </div>;
 }
 export function FoundryTab({players=[],attendancePlayers=players,attendanceRevision,kind='foundry',chosen,legion,changeSelection,sharedFoundry={},
-  otherPlan,otherLegion,eventRegistrations,onChangeRoles,onValidateRegistration,onSaveRegistration,onRoleFeedback,onSaveScreenshotPowers,onRememberOcrAlias,screenshotStorage,onSaveFoundry,onSaveTroopPower,onAttendance,attendanceView,onAttendanceView,onNewEvent,onResetPlanner,teamworkPreferences={},onSaveTeamworkPreferences,onUpdatePlayerLanguage,onOpenPlayerProfile,extractionInstructions,onSaveExtractionInstructions}){
+  otherPlan,otherLegion,eventRegistrations,onChangeRoles,onValidateRegistration,onSaveRegistration,onRoleFeedback,onSaveScreenshotPowers,onRememberOcrAlias,screenshotStorage,onSaveFoundry,onSaveTroopPower,onAttendance,attendanceView,initialView,onAttendanceView,onNewEvent,onResetPlanner,teamworkPreferences={},onSaveTeamworkPreferences,onUpdatePlayerLanguage,onOpenPlayerProfile,extractionInstructions,onSaveExtractionInstructions}){
  const title=EVENT_NAMES[kind],isFoundry=kind==='foundry',metric=isFoundry?'Troop power':'Canyon Clash power';
  const limits=EVENT_LIMITS[kind];
  const colours=TEAM_NAMES.slice(0,sharedFoundry.teamCount||4);
  const buildings=buildingsFor(colours.length);
  const format=n=>formatPlannerPower(n,kind);
  const saved=sharedFoundry||{};
- const [view,setView]=useState(attendanceView?'attendance':'players'),[query,setQuery]=useState('');
+ const [view,setView]=useState(attendanceView?'attendance':initialView==='attendance'?'players':initialView||'players'),[query,setQuery]=useState('');
  const [paste,setPaste]=useState(''),[showPaste,setShowPaste]=useState(false),[notice,setNotice]=useState(''),[selected,setSelected]=useState(null);
  const [undo,setUndo]=useState(null);
  const [plannerMenu,setPlannerMenu]=useState(false);

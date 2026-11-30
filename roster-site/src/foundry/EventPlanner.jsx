@@ -5,7 +5,7 @@ import {eventAssignments,plannerKey,plannerSlot,prepareEventRoles,sameRegistrati
 export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,onAttendanceUpdate,attendanceTarget,...props}) {
   const storageKey='caroline3573_'+kind+'_alliance';
   const [alliance,setAlliance]=useState(()=>attendanceTarget?.alliance||localStorage.getItem(storageKey)||'ARC');
-  const [attendanceView,setAttendanceView]=useState(Boolean(attendanceTarget));
+  const [attendanceView,setAttendanceView]=useState(Boolean(attendanceTarget)&&(!attendanceTarget.view||attendanceTarget.view==='attendance'));
   const [legion,setLegion]=useState(attendanceTarget?.legion||1);
   const plan=plannerSlot(storage,kind,alliance,legion);
   const otherLegion=legion===1?2:1;
@@ -28,7 +28,7 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
     if(!verifyOnly)onUpdate(action);
     return {};
   }
-  return <FoundryTab key={plan.occurrenceId} {...props} attendanceView={attendanceView} onAttendanceView={setAttendanceView} kind={kind} chosen={alliance} legion={legion} players={players}
+  return <FoundryTab key={plan.occurrenceId} {...props} attendanceView={attendanceView} initialView={attendanceTarget?.view} onAttendanceView={setAttendanceView} kind={kind} chosen={alliance} legion={legion} players={players}
     changeSelection={(tag,number)=>{setAlliance(tag);setLegion(number);localStorage.setItem(storageKey,tag);}}
     otherLegion={otherLegion} otherPlan={otherPlan}
     screenshotStorage={storage}

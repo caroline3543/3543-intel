@@ -6,7 +6,8 @@ const validContext = (kind, alliance, legion) => Object.hasOwn(EVENT_NAMES, kind
 const validPower = value => Number.isSafeInteger(value) && value >= 0;
 
 function historicalPower(player, event) {
-  const reading = player?.plannerPowerReadings?.[event.occurrenceId];
+  const latest = player?.plannerPowerReadings?.[event.occurrenceId];
+  const reading = Date.parse(latest?.at) > event.start ? latest?.historical : latest;
   return reading?.kind === event.kind && validPower(reading.value) && Date.parse(reading.at) <= event.start ? reading.value : null;
 }
 
@@ -109,7 +110,7 @@ export function leadershipTeams(event) {
     teams.get(row.team).push(row);
   }
   return [...teams].map(([name, rows]) => ({
-    name: event.plan?.teamNames?.[name] || name,
+    id:name, name: event.plan?.teamNames?.[name] || name,
     metrics: combatantAttendance(rows.map(row => row.record)),
     power: leadershipPower({...event, rows}).noShows,
   })).sort((a, b) => b.metrics.noShows - a.metrics.noShows);
@@ -145,8 +146,8 @@ export function leadershipWatchlist(events, window, now) {
     const limit = ['4','8'].includes(window) ? Number(window) : Infinity;
     const cutoff = eligible[limit - 1]?.event.start ?? -Infinity;
     const scoped = history.filter(row => row.event.start >= cutoff);
-    const selected = new Set(eligible.slice(0, limit));
-    const metrics = combatantAttendance(scoped.filter(row => !eligible.includes(row) || selected.has(row)).map(row => row.record));
+    const excluded = new Set(eligible.slice(limit));
+    const metrics = combatantAttendance(scoped.filter(row => !excluded.has(row)).map(row => row.record));
     const resolved = scoped.filter(row => row.record.role === 'join' && ['attended','no-show','excused'].includes(row.status));
     const noShow = resolved.find(row => row.status === 'no-show');
     const streak = resolved.findIndex(row => row.status !== 'no-show');

@@ -23,12 +23,13 @@ export function attendanceCounts(rows) {
 }
 
 export function attendanceProgress(rows) {
-  const counts = attendanceCounts(rows);
-  const {resolved, registered: total, rate} = combatantAttendance(rows.map(({record}) => record));
+  const {resolved, registered: total, rate, attended, noShows, excused, pending, participated} =
+    combatantAttendance(rows.map(({record}) => record));
+  const counts = {attended, 'no-show':noShows, excused, '':pending};
   const label = counts['']
     ? (resolved ? 'Attendance in progress' : 'Attendance required')
     : (total ? 'Attendance complete' : 'No eligible players');
-  return {counts, resolved, total, label, rate};
+  return {counts, resolved, total, label, rate, participated};
 }
 
 export function attendanceCompletion(players, context, plan, now) {

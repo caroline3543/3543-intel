@@ -208,7 +208,7 @@ test('24 attended plus six no-shows completes a 30-combatant roster with ten unu
  }
  const progress=attendanceProgress(rows(workspace).map(record=>({record})));
  assert.deepEqual(progress,{counts:{attended:24,'no-show':6,excused:0,'':0},resolved:30,total:30,
-  label:'Attendance complete',rate:80});
+  label:'Attendance complete',rate:80,participated:0});
  assert.equal(attendanceCompletion(workspace.players,context,plannerSlot(workspace.foundry,kind,alliance,legion),opens),'Attendance complete');
  for (const player of workspace.players.slice(30)) {
   assert.equal(attendanceStatus(player.plannerAttendance[occurrenceId]),'not-called');

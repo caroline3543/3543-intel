@@ -81,7 +81,7 @@ const powerFields = {
   canyon:['lastCanyonClashTroopPower','lastCanyonClashTroopPowerAt'],
 };
 
-function savePower(player,kind,id,value,at) {
+function savePower(player,kind,id,value,at,start) {
   if(!Number.isSafeInteger(value)||value<0)return player;
   const readings = {...player.plannerPowerReadings};
   const [field,dateField] = powerFields[kind];
@@ -91,7 +91,9 @@ function savePower(player,kind,id,value,at) {
   if(previousValue!=null&&!Object.values(readings).some(row=>row.kind===kind&&row.at===(previousDate||null)&&row.value===previousValue)){
     readings['legacy:'+kind]={kind,value:previousValue,at:previousDate||null};
   }
-  readings[id]={kind,value,at};
+  const previous = readings[id];
+  const historical = previous?.historical || (previous?.kind===kind && Date.parse(previous.at)<=Date.parse(start) ? previous : null);
+  readings[id]={kind,value,at,...(historical && Date.parse(at)>Date.parse(start) ? {historical} : {})};
   return {...player,[field]:value,[dateField]:at,plannerPowerReadings:readings};
 }
 
@@ -251,7 +253,7 @@ export function updateEventPlanner(workspace,{kind,alliance,legion,plan,powers=[
     let player = plan ? reconcileSchedule(p,fresh,{kind,alliance,legion},now) : p;
     const id = String(p.id);
     if(matched.has(id)){
-      player = savePower(player,kind,fresh.occurrenceId,matched.get(id),at);
+      player = savePower(player,kind,fresh.occurrenceId,matched.get(id),at,eventStart(fresh.date,fresh.time));
       perPlayer[id]=matched.get(id);
     }
     if(attendance?.id!==id)return player;

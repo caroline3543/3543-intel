@@ -89,3 +89,12 @@ test('watchlist windows use chronology, expose small samples and keep substitute
   assert.equal(sub.metrics.participated,1);
   assert.equal(sub.metrics.rate,null);
 });
+
+test('post-event power corrections preserve the occurrence reading used by analytics', () => {
+  const workspace = fixture();
+  const next = updateEventPlanner(workspace,{kind:'foundry',alliance:'HOT',legion:1,expectedOccurrenceId:id,
+    powers:[{id:'a',value:300}]},now);
+  assert.equal(next.players[0].lastFoundryTroopPower,300);
+  assert.equal(indexLeadershipEvents(next)[0].rows.find(row=>row.id==='a').power,100);
+  assert.equal(workspace.players[0].plannerPowerReadings[id].value,100);
+});

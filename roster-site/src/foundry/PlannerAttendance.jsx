@@ -119,7 +119,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
       return {...row,record:{...record,result:'',attendanceEdit:action.operationId}};
     return row;
   });
-  const {counts,resolved,total,label,rate}=attendanceProgress(rows);
+  const {counts,resolved,total,label,rate,participated}=attendanceProgress(rows);
   const pending=rows.filter(({record})=>pendingCombatant(record));
   const complete=label==='Attendance complete';
   const uncalled=rows.filter(({record})=>record.role==='sub'&&attendanceStatus(record)==='not-called').length;
@@ -247,6 +247,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
     {open&&<>
       <div className="attendance-card">
         <div className="attendance-counts">{[['attended','Attended'],['no-show','No show'],['excused','Excused'],['','Pending']].map(([id,label])=><div key={id} data-status={id}><strong>{counts[id]}</strong><small>{label}</small></div>)}</div>
+        {participated>0&&<small className="attendance-secondary">Participating substitutes: {participated}</small>}
         {uncalled>0&&<small className="attendance-secondary">Not called up: {uncalled} {uncalled===1?'substitute':'substitutes'} excluded from attendance.</small>}
         <progress value={resolved} max={total||1} aria-label="Attendance completion"/>
         {rate!==null&&<small className="attendance-secondary attendance-rate">Attendance rate {rate}%</small>}
