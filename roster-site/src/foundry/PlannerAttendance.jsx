@@ -30,7 +30,10 @@ export function PlannerSchedule({plan,onSchedule,onNewEvent,card,button}) {
   const fieldStyle={...button,display:'block',width:'100%',minWidth:0,maxWidth:'100%',boxSizing:'border-box',marginTop:4,textAlign:'left',fontSize:16,fontVariantNumeric:'tabular-nums'};
   return <>
     <details style={card}>
-      <summary style={{cursor:'pointer',fontWeight:650}}>
+      <summary className="planner-schedule-summary">
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+          <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/>
+        </svg>
         Event schedule · {currentStart?utc(currentStart):'Set UTC start'}
       </summary>
       <form onSubmit={e=>{e.preventDefault();if(canSave)onSchedule(typedDate,typedTime);}} style={{display:'grid',gap:10,marginTop:8}}>

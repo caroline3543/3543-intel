@@ -119,10 +119,14 @@ export function eventAssignments(storage,kind) {
   return assignments;
 }
 
-export function prepareEventRoles(storage,{kind,alliance,legion,expectedOccurrenceId},changes,now=Date.now()) {
+export const sameRegistrationRoles=(left,right)=>
+  Object.keys(left).length===Object.keys(right).length&&Object.entries(left).every(([id,role])=>right[id]===role);
+
+export function prepareEventRoles(storage,{kind,alliance,legion,expectedOccurrenceId,protectStartedRoster=false},changes,now=Date.now()) {
   const destination=plannerSlot(storage,kind,alliance,legion);
   const fail=error=>({error});
   if(destination.occurrenceId!==expectedOccurrenceId)return fail('The selected event changed. Try again.');
+  if(protectStartedRoster&&Date.parse(eventStart(destination.date,destination.time))<=now)return fail('This event has started. Its registration roster is locked.');
   const assignments=eventAssignments(storage,kind),from=new Map(),to={...destination};
   to.registrations={...destination.registrations};
   to.registeredUnder={...destination.registeredUnder};
@@ -145,6 +149,7 @@ export function prepareEventRoles(storage,{kind,alliance,legion,expectedOccurren
       if(start&&Date.parse(start)<=now)return fail('The destination legion has already started.');
       const key=plannerKey(kind,source.alliance,source.legion);
       const prior=from.get(key)?.plan||plannerSlot(storage,kind,source.alliance,source.legion);
+      if(protectStartedRoster&&Date.parse(eventStart(prior.date,prior.time))<=now)return fail('The source legion has started. Its registration roster is locked.');
       from.set(key,{...source,plan:{...prior,registrations:withoutPlayer(prior.registrations,id),
         registeredUnder:withoutPlayer(prior.registeredUnder,id),teams:withoutPlayer(prior.teams,id),
         assignments:withoutPlayer(prior.assignments,id), ...(prior.teamLocks?{teamLocks:withoutPlayer(prior.teamLocks,id)}:{}), ...(prior.manualTeams?{manualTeams:withoutPlayer(prior.manualTeams,id)}:{}),
@@ -177,7 +182,7 @@ export function suspiciousPowerChange(previous,next){
   return Number.isFinite(previous)&&previous>0&&Number.isFinite(next)&&next>=0&&(next>=previous*10||next<=previous/10);
 }
 
-export function updateEventPlanner(workspace,{kind,alliance,legion,plan,powers=[],attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner},now=Date.now()) {
+export function updateEventPlanner(workspace,{kind,alliance,legion,plan,powers=[],attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,protectStartedRoster,expectedRegistrations},now=Date.now()) {
   if(!Object.hasOwn(EVENT_NAMES,kind)||![1,2].includes(legion))return workspace;
   if(resetPlanner){
     const storage=workspace.foundry||{}, slots=resetPlanner.slots;
@@ -203,6 +208,10 @@ export function updateEventPlanner(workspace,{kind,alliance,legion,plan,powers=[
     }
   }
 
+  if(expectedRegistrations){
+    const current=plannerSlot(workspace.foundry,kind,alliance,legion);
+    if(current.occurrenceId!==expectedOccurrenceId||!sameRegistrationRoles(current.registrations,expectedRegistrations))return workspace;
+  }
   if(powers.length){
     const validIds=new Set(workspace.players.filter(p=>p.membershipStatus!=='transferred_out').map(p=>String(p.id)));
     if(new Set(powers.map(row=>String(row.id))).size!==powers.length||powers.some(row=>!validIds.has(String(row.id))||!Number.isSafeInteger(row.value)||row.value<0))return workspace;
@@ -210,7 +219,7 @@ export function updateEventPlanner(workspace,{kind,alliance,legion,plan,powers=[
   if(roleChanges){
     const ids=new Set(workspace.players.filter(p=>p.membershipStatus!=='transferred_out').map(p=>String(p.id)));
     if(!roleChanges.length||roleChanges.some(change=>!ids.has(change.id)))return workspace;
-    const {slots}=prepareEventRoles(workspace.foundry,{kind,alliance,legion,expectedOccurrenceId},roleChanges,now);
+    const {slots}=prepareEventRoles(workspace.foundry,{kind,alliance,legion,expectedOccurrenceId,protectStartedRoster},roleChanges,now);
     if(!slots)return workspace;
     const eventPlans={...workspace.foundry?.eventPlans};
     for(const slot of slots)eventPlans[plannerKey(kind,slot.alliance,slot.legion)]=slot.plan;

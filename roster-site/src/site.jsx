@@ -181,17 +181,17 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     }
     return {error:'Spelling save not verified. Check workspace sync.'};
   }
-  async function saveScreenshotImport(action,{verifyOnly=false}={}){
-    if(!sync.ready||!sync.joined||sync.conflicts?.length)return {error:'Connect to the shared workspace and resolve sync conflicts before importing.'};
+  async function saveScreenshotImport(action,{verifyOnly=false,purpose='import'}={}){
+    if(!sync.ready||!sync.joined||sync.conflicts?.length)return {error:purpose==='registration'?'Connect to the shared workspace and resolve sync conflicts before saving registration.':'Connect to the shared workspace and resolve sync conflicts before importing.'};
     if(!verifyOnly){
     const result=await setSharedData(prev=>updateEventPlanner(prev,action));
     if(result?.error)return {error:result.error};
-    if(!result?.changed)return {error:'The roster or event changed. Review the import again.'};
+    if(!result?.changed)return {error:purpose==='registration'?'The roster or event changed. Review registration again.':'The roster or event changed. Review the import again.'};
     }
     const deadline=Date.now()+35000;
     while(Date.now()<deadline){
       const state=await retry();
-      if(state?.conflicts?.length)return {error:'Shared save has a conflict. Resolve workspace conflicts before checking this import again.',pending:true};
+      if(state?.conflicts?.length)return {error:'Shared save has a conflict. Resolve workspace conflicts before checking this save again.',pending:true};
       const base=state?.base;
       if(base){
         const slot=plannerSlot(base.foundry,action.kind,action.alliance,action.legion);
@@ -203,7 +203,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       if(state?.issue)break;
       await new Promise(resolve=>setTimeout(resolve,500));
     }
-    return {error:'Shared confirmation is pending. Check workspace sync before importing again.',pending:true};
+    return {error:'Shared confirmation is pending. Check workspace sync before checking this save again.',pending:true};
   }
 
   useEffect(()=>{if(sync.ready&&sync.joined&&!sync.conflicts?.length){const normalized=withAutomaticRoles(data);if(normalized!==data)setSharedData(normalized);}},[data,sync.ready,sync.joined,sync.conflicts?.length]);
@@ -506,7 +506,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       })}
       </div>)}
     </section>}
-    {['foundry','castle','canyon','tal'].includes(tab)&&<button type="button" onClick={()=>navigate('events')} style={{...button,margin:'12px 16px'}}>‹ Back to Events</button>}
+    {['foundry','castle','canyon','tal'].includes(tab)&&<button type="button" onClick={()=>navigate('events')} style={{...button,margin:'6px 16px 2px',minHeight:44,padding:'5px 10px',background:'transparent',border:0}}>‹ Back to Events</button>}
     {tab==='svs'&&<SvsComparison players={players} lastLabSummary={data.settings?.compareLabTop100||null} onLabSummary={summary=>setData(prev=>({...prev,settings:{...prev.settings,compareLabTop100:summary}}))}/>}
     {tab==='castle'&&<section aria-label="Castle Battle coming soon" style={{minHeight:'60vh',display:'flex',alignItems:'center',justifyContent:'center',padding:'32px 20px',textAlign:'center'}}><div style={{maxWidth:320}}><div style={{width:64,height:64,display:'grid',placeItems:'center',borderRadius:20,background:'#203449',margin:'0 auto 18px',color:C.icy}}><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h2 style={{fontSize:22,margin:'0 0 8px'}}>Castle Battle</h2><p style={{color:C.icy,fontSize:14,margin:'0 0 8px'}}>Coming soon</p><p style={{color:'#B8C8D5',fontSize:14,lineHeight:1.5,margin:0}}>Castle Battle team planning will be available in a future update.</p></div></section>}
     {['foundry','canyon'].filter(kind=>tab===kind||returnToPlanner===kind).map(kind=><div key={kind} style={{display:tab===kind?'block':'none'}}>

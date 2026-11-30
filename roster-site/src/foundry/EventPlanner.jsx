@@ -1,6 +1,6 @@
 import {useMemo,useState} from 'react';
 import {FoundryTab} from './FoundryTab.jsx';
-import {eventAssignments,plannerKey,plannerSlot,prepareEventRoles} from '../../../src/services/eventPlanner.js';
+import {eventAssignments,plannerKey,plannerSlot,prepareEventRoles,sameRegistrationRoles} from '../../../src/services/eventPlanner.js';
 
 export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,onAttendanceUpdate,attendanceTarget,...props}) {
   const storageKey='caroline3573_'+kind+'_alliance';
@@ -13,6 +13,21 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
   const assignments=useMemo(()=>eventAssignments(storage,kind),[storage,kind]);
   const context={kind,alliance,legion,expectedOccurrenceId:plan.occurrenceId};
   const update=fields=>onUpdate({kind,alliance,legion,expectedOccurrenceId:plan.occurrenceId,...fields});
+  const validateRegistration=(changes,original)=>{
+    if(!sameRegistrationRoles(plan.registrations,original))return 'The roster changed while this draft was open. Cancel and start a fresh draft.';
+    return changes.length?prepareEventRoles(storage,{...context,protectStartedRoster:true},changes).error:undefined;
+  };
+  async function saveRegistration({changes,powers,original},verifyOnly){
+    if(!verifyOnly){
+      const error=validateRegistration(changes,original);
+      if(error)return {error};
+    }
+    const action={...context,protectStartedRoster:true,expectedRegistrations:original,powers,
+      ...(changes.length?{roleChanges:changes}:{})};
+    if(onScreenshotUpdate)return onScreenshotUpdate(action,{verifyOnly,purpose:'registration'});
+    if(!verifyOnly)onUpdate(action);
+    return {};
+  }
   return <FoundryTab key={plan.occurrenceId} {...props} attendanceView={attendanceView} onAttendanceView={setAttendanceView} kind={kind} chosen={alliance} legion={legion} players={players}
     changeSelection={(tag,number)=>{setAlliance(tag);setLegion(number);localStorage.setItem(storageKey,tag);}}
     otherLegion={otherLegion} otherPlan={otherPlan}
@@ -26,7 +41,7 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
       onUpdate(action);
       return { message: 'Changes applied to this preview session.' };
     })}
-    eventRegistrations={assignments}
+    eventRegistrations={assignments} onValidateRegistration={validateRegistration} onSaveRegistration={saveRegistration}
     onChangeRoles={(roleChanges,powers=[])=>{
       const {error}=roleChanges.length?prepareEventRoles(storage,context,roleChanges):{};
       if(error)return {error};

@@ -184,3 +184,29 @@ test('sync asks for review if concurrent registration edits would create two ass
  assert.equal(result.conflicts.length,1);
  assert.deepEqual(result.data.foundry,local.foundry);
 });
+
+test('guided registration rejects stale drafts and started rosters without applying staged power',()=>{
+ const workspace=schedule();
+ const plan=read(workspace);
+ const action={...slot,expectedOccurrenceId:plan.occurrenceId,expectedRegistrations:{...plan.registrations},
+  protectStartedRoster:true,roleChanges:[{id:'b',expectedRole:'sub',role:'join'}],powers:[{id:'b',value:987654321}]};
+ const newer=updateEventPlanner(workspace,{...slot,expectedOccurrenceId:plan.occurrenceId,
+  roleChanges:[{id:'c',expectedRole:'out',role:'sub'}]},early);
+ assert.strictEqual(updateEventPlanner(newer,action,early),newer);
+ assert.strictEqual(updateEventPlanner(workspace,action,cutoff),workspace);
+ const saved=updateEventPlanner(workspace,action,early);
+ assert.equal(read(saved).registrations.b,'join');
+ assert.equal(read(saved).powerByPlayer.b,987654321);
+ assert.equal(record(saved,1).role,'join');
+});
+
+test('guided registration rejects a move from a started source legion',()=>{
+ const source={kind:'foundry',alliance:'WAR',legion:2};
+ const workspace=schedule(updateEventPlanner(initial(),{...source,plan:{...read(initial(),source),
+  registrations:{c:'sub'},registeredUnder:{c:'WAR'}}},early),source);
+ const sourcePlan=read(workspace,source),targetPlan=read(workspace);
+ const action={...slot,expectedOccurrenceId:targetPlan.occurrenceId,expectedRegistrations:{...targetPlan.registrations},
+  protectStartedRoster:true,roleChanges:[{id:'c',expectedRole:'out',role:'join',moveFrom:{...source,role:'sub',occurrenceId:sourcePlan.occurrenceId}}]};
+ assert.strictEqual(updateEventPlanner(workspace,action,cutoff),workspace);
+ assert.equal(record(workspace,2,source).role,'sub');
+});

@@ -24,6 +24,27 @@ Deno.serve(async request => {
       ? {unchanged: true, revision, updatedAt: row.updated_at}
       : {data, revision, updatedAt: row.updated_at, role: 'leader'});
 
+    if (input.action === 'commit') {
+      if (input.revision !== revision) return respond({conflict: true, data, revision, updatedAt: row.updated_at}, 409);
+      const next = input.data;
+      const ids = new Set(data.players.map(player => player.id));
+      if (!Array.isArray(next?.players) || next.players.length !== ids.size ||
+          new Set(next.players.map(player => player.id)).size !== ids.size ||
+          !next.players.every(player => ids.has(player.id) && /^QA /.test(player.username))) {
+        return respond({error: 'Only the existing synthetic QA players can be saved'}, 400);
+      }
+      const updatedAt = new Date().toISOString();
+      const saved = await rows().update({data: next, revision: revision + 1, updated_at: updatedAt, updated_by: input.actor})
+        .eq('id', workspaceId).eq('revision', revision).select('revision').maybeSingle();
+      if (saved.error) throw saved.error;
+      if (!saved.data) {
+        const fresh = await rows().select('data,revision,updated_at').eq('id', workspaceId).single();
+        if (fresh.error) throw fresh.error;
+        return respond({conflict: true, data:fresh.data.data, revision:fresh.data.revision, updatedAt:fresh.data.updated_at},409);
+      }
+      return respond({data: next, revision:saved.data.revision, updatedAt});
+    }
+
     const {slot, occurrence, operation, bulk} = input;
     const plans = data.foundry?.eventPlans || {};
     const operations = data.foundry?.attendanceOperations || {};
