@@ -16,7 +16,7 @@ const names=['Northvale of the Northern Lights 燈','Juniper','Ember','Lumen'];
 let data={players:names.map((username,id)=>({id:String(id+1),username,allianceTag:id===0?'HOT':'ARC',
   avatarUrl:id===0?'https://command-fixture.invalid/avatar.svg':undefined})),settings:{stateId:'3573'},events:[],customRoles:[]};
 const roles={'1':'join','2':'join','3':'join','4':'sub'};
-for(const [kind,alliance,legion,stamp] of [['foundry','ARC',1,before],['canyon','HOT',2,after]]){
+for(const [kind,alliance,legion,stamp] of [['foundry','ARC',1,before],['canyon','HOT',2,after],['foundry','HOT',2,new Date(+after+86400000)]]){
   const occurrenceId=plannerKey(kind,alliance,legion);
   const [date,time]=start(stamp).split('T');
   data=updateEventPlanner(data,{kind,alliance,legion,plan:{occurrenceId,date,time,registrations:roles,registeredUnder:{},
@@ -63,7 +63,7 @@ try{
   await mkdir(captures,{recursive:true});
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE});
   for(const width of [320,428,820,1280]){
-    const context=await browser.newContext({viewport:{width,height:960},timezoneId:'Pacific/Auckland',permissions:['clipboard-read','clipboard-write']});
+    const context=await browser.newContext({viewport:{width,height:960},timezoneId:'Pacific/Auckland',reducedMotion:'reduce',permissions:['clipboard-read','clipboard-write']});
     const page=await context.newPage();
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
@@ -88,8 +88,12 @@ try{
     assert.equal(await section.getByText(/Needs attention|Recently completed|Attendance complete|Event planners/).count(),0);
     const foundry=section.getByRole('article',{name:'Foundry',exact:true});
     const canyon=section.getByRole('article',{name:'Canyon Clash',exact:true});
-    assert.match(await foundry.locator('.events-legion-row').innerText(),/^ARC · Legion 1\s+1 no-show\s+50%\s+›$/);
+    assert.match(await foundry.locator('.events-legion-row').innerText(),/^ARC · Legion 1\s+1 no-show\s+50%$/);
     await capture('events');
+    await canyon.getByRole('button',{name:'Collapse Canyon Clash attendance'}).click();
+    assert.equal(await canyon.locator('.events-legion-row').count(),0);
+    await canyon.getByRole('button',{name:'Expand Canyon Clash attendance'}).click();
+    assert.equal(await canyon.locator('.events-legion-row').count(),1);
     await foundry.getByRole('button',{name:/ARC · Legion 1/}).click();
     await foundry.getByText('eligible combatants attended').waitFor();
     const profile=foundry.getByRole('button',{name:new RegExp(names[0])});
@@ -115,12 +119,14 @@ try{
     await report.getByRole('button',{name:'‹ Back to events'}).click();
     await foundry.getByRole('list',{name:'Absent players'}).waitFor();
     await tabs.getByRole('button',{name:'Calendar',exact:true}).click();
+    assert.equal(await tabs.getByRole('button',{name:'Calendar',exact:true}).getAttribute('aria-pressed'),'true');
     const upcoming=section.getByRole('button',{name:/Canyon Clash HOT · Legion 2/});
     await upcoming.getByText(/UTC$/).waitFor();
     await capture('calendar');
     await section.getByLabel('Alliance',{exact:true}).selectOption('ARC');
     await section.getByText('No upcoming events scheduled.').waitFor();
     await tabs.getByRole('button',{name:'Reliability',exact:true}).click();
+    assert.equal(await tabs.getByRole('button',{name:'Reliability',exact:true}).getAttribute('aria-pressed'),'true');
     assert.deepEqual(await section.getByRole('heading',{level:3}).allTextContents(),['Alliance attendance','Repeat no-shows']);
     await section.getByRole('progressbar',{name:'ARC combatant attendance'}).waitFor();
     assert.equal(await section.locator('.events-alliance-row').count(),1);
@@ -129,7 +135,7 @@ try{
     await capture('reliability-expanded');
     await section.getByLabel('Alliance',{exact:true}).selectOption('');
     assert.equal(await section.locator('.events-alliance-row').count(),5);
-    await section.getByText('Unavailable',{exact:true}).first().waitFor();
+    await section.getByLabel('Unavailable',{exact:true}).first().waitFor();
     await section.locator('.events-repeat[open] summary').click();
     await capture('reliability');
     await section.getByRole('button',{name:'Attendance history & trends'}).click();

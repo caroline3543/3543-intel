@@ -38,7 +38,7 @@ import {addRecordedLanguage,withGameLanguage} from '../../src/services/gameLangu
 const button={minHeight:44,padding:'10px 14px',fontSize:14,fontWeight:600,borderRadius:10,border:`1px solid ${C.border}`,background:C.section,color:C.icy,cursor:'pointer'};
 const eventCards=[
   {id:'canyon',label:'Canyon Clash',description:'Team planning and attendance',available:true,
-    icon:'m2 19 6-10 4 6 4-11 6 15H2Zm4-6 2 2 2-2m4-4 2 2 2-2'},
+    icon:'m3 20 6-15 4 7 4-5 5 13H3Z'},
   {id:'foundry',label:'Foundry',description:'Team planning and assignments',available:true,
     icon:'M3 21V11l6-4v5l6-4v5l6-4v12H3Zm4-4h2m3 0h2m3 0h2M4 9V3h3v4'},
   {id:'castle',label:'Castle Battle',description:'Coming soon',available:false,
