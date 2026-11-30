@@ -1,3 +1,5 @@
+import {CastleJoinerFinder} from './castle/CastleJoinerFinder.jsx';
+import {castleBoard} from '../../src/services/castleJoiners.js';
 import {EventCommandCentre} from './events/EventCommandCentre.jsx';
 import {workspaceRequest} from './sharedWorkspace.js';
 import {playerSearchFields} from '../../src/services/playerNames.js';
@@ -41,7 +43,7 @@ const eventCards=[
     icon:'m3 20 6-15 4 7 4-5 5 13H3Z'},
   {id:'foundry',label:'Foundry',description:'Team planning and assignments',available:true,
     icon:'M3 21V11l6-4v5l6-4v5l6-4v12H3Zm4-4h2m3 0h2m3 0h2M4 9V3h3v4'},
-  {id:'castle',label:'Castle Battle',description:'Coming soon',available:false,
+  {id:'castle',label:'Castle Battle',description:'Joiner finder',available:true,
     icon:'M4 21V9H2V4h3v3h3V4h3v5H9v3h6V9h-2V4h3v3h3V4h3v5h-2v12H4Zm6 0v-4h4v4'},
   {id:'tal',label:'Tundra Arms League',description:'Under development',available:true,
     icon:'M8 21h8m-4-4v4M7 4h10v7a5 5 0 0 1-10 0V4Zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4'},
@@ -416,7 +418,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     finally{setExporting(false);}
   }
   if(!sync.ready)return <p role="status" style={{padding:24,color:C.icy}}>Opening shared workspace…</p>;
-  return <main className={['foundry','canyon'].includes(tab)?'caroline-event-main':tab==='events'?'caroline-command-main':'caroline-main'} style={{margin:'0 auto',paddingBottom:'calc(140px + env(safe-area-inset-bottom, 0px))'}}>
+  return <main className={['foundry','canyon'].includes(tab)?'caroline-event-main':['events','castle'].includes(tab)?'caroline-command-main':'caroline-main'} style={{margin:'0 auto',paddingBottom:'calc(140px + env(safe-area-inset-bottom, 0px))'}}>
     <div data-workspace-content="" inert={workspaceOpen?'':undefined} aria-hidden={workspaceOpen?'true':undefined}>
     {tab==='members'?<header style={{padding:'13px 16px 8px'}}>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
@@ -496,7 +498,8 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     </div>}
     {['foundry','castle','canyon','tal'].includes(tab)&&<button type="button" onClick={()=>navigate('events')} style={{...button,margin:'6px 16px 2px',minHeight:44,padding:'5px 10px',background:'transparent',border:0}}>‹ Back to Events</button>}
     {tab==='svs'&&<SvsComparison players={players} lastLabSummary={data.settings?.compareLabTop100||null} onLabSummary={summary=>setData(prev=>({...prev,settings:{...prev.settings,compareLabTop100:summary}}))}/>}
-    {tab==='castle'&&<section aria-label="Castle Battle coming soon" style={{minHeight:'60vh',display:'flex',alignItems:'center',justifyContent:'center',padding:'32px 20px',textAlign:'center'}}><div style={{maxWidth:320}}><div style={{width:64,height:64,display:'grid',placeItems:'center',borderRadius:20,background:'#203449',margin:'0 auto 18px',color:C.icy}}><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h2 style={{fontSize:22,margin:'0 0 8px'}}>Castle Battle</h2><p style={{color:C.icy,fontSize:14,margin:'0 0 8px'}}>Coming soon</p><p style={{color:'#B8C8D5',fontSize:14,lineHeight:1.5,margin:0}}>Castle Battle team planning will be available in a future update.</p></div></section>}
+    {tab==='castle'&&<CastleJoinerFinder players={players} board={castleBoard(sync.base||data)} revision={sync.revision}
+      initialAlliance={attendanceTarget?.alliance} canEdit={sync.joined&&!sync.conflicts?.length} haptic={()=>tapFeedback(preferences.haptics)}/>}
     {['foundry','canyon'].filter(kind=>tab===kind||returnToPlanner===kind).map(kind=><div key={kind} style={{display:tab===kind?'block':'none'}}>
       <EventPlanner attendanceRevision={sync.revision} attendanceTarget={attendanceTarget} onAttendanceUpdate={saveAttendance} extractionInstructions={data.settings?.rosterExtractionInstructions} onSaveExtractionInstructions={value=>setSharedData(prev=>({...prev,settings:{...prev.settings,rosterExtractionInstructions:value}}))} kind={kind} players={activePlayers} attendancePlayers={players} storage={data.foundry}
         onUpdate={action=>setData(prev=>updateEventPlanner(prev,action))} onScreenshotUpdate={saveScreenshotImport} onRememberOcrAlias={rememberOcrAlias} teamworkPreferences={data.talTeamPreferences||{}}

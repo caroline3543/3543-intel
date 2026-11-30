@@ -146,7 +146,7 @@ test('Events uses compact accessible rows and locks unavailable events',async()=
  assert.ok(source.includes("tab==='events'?'Events'"));
  const command=readFileSync(new URL('../roster-site/src/events/EventCommandCentre.jsx',import.meta.url),'utf8');
  assert.ok(command.includes("disabled={!available}"));
- assert.ok(source.includes("{id:'castle',label:'Castle Battle',description:'Coming soon',available:false,"));
+ assert.ok(source.includes("{id:'castle',label:'Castle Battle',description:'Joiner finder',available:true,"));
  assert.ok(source.includes("{id:'canyon',label:'Canyon Clash',description:'Team planning and attendance',available:true,"));
 });
 

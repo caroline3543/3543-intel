@@ -6,7 +6,7 @@ export const CASTLE_STATUS_LABELS = {unknown:'Unknown', available:'Available', u
 const priority = {available:0, unknown:1, unavailable:2};
 
 export const castleMember = player => Boolean(player?.id && player.allianceTag && player.allianceTag !== 'Unassigned' &&
-  !['transferred_out','unverified','no_alliance'].includes(player.membershipStatus));
+  !['transferred_out','unverified','not_in_roster','transfer_review','no_alliance'].includes(player.membershipStatus));
 const isHelios = value => /^(?:helios(?: fc[5-8])?|t11\s*\/\s*helios)$/i.test(String(value || '').trim());
 export const castleTroops = player => CASTLE_TROOPS.map(([key]) => isHelios(player.troops?.[key]));
 export const castleNorah = player => (player.joinerHeroes || []).some(record =>

@@ -84,7 +84,7 @@ try{
     assert.deepEqual(await tabs.getByRole('button').allTextContents(),['Events','Calendar','Reliability']);
     assert.equal(await tabs.getByRole('button',{name:'Events',exact:true}).getAttribute('aria-pressed'),'true');
     assert.deepEqual(await section.locator('.events-card-heading strong').allTextContents(),['Canyon Clash','Foundry','Castle Battle','Tundra Arms League']);
-    assert.ok(await section.getByRole('button',{name:/^Castle Battle/}).isDisabled());
+    assert.ok(await section.getByRole('button',{name:/^Castle Battle/}).isEnabled());
     assert.equal(await section.getByText(/Needs attention|Recently completed|Attendance complete|Event planners/).count(),0);
     const foundry=section.getByRole('article',{name:'Foundry',exact:true});
     const canyon=section.getByRole('article',{name:'Canyon Clash',exact:true});

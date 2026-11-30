@@ -53,7 +53,7 @@ function InlineAttendance({event,onProfile,onPlanner,onReport}) {
 }
 
 function PlannerCard({card,events,alliance,now,expanded,onExpand,collapsed,onCollapse,onPlanner,onProfile,onReport}) {
-  const {id,label,available,icon} = card;
+  const {id,label,available,icon,description} = card;
   const hasPlanner = Boolean(EVENT_NAMES[id]);
   const scoped = events.filter(event => event.kind === id);
   const recentByLegion = new Map();
@@ -67,12 +67,12 @@ function PlannerCard({card,events,alliance,now,expanded,onExpand,collapsed,onCol
   return <article className="command-card events-card" aria-label={label}>
     <div className={'events-card-heading'+(hasPlanner ? ' events-playable' : '')}>
       <button type="button" className="events-planner-link" disabled={!available}
-        onClick={() => onPlanner(id,alliance && hasPlanner ? {alliance,legion:1,view:'players'} : null)}>
+        onClick={() => onPlanner(id,alliance && (hasPlanner || id==='castle') ? {alliance,legion:1,view:'players'} : null)}>
         <span className="events-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon}/></svg></span>
-        <span className="events-card-title"><strong>{label}</strong>{!hasPlanner && <small>Coming soon</small>}</span>
+        <span className="events-card-title"><strong>{label}</strong>{!hasPlanner && <small>{id==='castle'?description:'Coming soon'}</small>}</span>
       </button>
       {hasPlanner ? <button type="button" className="events-card-toggle" aria-label={(collapsed ? 'Expand ' : 'Collapse ')+label+' attendance'}
-        aria-expanded={!collapsed} onClick={onCollapse}><Chevron down={!collapsed}/></button> : <Lock/>}
+        aria-expanded={!collapsed} onClick={onCollapse}><Chevron down={!collapsed}/></button> : id==='castle' ? <Chevron/> : <Lock/>}
     </div>
     {attention.length > 0 && <details className="events-task-list">
       <summary>{attention.length} outstanding {attention.length === 1 ? 'task' : 'tasks'}</summary>
