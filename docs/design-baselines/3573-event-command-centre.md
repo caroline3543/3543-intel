@@ -17,3 +17,14 @@ Use the soft dark theme, segmented navigation, compact grouped rows, existing av
 ## Production data audit before implementation
 
 At workspace revision 8094, six active plans had schedules, recorded plan power and teams. Four archive objects existed, one with a schedule, and none contained plan power or teams. The player history contained 204 attendance records across six occurrence IDs, including five unresolved legacy call-ups. These observations describe stored field coverage, and plan power alone does not establish historical per-occurrence coverage.
+
+## Browser capture references
+
+The Chromium acceptance test uses synthetic players and runs at 320, 428, 820 and 1280 CSS pixels. It checks the schedule and local time, report and comparison navigation, filters, long names, avatar rendering, copying, and return from a player profile. The CI workflow retains the full captures, including the watchlist. These repository copies are resized or cropped for review.
+
+- [iPhone overview](event-command-centre/iphone-overview.webp)
+- [iPhone attendance report](event-command-centre/iphone-report.webp)
+- [iPad calendar](event-command-centre/ipad-calendar.webp)
+- [Desktop comparisons](event-command-centre/desktop-comparisons.webp)
+
+Hosted persistence is verified separately using the existing isolated attendance QA workspace. The test changes and restores one synthetic result per event type, requires a second authenticated browser context to update its open report, and checks that event archives remain intact.

@@ -77,7 +77,7 @@ try{
    await sub.getByRole('button',{name:'Mark Lumen as participated'}).click();
    await sub.locator('.attendance-row[data-status="attended"]').getByText('Lumen').waitFor();
    await region.getByText('Not called up: 2 substitutes excluded from attendance.').waitFor();
-   assert.deepEqual(await region.getByRole('progressbar').evaluate(bar=>[bar.value,bar.max]),[4,5]);
+   assert.deepEqual(await region.getByRole('progressbar').evaluate(bar=>[bar.value,bar.max]),[3,4]);
    await capture('participated');
    const bulk=region.getByRole('button',{name:'Mark remaining 1 combatants as attended'});
    await region.getByRole('searchbox').fill('Northvale');
@@ -134,7 +134,7 @@ try{
    const savedId=plannerKey(kind,'ARC',1);
    assert.equal(savedSnapshot.players[4].plannerAttendance[savedId].result,'attended');
    assert.equal(savedSnapshot.players[5].plannerAttendance[savedId].result,undefined);
-   assert.deepEqual(await region.getByRole('progressbar').evaluate(bar=>[bar.value,bar.max]),[5,5]);
+   assert.deepEqual(await region.getByRole('progressbar').evaluate(bar=>[bar.value,bar.max]),[4,4]);
    await region.getByRole('button',{name:'Undo',exact:true}).click();
    await bulk.waitFor();
    await region.getByRole('status').filter({hasText:'1 restored to pending.'}).waitFor();
@@ -190,11 +190,12 @@ try{
    await page.getByRole('navigation',{name:'Main navigation'}).waitFor();
    if(await tour.isVisible())await tour.getByRole('button',{name:'Skip'}).click();
    await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Events'}).click();
-   await page.getByRole('button',{name:'ARC · Legion 1 · Attendance required'}).first().waitFor();
+   await page.locator('summary').filter({hasText:'Canyon Clash · ARC · Legion 1'}).filter({hasText:'4 combatants pending'}).waitFor();
  }
  const [editor,viewer]=pages;
- const eventCard=page=>page.getByRole('button',{name:/^Canyon Clash/}).locator('..');
- await eventCard(editor).getByRole('button',{name:'ARC · Legion 1 · Attendance required'}).click();
+ const eventCard=page=>page.locator('.command-event').filter({has:page.locator('summary').filter({hasText:'Canyon Clash · ARC · Legion 1'})});
+ await eventCard(editor).locator('summary').click();
+ await eventCard(editor).getByRole('button',{name:'Open attendance',exact:true}).click();
  const attendance=editor.getByRole('region',{name:'Record attendance'});
  await attendance.getByRole('button',{name:'Mark remaining 4 combatants as attended'}).click();
  await editor.getByRole('dialog',{name:'Confirm attendance'}).getByRole('button',{name:'Confirm',exact:true}).click();
@@ -202,12 +203,13 @@ try{
  assert.equal(await attendance.getByText('Attendance complete',{exact:true}).count(),0);
  await attendance.getByRole('button',{name:'Retry',exact:true}).click();
  await attendance.getByText('Attendance complete',{exact:true}).waitFor();
- await viewer.getByRole('button',{name:'ARC · Legion 1 · Attendance complete'}).waitFor();
+ await eventCard(viewer).locator('summary').getByText('Attendance complete',{exact:true}).waitFor();
  for(const width of [320,390,428,820,1180,1280]){
    await viewer.setViewportSize({width,height:844});
    await viewer.screenshot({path:captures+'/events-'+width+'-attendance.png'});
  }
- await viewer.getByRole('button',{name:'ARC · Legion 1 · Attendance complete'}).click();
+ await eventCard(viewer).locator('summary').click();
+ await eventCard(viewer).getByRole('button',{name:'Open attendance',exact:true}).click();
  const northvale=viewer.locator('.attendance-row[data-status="no-show"]').filter({hasText:'Northvale'});
  await viewer.getByRole('button',{name:'Mark no show for Northvale'}).click();
  await northvale.getByText(/No show · Saving/).waitFor();
