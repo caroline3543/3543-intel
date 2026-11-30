@@ -76,7 +76,7 @@ try{
   assert.equal(await page.getByRole('button',{name:'Canyon Clash',exact:true}).isEnabled(),true);
   const events=page.getByRole('region',{name:'Events'});
   assert.deepEqual(await events.locator('.events-card-heading strong').allTextContents(),['Canyon Clash','Foundry','Castle Battle','Tundra Arms League']);
-  assert.equal(await events.locator('button svg[aria-hidden="true"]').count(),4);
+  assert.equal(await events.locator('.events-planner-link svg[aria-hidden="true"]').count(),4);
   stage='tal-placeholder';
   const talEntry=page.getByRole('button',{name:/Tundra Arms League/});
   assert.equal(await talEntry.isEnabled(),true,'TAL event should open its under-development screen');
