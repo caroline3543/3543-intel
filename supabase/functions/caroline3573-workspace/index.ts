@@ -1,5 +1,6 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 import {validateWorkspace} from './workspace.js';
+import {commitCastleOperation} from '../../../roster-site/server/castleOperation.js';
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 function snapshotReply(body:unknown,status:number,compression:unknown,kind:string) {
  if(compression!=='gzip')return reply(body,status);
@@ -23,6 +24,32 @@ Deno.serve(async req=>{
   const input=await req.json();
   if(input.workspaceId!=='3573-leaders'||input.role!=='leader')return reply({error:'Leader workspace access required'},403);
   const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
+  if(input.action==='castle-availability'){
+   const actor=typeof input.actor==='string'?input.actor:'leader';
+   let unavailable=false;
+   async function castleRpc(name:string,args:Record<string,unknown>){
+    const {data,error}=await db.rpc(name,args);
+    if(error){
+     unavailable=['PGRST202','42883'].includes(error.code);
+     throw error;
+    }
+    return data;
+   }
+   try{
+    const {status,...result}=await commitCastleOperation(input.operation,actor,
+     ()=>castleRpc('caroline_3573_castle_snapshot',{p_player:input.operation.player??null}),
+     (revision:number,data:{settings:{castleAvailability:{active:string,battles:Record<string,unknown>}}})=>{
+      const {active,battles}=data.settings.castleAvailability;
+      return castleRpc('caroline_3573_castle_commit',{
+       p_revision:revision,p_active:active,p_battle:battles[active],p_actor:actor
+      });
+     });
+    return reply(result,status);
+   }catch{
+    if(unavailable)return reply({code:'castle_patch_unavailable'},501);
+    return reply({error:'Availability could not be confirmed. Retry the same change.'},503);
+   }
+  }
   if(input.action==='membership-refresh'){
    if(typeof input.start!=='boolean')return reply({error:'Invalid refresh request'},400);
    if(input.start&&Deno.env.get('MEMBERSHIP_3573_ENABLED')!=='true')return reply({error:'Membership refresh is disabled'},503);

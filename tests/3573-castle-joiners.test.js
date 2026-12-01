@@ -97,3 +97,35 @@ test('endpoint rejects unauthenticated and off-origin availability changes',asyn
     keys.forEach((key,index)=>{if(original[index]===undefined)delete process.env[key];else process.env[key]=original[index];});
   }
 });
+
+test('production availability sends one small authenticated operation and preserves conflict details',async t=>{
+  const config={SESSION_SECRET:'test-only-secret-that-is-long-enough',ACCESS_PASSWORD_HASH:'test:salt',
+    GAME_API_URL:'https://isolated-fixture.invalid',GAME_API_PUBLIC_KEY:'fixture',GAME_SITE_TOKEN:'fixture',
+    VERCEL_ENV:'production'};
+  const original=Object.fromEntries(Object.keys(config).map(key=>[key,process.env[key]]));
+  Object.assign(process.env,config);
+  t.after(()=>{for(const [key,value] of Object.entries(original)){
+    if(value===undefined)delete process.env[key];else process.env[key]=value;
+  }});
+  const operation=mark('a','available',1);
+  const request={method:'POST',headers:{host:'fixture.example',origin:'https://fixture.example',
+    cookie:'__Host-caroline_access='+sessionToken()},body:operation};
+  const reply={revision:9,board:{active:'initial',battles:{}},error:'Availability changed on another device.'};
+  let restricted=false;
+  const upstream=t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(url,'https://isolated-fixture.invalid/functions/v1/caroline3573-workspace');
+    const requestBody=JSON.parse(options.body);
+    assert.equal(requestBody.action,'castle-availability');
+    assert.deepEqual(requestBody.operation,operation);
+    assert.equal(Object.hasOwn(requestBody,'data'),false);
+    return restricted ? Response.json({message:'Quota exceeded'},{status:402}) : Response.json(reply,{status:409});
+  });
+  const res={setHeader(){},status(code){this.code=code;return this;},json(data){return {status:this.code,data};}};
+  assert.deepEqual(await handler(request,res),{status:409,data:reply});
+  assert.equal(upstream.mock.callCount(),1);
+  restricted=true;
+  const blocked=await handler(request,res);
+  assert.equal(blocked.status,503);
+  assert.equal(blocked.data.code,'storage_restricted');
+  assert.equal(upstream.mock.callCount(),2);
+});
