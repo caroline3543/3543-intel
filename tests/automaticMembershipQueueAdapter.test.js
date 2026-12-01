@@ -69,10 +69,11 @@ test('invalid shared budget reservation does not query database',async()=>{
 });
 
 test('secondary alliance eligibility is derived in Postgres without transferring player records',async()=>{
- const adapter=createMembershipQueueAdapter({query:async sql=>{
+ const adapter=createMembershipQueueAdapter({query:async (sql,params)=>{
   assert.match(sql,/select distinct .*allianceTag/);
   assert.match(sql,/is distinct from 'transferred_out'/);
-  assert.match(sql,/not in \('ARC','RKG','HOT','LUN'\)/);
+  assert.match(sql,/<> all\(string_to_array/);
+  assert.deepEqual(params,['ARC,HOT,RKG,WAR,LUN']);
   return [{tags:['BDE','FAM']}];
  }});
  assert.deepEqual(await adapter.getSecondaryTags(),['BDE','FAM']);

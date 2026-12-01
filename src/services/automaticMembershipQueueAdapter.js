@@ -1,3 +1,5 @@
+import {PRIMARY_ALLIANCES} from './automaticMembershipPolicy.js';
+
 /**
  * SQL transport adapter for the private membership_3573 schema.
  * transport.query(sql,params) must execute with a server-side service credential.
@@ -100,10 +102,10 @@ export function createMembershipQueueAdapter({query,enabled=async()=>false}) {
           from jsonb_array_elements(w.data->'players') player
           where player->>'membershipStatus' is distinct from 'transferred_out'
             and player->>'allianceTag' ~ '^[A-Za-z0-9_]{1,16}$'
-            and player->>'allianceTag' not in ('ARC','RKG','HOT','LUN')
+            and player->>'allianceTag' <> all(string_to_array($1,','))
           order by tag
         ) as tags from public.caroline_workspaces w
-        where w.id='3573-leaders' and jsonb_typeof(w.data->'players')='array'`,[]);
+        where w.id='3573-leaders' and jsonb_typeof(w.data->'players')='array'`,[PRIMARY_ALLIANCES.join(',')]);
       if(!Array.isArray(rows?.[0]?.tags))throw Error('Workspace secondary alliances unavailable');
       return rows[0].tags;
     },
@@ -129,8 +131,8 @@ export function createMembershipQueueAdapter({query,enabled=async()=>false}) {
         const rows=await query('select * from membership_3573.commit_verified_location($1,$2,$3,$4,$5,$6,$7,$8,$9)',
           [String(job.fid),String(observation.state),observation.tag,observation.at,detectedAt,observation.source,revision,job.id,job.lease_token]);
         if(rows?.[0]?.outcome==='revision_conflict')continue;
-        if(['older_observation','already_verified'].includes(rows?.[0]?.outcome))return;
-        if(rows?.[0]?.applied===true)return;
+        if(['older_observation','already_verified'].includes(rows?.[0]?.outcome))return false;
+        if(rows?.[0]?.applied===true)return true;
         throw Error('Membership commit rejected');
       }
       throw Error('Concurrent workspace updates; defer job');

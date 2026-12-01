@@ -17,7 +17,23 @@ test('verified player observation commits, then completes',async()=>{const h=har
 test('unverified player observation preserves data and retries',async()=>{const h=harness({observation:{status:'cached'}});assert.equal((await h.worker.tick()).status,'retry_scheduled');assert.deepEqual(h.calls.map(x=>x[0]),['retry'])});
 test('roster disappearance does not cause transfer',async()=>{const h=harness({roster:{complete:true,fresh:true,observedAt:'2026-11-20T11:00:00Z',members:[]}});h.job.jobKind='alliance_roster';h.job.allianceTag='ARC';assert.equal((await h.worker.tick()).status,'completed');assert.deepEqual(h.calls[0][1].discoveries,[]);assert.equal(h.calls[0][0],'snapshot')});
 test('incomplete roster does not overwrite snapshot',async()=>{const h=harness({roster:{complete:false,fresh:true,members:[]}});h.job.jobKind='alliance_roster';h.job.allianceTag='ARC';assert.equal((await h.worker.tick()).status,'retry_scheduled');assert.equal(h.calls[0][0],'retry')});
-test('seeding creates exact primary roster jobs and due player jobs',async()=>{const h=harness();const n=await h.worker.seed([{fid:'12345678',allianceTag:'ARC',membershipLastSuccessfulAt:'2026-11-20T06:00:00Z'}]);assert.equal(n,1);assert.equal(h.calls.length,5);assert.deepEqual(h.calls.slice(1).map(x=>x[1].allianceTag),['ARC','RKG','HOT','LUN'])});
+test('seeding includes WAR as a priority alliance and does not enqueue it twice',async()=>{
+ const h=harness();
+ const n=await h.worker.seed([{fid:'12345678',allianceTag:'WAR',membershipLastSuccessfulAt:'2026-11-20T06:00:00Z'}],['WAR','FARM']);
+ assert.equal(n,1);
+ assert.equal(h.calls[0][1].priority,20);
+ assert.equal(h.calls[0][1].dueAt,'2026-11-20T18:00:00.000Z');
+ assert.deepEqual(h.calls.slice(1).map(x=>[x[1].allianceTag,x[1].priority]),[
+  ['ARC',5],['HOT',5],['RKG',5],['WAR',5],['LUN',5],['FARM',70]
+ ]);
+});
+
+test('WAR roster jobs repeat in twelve hours',async()=>{
+ const h=harness({roster:{complete:true,fresh:true,observedAt:'2026-11-20T11:00:00Z',members:[]}});
+ h.job.jobKind='alliance_roster';h.job.allianceTag='WAR';
+ h.store.complete=async(_job,completion)=>assert.equal(completion.nextDueAt,'2026-11-21T00:00:00.000Z');
+ assert.equal((await h.worker.tick()).status,'completed');
+});
 
 test('mismatched verified FID cannot update a different player',async()=>{
  const h=harness({observation:{fid:'99999999',source:'whiteoutstats-player',status:'verified',state:'3599',tag:'ABC',at:'2026-11-20T11:00:00Z'}});
@@ -132,7 +148,7 @@ test('secondary alliance players receive weekly refresh jobs and roster coverage
  assert.equal(playerJobs[0].priority,80);
  assert.equal(playerJobs[0].dueAt,'2026-11-26T12:00:00.000Z');
  assert.equal(playerJobs[1].priority,20);
- assert.equal(h.calls.filter(x=>x[1].jobKind==='alliance_roster').length,5);
+ assert.equal(h.calls.filter(x=>x[1].jobKind==='alliance_roster').length,6);
  assert.ok(h.calls.some(x=>x[1].jobKey==='roster:FAM'));
 });
 test('transferred-out players are excluded from all routine refresh queues',async()=>{

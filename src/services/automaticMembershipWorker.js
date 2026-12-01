@@ -1,4 +1,4 @@
-import {availableBudget,estimatedCredits,refreshClass,nextRefreshAt,classifyLocation,classifyRosterDiscovery,upsertTransferEvent} from './automaticMembershipPolicy.js';
+import {PRIMARY_ALLIANCES,availableBudget,estimatedCredits,refreshClass,nextRefreshAt,classifyLocation,classifyRosterDiscovery,upsertTransferEvent} from './automaticMembershipPolicy.js';
 
 /** Testable coordinator. Storage and API adapters must be durable and authenticated. */
 export function createMembershipWorker({store,api,clock=()=>Date.now(),reserve=1000}) {
@@ -14,8 +14,8 @@ export function createMembershipWorker({store,api,clock=()=>Date.now(),reserve=1
       jobs.push({jobKey:`player:${player.fid}`,jobKind:'player_verify',fid:String(player.fid),priority:cls==='recentDeparture'?10:cls==='primary'?20:cls==='noAlliance'?40:80,dueAt});
       created++;
     }
-    for(const tag of ['ARC','RKG','HOT','LUN',...secondaryTags]) {
-      jobs.push({jobKey:`roster:${tag}`,jobKind:'alliance_roster',allianceTag:tag,priority:['ARC','RKG','HOT','LUN'].includes(tag)?5:70,dueAt:iso()});
+    for(const tag of new Set([...PRIMARY_ALLIANCES,...secondaryTags])) {
+      jobs.push({jobKey:`roster:${tag}`,jobKind:'alliance_roster',allianceTag:tag,priority:PRIMARY_ALLIANCES.includes(tag)?5:70,dueAt:iso()});
     }
     if(store.enqueueMany)await store.enqueueMany(jobs);
     else for(const job of jobs)await store.enqueue(job);
@@ -98,9 +98,13 @@ export function createMembershipWorker({store,api,clock=()=>Date.now(),reserve=1
           return {status:'not_eligible'};
         }
         const decision=classifyLocation(previous,observation,iso());
-        await store.commitPlayerObservation({job,previous,observation,decision,detectedAt:iso()});
+        const applied=await store.commitPlayerObservation({job,previous,observation,decision,detectedAt:iso()});
+        if(applied===true&&decision.kind==='alliance_change'){
+          const recentDeparture=group==='recentDeparture'||PRIMARY_ALLIANCES.includes(previous.allianceTag);
+          nextIntervalHours=PRIMARY_ALLIANCES.includes(observation.tag)||recentDeparture?12:observation.tag?168:24;
+        }
       } else if(job.jobKind==='alliance_roster') {
-        nextIntervalHours=['ARC','RKG','HOT','LUN'].includes(job.allianceTag)?12:168;
+        nextIntervalHours=PRIMARY_ALLIANCES.includes(job.allianceTag)?12:168;
         const roster=await api.roster('3573',job.allianceTag);
         if(!roster?.complete||!roster?.fresh||!Array.isArray(roster.members)||!Number.isFinite(Date.parse(roster.observedAt||''))||Date.parse(roster.observedAt)>clock()+300000||clock()-Date.parse(roster.observedAt)>72*60*60*1000)throw Error('Incomplete or stale roster response');
         const discoveries=[];

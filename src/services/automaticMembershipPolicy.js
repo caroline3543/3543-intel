@@ -2,7 +2,9 @@
  * State 3573 automatic-membership policy. Pure functions: no API calls or writes.
  * The durable worker must enforce account-wide usage and atomic job leases.
  */
-export const PRIMARY_ALLIANCES = Object.freeze(['ARC','RKG','HOT','LUN']);
+import {PRIORITY_ALLIANCES} from './state3573Alliances.js';
+
+export const PRIMARY_ALLIANCES = PRIORITY_ALLIANCES;
 export const REFRESH_MS = Object.freeze({
   primary: 12*60*60*1000,
   noAlliance: 24*60*60*1000,
