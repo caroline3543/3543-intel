@@ -110,3 +110,25 @@ test('verified empty alliance retains history and clears overdue review', () => 
  assert.equal(updated.membershipLastSuccessfulAt,new Date(now-3600000).toISOString());
  assert.equal(membershipFreshness(updated,now),'fresh');
 });
+
+test('72-hour review separates secondary players still within their schedule from overdue checks',async()=>{
+  const {membershipScheduleSummary}=await import('../src/services/membershipSummary.js');
+  const last=new Date(now-96*3600000).toISOString();
+  const members=[
+    {id:'a',fid:'1001',allianceTag:'WAR',membershipLastSuccessfulAt:last},
+    {id:'b',fid:'1002',allianceTag:'BDE',membershipLastSuccessfulAt:last},
+    {id:'c',fid:'1003',allianceTag:'',membershipLastSuccessfulAt:last},
+    {id:'d',allianceTag:'HOT',membershipLastSuccessfulAt:last},
+    {id:'e',fid:'1005',allianceTag:'HOT',membershipStatus:'transferred_out'},
+    {id:'f',fid:'1006',allianceTag:'WAR',membershipLastSuccessfulAt:new Date(now).toISOString()},
+  ];
+  assert.deepEqual(membershipScheduleSummary(members,now),{stale:4,overdue:2,withinSchedule:1,needsReview:1});
+});
+
+test('manual review preserves an alliance tag’s exact case without refreshing verification',()=>{
+  const at=new Date(now-96*3600000).toISOString();
+  const updated=reassignReviewedPlayer(player(at,{allianceTag:'WAR',membershipLastSuccessfulAt:at}),'war',new Date(now).toISOString());
+  assert.equal(updated.allianceTag,'war');
+  assert.equal(updated.membershipLastSuccessfulAt,at);
+  assert.equal(updated.allianceHistory.at(-1).to,'war');
+});

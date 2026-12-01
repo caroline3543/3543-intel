@@ -5,7 +5,7 @@ import {workspaceRequest} from './sharedWorkspace.js';
 import {playerSearchFields} from '../../src/services/playerNames.js';
 import {useMembershipRefresh} from './useMembershipRefresh.js';
 import {MembershipRefreshStatus} from './components/MembershipRefreshStatus.jsx';
-import {MEMBERSHIP_STALE_AFTER_MS,verifiedMembershipTime} from '../../src/services/rosterViewService.js';
+import {membershipScheduleSummary} from '../../src/services/membershipSummary.js';
 import {applyTalBulk} from './tal/bulkActions.js';
 import {applyTalSheetSnapshot} from './tal/sheetSync.js';
 import {BattlePlanner} from './battle/BattlePlanner.jsx';
@@ -362,7 +362,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   useEffect(()=>{if(requiredAction&&requiredAction!==lastAttention.current)setWorkspaceOpen(true);else if(!requiredAction&&lastAttention.current)setWorkspaceOpen(false);lastAttention.current=requiredAction;},[requiredAction]);
   const players=data.players||[];
   const activePlayers=players.filter(p=>p.membershipStatus!=='transferred_out');
-  const staleMemberships=activePlayers.filter(player=>!(Date.parse(verifiedMembershipTime(player))>=Date.now()-MEMBERSHIP_STALE_AFTER_MS)).length;
+  const membershipSchedule=membershipScheduleSummary(players);
   useEffect(()=>{saveToStorage(data);},[data]);
   useEffect(()=>{const fail=()=>setMessage('Unable to save. Export a backup before closing this page.');window.addEventListener('app:storage-full',fail);return()=>window.removeEventListener('app:storage-full',fail);},[]);
   function save(player){const next=withGameLanguage({...player,profileLastUpdated:new Date().toISOString()});setData(prev=>({...prev,players:prev.players.map(p=>p.id===next.id?next:p)}));setMessage('Player updated');}
@@ -446,7 +446,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
               <button style={button} disabled={exporting} onClick={backup}>{exporting?'Exporting…':'Export roster as Excel'}</button>
               <button style={button} disabled={sync.syncing||sync.mode==='join'||!!sync.conflicts?.length} onClick={syncNow}>{sync.syncing?'Syncing…':sync.issue?'Retry sync':sync.dirty?'Sync changes':'Check sync'}</button>
               <button style={button} onClick={()=>setWorkspaceOpen(true)}>Workspace settings</button>
-              <MembershipRefreshStatus refresh={membership.refresh} error={membership.error} revision={sync.revision} stale={staleMemberships}/>
+              <MembershipRefreshStatus refresh={membership.refresh} error={membership.error} revision={sync.revision} schedule={membershipSchedule}/>
             </div>
           </details>
         </div>
@@ -464,7 +464,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
             <div style={{position:'absolute',right:0,top:48,zIndex:85,width:235,display:'grid',gap:7,padding:12,background:'#14263A',border:'1px solid '+C.border,borderRadius:13,boxShadow:'0 12px 32px #0009'}}>
               <strong style={{fontSize:13,marginBottom:2}}>Workspace actions</strong>
               {refreshAction}
-              <MembershipRefreshStatus refresh={membership.refresh} error={membership.error} revision={sync.revision} stale={staleMemberships}/>
+              <MembershipRefreshStatus refresh={membership.refresh} error={membership.error} revision={sync.revision} schedule={membershipSchedule}/>
               <button style={button} onClick={refreshUsernames} disabled={membership.running||!!legionRefresh||nameRefresh.status==='running'||sync.mode==='join'||!!sync.conflicts?.length}>{nameRefresh.status==='running'?'Checking usernames…':'Refresh usernames'}</button>
               {nameRefresh.status!=='idle'&&<div role="status" style={{padding:10,borderRadius:10,background:C.section,fontSize:12,lineHeight:1.6}}>
                 <strong>{nameRefresh.status==='running'?'Checking usernames':nameRefresh.status==='applied'?'Names saved':'Username review'}</strong>

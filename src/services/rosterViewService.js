@@ -126,8 +126,8 @@ export function moveReviewedPlayerToNoAlliance(player, reviewedAt=new Date().toI
 /** Manual alliance classification never updates provider observation freshness. */
 export function reassignReviewedPlayer(player, destination, reviewedAt=new Date().toISOString()) {
   if (!player || player.membershipStatus === 'transferred_out') throw Error('Cannot reassign an archived transfer.');
-  const to=String(destination ?? '').trim().toUpperCase();
-  if (to && !/^[A-Z0-9]{2,12}$/.test(to)) throw Error('Invalid alliance tag.');
+  const to=String(destination ?? '').trim();
+  if (to && !/^[A-Za-z0-9]{2,12}$/.test(to)) throw Error('Invalid alliance tag.');
   const from=String(player.allianceTag||'').trim();
   if (from===to) return {...player,membershipReviewedAt:reviewedAt,manualMembershipAt:reviewedAt};
   return {...player,allianceTag:to,...allianceIdentityFields(player,to),lastKnownAlliance:from||player.lastKnownAlliance||'',membershipStatus:'active',membershipReviewedAt:reviewedAt,manualMembershipAt:reviewedAt,allianceHistory:[...(player.allianceHistory||[]),{from,to,at:reviewedAt,source:'manual-review'}].slice(-20)};

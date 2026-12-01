@@ -189,8 +189,8 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
   function applyReviewBulk(){
     const chosen=players.filter(p=>selected.has(p.id)&&!isTransferred(p));
     if(!chosen.length)return;
-    const destination=reviewDestination==='__no_alliance'?'':reviewDestination==='__other'?reviewOtherTag.trim().toUpperCase():reviewDestination;
-    if(destination && !/^[A-Z0-9]{2,12}$/.test(destination)){showToast?.('Enter a valid alliance tag (2–12 letters or digits).','error');return;}
+    const destination=reviewDestination==='__no_alliance'?'':reviewDestination==='__other'?reviewOtherTag.trim():reviewDestination;
+    if(destination && !/^[A-Za-z0-9]{2,12}$/.test(destination)){showToast?.('Enter a valid alliance tag (2–12 letters or digits).','error');return;}
     const reviewedAt=new Date().toISOString();
     onUpdatePlayers(chosen.map(p=>reassignReviewedPlayer(p,destination,reviewedAt)));
     showToast?.(chosen.length+' player(s) reassigned; API warnings remain active');
