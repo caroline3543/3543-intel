@@ -70,6 +70,12 @@ try{
     await panel.getByRole('button',{name:'Download current device backup'}).click();
     assert.match((await download).suggestedFilename(),/^3573-device-backup/);
     await page.screenshot({path:output+'/workspace-'+width+'-details.png'});
+    await panel.getByRole('button',{name:'Export roster',exact:true}).click();
+    await panel.getByRole('button',{name:'Current Members filters'}).waitFor();
+    await panel.getByRole('combobox',{name:'Alliance to export'}).selectOption('HOT');
+    assert.equal(await panel.getByRole('button',{name:'Export alliance'}).isEnabled(),true);
+    await panel.getByRole('button',{name:'Export roster',exact:true}).click();
+    await panel.getByRole('button',{name:'Backups',exact:true}).click();
     await panel.getByRole('button',{name:'Refresh priority alliances'}).click();
     await panel.getByRole('heading',{name:'Player updates temporarily paused'}).waitFor();
     assert.equal(await panel.getByRole('button',{name:'Refresh temporarily paused'}).isDisabled(),true);

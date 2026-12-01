@@ -137,6 +137,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   useEffect(()=>()=>{stopRefresh.current=true;},[]);
   const [tourOpen,setTourOpen]=useState(!preferences.tutorialSeen);
   const [exporting,setExporting]=useState(false);
+  const filteredRoster=useRef(null);
   const localInitial=useRef(null);if(!localInitial.current)localInitial.current=loadFromStorage(empty);
   const {data,setData:setSharedData,sync,receiveAttendance,publish,join,retry,resolve}=useSharedWorkspace(localInitial.current);
   async function saveAttendance(attendance){
@@ -152,7 +153,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       return {error:publicFailure(error,'offline')};
     }
   }
-  function setData(value){setSharedData(prev=>{const next=withAutomaticRoles(typeof value==='function'?value(prev):value);latest.current=next;return next;});}
+  function setData(value){return setSharedData(prev=>{const next=withAutomaticRoles(typeof value==='function'?value(prev):value);latest.current=next;return next;});}
   async function rememberOcrAlias(id,reading,previousAlias=null){
     const alias=String(reading??'').trim().normalize('NFC');
     const remove=reading===null&&typeof previousAlias==='string';
@@ -292,7 +293,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     }));
     return {...prev,talPlan:{...talPlan,records,teams,autoRoles:false}};
    });
-   setMessage('TAL changes saved on this device · syncing to the shared workspace…');
+   setMessage('Saving TAL changes to the shared workspace…');
   }
   function resetTalLegion(teamId,kinds){
     const choices=Array.isArray(kinds)?kinds:[kinds];
@@ -324,7 +325,12 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const membershipSchedule=membershipScheduleSummary(players);
   useEffect(()=>{saveToStorage(data);},[data]);
   useEffect(()=>{const fail=()=>setMessage('Unable to save. Export a backup before closing this page.');window.addEventListener('app:storage-full',fail);return()=>window.removeEventListener('app:storage-full',fail);},[]);
-  function save(player){const next=withGameLanguage({...player,profileLastUpdated:new Date().toISOString()});setData(prev=>({...prev,players:prev.players.map(p=>p.id===next.id?next:p)}));setMessage('Player updated');}
+  async function save(player){
+    const next=withGameLanguage({...player,profileLastUpdated:new Date().toISOString()});
+    const result=await setData(prev=>({...prev,players:prev.players.map(p=>p.id===next.id?next:p)}));
+    if(result?.error)setMessage(systemMessage('unsaved').description);
+    else if(result?.changed)setMessage('Player changes saved on this device.');
+  }
   function update(updated){const byId=new Map(updated.map(p=>[p.id,p]));setData(prev=>({...prev,players:prev.players.map(p=>byId.get(p.id)||p)}));}
   function importRoster(rows,{reconcileTag=null,assessment=null}={}){
     const result=mergeAllianceProfiles(latest.current.players||[],rows,'3573');
@@ -366,12 +372,18 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       setMessage(`${done-failed-skipped} refreshed${failed?` · ${failed} failed`:''}${skipped?` · ${skipped} need a valid player ID`:''}${stopRefresh.current?' · Stopped':''}. ${reason||'Names and alliance checks updated.'}`);
     }finally{refreshing.current=false;setLegionRefresh(null);}
   }
-  async function backup(){
+  async function backup(scope='all',alliance=''){
     if(exporting)return;
     setExporting(true);
     try{
-      if(tab==='tal'){const {exportTalWorkbook}=await import('./tal/export.js');exportTalWorkbook({...newPlan(),...data.talPlan},players);}
-      else{const {exportWorkbook}=await import('../../src/services/exportXlsx.js');exportWorkbook(data,{includeEvents:false,includePlans:false});}
+      if(scope==='tal'){
+        const {exportTalWorkbook}=await import('./tal/export.js');
+        exportTalWorkbook({...newPlan(),...data.talPlan},players);
+      }else{
+        const {exportWorkbook}=await import('../../src/services/exportXlsx.js');
+        const exported=scope==='filtered'?filteredRoster.current||[]:scope==='alliance'?players.filter(p=>p.allianceTag===alliance):players;
+        exportWorkbook({...data,players:exported},{includeEvents:false,includePlans:false});
+      }
       setMessage('Excel file ready. Check your downloads.');
       setWorkspaceOpen(false);
     }catch{setMessage('Couldn’t download the roster. Try again.');}
@@ -406,7 +418,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     {!sheet.fallback&&sync.mode!=='join'&&!sync.conflicts?.length&&<div>
     {tab==='members'&&!DEFAULT_ALLIANCES.every(tag=>players.some(p=>p.allianceTag===tag))&&<AllianceSetup players={players} onLoad={importRoster}/>}
     {returnToPlanner&&tab==='members'&&<div style={{position:'sticky',top:0,zIndex:10,padding:'10px 16px',background:'#142438',borderBottom:'1px solid #40546a'}}><button type="button" style={button} onClick={backToPlanner}>← Back to {EVENT_NAMES[returnToPlanner]||'Events'}</button></div>}
-    {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking membershipReviewRequest={membershipReview} transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));setMessage('TAL teamwork preferences saved.');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
+    {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking membershipReviewRequest={membershipReview} onVisiblePlayers={rows=>{filteredRoster.current=rows;}} transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));setMessage('TAL teamwork preferences saved.');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
     {(tab==='events'||returnToPlanner==='events')&&<div hidden={tab!=='events'}><EventCommandCentre
       workspace={sync.base||data} eventCards={eventCards} onPlanner={navigate} onProfile={id=>openPlannerProfile('events',id)}/>
     </div>}
@@ -436,10 +448,10 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     </div>
     {workspaceOpen&&<WorkspaceOptions sync={sync} data={data} status={syncStatus} membership={membership} schedule={membershipSchedule}
       action={refreshAction} refreshNotice={refreshNotice} sheet={sheet} onSheetSync={sheet.syncNow} onRefresh={refreshAction.label==='Retry failed updates'&&!failedAlliances.current.length?membership.start:refreshPriorityRosters}
-      onReview={()=>{setWorkspaceOpen(false);navigate('members');setMembershipReview(n=>n+1);}} onExport={backup} exporting={exporting}
+      onReview={()=>{setWorkspaceOpen(false);navigate('members');setMembershipReview(n=>n+1);}} onExport={backup} exporting={exporting} canExportFiltered={tab==='members'&&!sheet.fallback} canExportTal={tab==='tal'}
       onPublish={publish} onJoin={join} onRetry={syncNow} onResolve={resolve} onClose={()=>setWorkspaceOpen(false)} onLogout={onLogout}
       onAlliance={()=>{setWorkspaceOpen(false);setImporting(true);}} onHelp={()=>{setWorkspaceOpen(false);setTourOpen(true);}}/>}
-    {tourOpen&&!workspaceOpen&&<QuickTour haptics={preferences.haptics} onHapticsChange={haptics=>onPreferencesChange({haptics})} onClose={()=>{onPreferencesChange({tutorialSeen:true});setTourOpen(false);}}/>}
+    {tourOpen&&!workspaceOpen&&!sheet.fallback&&!sync.issue&&<QuickTour haptics={preferences.haptics} onHapticsChange={haptics=>onPreferencesChange({haptics})} onClose={()=>{onPreferencesChange({tutorialSeen:true});setTourOpen(false);}}/>}
     {importing&&<AllianceImportPanel stateId="3573" players={players} onImport={(rows,assessment)=>importRoster(rows,{reconcileTag:assessment?.authoritative?rows[0]?.allianceTag:null,assessment})} onClose={()=>setImporting(false)}/>}
     {deleting&&<DeleteConfirmModal message="Remove this player from the roster? Their game account is unaffected." onCancel={()=>setDeleting(null)} onConfirm={()=>{setData(prev=>({...prev,players:prev.players.filter(p=>p.id!==deleting)}));setDeleting(null);}}/>}
   </main>;

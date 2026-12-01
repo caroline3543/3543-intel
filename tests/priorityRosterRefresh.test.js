@@ -61,7 +61,11 @@ for(const compact of [false,true])test(`quick button waits for all five lists an
   try {
     globalThis.fetch=async (_url, options)=>{
       const input=JSON.parse(options.body);
-      calls.push(input.action==='alliance'?input.tag:input.action);
+      calls.push(input.action==='workspace-operation-lease'?input.operation:input.action==='alliance'?input.tag:input.action);
+      if(input.action==='workspace-operation-lease'){
+        assert.equal(input.scope,'priority-rosters');
+        return Response.json({acquired:true});
+      }
       if(input.action==='read'){
         assert.equal(input.priorityMode,1);
         return compact?Response.json({priorityApply:true}):Response.json({revision:2,data:{players:[
@@ -88,7 +92,7 @@ for(const compact of [false,true])test(`quick button waits for all five lists an
     };
     const res={status(code){this.code=code;return this;},setHeader(){},json(body){return {status:this.code,body};}};
     const result=await handle({method:'POST',headers:{host,origin:'https://'+host,cookie:'__Host-caroline_access='+sessionToken(config)}},res);
-    assert.deepEqual(calls,['read',...PRIORITY_ALLIANCES,'HOT',compact?'priority-roster-apply':'priority-roster-refresh']);
+    assert.deepEqual(calls,['acquire','read',...PRIORITY_ALLIANCES,'HOT',compact?'priority-roster-apply':'priority-roster-refresh','release']);
     if(!compact){
       assert.deepEqual(saved.missing,['1001']);
       assert.equal(saved.data.players[1].allianceTag,'HOT');

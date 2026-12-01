@@ -18,13 +18,13 @@ export function usePlayerSpreadsheet(open,workspace,retryWorkspace) {
         if(!response.ok)throw Object.assign(Error('Sheet unavailable'),{status:response.status,code:data.code});
         setResult(data);
       })
-      .catch(error=>{if(!controller.signal.aborted)setResult({message:publicFailure(error,'sheet')});})
+      .catch(error=>{if(!controller.signal.aborted)setResult(previous=>({url:previous.url,message:publicFailure(error,'sheet')}));})
       .finally(()=>{if(!controller.signal.aborted)setChecking(false);});
     return()=>controller.abort();
   },[open,canReadFallback]);
 
   async function syncNow(){
-    if(lock.current||!result.canSync)return;
+    if(lock.current||!result.canSync||workspace.issue)return;
     lock.current=true;
     setRunning(true);
     try{
@@ -39,5 +39,5 @@ export function usePlayerSpreadsheet(open,workspace,retryWorkspace) {
     }catch(error){setResult(previous=>({...previous,message:publicFailure(error,'sheet')}));}
     finally{lock.current=false;setRunning(false);}
   }
-  return {...result,checking,running,syncNow,fallback:canReadFallback&&Array.isArray(result.players)};
+  return {...result,canSync:result.canSync&&!workspace.issue,checking,running,syncNow,fallback:canReadFallback&&Array.isArray(result.players)};
 }

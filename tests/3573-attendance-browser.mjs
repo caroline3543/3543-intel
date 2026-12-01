@@ -199,7 +199,7 @@ try{
  const attendance=editor.getByRole('region',{name:'Record attendance'});
  await attendance.getByRole('button',{name:'Mark remaining 4 combatants as attended'}).click();
  await editor.getByRole('dialog',{name:'Confirm attendance'}).getByRole('button',{name:'Confirm',exact:true}).click();
- await attendance.getByRole('alert').getByText('Save could not be verified. Retry.',{exact:false}).waitFor();
+ await attendance.getByRole('alert').getByText('Attendance could not be confirmed. Tap Retry to check the same save.',{exact:false}).waitFor();
  assert.equal(await attendance.getByText('Attendance complete',{exact:true}).count(),0);
  await attendance.getByRole('button',{name:'Retry',exact:true}).click();
  await attendance.getByText('Attendance complete',{exact:true}).waitFor();
@@ -229,7 +229,7 @@ try{
  assert.equal(shared.players[1].plannerAttendance[plannerKey('canyon','ARC',1)].result,'no-show');
  failNextIndividual=true;
  await attendance.getByRole('button',{name:'Mark no show for Ember'}).click();
- const error=attendance.getByRole('alert').filter({hasText:'Ember · Could not save this mark.'});
+ const error=attendance.getByRole('alert').filter({hasText:'Ember · Attendance could not be confirmed. Tap Retry to check the same save.'});
  await error.waitFor();
  await attendance.locator('.attendance-row[data-status=""]').getByText('Ember').waitFor();
  assert.equal(await attendance.getByRole('button',{name:'Mark remaining 2 combatants as attended'}).isDisabled(),true);

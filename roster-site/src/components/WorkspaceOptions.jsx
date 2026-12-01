@@ -26,10 +26,12 @@ function Row({icon,children,onClick,disabled,expanded,href}) {
   return href?<a className="ws-row" href={href} target="_blank" rel="noopener noreferrer">{content}</a>:
     <button type="button" className="ws-row" onClick={onClick} disabled={disabled} aria-expanded={expanded}>{content}</button>;
 }
-export function WorkspaceOptions({sync,data,status,membership,schedule,action,refreshNotice,sheet,onSheetSync,onRefresh,onReview,onExport,exporting,onPublish,onJoin,onRetry,onResolve,onClose,onLogout,onHelp,onAlliance}) {
+export function WorkspaceOptions({sync,data,status,membership,schedule,action,refreshNotice,sheet,onSheetSync,onRefresh,onReview,onExport,exporting,canExportFiltered,canExportTal,onPublish,onJoin,onRetry,onResolve,onClose,onLogout,onHelp,onAlliance}) {
   const panel=useRef(null), close=useRef(onClose);
   close.current=onClose;
   const [section,setSection]=useState(null), [details,setDetails]=useState(false), [confirm,setConfirm]=useState(false);
+  const alliances=[...new Set((data.players||[]).map(player=>player.allianceTag).filter(Boolean))].sort();
+  const [exportAlliance,setExportAlliance]=useState('');
   const needsSettings=['unpublished','join'].includes(sync.mode)||Boolean(sync.conflicts?.length);
   useEffect(()=>{
     const previous=document.activeElement, element=panel.current, overflow=document.body.style.overflow;
@@ -38,7 +40,7 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
     function key(event){
       if(event.key==='Escape'){event.preventDefault();close.current();}
       if(event.key!=='Tab')return;
-      const controls=[...element.querySelectorAll('button:not(:disabled),a[href],summary')].filter(el=>el.getClientRects().length);
+      const controls=[...element.querySelectorAll('button:not(:disabled),a[href],summary,select:not(:disabled)')].filter(el=>el.getClientRects().length);
       const first=controls[0], last=controls.at(-1);
       if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
       else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
@@ -80,7 +82,18 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
     <div className="ws-card ws-actions" aria-label="Workspace actions">
       <Row icon="refresh" disabled={action.disabled} onClick={onRefresh}>{action.label}</Row>
       {refreshNotice&&<p role="status" className="ws-details">{refreshNotice}</p>}
-      <Row icon="sheet" disabled={exporting||!data.players?.length} onClick={onExport}>{exporting?'Exporting…':'Export roster'}</Row>
+      <Row icon="sheet" disabled={exporting||!data.players?.length} expanded={section==='export'} onClick={()=>toggle('export')}>{exporting?'Exporting…':'Export roster'}</Row>
+      {section==='export'&&<div className="ws-subsection ws-export">
+        <button className="ws-link" disabled={exporting} onClick={()=>onExport('all')}>All recorded players</button>
+        {canExportFiltered&&<button className="ws-link" disabled={exporting} onClick={()=>onExport('filtered')}>Current Members filters</button>}
+        {canExportTal&&<button className="ws-link" disabled={exporting} onClick={()=>onExport('tal')}>TAL workbook</button>}
+        {alliances.length>0&&<div className="ws-export-alliance">
+          <select value={exportAlliance} onChange={event=>setExportAlliance(event.target.value)} aria-label="Alliance to export">
+            <option value="">Choose alliance</option>{alliances.map(tag=><option key={tag} value={tag}>{tag}</option>)}
+          </select>
+          <button className="ws-link" disabled={!exportAlliance||exporting} onClick={()=>onExport('alliance',exportAlliance)}>Export alliance</button>
+        </div>}
+      </div>}
       <Row icon="backup" expanded={section==='backups'} onClick={()=>toggle('backups')}>Backups</Row>
       {section==='backups'&&<div className="ws-subsection">
         <button className="ws-pill" onClick={()=>downloadDeviceBackup(data)}>Download current device backup</button>

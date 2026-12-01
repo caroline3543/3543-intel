@@ -36,3 +36,8 @@
 .ws-fallback{padding:0 16px;color:#bed7ef}.ws-fallback h2{font-size:18px;color:#e6bf7b}
 .ws-fallback label{display:grid;gap:6px;margin-top:16px}.ws-fallback input{font:inherit;min-height:44px}
 .ws-fallback li{padding:8px 0;display:grid;gap:3px}.ws-fallback ul{padding:0}.ws-fallback a{color:#bdd7ee}
+
+.ws-export{display:grid;justify-items:start}
+.ws-export-alliance{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ws-export select{font:inherit;font-size:14px;color:#f6f8fc;background:#233244;border:1px solid #405168;border-radius:8px;min-height:44px;padding:0 8px}
+.ws-link:disabled{opacity:.6;cursor:default}

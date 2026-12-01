@@ -20,6 +20,7 @@ declare
  v_event_key text;
  v_names jsonb;
  v_observations jsonb;
+ v_profile_values jsonb;
  v_previous_username text;
 begin
  if p_fid !~ '^[1-9][0-9]{3,14}$'
@@ -86,9 +87,16 @@ begin
        v_names=case when jsonb_typeof(v_player->'pastUsernames')='array' then v_player->'pastUsernames' else '[]'::jsonb end;
        if v_names->>-1 is distinct from v_previous_username then v_names=v_names||jsonb_build_array(v_previous_username); end if;
        v_observations=case when jsonb_typeof(v_player->'observationHistory')='array' then v_player->'observationHistory' else '[]'::jsonb end;
+       select value->'values' into v_profile_values
+       from jsonb_array_elements(v_observations) with ordinality as history(value,ord)
+       where value->>'stream'='profile' and jsonb_typeof(value->'values')='object'
+       order by ord desc limit 1;
        v_observations=(select coalesce(jsonb_agg(value order by ord),'[]'::jsonb) from (
          select value,ord from jsonb_array_elements(v_observations||jsonb_build_array(
-           jsonb_build_object('stream','profile','observedAt',p_observed_at,'source','whiteoutstats',
+           jsonb_build_object('id','3573:profile:verified-name:'||p_observed_at::text,
+             'stateId','3573','stream','profile','observedAt',p_observed_at,'source','whiteoutstats',
+             'values',coalesce(v_profile_values,'{}'::jsonb)||jsonb_build_object('username',p_username),
+             'fields',jsonb_build_array('username'),'baseline',false,
              'changes',jsonb_build_array(jsonb_build_object('field','username','before',v_previous_username,'after',p_username)))))
            with ordinality as row(value,ord) order by ord desc limit 200
        ) recent);
