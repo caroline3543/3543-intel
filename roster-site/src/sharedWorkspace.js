@@ -18,12 +18,12 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
  let running=false,disposed=false,timer=null,persisting=Promise.resolve(),retryTimer=null,retryDelay=2000,retryAt=0;
  function emit(){if(!disposed){onChange(state.local);onStatus({...state,dirty:!equal(state.local,state.base)});}}
  function persist(){const value=structuredClone(state);persisting=persisting.catch(()=>{}).then(()=>cache.write(value));return persisting;}
- function schedule(){clearTimeout(timer);if(!disposed)timer=setTimeout(()=>{sync();},600);}
+ function schedule(){clearTimeout(timer);if(!disposed)timer=setTimeout(()=>{sync({manual:false});},600);}
  function scheduleRetry(wait){
   clearTimeout(retryTimer);
   retryAt=Date.now()+Math.max(wait,retryDelay);
   retryDelay=Math.min(retryDelay*2,60000);
-  if(!disposed&&!state.conflicts.length)retryTimer=setTimeout(()=>{retryTimer=null;sync();},retryAt-Date.now());
+  if(!disposed&&!state.conflicts.length)retryTimer=setTimeout(()=>{retryTimer=null;sync({manual:false});},retryAt-Date.now());
  }
  function recovered(){clearTimeout(retryTimer);retryTimer=null;retryDelay=2000;retryAt=0;}
  function error(failure){const message=failure?.name==='TimeoutError'||failure?.name==='AbortError'?'Connection timed out. Your changes are saved on this device; retrying automatically.':failure?.message||'Connection unavailable. Your changes are saved on this device.';state.status=message;state.issue=message;emit();scheduleRetry(failure?.retryAfterMs??0);}
@@ -49,7 +49,7 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
   catch{state.status='Device backup could not be opened. Shared data will be checked.';}
   state.ready=true;emit();await sync();
  }
- async function sync({manual=false}={}){
+ async function sync({manual=true}={}){
   if(disposed||running||state.conflicts.length||(!manual&&Date.now()<retryAt))return;
   clearTimeout(retryTimer);retryTimer=null;running=true;state.syncing=true;state.status='Syncing…';emit();
   try{

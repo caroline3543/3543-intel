@@ -24,15 +24,15 @@ test('workspace backoff suppresses automatic checks and preserves pending edits'
 
  await client.initialize();
  await client.update(data => ({...data,settings:{...data.settings,localEdit:true}}));
- await client.sync();
- await client.sync();
+ await client.sync({manual:false});
+ await client.sync({manual:false});
  assert.equal(calls.length,1);
  assert.equal(saved.local.settings.localEdit,true);
  assert.equal(client.getState().revision,5);
  assert.match(client.getState().issue,/restricted/);
 
  blocked = false;
- await client.sync({manual:true});
+ await client.sync();
  assert.deepEqual(calls.map(call => call.method),['GET','GET','POST']);
  assert.equal(client.getState().revision,6);
  assert.equal(saved.base.settings.localEdit,true);
