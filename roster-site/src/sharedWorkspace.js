@@ -15,13 +15,18 @@ export function mergeEventWorkspace(base,mine,shared) {
 }
 export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onStatus=()=>{}}){
  let state={local:sharedData(initial),base:null,revision:0,joined:false,updatedAt:null,conflicts:[],mode:'connecting',issue:null,status:'Opening shared workspace…',ready:false,deviceBackup:null,syncing:false,checkedAt:null};
- let running=false,disposed=false,timer=null,persisting=Promise.resolve(),retryTimer=null,retryDelay=2000;
+ let running=false,disposed=false,timer=null,persisting=Promise.resolve(),retryTimer=null,retryDelay=2000,retryAt=0;
  function emit(){if(!disposed){onChange(state.local);onStatus({...state,dirty:!equal(state.local,state.base)});}}
  function persist(){const value=structuredClone(state);persisting=persisting.catch(()=>{}).then(()=>cache.write(value));return persisting;}
  function schedule(){clearTimeout(timer);if(!disposed)timer=setTimeout(()=>{sync();},600);}
- function scheduleRetry(){if(disposed||retryTimer||!state.joined||state.conflicts.length)return;retryTimer=setTimeout(()=>{retryTimer=null;sync();},retryDelay);retryDelay=Math.min(retryDelay*2,60000);}
- function recovered(){clearTimeout(retryTimer);retryTimer=null;retryDelay=2000;}
- function error(failure){const message=failure?.name==='TimeoutError'||failure?.name==='AbortError'?'Connection timed out. Your changes are saved on this device; retrying automatically.':failure?.message||'Connection unavailable. Your changes are saved on this device.';state.status=message;state.issue=message;emit();scheduleRetry();}
+ function scheduleRetry(wait){
+  clearTimeout(retryTimer);
+  retryAt=Date.now()+Math.max(wait,retryDelay);
+  retryDelay=Math.min(retryDelay*2,60000);
+  if(!disposed&&!state.conflicts.length)retryTimer=setTimeout(()=>{retryTimer=null;sync();},retryAt-Date.now());
+ }
+ function recovered(){clearTimeout(retryTimer);retryTimer=null;retryDelay=2000;retryAt=0;}
+ function error(failure){const message=failure?.name==='TimeoutError'||failure?.name==='AbortError'?'Connection timed out. Your changes are saved on this device; retrying automatically.':failure?.message||'Connection unavailable. Your changes are saved on this device.';state.status=message;state.issue=message;emit();scheduleRetry(failure?.retryAfterMs??0);}
  function integrate(remote){
   if(!Number.isSafeInteger(remote.revision)||remote.revision<state.revision)throw Error('Unable to verify shared data. Retry sync.');
   if(remote.data==null){
@@ -44,8 +49,9 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
   catch{state.status='Device backup could not be opened. Shared data will be checked.';}
   state.ready=true;emit();await sync();
  }
- async function sync(){
-  if(disposed||running||state.conflicts.length)return;running=true;state.syncing=true;state.status='Syncing…';emit();
+ async function sync({manual=false}={}){
+  if(disposed||running||state.conflicts.length||(!manual&&Date.now()<retryAt))return;
+  clearTimeout(retryTimer);retryTimer=null;running=true;state.syncing=true;state.status='Syncing…';emit();
   try{
    const remote=await request('GET',state.joined&&state.base?{revision:state.revision}:undefined);if(!remote.unchanged){integrate(remote);await persist();}else{state.status=equal(state.local,state.base)?'Shared · all changes saved':'Syncing changes…';if(equal(state.local,state.base))state.issue=null;}emit();
    if(!state.joined||state.conflicts.length||equal(state.local,state.base))return;
@@ -147,5 +153,10 @@ export async function workspaceRequest(method,input){
  const response=await fetch('/api/workspace'+(method==='GET'&&input?.revision!=null?'?revision='+input.revision:''),{method,credentials:'same-origin',headers:method==='POST'?{'Content-Type':'application/json'}:undefined,body,signal:AbortSignal.timeout(30000)});
  const data=await response.json();
  if(response.status===401)window.dispatchEvent(new Event('roster:locked'));
- if(!response.ok&&response.status!==409)throw Error(data.error||'Offline · changes waiting on this device');return data;
+ if(!response.ok&&response.status!==409){
+  const error=Error(data.error||'Offline · changes waiting on this device');
+  if(data.code==='storage_restricted')error.retryAfterMs=300000;
+  throw error;
+ }
+ return data;
 }

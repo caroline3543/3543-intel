@@ -1,3 +1,4 @@
+import {quotaRestricted} from '../server/supabaseQuota.js';
 import {commitAttendance} from '../server/attendanceOperation.js';
 import {validateEventPlannerData} from '../server/eventPlannerValidation.js';
 import {attendancePreviewConfig,gameApiConfig,isAttendancePreview} from '../server/gameApi.js';
@@ -26,23 +27,31 @@ export default async function handler(req,res){
  const preview=attendancePreviewConfig();
  const config=isAttendancePreview()?preview:gameApiConfig();
  if(!config)return respond(res,503,{error:'Shared storage is not configured.'});
+ if(!preview&&!attendance)body.responseCompression='gzip';
  const {base,key,token}=config;
  const endpoint=preview?'caroline3573-attendance-qa':'caroline3573-workspace';
  const deadline=Date.now()+26000;
  async function bridge(payload){
   const response=await fetch(`${base.replace(/\/$/,'')}/functions/v1/${endpoint}`,{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:`Bearer ${key}`,'x-caroline-site-key':token},body:JSON.stringify(payload),signal:AbortSignal.timeout(attendance?Math.max(1,Math.min(14000,deadline-Date.now())):25000)});
+  if(response.status===402)return {status:402,result:null};
   const result=await response.json();
   if (attendance && response.status>=400 && response.status!==409) throw Error(response.status===503?'Attendance storage is busy. Tap Retry to check or complete the same save.':'Unable to save attendance. Tap Retry to try the same save again.');
   return {result,status:response.status};
  }
  try{
   if(attendance){
+   async function attendanceBridge(fields){
+    const {status,result}=await bridge({...body,...fields});
+    if(status===402)throw Object.assign(Error('Shared storage is temporarily restricted.'),{status});
+    return result;
+   }
    const result=await commitAttendance(attendance,access.actor,
-    async scope=>(await bridge({...body,...scope,action:'attendance-snapshot'})).result,
-    async patch=>(await bridge({...body,...patch,action:'attendance-commit'})).result);
+    scope=>attendanceBridge({...scope,action:'attendance-snapshot'}),
+    patch=>attendanceBridge({...patch,action:'attendance-commit'}));
    return respond(res,200,result);
   }
   const {result,status}=await bridge(body);
+  if(status===402)return quotaRestricted(res);
   return compressed(res,status,result);
- }catch(error){return respond(res,attendance?409:502,{error:attendance?(['TimeoutError','AbortError'].includes(error.name)?'Attendance storage is taking too long. Tap Retry to check or complete the same save.':error.message):'Shared storage is unavailable. Edits are saved on this device.'});}
+ }catch(error){if(error.status===402)return quotaRestricted(res);return respond(res,attendance?409:502,{error:attendance?(['TimeoutError','AbortError'].includes(error.name)?'Attendance storage is taking too long. Tap Retry to check or complete the same save.':error.message):'Shared storage is unavailable. Edits are saved on this device.'});}
 }

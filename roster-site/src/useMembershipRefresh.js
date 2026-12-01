@@ -5,7 +5,11 @@ async function request(signal) {
     signal, credentials:'same-origin', cache:'no-store'
   });
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data) throw Error(data?.error || 'Refresh status is unavailable.');
+  if (!response.ok || !data) {
+    const error=Error(data?.error || 'Refresh status is unavailable.');
+    if(data?.code==='storage_restricted')error.retryAfterMs=300000;
+    throw error;
+  }
   return data.refresh;
 }
 
@@ -17,17 +21,25 @@ export function useMembershipRefresh(ready) {
     if (!ready) return;
     const abort = new AbortController();
     let pending = false;
+    let nextCheck = 0;
+    let retryDelay = 10000;
     async function load() {
-      if (pending || document.visibilityState === 'hidden') return;
+      if (pending || Date.now() < nextCheck || document.visibilityState === 'hidden') return;
       pending = true;
       try {
         const result = await request(AbortSignal.any([abort.signal, AbortSignal.timeout(12000)]));
         if (!abort.signal.aborted) {
+          nextCheck = Date.now() + (result && !result.completedAt ? 10000 : 60000);
+          retryDelay = 10000;
           setRefresh(result);
           setError('');
         }
       } catch (failure) {
-        if (!abort.signal.aborted) setError(failure.message);
+        if (!abort.signal.aborted) {
+          nextCheck = Date.now() + Math.max(retryDelay,failure.retryAfterMs??0);
+          retryDelay = Math.min(retryDelay*2,300000);
+          setError(failure.message);
+        }
       } finally { pending = false; }
     }
     load();

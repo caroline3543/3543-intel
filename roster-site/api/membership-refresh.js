@@ -1,3 +1,4 @@
+import {quotaRestricted} from '../server/supabaseQuota.js';
 import {accessContext, respond, sameOrigin} from '../server/access.js';
 import {gameApiConfig} from '../server/gameApi.js';
 import {WORKSPACE_ID} from '../shared/workspace.js';
@@ -24,6 +25,7 @@ export default async function handler(req, res) {
       }),
       signal:AbortSignal.timeout(10000)
     });
+    if (response.status===402) return quotaRestricted(res);
     if (!response.ok) throw Error('Refresh backend unavailable');
     const {refresh} = await response.json();
     if (refresh !== null && (typeof refresh?.id !== 'string' || !Number.isInteger(refresh.queued))) {

@@ -1,3 +1,4 @@
+import {quotaRestricted} from '../server/supabaseQuota.js';
 import {accessContext, respond, sameOrigin} from '../server/access.js';
 import {gameApiConfig} from '../server/gameApi.js';
 import {preparePriorityRefresh} from '../server/priorityRosterRefresh.js';
@@ -21,7 +22,7 @@ export default async function handler(req, res) {
       headers:{'Content-Type':'application/json', apikey:key, Authorization:'Bearer '+key, 'x-caroline-site-key':token},
       body:JSON.stringify(body)
     });
-    return {status:response.status, data:await response.json()};
+    return {status:response.status, data:response.status===402?null:await response.json()};
   }
   const workspaceCall = (action, fields = {}) => call('caroline3573-workspace', {
     action, workspaceId:WORKSPACE_ID, role:access.role, actor:access.actor, ...fields
@@ -40,10 +41,13 @@ export default async function handler(req, res) {
     return initial;
   }
   try {
-    const [current, rosters] = await Promise.all([
-      workspaceCall('read'),
-      Promise.allSettled(PRIORITY_ALLIANCES.map(fetchRoster))
-    ]);
+    const current = await workspaceCall('read',{responseCompression:'gzip'});
+    if(current.status===402)return quotaRestricted(res);
+    if(current.status!==200 || !Array.isArray(current.data?.data?.players)){
+      return respond(res,502,{error:'The shared roster could not be opened. Please try again.'});
+    }
+    const rosters = await Promise.allSettled(PRIORITY_ALLIANCES.map(fetchRoster));
+    if(rosters.some(result=>result.status==='fulfilled'&&result.value.status===402))return quotaRestricted(res);
     const snapshots = new Map(PRIORITY_ALLIANCES.flatMap((tag, i) => {
       const result = rosters[i];
       return result.status === 'fulfilled' && result.value.status === 200 ? [[tag,result.value.data]] : [];
@@ -66,13 +70,16 @@ export default async function handler(req, res) {
         return respond(res,502,{error:'No fresh, complete alliance lists came back. Please try again.'});
       }
       const saved = await workspaceCall('priority-roster-refresh',{
-        revision:baseWorkspace.data.revision, data:result.workspace, missing:result.missing
+        revision:baseWorkspace.data.revision, data:result.workspace, missing:result.missing,
+        responseCompression:'gzip'
       });
+      if (saved.status===402)return quotaRestricted(res);
       if (saved.status === 200 && Number.isInteger(saved.data?.queued)) {
         return respond(res,200,{succeeded:result.succeeded,unavailable:result.unavailable,found:result.found,missing:result.missing.length,queued:saved.data.queued});
       }
       if (saved.status !== 409 || attempt === 1) break;
-      baseWorkspace = await workspaceCall('read');
+      baseWorkspace = await workspaceCall('read',{responseCompression:'gzip'});
+      if(baseWorkspace.status===402)return quotaRestricted(res);
     }
   } catch { /* Report a safe error without provider or workspace data. */ }
   return respond(res,502,{error:'The alliance lists could not be saved. Please try again.'});
