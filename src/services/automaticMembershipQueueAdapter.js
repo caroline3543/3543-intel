@@ -8,6 +8,22 @@ export function createMembershipQueueAdapter({query,enabled=async()=>false}) {
   if(typeof query!=='function')throw Error('Private SQL query transport required');
   return {
     isEnabled:enabled,
+    async getSeedPlayers(){
+      const rows=await query(`
+        select coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+          'fid', player->'fid', 'allianceTag', player->'allianceTag',
+          'membershipStatus', player->'membershipStatus', 'leftPrimaryAt', player->'leftPrimaryAt',
+          'membershipLastSuccessfulAt', player->'membershipLastSuccessfulAt'
+        )) order by position) from jsonb_array_elements(w.data->'players')
+          with ordinality as p(player,position)
+          left join membership_3573.refresh_jobs job on job.job_key='player:'||(player->>'fid')
+          where job.id is null or (job.status='cancelled' and job.updated_at < now()-interval '1 hour')
+        ), '[]'::jsonb) as players
+        from public.caroline_workspaces w
+        where w.id='3573-leaders' and jsonb_typeof(w.data->'players')='array'`,[]);
+      if(!Array.isArray(rows?.[0]?.players))throw Error('Workspace player data unavailable');
+      return rows[0].players;
+    },
     async enqueue(job){
       const rows=await this.enqueueMany([job]);
       return rows[0]||null;
@@ -78,16 +94,29 @@ export function createMembershipQueueAdapter({query,enabled=async()=>false}) {
       return 1;
     },
     async getSecondaryTags(){
-      const rows=await query("select data->'players' as players from public.caroline_workspaces where id='3573-leaders'",[]);
-      if(!Array.isArray(rows?.[0]?.players))throw Error('Workspace secondary alliances unavailable');
-      return [...new Set(rows[0].players
-        .filter(player=>player?.membershipStatus!=='transferred_out')
-        .map(player=>String(player?.allianceTag||''))
-        .filter(tag=>/^[A-Za-z0-9_]{1,16}$/.test(tag)&&!['ARC','RKG','HOT','LUN'].includes(tag))
-      )].sort();
+      const rows=await query(`
+        select array(
+          select distinct (player->>'allianceTag') collate "C" as tag
+          from jsonb_array_elements(w.data->'players') player
+          where player->>'membershipStatus' is distinct from 'transferred_out'
+            and player->>'allianceTag' ~ '^[A-Za-z0-9_]{1,16}$'
+            and player->>'allianceTag' not in ('ARC','RKG','HOT','LUN')
+          order by tag
+        ) as tags from public.caroline_workspaces w
+        where w.id='3573-leaders' and jsonb_typeof(w.data->'players')='array'`,[]);
+      if(!Array.isArray(rows?.[0]?.tags))throw Error('Workspace secondary alliances unavailable');
+      return rows[0].tags;
     },
     async getPlayer(fid){
-      const rows=await query("select player from public.caroline_workspaces w cross join lateral jsonb_array_elements(w.data->'players') player where w.id='3573-leaders' and player->>'fid'=$1 limit 1",[String(fid)]);
+      const rows=await query(`
+        select jsonb_strip_nulls(jsonb_build_object(
+          'fid', player->'fid', 'username', player->'username', 'stateId', player->'stateId',
+          'allianceTag', player->'allianceTag', 'membershipStatus', player->'membershipStatus',
+          'leftPrimaryAt', player->'leftPrimaryAt', 'confirmedState', player->'confirmedState',
+          'membershipObservedAt', player->'membershipObservedAt'
+        )) as player from public.caroline_workspaces w
+        cross join lateral jsonb_array_elements(w.data->'players') player
+        where w.id='3573-leaders' and player->>'fid'=$1 limit 1`,[String(fid)]);
       return rows?.[0]?.player||null;
     },
     async commitPlayerObservation({job,observation,detectedAt}){

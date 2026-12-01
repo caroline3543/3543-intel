@@ -68,15 +68,13 @@ test('invalid shared budget reservation does not query database',async()=>{
  assert.equal(called,false);
 });
 
-test('secondary alliances are derived from workspace players, excluding primary and departed',async()=>{
- const adapter=createMembershipQueueAdapter({query:async()=>[{players:[
-  {fid:'12345',allianceTag:'ARC'},
-  {fid:'12346',allianceTag:'FAM'},
-  {fid:'12347',allianceTag:'BDE'},
-  {fid:'12348',allianceTag:'FAM'},
-  {fid:'12349',allianceTag:'OLD',membershipStatus:'transferred_out'},
-  {fid:'12350',allianceTag:''}
- ]}]});
+test('secondary alliance eligibility is derived in Postgres without transferring player records',async()=>{
+ const adapter=createMembershipQueueAdapter({query:async sql=>{
+  assert.match(sql,/select distinct .*allianceTag/);
+  assert.match(sql,/is distinct from 'transferred_out'/);
+  assert.match(sql,/not in \('ARC','RKG','HOT','LUN'\)/);
+  return [{tags:['BDE','FAM']}];
+ }});
  assert.deepEqual(await adapter.getSecondaryTags(),['BDE','FAM']);
 });
 test('missing workspace roster fails closed for secondary eligibility',async()=>{
