@@ -83,11 +83,18 @@ test('outage leaves the draft untouched, recovery commits it, retry avoids dupli
   t.mock.method(globalThis,'fetch',async (url,options)=>{
     if(String(url).startsWith('https://oauth2.googleapis.com'))return Response.json({access_token:'fixture',expires_in:3600});
     if(String(url).includes('isolated-workspace')){
-      const {action,data}=JSON.parse(options.body);
+      const {action,changes}=JSON.parse(options.body);
       if(action==='workspace-operation-lease')return Response.json({acquired:true});
       if(databaseDown)return Response.json({error:'outage'},{status:503});
-      if(action==='read')return Response.json({data:app,revision});
-      if(action==='commit'){app=data;commits++;return Response.json({confirmed:true,revision:++revision});}
+      if(action==='player-sheet-snapshot')return Response.json({data:app,revision});
+      if(action==='player-sheet-commit'){
+        assert.deepEqual(Object.keys(changes.players),['game:8080']);
+        assert.ok(!('username' in changes.players['game:8080']));
+        app={...app,players:[{...app.players[0],...changes.players['game:8080']}],
+          settings:{...app.settings,playerSheetHistory:changes.history,playerSheetReceipts:changes.receipts}};
+        commits++;
+        return Response.json({revision:++revision});
+      }
     }
     if(String(url).includes('values:batchGet'))return Response.json({valueRanges:[...sheetTabs.map(tab=>({values:[tab.headers,...draft[tab.name]]})),{values:[historyHeaders]}]});
     if(String(url).includes('values:batchUpdate')){writes++;return Response.json({});}

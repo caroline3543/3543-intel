@@ -25,6 +25,20 @@ Deno.serve(async req=>{
   const input=await req.json();
   if(input.workspaceId!=='3573-leaders'||input.role!=='leader')return reply({error:'Leader workspace access required'},403);
   const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
+  if(input.action==='player-sheet-snapshot'){
+   const {data,error}=await db.rpc('caroline_3573_player_sheet_snapshot');
+   if(error)throw error;
+   return snapshotReply(data,200,input.responseCompression,'player-sheet-snapshot');
+  }
+  if(input.action==='player-sheet-commit'){
+   if(!Number.isSafeInteger(input.revision)||input.revision<0||!input.changes||typeof input.changes!=='object')
+    return reply({error:'Invalid spreadsheet changes'},400);
+   const {data,error}=await db.rpc('caroline_3573_player_sheet_commit',{
+    expected_revision:input.revision,changes:input.changes,writer:typeof input.actor==='string'?input.actor:'spreadsheet-sync'
+   });
+   if(error)throw error;
+   return reply(data,data.conflict?409:200);
+  }
   if(input.action==='workspace-operation-lease'){
    if(!['acquire','release'].includes(input.operation)||!['player-sheet','priority-rosters'].includes(input.scope)||typeof input.leaseId!=='string'||
       !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.leaseId)){

@@ -1,7 +1,7 @@
 import {createSign,randomUUID,timingSafeEqual} from 'node:crypto';
 import {gameApiConfig} from './gameApi.js';
 import {WORKSPACE_ID} from '../shared/workspace.js';
-import {fallbackPlayers,historyHeaders,planPlayerSheetSync,protectedWidth,sheetRow,sheetTabs} from './playerSheetModel.js';
+import {fallbackPlayers,historyHeaders,planPlayerSheetSync,protectedWidth,sheetRow,sheetTabs,workspaceSheetChanges} from './playerSheetModel.js';
 
 const column = index=>{
   let label='';
@@ -114,9 +114,10 @@ export function spreadsheetPatches(data,grids,status){
     }
   }
   const history=data.settings?.playerSheetHistory||[];
-  for(const [index,row] of history.entries()){
-    const n=index+2;
-    if(!sameCells(row,grids['Change history']?.[index]??[]))patches.push({range:range('Change history','A'+n,'H'+n),values:[row]});
+  const previousHistory=grids['Change history']||[];
+  for(let index=0;index<Math.max(history.length,previousHistory.length);index++){
+    const n=index+2, row=history[index]||Array(historyHeaders.length).fill('');
+    if(!sameCells(row,previousHistory[index]||[]))patches.push({range:range('Change history','A'+n,'H'+n),values:[row]});
   }
   return patches;
 }
@@ -131,12 +132,12 @@ export async function syncSpreadsheet(config,actor,now=new Date()){
   if(await lease(config,actor,'acquire',id)!==true)throw Object.assign(Error('Already synchronising'),{status:423});
   try{
     const grids=await readSpreadsheet(config);
-    const current=await bridge(config,actor,'read',{responseCompression:'gzip'});
+    const current=await bridge(config,actor,'player-sheet-snapshot',{responseCompression:'gzip'});
     if(!Array.isArray(current.data?.players)||!Number.isSafeInteger(current.revision))throw Error('Workspace unavailable');
     const at=now.toISOString();
     const plan=planPlayerSheetSync(current.data,grids,at,actor);
     if(plan.applied){
-      const saved=await bridge(config,actor,'commit',{data:plan.data,revision:current.revision,commitAck:1,responseCompression:'gzip'});
+      const saved=await bridge(config,actor,'player-sheet-commit',{changes:workspaceSheetChanges(current.data,plan.data),revision:current.revision});
       if(saved.revision!==current.revision+1) throw Error('Workspace save unconfirmed');
     }
     const patches=spreadsheetPatches(plan.data,grids,plan.status);

@@ -12,7 +12,7 @@ In Vercel, set `PLAYER_SHEET_ID`, `PLAYER_SHEET_SERVICE_EMAIL` and `PLAYER_SHEET
 
 ## Database release sequence
 
-1. Apply the three 3573 migrations for the workspace operation lease, verified username capture and failed membership retry.
+1. Apply the four 3573 migrations for the workspace operation lease, verified username capture, failed membership retry and spreadsheet projection.
 2. Deploy the updated workspace bridge and membership worker from this branch to the existing Supabase project.
 3. Verify that the worker continues its existing schedule and the workspace returns its verified revision.
 4. Verify Google access with the private workbook, run a controlled sync, and check the result in the app and spreadsheet.
@@ -26,6 +26,6 @@ The manual Workspace action and the daily scheduled run read the sheet and proje
 
 ## Estimated resource cost
 
-A regular sync uses two lease calls and one workspace read. Accepting proposals adds one revision-checked workspace commit. Sheets receives one batched read and one final status write, plus one batched write per 350 changed ranges. The initial workbook is already seeded. Unchanged player ranges do not get rewritten. An outage view uses one batched Players-tab read on entering fallback, and there's no additional Whiteout Stats usage from the spreadsheet integration.
+A regular sync uses two lease calls and one compact player projection read. Accepting proposals adds one revision-checked field patch. Sheets receives one batched read and one final status write, plus one batched write per 350 changed ranges. The initial workbook is already seeded. Unchanged player ranges do not get rewritten. An outage view uses one batched Players-tab read on entering fallback, and there's no additional Whiteout Stats usage from the spreadsheet integration.
 
-Spreadsheet change history retains the most recent 500 field changes committed from the workbook. Recent edit receipts are capped at 5,000. Existing workspace revision and player histories are maintained by the application.
+Spreadsheet change history retains the most recent field changes committed from the workbook, up to 500 changes or 250 KB. Recent edit receipts are capped at 5,000. Existing workspace revision and player histories are maintained by the application.

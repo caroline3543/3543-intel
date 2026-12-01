@@ -160,7 +160,14 @@ export function planPlayerSheetSync(snapshot,grids,at,actor) {
     }
   }
   if(history.length){
-    data.settings={...data.settings,playerSheetHistory:[...(data.settings?.playerSheetHistory||[]),...history].slice(-500),playerSheetReceipts:[...receipts].slice(-5000)};
+    const audit=[...(data.settings?.playerSheetHistory||[]),...history].slice(-500);
+    let bytes=0,index=audit.length;
+    while(index>0){
+      bytes+=Buffer.byteLength(JSON.stringify(audit[index-1]));
+      if(bytes>250_000)break;
+      index--;
+    }
+    data.settings={...data.settings,playerSheetHistory:audit.slice(index),playerSheetReceipts:[...receipts].slice(-5000)};
   }
   return {data,status,conflicts,invalid,applied:history.length};
 }
@@ -171,4 +178,27 @@ export function fallbackPlayers(rows){
     providerRankings:{labyrinth:{rank:labRank,score:labScore}},
     membershipLastSuccessfulAt,profileLastUpdated,membershipStatus,
   }));
+}
+
+
+export function workspaceSheetChanges(before,after){
+  const players=Object.create(null);
+  const originals=new Map(before.players.map(player=>[player.id,player]));
+  for(const player of after.players){
+    const old=originals.get(player.id);
+    const patch=Object.create(null);
+    for(const field of new Set([...Object.keys(player),...Object.keys(old)])){
+      if(JSON.stringify(player[field])!==JSON.stringify(old[field]))patch[field]=player[field]??null;
+    }
+    if(Object.keys(patch).length)players[player.id]=patch;
+  }
+  const talRecords=Object.create(null);
+  for(const [id,record] of Object.entries(after.talPlan?.records||{})){
+    const old=before.talPlan?.records?.[id];
+    if(record.troopPower!==old?.troopPower||record.troopPowerRecordedAt!==old?.troopPowerRecordedAt){
+      talRecords[id]={troopPower:record.troopPower??null,troopPowerRecordedAt:record.troopPowerRecordedAt??null};
+    }
+  }
+  const teamwork=JSON.stringify(before.talTeamPreferences)===JSON.stringify(after.talTeamPreferences)?null:after.talTeamPreferences;
+  return {players,talRecords,teamwork,history:after.settings.playerSheetHistory,receipts:after.settings.playerSheetReceipts};
 }
