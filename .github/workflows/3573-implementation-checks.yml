@@ -14,6 +14,7 @@ on:
       - work/3573-production-backlog-reconciliation
       - release/3573-membership-integration
       - work/3573-compare-live-data-redesign
+      - work/3573-workspace-player-sheets
 
 permissions:
   contents: read
@@ -49,6 +50,9 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
       - name: Browser acceptance smoke test
         run: node tests/3573-browser-smoke.mjs
+
+      - name: Workspace redesign and mobile captures
+        run: node tests/3573-workspace-browser.mjs
 
       - name: Bulk import mobile and desktop interaction test
         run: node tests/3573-bulk-import-browser.mjs

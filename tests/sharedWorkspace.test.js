@@ -25,7 +25,7 @@ test('network loss after commit preserves pending edits and retry does not creat
  const s=server();let lost=false;const remote={async request(method,input){const result=await s.request(method,input);if(method==='POST'&&!lost){lost=true;throw Error('Offline');}return result;}};const a=client(remote);await a.c.initialize();await a.c.publish();assert.equal(s.revision,1);assert.equal(a.cache.local.players.length,2);await a.c.sync();assert.equal(s.revision,1);assert.equal(a.c.getState().joined,true);a.c.dispose();
 });
 test('offline edits survive reload and a failed authorization leaves the durable copy intact',async()=>{
- const s=server(),a=client(s);await a.c.initialize();await a.c.publish();edit(a.c,'a',{notes:'Waiting'});const denial={request:async()=>{throw Error('Sign in again')}};const b=client(denial,initial(),a.c.getState());await b.c.initialize();assert.equal(b.cache.local.players[0].notes,'Waiting');assert.ok(b.c.getState().status.includes('Sign in'));a.c.dispose();b.c.dispose();
+ const s=server(),a=client(s);await a.c.initialize();await a.c.publish();edit(a.c,'a',{notes:'Waiting'});const denial={request:async()=>{throw Object.assign(Error('Sign in again'),{status:401})}};const b=client(denial,initial(),a.c.getState());await b.c.initialize();assert.equal(b.cache.local.players[0].notes,'Waiting');assert.ok(b.c.getState().status.includes('Sign in'));a.c.dispose();b.c.dispose();
 });
 test('concurrent cross-legion moves and deletion-versus-edit produce resolvable conflicts',()=>{
  const base=initial();base.talPlan.teams=['HOT','ARC','RKG'].map((host,i)=>({id:host,host,slots:[],members:i===0?[{id:'a',role:'combatant'}]:[]}));const mine=structuredClone(base),shared=structuredClone(base);mine.talPlan.teams[0].members=[];mine.talPlan.teams[1].members=[{id:'a',role:'combatant'}];shared.talPlan.teams[0].members=[];shared.talPlan.teams[2].members=[{id:'a',role:'combatant'}];const merged=mergeWorkspace(base,mine,shared);assert.ok(merged.conflicts.length);validateWorkspace(resolveConflicts(merged.data,merged.conflicts,'shared'));
@@ -48,7 +48,7 @@ test('site and Edge Function validate with the same shared module',async()=>{
 });
 test('sync failures expose an actionable issue which clears only after verified recovery',async()=>{
  const s=server(),a=client(s);await a.c.initialize();await a.c.publish();const saved=a.c.getState();a.c.dispose();let online=false;
- const remote={request:(...args)=>online?s.request(...args):Promise.reject(Error('Network unavailable'))};const b=client(remote,initial(),saved);await b.c.initialize();assert.equal(b.c.getState().issue,'Network unavailable');edit(b.c,'a',{notes:'Queued'});assert.equal(b.c.getState().issue,'Network unavailable');online=true;await b.c.sync();assert.equal(b.c.getState().issue,null);assert.equal(s.data.players[0].notes,'Queued');b.c.dispose();
+ const remote={request:(...args)=>online?s.request(...args):Promise.reject(Error('Network unavailable'))};const b=client(remote,initial(),saved);await b.c.initialize();assert.equal(b.c.getState().issueKind,'offline');edit(b.c,'a',{notes:'Queued'});assert.equal(b.c.getState().issueKind,'offline');online=true;await b.c.sync();assert.equal(b.c.getState().issue,null);assert.equal(s.data.players[0].notes,'Queued');b.c.dispose();
 });
 test('manual sync reports start and checked time even with no changes',async()=>{
  const s=server(),a=client(s);await a.c.initialize();await a.c.publish();let release;const gate=new Promise(resolve=>{release=resolve});let blocked=false;

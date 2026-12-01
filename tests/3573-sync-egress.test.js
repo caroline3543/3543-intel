@@ -15,7 +15,7 @@ test('workspace backoff suppresses automatic checks and preserves pending edits'
   },
   request:async (method,input) => {
    calls.push({method,input});
-   if(blocked)throw Object.assign(Error('Shared storage is restricted'),{retryAfterMs:300000});
+   if(blocked)throw Object.assign(Error('Shared storage is restricted'),{retryAfterMs:300000, code:'storage_restricted'});
    if(method==='GET')return {unchanged:true,revision:5};
    return {data:input.data,revision:6};
   }
@@ -29,7 +29,8 @@ test('workspace backoff suppresses automatic checks and preserves pending edits'
  assert.equal(calls.length,1);
  assert.equal(saved.local.settings.localEdit,true);
  assert.equal(client.getState().revision,5);
- assert.match(client.getState().issue,/restricted/);
+ assert.equal(client.getState().issueKind,'storage');
+ assert.match(client.getState().issue,/saving becomes available/);
 
  blocked = false;
  await client.sync();

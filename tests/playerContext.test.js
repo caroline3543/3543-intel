@@ -143,7 +143,7 @@ test('3573 transfer lookup allows global player search while details stay state-
 test('Events uses compact accessible rows and locks unavailable events',async()=>{
  const {readFileSync}=await import('node:fs');
  const source=readFileSync(new URL('../roster-site/src/site.jsx',import.meta.url),'utf8');
- assert.ok(source.includes("tab==='events'?'Events'"));
+ assert.ok(source.includes("events:'Events'"));
  const command=readFileSync(new URL('../roster-site/src/events/EventCommandCentre.jsx',import.meta.url),'utf8');
  assert.ok(command.includes("disabled={!available}"));
  assert.ok(source.includes("{id:'castle',label:'Castle Battle',description:'Joiner finder',available:true,"));
