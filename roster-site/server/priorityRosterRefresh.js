@@ -74,3 +74,25 @@ export function preparePriorityRefresh(workspace, responses, now = Date.now()) {
     }}}
   };
 }
+
+/** @param {(tags:string[])=>void} [onUnavailable] */
+export async function commitPriorityRefresh(current, snapshots, read, save, onUnavailable) {
+  for (let attempt=0; attempt<2; attempt++) {
+    if (!Number.isSafeInteger(current?.revision) || !Array.isArray(current.data?.players)) {
+      return {status:502,error:'The shared roster could not be opened. Please try again.'};
+    }
+    const result = preparePriorityRefresh(current.data, snapshots);
+    if (attempt===0 && result.unavailable.length) onUnavailable?.(result.unavailable);
+    if (!result.succeeded.length) {
+      return {status:502,error:'No fresh, complete alliance lists came back. Please try again.'};
+    }
+    const saved = await save(current.revision, result.workspace, result.missing);
+    if (Number.isInteger(saved?.queued)) {
+      return {status:200,succeeded:result.succeeded,unavailable:result.unavailable,
+        found:result.found,missing:result.missing.length,queued:saved.queued};
+    }
+    if (saved?.conflict!==true || attempt===1) break;
+    current = await read();
+  }
+  return {status:502,error:'The alliance lists could not be saved. Please try again.'};
+}

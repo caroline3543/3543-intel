@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preparePriorityRefresh} from '../roster-site/server/priorityRosterRefresh.js';
+import {commitPriorityRefresh,preparePriorityRefresh} from '../roster-site/server/priorityRosterRefresh.js';
 import {PRIORITY_ALLIANCES} from '../src/services/state3573Alliances.js';
 
 const now = Date.parse('2026-11-22T20:00:00Z');
@@ -46,7 +46,7 @@ test('missing, stale, partial or duplicate evidence cannot justify an unverified
   assert.deepEqual(result.workspace.players,players);
 });
 
-test('quick button waits for five lists and follows up only on a pending roster', async () => {
+for(const compact of [false,true])test(`quick button waits for all five lists and saves through the ${compact?'compact':'legacy'} path`, async () => {
   const {default:handle}=await import('../roster-site/api/priority-roster-refresh.js');
   const {sessionToken}=await import('../roster-site/server/access.js');
   const host='fixture.example';
@@ -62,9 +62,18 @@ test('quick button waits for five lists and follows up only on a pending roster'
     globalThis.fetch=async (_url, options)=>{
       const input=JSON.parse(options.body);
       calls.push(input.action==='alliance'?input.tag:input.action);
-      if(input.action==='read')return Response.json({revision:2,data:{players:[
-        player('1001','ARC'),player('1002','ARC'),player('1003','FARM')
-      ]}});
+      if(input.action==='read'){
+        assert.equal(input.priorityMode,1);
+        return compact?Response.json({priorityApply:true}):Response.json({revision:2,data:{players:[
+          player('1001','ARC'),player('1002','ARC'),player('1003','FARM')
+        ]}});
+      }
+      if(input.action==='priority-roster-apply'){
+        assert.ok(compact);
+        assert.equal(Object.hasOwn(input,'data'),false);
+        assert.deepEqual(Object.keys(input.snapshots),PRIORITY_ALLIANCES);
+        return Response.json({succeeded:PRIORITY_ALLIANCES,unavailable:[],found:1,missing:1,queued:1});
+      }
       if(input.action==='priority-roster-refresh'){
         saved=input;
         return Response.json({queued:input.missing.length});
@@ -79,9 +88,11 @@ test('quick button waits for five lists and follows up only on a pending roster'
     };
     const res={status(code){this.code=code;return this;},setHeader(){},json(body){return {status:this.code,body};}};
     const result=await handle({method:'POST',headers:{host,origin:'https://'+host,cookie:'__Host-caroline_access='+sessionToken(config)}},res);
-    assert.deepEqual(calls,['read',...PRIORITY_ALLIANCES,'HOT','priority-roster-refresh']);
-    assert.deepEqual(saved.missing,['1001']);
-    assert.equal(saved.data.players[1].allianceTag,'HOT');
+    assert.deepEqual(calls,['read',...PRIORITY_ALLIANCES,'HOT',compact?'priority-roster-apply':'priority-roster-refresh']);
+    if(!compact){
+      assert.deepEqual(saved.missing,['1001']);
+      assert.equal(saved.data.players[1].allianceTag,'HOT');
+    }
     assert.deepEqual(result,{status:200,body:{succeeded:PRIORITY_ALLIANCES,unavailable:[],found:1,missing:1,queued:1}});
   } finally {
     globalThis.fetch=originalFetch;
@@ -89,4 +100,21 @@ test('quick button waits for five lists and follows up only on a pending roster'
       if(value===undefined)delete process.env[key];else process.env[key]=value;
     }
   }
+});
+
+test('a concurrent edit survives priority refresh without sending a conflict workspace to the browser',async()=>{
+  const snapshots=new Map([['HOT',roster('HOT',['1001'])]]);
+  snapshots.get('HOT').data.cached_at=new Date(Date.now()-1000).toISOString();
+  const previous={revision:2,data:{players:[player('1001','ARC')]}};
+  const latest={revision:3,data:{players:[player('1001','ARC',{notes:'Concurrent edit'})]}};
+  const result=await commitPriorityRefresh(previous,snapshots,async()=>latest,async(revision,workspace)=>{
+    if(revision===2)return {conflict:true};
+    assert.equal(revision,3);
+    assert.equal(workspace.players[0].notes,'Concurrent edit');
+    assert.equal(workspace.players[0].allianceTag,'HOT');
+    return {queued:0};
+  });
+  assert.equal(result.status,200);
+  assert.equal(Object.hasOwn(result,'workspace'),false);
+  assert.deepEqual(result.succeeded,['HOT']);
 });

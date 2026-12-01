@@ -1,6 +1,7 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 import {validateWorkspace} from './workspace.js';
 import {commitCastleOperation} from '../../../roster-site/server/castleOperation.js';
+import {commitPriorityRefresh} from '../../../roster-site/server/priorityRosterRefresh.js';
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 function snapshotReply(body:unknown,status:number,compression:unknown,kind:string) {
  if(compression!=='gzip')return reply(body,status);
@@ -70,6 +71,30 @@ Deno.serve(async req=>{
    if(error)throw error;
    return snapshotReply(data,data.conflict?409:200,input.responseCompression,'priority-refresh');
   }
+  if(input.action==='priority-roster-apply'){
+   if(!input.snapshots || typeof input.snapshots!=='object' || Array.isArray(input.snapshots))
+    return reply({error:'Invalid alliance snapshots.'},400);
+   async function read(){
+    const {data,error}=await db.from('caroline_workspaces').select('data,revision').eq('id','3573-leaders').single();
+    if(error)throw error;
+    return data;
+   }
+   try{
+    const membershipEnabled=Deno.env.get('MEMBERSHIP_3573_ENABLED')==='true';
+    const {status,...result}=await commitPriorityRefresh(await read(),new Map(Object.entries(input.snapshots)),read,
+     async (revision:number,workspace:unknown,missing:string[])=>{
+      const {data,error}=await db.rpc('caroline_3573_commit_priority_refresh',{
+       p_revision:revision,p_workspace:validateWorkspace(workspace),p_missing:membershipEnabled?missing:[],
+       p_actor:typeof input.actor==='string'?input.actor:'priority-roster-refresh'
+      });
+      if(error)throw error;
+      return data;
+     },(tags:string[])=>console.warn(JSON.stringify({event:'priority_roster_refresh_incomplete',unavailable:tags})));
+    return reply(result,status);
+   }catch{
+    return reply({error:'The alliance lists could not be saved. Please try again.'},502);
+   }
+  }
   if(input.action==='transfers'){
    // Read-only, service-role RPC. The site server authenticates the leader session.
    const beforeId=input.beforeId??null;
@@ -98,6 +123,12 @@ Deno.serve(async req=>{
    return reply(data,data.conflict?409:200);
   }
   if(input.action==='read'){
+   if(input.priorityMode===1){
+    const {data,error}=await db.from('caroline_workspaces').select('revision')
+     .eq('id','3573-leaders').not('data','is',null).maybeSingle();
+    if(error)throw error;
+    return data?reply({priorityApply:true}):reply({error:'The shared roster is unavailable.'},503);
+   }
    if(Number.isSafeInteger(input.since)&&input.since>=0){
     if(input.deltaVersion===1){
      const {data:delta,error:deltaError}=await db.rpc('caroline_3573_workspace_delta',{p_since:input.since});
