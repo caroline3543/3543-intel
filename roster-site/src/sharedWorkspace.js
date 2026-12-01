@@ -1,5 +1,6 @@
 import {EVENT_NAMES,eventAssignments} from '../../src/services/eventPlanner.js';
 import {sharedData,mergeWorkspace,resolveConflicts,validateWorkspace,sameWorkspaceValue} from '../shared/workspace.js';
+import {applyWorkspaceDeltas} from './workspaceDeltas.js';
 const equal=sameWorkspaceValue;
 const meaningful=data=>Boolean(data?.players?.length||data?.events?.length||data?.customRoles?.length||data?.talPlan);
 export function mergeEventWorkspace(base,mine,shared) {
@@ -53,7 +54,12 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
   if(disposed||running||state.conflicts.length||(!manual&&Date.now()<retryAt))return;
   clearTimeout(retryTimer);retryTimer=null;running=true;state.syncing=true;state.status='Syncing…';emit();
   try{
-   const remote=await request('GET',state.joined&&state.base?{revision:state.revision}:undefined);if(!remote.unchanged){integrate(remote);await persist();}else{state.status=equal(state.local,state.base)?'Shared · all changes saved':'Syncing changes…';if(equal(state.local,state.base))state.issue=null;}emit();
+   let remote=await request('GET',state.joined&&state.base?{revision:state.revision}:undefined);
+   if(Object.hasOwn(remote,'deltas')){
+    try{remote={...remote,data:applyWorkspaceDeltas(state.base,state.revision,remote)};}
+    catch{remote=await request('GET');}
+   }
+   if(!remote.unchanged){integrate(remote);await persist();}else{state.status=equal(state.local,state.base)?'Shared · all changes saved':'Syncing changes…';if(equal(state.local,state.base))state.issue=null;}emit();
    if(!state.joined||state.conflicts.length||equal(state.local,state.base))return;
    validateWorkspace(state.local);state.status='Syncing changes…';emit();
    const snapshot=structuredClone(state.local),revision=state.revision;
@@ -150,7 +156,10 @@ export async function workspaceRequest(method,input){
   }else body=JSON.stringify(input);
   if(body.length>4*1024*1024)throw Error('This save is too large for this browser. Your device copy is kept; download a backup.');
  }
- const response=await fetch('/api/workspace'+(method==='GET'&&input?.revision!=null?'?revision='+input.revision:''),{method,credentials:'same-origin',headers:method==='POST'?{'Content-Type':'application/json'}:undefined,body,signal:AbortSignal.timeout(30000)});
+ const revisionCheck=method==='GET'&&input?.revision!=null;
+ const workspaceSave=method==='POST'&&input?.data&&!input.attendance;
+ const query=revisionCheck?'?revision='+input.revision+'&delta=1':workspaceSave?'?ack=1':'';
+ const response=await fetch('/api/workspace'+query,{method,credentials:'same-origin',headers:method==='POST'?{'Content-Type':'application/json'}:undefined,body,signal:AbortSignal.timeout(30000)});
  const data=await response.json();
  if(response.status===401)window.dispatchEvent(new Event('roster:locked'));
  if(!response.ok&&response.status!==409){
@@ -158,5 +167,6 @@ export async function workspaceRequest(method,input){
   if(data.code==='storage_restricted')error.retryAfterMs=300000;
   throw error;
  }
+ if(workspaceSave&&response.ok&&data.confirmed===true&&!Object.hasOwn(data,'data'))return {...data,data:input.data};
  return data;
 }

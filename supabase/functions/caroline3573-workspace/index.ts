@@ -1,11 +1,13 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 import {validateWorkspace} from './workspace.js';
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
-function snapshotReply(body:unknown,status:number,compression:unknown) {
+function snapshotReply(body:unknown,status:number,compression:unknown,kind:string) {
  if(compression!=='gzip')return reply(body,status);
  const json = JSON.stringify(body);
  if(json.length<32768)return new Response(json,{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
- const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'));
+ const payload = new Blob([json]);
+ console.info(JSON.stringify({event:'workspace_transfer_size',kind,serializedBytes:payload.size}));
+ const stream = payload.stream().pipeThrough(new CompressionStream('gzip'));
  return new Response(stream,{status,headers:{
   'Content-Type':'application/json','Content-Encoding':'gzip','Cache-Control':'no-store'
  }});
@@ -39,7 +41,7 @@ Deno.serve(async req=>{
     p_actor:typeof input.actor==='string'?input.actor:'priority-roster-refresh'
    });
    if(error)throw error;
-   return snapshotReply(data,data.conflict?409:200,input.responseCompression);
+   return snapshotReply(data,data.conflict?409:200,input.responseCompression,'priority-refresh');
   }
   if(input.action==='transfers'){
    // Read-only, service-role RPC. The site server authenticates the leader session.
@@ -70,17 +72,32 @@ Deno.serve(async req=>{
   }
   if(input.action==='read'){
    if(Number.isSafeInteger(input.since)&&input.since>=0){
+    if(input.deltaVersion===1){
+     const {data:delta,error:deltaError}=await db.rpc('caroline_3573_workspace_delta',{p_since:input.since});
+     if(deltaError && !['PGRST202','42883'].includes(deltaError.code))throw deltaError;
+     if(delta)return snapshotReply(delta,200,input.responseCompression,'delta');
+    }
     const {data:version,error:versionError}=await db.from('caroline_workspaces')
      .select('revision,updated_at').eq('id','3573-leaders').eq('revision',input.since).not('data','is',null).maybeSingle();
     if(versionError)throw versionError;
     if(version)return reply({unchanged:true,revision:version.revision,updatedAt:version.updated_at});
    }
    const {data,error}=await db.from('caroline_workspaces').select('data,revision,updated_at').eq('id','3573-leaders').single();
-   if(error)throw error;if(input.since===data.revision&&data.data!=null)return reply({unchanged:true,revision:data.revision,updatedAt:data.updated_at});return snapshotReply({data:data.data,revision:data.revision,updatedAt:data.updated_at,role:'leader'},200,input.responseCompression);
+   if(error)throw error;
+   if(input.since===data.revision&&data.data!=null)return reply({unchanged:true,revision:data.revision,updatedAt:data.updated_at});
+   return snapshotReply({data:data.data,revision:data.revision,updatedAt:data.updated_at,role:'leader'},200,input.responseCompression,'snapshot');
   }
   if(input.action!=='commit'||!Number.isSafeInteger(input.revision)||input.revision<0)return reply({error:'Invalid save request'},400);
   validateWorkspace(input.data);
-  const {data,error}=await db.rpc('caroline_workspace_commit',{expected_revision:input.revision,new_data:input.data,writer:typeof input.actor==='string'?input.actor:'leader'});
-  if(error)throw error;return snapshotReply(data,data.conflict?409:200,input.responseCompression);
+  const writer=typeof input.actor==='string'?input.actor:'leader';
+  if(input.commitAck===1){
+   const {data:ack,error:ackError}=await db.rpc('caroline_3573_workspace_commit_ack',{
+    p_revision:input.revision,p_data:input.data,p_writer:writer
+   });
+   if(!ackError)return snapshotReply(ack,ack.conflict?409:200,input.responseCompression,'save');
+   if(!['PGRST202','42883'].includes(ackError.code))throw ackError;
+  }
+  const {data,error}=await db.rpc('caroline_workspace_commit',{expected_revision:input.revision,new_data:input.data,writer});
+  if(error)throw error;return snapshotReply(data,data.conflict?409:200,input.responseCompression,'save');
  }catch{return reply({error:'Unable to read or save shared data. Check the workspace and retry.'},400);}
 });

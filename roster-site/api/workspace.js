@@ -14,6 +14,7 @@ export default async function handler(req,res){
  if(req.method==='POST'&&!sameOrigin(req))return respond(res,403,{error:'Open this website directly to save.'});
  const body={action:'read',workspaceId:WORKSPACE_ID,actor:access.actor,role:access.role};
  if(req.method==='GET'&&/^\d+$/.test(String(req.query?.revision||'')))body.since=Number(req.query.revision);
+ if(req.query?.delta==='1'&&Number.isSafeInteger(body.since))body.deltaVersion=1;
  const attendance=req.method==='POST' ? req.body?.attendance : null;
  if(req.method==='POST'&&!attendance){
   try{
@@ -22,6 +23,7 @@ export default async function handler(req,res){
    const data=input.encoded?JSON.parse(gunzipSync(Buffer.from(input.encoded,'base64'),{maxOutputLength:24*1024*1024}).toString('utf8')):input.data;
    if(JSON.stringify(data).length>24*1024*1024)throw Error('Workspace is too large. Export a backup.');
    body.action='commit';body.revision=input.revision;body.data=validateEventPlannerData(validateWorkspace(data));
+   if(req.query?.ack==='1')body.commitAck=1;
   }catch(e){return respond(res,400,{error:e.message||'Invalid workspace data.'});}
  }
  const preview=attendancePreviewConfig();
