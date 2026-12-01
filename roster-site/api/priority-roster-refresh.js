@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import {quotaRestricted} from '../server/supabaseQuota.js';
 import {accessContext, respond, sameOrigin} from '../server/access.js';
 import {gameApiConfig} from '../server/gameApi.js';
@@ -13,6 +14,11 @@ export default async function handler(req, res) {
     return respond(res,401,{error:'Leader access is required.'});
   }
   if (!sameOrigin(req)) return respond(res,403,{error:'Open this website directly to refresh.'});
+  const requested=req.body?.tags;
+  if(requested!==undefined&&(!Array.isArray(requested)||requested.some(tag=>!PRIORITY_ALLIANCES.includes(tag)))){
+    return respond(res,400,{error:'Choose one of the priority alliances.'});
+  }
+  const tags=requested?.length?[...new Set(requested)]:PRIORITY_ALLIANCES;
   const config = gameApiConfig();
   if (!config) return respond(res,503,{error:'Alliance refresh is unavailable in this environment.'});
   const {base, key, token} = config;
@@ -45,21 +51,29 @@ export default async function handler(req, res) {
     }
     return initial;
   }
+  const leaseId=randomUUID();
+  const lock=operation=>workspaceResult('workspace-operation-lease',{operation,leaseId,scope:'priority-rosters'});
+  let acquired=false;
   try {
+    const claim=await lock('acquire');
+    if(claim.status!==200)return respond(res,503,{error:'Refresh is temporarily unavailable.'});
+    if(claim.data?.acquired!==true)return respond(res,423,{error:'An alliance refresh is already running.'});
+    acquired=true;
     const current = await workspaceResult('read',{responseCompression:'gzip',priorityMode:1});
     const compact = current.data?.priorityApply===true;
     if(current.status!==200 || (!compact&&!Array.isArray(current.data?.data?.players))){
       return respond(res,502,{error:'The shared roster could not be opened. Please try again.'});
     }
-    const rosters = await Promise.allSettled(PRIORITY_ALLIANCES.map(fetchRoster));
+    const rosters = await Promise.allSettled(tags.map(fetchRoster));
     if(rosters.some(result=>result.status==='fulfilled'&&result.value.status===402))return quotaRestricted(res);
-    const snapshots = new Map(PRIORITY_ALLIANCES.flatMap((tag, i) => {
+    if(rosters.every(result=>result.status==='fulfilled'&&result.value.status===429))return respond(res,429,{error:'Player updates are temporarily paused.'});
+    const snapshots = new Map(tags.flatMap((tag, i) => {
       const result = rosters[i];
       return result.status === 'fulfilled' && result.value.status === 200 ? [[tag,result.value.data]] : [];
     }));
     if(compact){
       const applied = await workspaceResult('priority-roster-apply',{snapshots:Object.fromEntries(snapshots)},30000);
-      return respond(res,applied.status,applied.data);
+      return respond(res,applied.status,{...applied.data,...(Array.isArray(applied.data?.unavailable)&&{unavailable:applied.data.unavailable.filter(tag=>tags.includes(tag))})});
     }
     const {status,...result} = await commitPriorityRefresh(current.data,snapshots,
       async ()=>{
@@ -71,9 +85,11 @@ export default async function handler(req, res) {
         return saved.status===409?{conflict:true}:saved.status===200?saved.data:null;
       },
       tags=>console.warn(JSON.stringify({event:'priority_roster_refresh_incomplete',unavailable:tags})));
-    return respond(res,status,result);
+    return respond(res,status,{...result,...(Array.isArray(result.unavailable)&&{unavailable:result.unavailable.filter(tag=>tags.includes(tag))})});
   } catch(error) {
     if(error.status===402)return quotaRestricted(res);
+  } finally {
+    if(acquired)try{await lock('release');}catch{console.warn('priority_roster_lease_release_unavailable');}
   }
   return respond(res,502,{error:'The alliance lists could not be saved. Please try again.'});
 }

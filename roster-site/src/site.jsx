@@ -4,7 +4,6 @@ import {EventCommandCentre} from './events/EventCommandCentre.jsx';
 import {workspaceRequest} from './sharedWorkspace.js';
 import {playerSearchFields} from '../../src/services/playerNames.js';
 import {useMembershipRefresh} from './useMembershipRefresh.js';
-import {MembershipRefreshStatus} from './components/MembershipRefreshStatus.jsx';
 import {membershipScheduleSummary} from '../../src/services/membershipSummary.js';
 import {applyTalBulk} from './tal/bulkActions.js';
 import {applyTalSheetSnapshot} from './tal/sheetSync.js';
@@ -15,7 +14,10 @@ import {SvsComparison} from './svs/SvsComparison.jsx';
 import {applyBattleAction} from './battle/model.js';
 import {withAutomaticRoles} from './tal/autoRoles.js';
 import {fetchMightpulsePlayer} from '../../src/services/mightpulseService.js';
-import {WorkspaceOptions,WorkspaceAttention} from './components/WorkspaceOptions.jsx';
+import {WorkspaceOptions} from './components/WorkspaceOptions.jsx';
+import {describeWorkspace,membershipAction,relativeTime} from './components/workspaceState.js';
+import {failureKind,publicFailure,systemMessage} from '../shared/systemMessages.js';
+import {usePlayerSpreadsheet} from './usePlayerSpreadsheet.js';
 import {plannedMemberIds} from '../../src/services/talRosterService.js';
 import {useSharedWorkspace} from './useSharedWorkspace.js';
 import {normalizeRankings,rankingProfileUpdates} from '../../src/services/stateRankingsService.js';
@@ -80,8 +82,8 @@ export function SiteApp(){
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; } }
   `}</style>;
   const [access,setAccess]=useState('checking'),[password,setPassword]=useState(''),[remember,setRemember]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
-  useEffect(()=>{fetch('/api/session',{credentials:'same-origin'}).then(r=>r.json()).then(data=>{setAccess(data.authenticated?'open':'locked');if(data.error)setError(data.error);}).catch(()=>{setAccess('locked');setError('Unable to check access. Try again.');});const lock=()=>setAccess('locked');window.addEventListener('roster:locked',lock);return()=>window.removeEventListener('roster:locked',lock);},[]);
-  async function login(event){event.preventDefault();setBusy(true);setError('');try{const response=await fetch('/api/session',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password,remember})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Unable to sign in.');setPassword('');setAccess('open');}catch(e){setError(e.message);}finally{setBusy(false);}}
+  useEffect(()=>{fetch('/api/session',{credentials:'same-origin'}).then(r=>r.json()).then(data=>{setAccess(data.authenticated?'open':'locked');if(data.error)setError(systemMessage('offline').description);}).catch(()=>{setAccess('locked');setError('Unable to check access. Try again.');});const lock=()=>{setAccess('locked');setError(systemMessage('expired').description);};window.addEventListener('roster:locked',lock);return()=>window.removeEventListener('roster:locked',lock);},[]);
+  async function login(event){event.preventDefault();setBusy(true);setError('');try{const response=await fetch('/api/session',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password,remember})});const data=await response.json();if(!response.ok)throw Object.assign(Error('Sign in failed'),{status:response.status});setPassword('');setAccess('open');}catch(e){setError(e.status===401?systemMessage('password').description:e.status===429?'Too many sign-in attempts. Try again in 15 minutes.':publicFailure(e));}finally{setBusy(false);}}
   async function logout(){try{const r=await fetch('/api/session',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json'}});if(!r.ok)throw new Error();setAccess('locked');}catch{setError('Unable to sign out. Try again.');}}
   if(access==='checking')return <>{interactionStyles}<p style={{padding:24,color:C.icy}}>Checking access…</p></>;
   if(access==='open')return <>{interactionStyles}<Members onLogout={logout} error={error} preferences={preferences} onPreferencesChange={updatePreferences}/></>;
@@ -141,13 +143,13 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     if(!sync.joined||sync.conflicts?.length)return {error:'Connect to the shared workspace before recording attendance.'};
     try{
       const result=await workspaceRequest('POST',{attendance});
-      if(result.error)void retry();
+      if(result.error){void retry();return {error:'Attendance could not be confirmed. Tap Retry to check the same save.'};}
       else receiveAttendance(result);
       return result;
     }
     catch(error){
       if(['TimeoutError','AbortError'].includes(error.name))return {error:'Save could not be confirmed. Tap Retry to check or complete the same save.'};
-      throw error;
+      return {error:publicFailure(error,'offline')};
     }
   }
   function setData(value){setSharedData(prev=>{const next=withAutomaticRoles(typeof value==='function'?value(prev):value);latest.current=next;return next;});}
@@ -210,90 +212,47 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
 
   useEffect(()=>{if(sync.ready&&sync.joined&&!sync.conflicts?.length){const normalized=withAutomaticRoles(data);if(normalized!==data)setSharedData(normalized);}},[data,sync.ready,sync.joined,sync.conflicts?.length]);
   const membership=useMembershipRefresh(sync.ready&&sync.joined);
-  const [nameRefresh,setNameRefresh]=useState({status:'idle',done:0,total:0,changes:[],failed:0,error:''});
-  const nameRefreshStop=useRef(false);
-  async function refreshUsernames(){
-    if(refreshing.current){setMessage('Another API refresh is already running.');return;}
-    refreshing.current=true;nameRefreshStop.current=false;
-    const unique=new Map();
-    for(const p of latest.current.players||[]){
-      const fid=String(p.fid||'').trim();
-      if(/^[1-9]\\d{3,14}$/.test(fid)&&!unique.has(fid))unique.set(fid,p);
-    }
-    const targets=[...unique.values()];
-    const changes=[];let failed=0,done=0,firstError='';
-    setNameRefresh({status:'running',done:0,total:targets.length,changes:[],failed:0,error:''});
-    try{
-      for(const p of targets){
-        if(nameRefreshStop.current)break;
-        try{
-          const response=await mightpulseRequest('player',{fid:String(p.fid)});
-          const base=response?.data?.player||response?.data;
-          const id=String(base?.chief_id??base?.fid??response?.data?.chief_id??'');
-          const username=String(base?.nick_name??base?.nickname??base?.name??'').trim();
-          if(id!==String(p.fid)||!username)throw Error('Invalid player response');
-          if(username!==p.username)changes.push({id:p.id,fid:String(p.fid),before:p.username||'',after:username});
-        }catch(e){
-          failed++;if(!firstError)firstError=e.message||'Player lookup failed';
-          if([401,403,429].includes(e.status)||[401,403,429].includes(e.providerStatus)){
-            setMessage(e.status===429||e.providerStatus===429?'API rate limit reached. Review the partial results.':'Username refresh stopped: '+e.message);
-            done++;break;
-          }
-        }
-        done++;
-        setNameRefresh({status:'running',done,total:targets.length,changes:[...changes],failed,error:firstError});
-      }
-      setNameRefresh({status:'review',done,total:targets.length,changes,failed,error:firstError});
-      if(failed)setMessage(`${failed} username lookup(s) failed. ${firstError}`);
-      else if(!targets.length)setMessage('No valid player IDs found to check.');
-    }catch(e){setNameRefresh(v=>({...v,status:'review',error:e.message||'Unexpected refresh error'}));setMessage(e.message||'Username refresh failed');}
-    finally{refreshing.current=false;}
-  }
-  function applyUsernameChanges(){
-    const changes=nameRefresh.changes||[];
-    if(!changes.length)return;
-    const byId=new Map(changes.map(c=>[c.id,c]));
-    setData(prev=>({...prev,players:prev.players.map(p=>{
-      const c=byId.get(p.id);
-      if(!c||p.username!==c.before)return p;
-      return {...p,username:c.after,pastUsernames:[...new Set([...(p.pastUsernames||[]),p.username].filter(Boolean))],profileLastUpdated:new Date().toISOString()};
-    })}));
-    setNameRefresh(v=>({...v,status:'applied'}));
-    setMessage('Username changes saved to the shared roster. Check sync status.');
-  }
-
-  const [syncTick,setSyncTick]=useState(0);
-  const syncPendingSince=useRef(null);
-  useEffect(()=>{if(sync.dirty){if(syncPendingSince.current===null)syncPendingSince.current=Date.now();}else syncPendingSince.current=null;},[sync.dirty]);
-  useEffect(()=>{const timer=setInterval(()=>setSyncTick(n=>n+1),1000);return()=>clearInterval(timer)},[]);
-  const syncLate=Boolean(sync.dirty&&syncPendingSince.current!==null&&Date.now()-syncPendingSince.current>=30000);
-  const syncProblem=Boolean(sync.issue||sync.conflicts?.length||syncLate);
-  const syncLabel=syncProblem?'Sync not working':sync.dirty||sync.syncing?'Syncing':'Synced';
-  const syncColor=syncProblem?'#F07575':sync.dirty||sync.syncing?'#E6BF7B':'#72CBA9';
-  const membershipAge=relativeRefreshAge(membership.refresh?.completedAt);
-  const membershipLabel=membership.running?'Verifying moves':membership.refresh?.completedAt?'Moves checked '+membershipAge.toLowerCase():'Alliance refresh';
+  const [membershipReview,setMembershipReview]=useState(0);
   const [importing,setImporting]=useState(false),[deleting,setDeleting]=useState(null),[message,setMessage]=useState('');
   const [rosterRefreshing,setRosterRefreshing]=useState(false);
   const rosterRefreshLock=useRef(false);
+  const [refreshResult,setRefreshResult]=useState(null);
+  const failedAlliances=useRef([]);
+  const [refreshNotice,setRefreshNotice]=useState('');
+  const sheet=usePlayerSpreadsheet(workspaceOpen,sync,retry);
+  const {dirty}=sync;
+  const syncStatus=describeWorkspace(sync,membership,rosterRefreshing,sheet.fallback,dirty,refreshResult);
+  const syncLabel=({healthy:'Synced',updating:'Updating',pending:'Waiting to sync',fallback:'Spreadsheet data'})[syncStatus.kind]||'Check sync';
+  const syncColor=syncStatus.kind==='healthy'?'#9DDDC6':syncStatus.kind==='updating'?C.icy:C.gold;
+  const syncAge=relativeTime(sync.updatedAt||sync.checkedAt);
+  useEffect(()=>{
+    if(!['limit','storage','provider','busy'].includes(refreshResult))return;
+    const timeout=setTimeout(()=>{setRefreshResult(null);setRefreshNotice('');},refreshResult==='busy'?10000:refreshResult==='provider'?60000:300000);
+    return ()=>clearTimeout(timeout);
+  },[refreshResult]);
+
   async function refreshPriorityRosters(){
     if(rosterRefreshLock.current)return;
     rosterRefreshLock.current=true;
     setRosterRefreshing(true);
-    setMessage('');
+    setRefreshNotice('');
     try{
-      const response=await fetch('/api/priority-roster-refresh',{method:'POST',credentials:'same-origin',signal:AbortSignal.timeout(125000)});
+      const response=await fetch('/api/priority-roster-refresh',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({tags:failedAlliances.current}),signal:AbortSignal.timeout(125000)});
       const result=await response.json();
-      if(!response.ok)throw Error(result.error||'Could not refresh the alliance lists.');
+      if(!response.ok)throw Object.assign(Error('Refresh failed'),{status:response.status,code:result.code});
       const verification=result.missing===0?'No missing players to verify.':
         result.queued===result.missing?`${result.queued} queued for verification.`:
         `${result.missing} missing · ${result.queued} newly queued for verification.`;
-      setMessage(`${result.succeeded.length} of 5 alliance lists refreshed · ${result.found} players found. ${verification}`+
+      failedAlliances.current=result.unavailable;
+      setRefreshResult(result.unavailable.length?'partial':null);
+      setRefreshNotice(`${result.succeeded.length} of ${result.succeeded.length+result.unavailable.length} alliance lists refreshed · ${result.found} players found. ${verification}`+
         (result.unavailable.length?` Still using saved rosters for ${result.unavailable.join(', ')}.`:''));
       await retry();
-    }catch(error){setMessage(error.name==='TimeoutError'?'Alliance refresh timed out. Check sync before trying again.':error.message||'Could not refresh the alliance lists.');}
+    }catch(error){const kind=failureKind(error,'provider');setRefreshResult(kind);setRefreshNotice(kind==='busy'?systemMessage(kind).description:'');}
     finally{rosterRefreshLock.current=false;setRosterRefreshing(false);}
   }
-  const refreshAction=<button style={button} onClick={refreshPriorityRosters} disabled={rosterRefreshing||!!legionRefresh||nameRefresh.status==='running'||!sync.joined||sync.dirty||sync.mode==='join'||!!sync.conflicts?.length}>{rosterRefreshing?'Loading alliance lists…':'Refresh priority alliances'}</button>;
+  const refreshAction=membershipAction({membership,refreshing:rosterRefreshing,blocked:!!sync.issue||!!legionRefresh||!sync.joined||sync.dirty||!!sync.conflicts?.length||sheet.fallback,result:refreshResult});
   const latest=useRef(data);latest.current=data;
   const pendingTalSync=useRef({active:false,sawDirty:false});
   useEffect(()=>{
@@ -301,7 +260,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
    if(!p.active)return;
    if(sync.dirty)p.sawDirty=true;
    if(sync.issue||sync.conflicts?.length){
-    setMessage('TAL changes saved on this device. Sync needs attention; use Review to resolve it.');
+    setMessage(systemMessage(sync.savedOnDevice?'pending':'unsaved').description);
    }else if(p.sawDirty&&!sync.dirty&&!sync.syncing&&sync.joined&&sync.mode==='active'){
     p.active=false;
     setMessage('TAL changes synced to the shared workspace.');
@@ -381,7 +340,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       setData(prev=>{const byId=new Map(rankingProfileUpdates(prev.players,result,'3573').map(p=>[p.id,p]));return {...prev,players:prev.players.map(p=>byId.get(p.id)||p),settings:{...prev.settings,lastApiRefresh:{at:new Date().toISOString(),scope:'Labyrinth',count:updates.length}}};});
       setMessage(`Labyrinth updated for ${updates.length} players. Only returned leaderboard entries were updated; other saved ranks were kept.`);
       return latest.current.players;
-    }catch(e){setMessage(e.message||'Unable to refresh Labyrinth. Try again.');return null;}
+    }catch(e){setMessage(publicFailure(e,'provider'));return null;}
     finally{labBusy.current=false;setRefreshingLab(false);}
   }
   async function refreshLegion(team){
@@ -401,7 +360,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
           if(current){
             setData(prev=>({...prev,players:prev.players.map(p=>p.id===member.id?applyPlayerDetails(p,response,'3573'):p),settings:{...prev.settings,lastApiRefresh:{at:new Date().toISOString(),scope:`${team.host} Legion ${team.number}`,count:done+1}}}));
           }
-        }catch(error){failed++;if([401,403,429].includes(error.status)||[401,403,429].includes(error.providerStatus)){done++;setLegionRefresh({done,total:members.length});reason=error.status===429||error.providerStatus===429?'API limit reached. Try again later.':error.message;break;}}
+        }catch(error){failed++;if([401,403,429].includes(error.status)||[401,403,429].includes(error.providerStatus)){done++;setLegionRefresh({done,total:members.length});reason=publicFailure(error,'provider');break;}}
         done++;setLegionRefresh({done,total:members.length});
       }
       setMessage(`${done-failed-skipped} refreshed${failed?` · ${failed} failed`:''}${skipped?` · ${skipped} need a valid player ID`:''}${stopRefresh.current?' · Stopped':''}. ${reason||'Names and alliance checks updated.'}`);
@@ -414,85 +373,40 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       if(tab==='tal'){const {exportTalWorkbook}=await import('./tal/export.js');exportTalWorkbook({...newPlan(),...data.talPlan},players);}
       else{const {exportWorkbook}=await import('../../src/services/exportXlsx.js');exportWorkbook(data,{includeEvents:false,includePlans:false});}
       setMessage('Excel file ready. Check your downloads.');
+      setWorkspaceOpen(false);
     }catch{setMessage('Couldn’t download the roster. Try again.');}
     finally{setExporting(false);}
   }
   if(!sync.ready)return <p role="status" style={{padding:24,color:C.icy}}>Opening shared workspace…</p>;
   return <main className={['foundry','canyon'].includes(tab)?'caroline-event-main':['events','castle'].includes(tab)?'caroline-command-main':'caroline-main'} style={{margin:'0 auto',paddingBottom:'calc(140px + env(safe-area-inset-bottom, 0px))'}}>
     <div data-workspace-content="" inert={workspaceOpen?'':undefined} aria-hidden={workspaceOpen?'true':undefined}>
-    {tab==='members'?<header style={{padding:'13px 16px 8px'}}>
+    <header style={{padding:'13px 16px 8px'}}>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
-        <div style={{minWidth:0}}><h1 style={{margin:0,fontSize:19,letterSpacing:'-.025em',fontWeight:750}}>3573 · Caroline</h1><p style={{margin:'3px 0 0',fontSize:12,color:C.icy}}>{activePlayers.length} active players</p></div>
+        <div style={{minWidth:0}}><h1 style={{margin:0,fontSize:19,letterSpacing:'-.025em',fontWeight:750}}>3573 · Caroline</h1><p style={{margin:'3px 0 0',fontSize:12,color:C.icy}}>{tab==='members'?activePlayers.length+' active players':({tal:'TAL',changes:'Name Changes',battle:'Battle planner',canyon:'Canyon Clash',foundry:'Foundry',castle:'Castle Battle',events:'Events'})[tab]||'SvS comparison'}</p></div>
         <div style={{display:'flex',alignItems:'center',gap:7}}>
-          <button aria-label="Workspace sync status and details" title="Workspace sync details" onClick={()=>setWorkspaceOpen(true)} style={{background:'transparent',border:0,color:syncProblem?'#F07575':C.icy,minHeight:44,padding:'5px 2px',fontSize:12,display:'flex',alignItems:'center',gap:5}}>
-            <span aria-hidden="true" style={{display:'inline-block',width:7,height:7,borderRadius:'50%',background:syncColor}}/>
-            <span style={{display:'grid',textAlign:'left',gap:2}}><span>{syncLabel}</span><span style={{fontSize:10,color:C.icy,whiteSpace:'nowrap'}}>{membershipLabel}</span></span>
+          <button type="button" aria-label="Workspace sync status and details" onClick={()=>setWorkspaceOpen(true)} style={{background:'transparent',border:0,color:syncColor,minHeight:44,padding:'5px 2px',fontSize:12,display:'flex',alignItems:'center',gap:5}}>
+            <span aria-hidden="true" style={{width:7,height:7,borderRadius:'50%',background:syncColor}}/>
+            <span style={{display:'grid',textAlign:'left',gap:2}}><span>{syncLabel}</span>{syncAge&&<span style={{fontSize:10,color:C.icy,whiteSpace:'nowrap'}}>{syncAge}</span>}</span>
           </button>
-          <details style={{position:'relative'}}><summary aria-label="More workspace actions" style={{listStyle:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',minHeight:44,minWidth:44,borderRadius:10,background:C.section,color:C.icy,fontSize:22}}>⋯</summary>
-            <div style={{position:'absolute',right:0,top:48,zIndex:85,width:235,display:'grid',gap:7,padding:12,background:'#14263A',border:'1px solid '+C.border,borderRadius:13,boxShadow:'0 12px 32px #0009'}}>
-              <strong style={{fontSize:13,marginBottom:2}}>Workspace actions</strong>
-              {refreshAction}
-              <button style={button} onClick={refreshUsernames} disabled={membership.running||!!legionRefresh||nameRefresh.status==='running'||sync.mode==='join'||!!sync.conflicts?.length}>{nameRefresh.status==='running'?'Checking usernames…':'Refresh usernames'}</button>
-              {nameRefresh.status!=='idle'&&<div role="status" style={{padding:10,borderRadius:10,background:C.section,fontSize:12,lineHeight:1.6}}>
-                <strong>{nameRefresh.status==='running'?'Checking usernames':nameRefresh.status==='applied'?'Names saved':'Username review'}</strong>
-                <div>{nameRefresh.done} of {nameRefresh.total} checked · {nameRefresh.changes.length} differences · {nameRefresh.failed} failed</div>{nameRefresh.error&&<div role="alert" style={{color:'#F0B25C'}}>{nameRefresh.error}</div>}
-                {nameRefresh.status==='running'&&<button style={button} onClick={()=>{nameRefreshStop.current=true;}}>Stop</button>}
-                {nameRefresh.status==='review'&&<div style={{maxHeight:220,overflowY:'auto',marginTop:6}}>
-                  {nameRefresh.changes.length===0?<div>No username differences found in successful lookups.</div>:nameRefresh.changes.map(c=><div key={c.id} style={{padding:'6px 0',borderBottom:'1px solid '+C.border,overflowWrap:'anywhere'}}>{c.before||'Unknown'} → <strong>{c.after}</strong> · {c.fid}</div>)}
-                  {nameRefresh.changes.length>0&&<button style={{...button,marginTop:8,width:'100%'}} onClick={applyUsernameChanges}>Apply {nameRefresh.changes.length} username changes</button>}
-                  <p style={{margin:'6px 0 0'}}>API names may be outdated. Review before applying. Other profile fields remain unchanged.</p>
-                </div>}
-              </div>}
-              <button style={button} disabled={exporting} onClick={backup}>{exporting?'Exporting…':'Export roster as Excel'}</button>
-              <button style={button} disabled={sync.syncing||sync.mode==='join'||!!sync.conflicts?.length} onClick={syncNow}>{sync.syncing?'Syncing…':sync.issue?'Retry sync':sync.dirty?'Sync changes':'Check sync'}</button>
-              <button style={button} onClick={()=>setWorkspaceOpen(true)}>Workspace settings</button>
-              <MembershipRefreshStatus refresh={membership.refresh} error={membership.error} revision={sync.revision} schedule={membershipSchedule}/>
-            </div>
-          </details>
+          <button type="button" aria-label="More workspace actions" style={{...button,border:0,minWidth:44,padding:0,fontSize:22}} onClick={()=>setWorkspaceOpen(true)}>⋯</button>
         </div>
       </div>
-      {error&&<p role="alert" style={{fontSize:12,color:C.red,margin:'8px 0 0'}}>{error}</p>}
-    </header>:<header style={{padding:'13px 16px 8px'}}>
-      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
-        <div style={{minWidth:0}}><h1 style={{margin:0,fontSize:19,letterSpacing:'-.025em',fontWeight:750}}>3573 · Caroline</h1><p style={{margin:'3px 0 0',fontSize:12,color:C.icy}}>{tab==='tal'?'TAL':tab==='teams'?'Teams':tab==='changes'?'Name Changes':tab==='battle'?'Battle planner':tab==='canyon'?'Canyon Clash':tab==='castle'?'Castle Battle':tab==='events'?'Events':tab==='members'?'Members':'SvS comparison'}</p></div>
-        <div style={{display:'flex',alignItems:'center',gap:7}}>
-          <button aria-label="Workspace sync status and details" title="Workspace sync details" onClick={()=>setWorkspaceOpen(true)} style={{background:'transparent',border:0,color:syncProblem?'#F07575':C.icy,minHeight:44,padding:'5px 2px',fontSize:12,display:'flex',alignItems:'center',gap:5}}>
-            <span aria-hidden="true" style={{display:'inline-block',width:7,height:7,borderRadius:'50%',background:syncColor}}/>
-            <span style={{display:'grid',textAlign:'left',gap:2}}><span>{syncLabel}</span><span style={{fontSize:10,color:C.icy,whiteSpace:'nowrap'}}>{membershipLabel}</span></span>
-          </button>
-          <details style={{position:'relative'}}><summary aria-label="More workspace actions" style={{listStyle:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',minHeight:44,minWidth:44,borderRadius:10,background:C.section,color:C.icy,fontSize:22}}>⋯</summary>
-            <div style={{position:'absolute',right:0,top:48,zIndex:85,width:235,display:'grid',gap:7,padding:12,background:'#14263A',border:'1px solid '+C.border,borderRadius:13,boxShadow:'0 12px 32px #0009'}}>
-              <strong style={{fontSize:13,marginBottom:2}}>Workspace actions</strong>
-              {refreshAction}
-              <MembershipRefreshStatus refresh={membership.refresh} error={membership.error} revision={sync.revision} schedule={membershipSchedule}/>
-              <button style={button} onClick={refreshUsernames} disabled={membership.running||!!legionRefresh||nameRefresh.status==='running'||sync.mode==='join'||!!sync.conflicts?.length}>{nameRefresh.status==='running'?'Checking usernames…':'Refresh usernames'}</button>
-              {nameRefresh.status!=='idle'&&<div role="status" style={{padding:10,borderRadius:10,background:C.section,fontSize:12,lineHeight:1.6}}>
-                <strong>{nameRefresh.status==='running'?'Checking usernames':nameRefresh.status==='applied'?'Names saved':'Username review'}</strong>
-                <div>{nameRefresh.done} of {nameRefresh.total} checked · {nameRefresh.changes.length} differences · {nameRefresh.failed} failed</div>
-                {nameRefresh.status==='running'&&<button style={button} onClick={()=>{nameRefreshStop.current=true;}}>Stop</button>}
-                {nameRefresh.status==='review'&&<div style={{maxHeight:220,overflowY:'auto',marginTop:6}}>
-                  {nameRefresh.changes.length===0?<div>No username differences found in successful lookups.</div>:nameRefresh.changes.map(c=><div key={c.id} style={{padding:'6px 0',borderBottom:'1px solid '+C.border,overflowWrap:'anywhere'}}>{c.before||'Unknown'} → <strong>{c.after}</strong> · {c.fid}</div>)}
-                  {nameRefresh.changes.length>0&&<button style={{...button,marginTop:8,width:'100%'}} onClick={applyUsernameChanges}>Apply {nameRefresh.changes.length} username changes</button>}
-                  <p style={{margin:'6px 0 0'}}>API names may be outdated. Review before applying. Other profile fields remain unchanged.</p>
-                </div>}
-              </div>}
-              <button style={button} disabled={exporting} onClick={backup}>{exporting?'Exporting…':'Export roster as Excel'}</button>
-              <button style={button} disabled={sync.syncing||sync.mode==='join'||!!sync.conflicts?.length} onClick={syncNow}>{sync.syncing?'Syncing…':sync.issue?'Retry sync':sync.dirty?'Sync changes':'Check sync'}</button>
-              <button style={button} onClick={()=>setWorkspaceOpen(true)}>Workspace settings</button>
-            </div>
-          </details>
-        </div>
-      </div>
-      {error&&<p role="alert" style={{fontSize:12,color:C.red,margin:'8px 0 0'}}>{error}</p>}
-    </header>}
-    <WorkspaceAttention sync={sync} onReview={()=>setWorkspaceOpen(true)}/>
+      {error&&<p role="alert" style={{fontSize:12,color:C.gold,margin:'8px 0 0'}}>{error}</p>}
+    </header>
     {message&&<div role="status" style={{margin:'12px 20px 0',padding:10,color:C.icy,background:C.section,borderRadius:10,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>{message}<button style={button} onClick={()=>setMessage('')} aria-label="Dismiss message">✕</button></div>}
-    <BottomNav tab={tab} onChange={navigate}/>
+    {sheet.fallback&&<section className="ws-fallback" aria-label="Read-only player spreadsheet">
+      <h2>{systemMessage('fallback').title}</h2>
+      <p>{systemMessage('fallback').description}</p>
+      <p>Use Google Sheets to record player edits. Event planning and attendance will be available when the main database reconnects.</p>
+      {sheet.url&&<a href={sheet.url} target="_blank" rel="noopener noreferrer">Open player spreadsheet</a>}
+      <FallbackRoster players={sheet.players}/>
+    </section>}
+    {!sheet.fallback&&<BottomNav tab={tab} onChange={navigate}/>}
     {legionRefresh&&<div role="status" style={{padding:'12px 20px',color:C.icy}}>Refreshing players: {legionRefresh.done} of {legionRefresh.total}<button style={{...button,marginLeft:8}} onClick={()=>{stopRefresh.current=true;}}>Stop after this player</button></div>}
-    {sync.mode!=='join'&&!sync.conflicts?.length&&<div>
+    {!sheet.fallback&&sync.mode!=='join'&&!sync.conflicts?.length&&<div>
     {tab==='members'&&!DEFAULT_ALLIANCES.every(tag=>players.some(p=>p.allianceTag===tag))&&<AllianceSetup players={players} onLoad={importRoster}/>}
     {returnToPlanner&&tab==='members'&&<div style={{position:'sticky',top:0,zIndex:10,padding:'10px 16px',background:'#142438',borderBottom:'1px solid #40546a'}}><button type="button" style={button} onClick={backToPlanner}>← Back to {EVENT_NAMES[returnToPlanner]||'Events'}</button></div>}
-    {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));setMessage('TAL teamwork preferences saved.');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
+    {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking membershipReviewRequest={membershipReview} transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));setMessage('TAL teamwork preferences saved.');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
     {(tab==='events'||returnToPlanner==='events')&&<div hidden={tab!=='events'}><EventCommandCentre
       workspace={sync.base||data} eventCards={eventCards} onPlanner={navigate} onProfile={id=>openPlannerProfile('events',id)}/>
     </div>}
@@ -520,9 +434,22 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     {tab==='tal'&&<section aria-label="Tundra Arms League under development" style={{minHeight:'60vh',display:'flex',alignItems:'center',justifyContent:'center',padding:'32px 20px',textAlign:'center'}}><div style={{maxWidth:320}}><div style={{width:64,height:64,display:'grid',placeItems:'center',borderRadius:20,background:'#203449',margin:'0 auto 18px',color:C.icy}}><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h2 style={{fontSize:22,margin:'0 0 8px'}}>Tundra Arms League</h2><p style={{color:C.icy,fontSize:14,margin:'0 0 8px'}}>Under development</p><p style={{color:'#B8C8D5',fontSize:14,lineHeight:1.5,margin:0}}>TAL planning is temporarily unavailable while improvements are being made.</p></div></section>}
     </div>}
     </div>
-    {workspaceOpen&&<WorkspaceOptions sync={sync} data={data} onPublish={publish} onJoin={join} onRetry={syncNow} onResolve={resolve} onClose={()=>setWorkspaceOpen(false)} onLogout={onLogout} onAlliance={()=>{setWorkspaceOpen(false);setImporting(true);}} onHelp={()=>{setWorkspaceOpen(false);setTourOpen(true);}}/>}
+    {workspaceOpen&&<WorkspaceOptions sync={sync} data={data} status={syncStatus} membership={membership} schedule={membershipSchedule}
+      action={refreshAction} refreshNotice={refreshNotice} sheet={sheet} onSheetSync={sheet.syncNow} onRefresh={refreshAction.label==='Retry failed updates'&&!failedAlliances.current.length?membership.start:refreshPriorityRosters}
+      onReview={()=>{setWorkspaceOpen(false);navigate('members');setMembershipReview(n=>n+1);}} onExport={backup} exporting={exporting}
+      onPublish={publish} onJoin={join} onRetry={syncNow} onResolve={resolve} onClose={()=>setWorkspaceOpen(false)} onLogout={onLogout}
+      onAlliance={()=>{setWorkspaceOpen(false);setImporting(true);}} onHelp={()=>{setWorkspaceOpen(false);setTourOpen(true);}}/>}
     {tourOpen&&!workspaceOpen&&<QuickTour haptics={preferences.haptics} onHapticsChange={haptics=>onPreferencesChange({haptics})} onClose={()=>{onPreferencesChange({tutorialSeen:true});setTourOpen(false);}}/>}
     {importing&&<AllianceImportPanel stateId="3573" players={players} onImport={(rows,assessment)=>importRoster(rows,{reconcileTag:assessment?.authoritative?rows[0]?.allianceTag:null,assessment})} onClose={()=>setImporting(false)}/>}
     {deleting&&<DeleteConfirmModal message="Remove this player from the roster? Their game account is unaffected." onCancel={()=>setDeleting(null)} onConfirm={()=>{setData(prev=>({...prev,players:prev.players.filter(p=>p.id!==deleting)}));setDeleting(null);}}/>}
   </main>;
+}
+
+function FallbackRoster({players}){
+  const [search,setSearch]=useState('');
+  const [limit,setLimit]=useState(25);
+  const matching=players.filter(player=>[player.username,player.allianceTag].some(value=>String(value??'').toLowerCase().includes(search.toLowerCase())));
+  return <><label>Search players <input type="search" value={search} onChange={event=>{setSearch(event.target.value);setLimit(25);}}/></label>
+    <ul>{matching.slice(0,limit).map(p=><li key={p.id}><strong>{p.username}</strong><span>{[p.allianceTag,p.allianceRank,p.furnaceLevel].filter(Boolean).join(' · ')}</span></li>)}</ul>
+    {limit<matching.length&&<button type="button" onClick={()=>setLimit(n=>n+25)}>Show more players</button>}</>;
 }

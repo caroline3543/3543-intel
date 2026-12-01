@@ -128,8 +128,10 @@ export function createMembershipQueueAdapter({query,enabled=async()=>false}) {
         const current=await query("select revision from public.caroline_workspaces where id='3573-leaders'",[]);
         const revision=current?.[0]?.revision;
         if(revision==null)throw Error('Workspace unavailable');
-        const rows=await query('select * from membership_3573.commit_verified_location($1,$2,$3,$4,$5,$6,$7,$8,$9)',
-          [String(job.fid),String(observation.state),observation.tag,observation.at,detectedAt,observation.source,revision,job.id,job.lease_token]);
+        const params=[String(job.fid),String(observation.state),observation.tag,observation.at,detectedAt,observation.source,revision,job.id,job.lease_token];
+        const rows=observation.username
+          ? await query('select * from membership_3573.commit_verified_location($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',[...params,observation.username])
+          : await query('select * from membership_3573.commit_verified_location($1,$2,$3,$4,$5,$6,$7,$8,$9)',params);
         if(rows?.[0]?.outcome==='revision_conflict')continue;
         if(['older_observation','already_verified'].includes(rows?.[0]?.outcome))return false;
         if(rows?.[0]?.applied===true)return true;

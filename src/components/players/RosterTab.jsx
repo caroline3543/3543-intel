@@ -73,7 +73,7 @@ function compareRosterPlayers(a,b,field,direction,events) {
   return (av-bv)*order || fallback();
 }
 
-export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,roles,onSaveCustomRoles,onSavePlayer,onRememberOcrAlias,onUpdatePlayers,onDeletePlayer,onGoToIntel,showToast,onLoadAlliance,legionPlan,onRefreshLegion,legionRefresh,teamworkPreferences,onSaveTeamworkPreferences,enable3573Tracking=false,transferEvents=[]}) {
+export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,roles,onSaveCustomRoles,onSavePlayer,onRememberOcrAlias,onUpdatePlayers,onDeletePlayer,onGoToIntel,showToast,onLoadAlliance,legionPlan,onRefreshLegion,legionRefresh,teamworkPreferences,onSaveTeamworkPreferences,enable3573Tracking=false,transferEvents=[],membershipReviewRequest=0}) {
   const [search,setSearch]=useState('');
   const [filters,setFilters]=useState({...EMPTY_FILTERS});
   const [filtersOpen,setFiltersOpen]=useState(false);
@@ -162,6 +162,11 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
   const currentPlayer=players.find(p=>p.id===viewingPlayer?.id)||viewingPlayer;
   const matchesSearch=p=>!search||[p.username,p.alias,p.fid,...(p.pastUsernames||[])].some(v=>String(v||'').toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   const isTransferred=p=>p.membershipStatus==='transferred_out';
+  useEffect(()=>{
+    if(!membershipReviewRequest)return;
+    setTrackingView('review');
+    setVisibleCount(20);
+  },[membershipReviewRequest]);
   const reviewReasons=enable3573Tracking?membershipExceptions(players):new Map();
   const isReview=p=>reviewReasons.has(p.id);
   const transferView=transferNavigation(transferEvents,membershipNow);

@@ -1,12 +1,13 @@
-import {useEffect, useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
+import {publicFailure} from '../shared/systemMessages.js';
 
-async function request(signal) {
+async function request(signal,method='GET') {
   const response = await fetch('/api/membership-refresh', {
-    signal, credentials:'same-origin', cache:'no-store'
+    method, signal, ...(method==='POST'&&{headers:{'Content-Type':'application/json'},body:JSON.stringify({retryFailed:true})}), credentials:'same-origin', cache:'no-store'
   });
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
-    const error=Error(data?.error || 'Refresh status is unavailable.');
+    const error=Object.assign(Error('Refresh status unavailable'),{status:response.status,code:data?.code});
     if(data?.code==='storage_restricted')error.retryAfterMs=300000;
     throw error;
   }
@@ -16,6 +17,15 @@ async function request(signal) {
 export function useMembershipRefresh(ready) {
   const [refresh, setRefresh] = useState(null);
   const [error, setError] = useState('');
+  const [starting,setStarting]=useState(false);
+  const startLock=useRef(false);
+  async function start(){
+    if(startLock.current||refresh&&!refresh.completedAt)return;
+    startLock.current=true;setStarting(true);
+    try{setRefresh(await request(AbortSignal.timeout(12000),'POST'));setError('');}
+    catch(failure){setError(publicFailure(failure,'provider'));}
+    finally{startLock.current=false;setStarting(false);}
+  }
 
   useEffect(() => {
     if (!ready) return;
@@ -38,7 +48,7 @@ export function useMembershipRefresh(ready) {
         if (!abort.signal.aborted) {
           nextCheck = Date.now() + Math.max(retryDelay,failure.retryAfterMs??0);
           retryDelay = Math.min(retryDelay*2,300000);
-          setError(failure.message);
+          setError(publicFailure(failure,'provider'));
         }
       } finally { pending = false; }
     }
@@ -53,5 +63,5 @@ export function useMembershipRefresh(ready) {
       document.removeEventListener('visibilitychange', load);
     };
   }, [ready]);
-  return {refresh, error, running: Boolean(refresh && !refresh.completedAt)};
+  return {refresh,error,start,running:starting||Boolean(refresh&&!refresh.completedAt)};
 }

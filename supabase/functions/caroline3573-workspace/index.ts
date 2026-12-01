@@ -25,6 +25,15 @@ Deno.serve(async req=>{
   const input=await req.json();
   if(input.workspaceId!=='3573-leaders'||input.role!=='leader')return reply({error:'Leader workspace access required'},403);
   const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
+  if(input.action==='workspace-operation-lease'){
+   if(!['acquire','release'].includes(input.operation)||!['player-sheet','priority-rosters'].includes(input.scope)||typeof input.leaseId!=='string'||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.leaseId)){
+    return reply({error:'Invalid spreadsheet request'},400);
+   }
+   const {data,error}=await db.rpc('caroline_3573_player_sheet_lease',{operation:input.operation,lease_id:input.leaseId,scope:input.scope});
+   if(error)throw error;
+   return reply({acquired:data===true});
+  }
   if(input.action==='castle-availability'){
    const actor=typeof input.actor==='string'?input.actor:'leader';
    let unavailable=false;
@@ -54,7 +63,7 @@ Deno.serve(async req=>{
   if(input.action==='membership-refresh'){
    if(typeof input.start!=='boolean')return reply({error:'Invalid refresh request'},400);
    if(input.start&&Deno.env.get('MEMBERSHIP_3573_ENABLED')!=='true')return reply({error:'Membership refresh is disabled'},503);
-   const {data,error}=await db.rpc('caroline_3573_manual_refresh',{p_start:input.start});
+   const {data,error}=input.start&&input.retryFailed===true?await db.rpc('caroline_3573_retry_failed_memberships'):await db.rpc('caroline_3573_manual_refresh',{p_start:input.start});
    if(error)throw error;
    return reply({refresh:data});
   }

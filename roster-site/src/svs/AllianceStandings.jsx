@@ -1,3 +1,4 @@
+import {publicFailure} from '../../shared/systemMessages.js';
 import {useState} from 'react';
 import {mightpulseRequest} from '../../../src/services/mightpulseService.js';
 import {normalizeRankings} from '../../../src/services/stateRankingsService.js';
@@ -79,7 +80,7 @@ export function AllianceStandings({players=[],lastLabSummary=null,onLabSummary})
    if(next?.stateId!=='3573'||next.board!=='labyrinth'||!Array.isArray(next.rows)||next.rows.length>100||!Number.isFinite(Date.parse(next.retrievedAt)))throw new Error('Invalid Labyrinth response');
    setSnapshot(next);writeLabCache(next);
    onLabSummary?.({...labGroups(next),stateId:'3573',board:'labyrinth',retrievedAt:next.retrievedAt});
-  }catch(e){setError((e?.message||'Could not refresh Labyrinth rankings')+'. Previous results retained.');}
+  }catch(e){setError(publicFailure(e,'provider')+' Previous results retained.');}
   finally{setBusy(false);}
  };
  const savedSummary=lastLabSummary?.stateId==='3573'&&lastLabSummary?.board==='labyrinth'&&Number.isFinite(Date.parse(lastLabSummary?.retrievedAt))?lastLabSummary:null;

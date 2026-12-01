@@ -14,7 +14,7 @@ export function gameApiConfig(env = process.env) {
 }
 
 export const isAttendancePreview = (env = process.env) =>
-  env.VERCEL_ENV === 'preview' && env.VERCEL_GIT_COMMIT_REF === 'fix/3573-event-reliability-preview';
+  env.VERCEL_ENV === 'preview' && ['fix/3573-event-reliability-preview','work/3573-workspace-player-sheets'].includes(env.VERCEL_GIT_COMMIT_REF);
 
 export function attendancePreviewConfig(env=process.env) {
   if (!isAttendancePreview(env)) return null;

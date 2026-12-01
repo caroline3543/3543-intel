@@ -50,9 +50,11 @@ export function verifiedPlayerLocation(response, expectedFid, now=Date.now()) {
   const at=providerObservationTime(observedAt,now);
   const rank=tag && (normalizeAllianceRank(alliance.rank_label) ?? normalizeAllianceRank(alliance.rank) ??
     normalizeAllianceRank(base.alliance_rank_label) ?? normalizeAllianceRank(base.alliance_rank));
+  const rawName=base.nick_name??base.nickname;
+  const username=typeof rawName==='string'&&rawName.trim()&&rawName.length<=128?rawName:null;
   const allianceName=tag && typeof alliance.name==='string' ? alliance.name.trim() : '';
   return {status:'verified',fresh:true,fid,state,tag,at,source:'whiteoutstats-player',
-    ...(rank?{rank}:{}),...(allianceName?{allianceName}:{})};
+    ...(username?{username}:{}),...(rank?{rank}:{}),...(allianceName?{allianceName}:{})};
 }
 
 export function verifiedAllianceRoster(response, state, tag, now = Date.now()) {

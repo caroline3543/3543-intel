@@ -50,6 +50,7 @@ export function mergeAllianceProfiles(existing, rows, stateId) {
     const incomingCapture=Date.parse(row.capturedAt || '');
     if (previous && Number.isFinite(priorCapture) && Number.isFinite(incomingCapture) && incomingCapture < priorCapture) continue;
     const patch = providerProfilePatch(row);
+    if(previous?.usernameVerifiedAt&&(!Number.isFinite(incomingCapture)||incomingCapture<Date.parse(previous.usernameVerifiedAt)))delete patch.username;
     const at = new Date().toISOString();
     const snapshot = {...(previous?.providerStats || {})};
     for (const [key,value] of Object.entries(row)) if (value != null && value !== '') snapshot[key] = value;

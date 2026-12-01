@@ -21,7 +21,7 @@ export default async function handler(req, res) {
       method:'POST',
       headers:{'Content-Type':'application/json', apikey:key, Authorization:'Bearer ' + key, 'x-caroline-site-key':token},
       body:JSON.stringify({
-        workspaceId:WORKSPACE_ID, role:access.role, action:'membership-refresh', start:req.method === 'POST'
+        workspaceId:WORKSPACE_ID, role:access.role, action:'membership-refresh', start:req.method === 'POST',retryFailed:req.body?.retryFailed===true
       }),
       signal:AbortSignal.timeout(10000)
     });
