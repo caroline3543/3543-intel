@@ -147,8 +147,9 @@ try{
       console.log('Refresh evidence', JSON.stringify(summary));
       continue;
     }
-    await page.getByText('Move & transfer verification complete',{exact:true}).waitFor();
+    await page.getByText('Verification finished · some checks failed',{exact:true}).waitFor();
     await page.getByText('2 active players without a verified refresh in the past 72 hours').waitFor();
+    await page.getByText('2 due by schedule · 0 within schedule · 0 need manual review').waitFor();
     await page.getByText('2 changed · 645 unchanged').waitFor();
     await page.getByText('1 missing membership · 1 failed').waitFor();
     await page.getByText('Refresh details',{exact:true}).click();
