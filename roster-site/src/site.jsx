@@ -1,3 +1,4 @@
+import {loadTemporaryRosters,saveTemporaryRosters} from './temporaryRosters.js';
 import {preparePriorityRefresh} from '../server/priorityRosterRefresh.js';
 import {CastleJoinerFinder} from './castle/CastleJoinerFinder.jsx';
 import {castleBoard} from '../../src/services/castleJoiners.js';
@@ -141,7 +142,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const filteredRoster=useRef(null);
   const localInitial=useRef(null);if(!localInitial.current)localInitial.current=loadFromStorage(empty);
   const {data,setData:setSharedData,sync,receiveAttendance,publish,join,retry,resolve}=useSharedWorkspace(localInitial.current);
-  const [pendingRosterSnapshots,setPendingRosterSnapshots]=useState(null);
+  const [pendingRosterSnapshots,setPendingRosterSnapshots]=useState(()=>loadTemporaryRosters(sessionStorage));
   const pendingRoster=pendingRosterSnapshots?preparePriorityRefresh(data,pendingRosterSnapshots):null;
   const [pendingView,setPendingView]=useState('members');
   async function saveAttendance(attendance){
@@ -248,12 +249,13 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       if(!response.ok)throw Object.assign(Error('Refresh failed'),{status:response.status,code:result.code});
       if(result.persistence==='pending'){
         const snapshots=new Map(Object.entries(result.snapshots||{}));
+        const retained=saveTemporaryRosters(sessionStorage,snapshots);
         setPendingRosterSnapshots(snapshots);
         setPendingView('members');
         setWorkspaceOpen(false);
         failedAlliances.current=result.unavailable;
         setRefreshResult(result.unavailable.length?'partial':null);
-        setRefreshNotice('Fresh game data is available in a temporary read-only view. Shared verification is pending.');
+        setRefreshNotice(retained?'Fresh game data is available in a temporary read-only view. Shared verification is pending.':'Fresh game data is visible, but could not be retained on this device.');
         return;
       }
       const verification=result.missing===0?'No missing players to verify.':
@@ -263,6 +265,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       setRefreshResult(result.unavailable.length?'partial':null);
       setRefreshNotice(`${result.succeeded.length} of ${result.succeeded.length+result.unavailable.length} alliance lists refreshed · ${result.found} players found. ${verification}`+
         (result.unavailable.length?` Still using saved rosters for ${result.unavailable.join(', ')}.`:''));
+      saveTemporaryRosters(sessionStorage,null);
       setPendingRosterSnapshots(null);
       await retry();
     }catch(error){const kind=failureKind(error,'provider');setRefreshResult(kind);setRefreshNotice(kind==='busy'?systemMessage(kind).description:'');}
@@ -424,7 +427,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     {pendingRoster&&<section className="ws-fallback" aria-label="Temporary game data">
       <h2>Fresh game data · not synced</h2>
       <p>These alliance observations are temporary. Your saved player records are unchanged. Missing players still need verification. Refresh again when cloud saving returns.</p>
-      <button type="button" onClick={()=>setPendingRosterSnapshots(null)}>Close temporary view</button>
+      <button type="button" onClick={()=>{saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);}}>Close temporary view</button>
       <div role="group" aria-label="Temporary data views" style={{display:'flex',flexWrap:'wrap',gap:8}}>{[['members','Members'],['compare','Compare'],['foundry','Foundry'],['canyon','Canyon Clash']].map(([id,label])=><button key={id} type="button" aria-pressed={pendingView===id} onClick={()=>setPendingView(id)}>{label}</button>)}</div>
       {pendingView==='members'&&<FallbackRoster players={pendingRoster.workspace?.players||[]}/>}
       {pendingView==='compare'&&<TemporaryAllianceSummary players={pendingRoster.workspace?.players||[]}/>}
