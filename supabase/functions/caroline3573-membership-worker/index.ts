@@ -1,12 +1,17 @@
 // STAGED ONLY. Private scheduled worker; no public or browser access.
 // Requires DATABASE_URL, WHITEOUTSTATS_API_KEY, MEMBERSHIP_3573_CRON_SECRET
 // and explicit MEMBERSHIP_3573_ENABLED=true after production approval.
+import {reserveSharedProviderCredits} from "../../../src/services/sharedProviderBudget.js";
 import postgres from "npm:postgres@3.4.7";
 import {createMembershipWorker} from "../../../src/services/automaticMembershipWorker.js";
 import {createManualMembershipStore,processManualMembershipBatch} from "../../../src/services/manualMembershipRefresh.js";
 import {createMembershipQueueAdapter} from "../../../src/services/automaticMembershipQueueAdapter.js";
 import {verifiedAllianceRoster,verifiedPlayerLocation,verifiedProviderUsage} from "../../../src/services/verifiedPlayerLocation.js";
 
+const sharedGuard=async(credits:number)=>{
+ if(Deno.env.get("SHARED_PROVIDER_BUDGET_ENABLED")!=="1")return;
+ if(!await reserveSharedProviderCredits({credits,env:{KV_REST_API_URL:Deno.env.get("KV_REST_API_URL"),KV_REST_API_TOKEN:Deno.env.get("KV_REST_API_TOKEN")}}))throw Error("Shared provider allowance exhausted");
+};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{
  status,headers:{"content-type":"application/json","cache-control":"no-store"}
 });
@@ -33,6 +38,7 @@ Deno.serve(async(req)=>{
   if(!/^[1-9]\d{3,14}$/.test(fid))return json({error:"A valid test FID is required"},400);
   try{
    const headers={Authorization:"Bearer "+apiKey,Accept:"application/json"};
+   await sharedGuard(2);
    const [usageRes,playerRes]=await Promise.all([
     fetch("https://api.whiteoutstats.com/v1/usage",{headers,signal:AbortSignal.timeout(15000)}),
     fetch("https://api.whiteoutstats.com/v1/players/"+fid+"?include=base",{headers,signal:AbortSignal.timeout(15000)})
@@ -53,6 +59,7 @@ Deno.serve(async(req)=>{
    const tag=String(input.tag||"");
    if(tag){
     if(!/^[A-Za-z0-9_]{1,16}$/.test(tag))return json({error:"Invalid test alliance tag"},400);
+    await sharedGuard(1);
     const allianceRes=await fetch("https://api.whiteoutstats.com/v1/alliances/3573/"+encodeURIComponent(tag)+"?include=info,roster",{headers,signal:AbortSignal.timeout(15000)});
     const alliancePayload=await allianceRes.json();
     const alliance=alliancePayload?.data??alliancePayload;
@@ -81,6 +88,7 @@ Deno.serve(async(req)=>{
   query,enabled:async()=>Deno.env.get("MEMBERSHIP_3573_ENABLED")==="true"
  });
  const upstream=async(path:string)=>{
+  await sharedGuard(1);
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),20000);
   try{
@@ -98,6 +106,7 @@ Deno.serve(async(req)=>{
    if(fids.length<1||fids.length>20||fids.some(fid=>!/^[1-9]\d{3,14}$/.test(fid)))throw Error("Invalid batch");
    const url=new URL("https://api.whiteoutstats.com/v1/players");
    url.search=new URLSearchParams({ids:fids.join(","),include:"base",wait:"5",max_age:"3600"}).toString();
+   await sharedGuard(fids.length);
    const response=await fetch(url,{
     headers:{Authorization:"Bearer "+apiKey,Accept:"application/json"},signal:AbortSignal.timeout(15000)
    });
