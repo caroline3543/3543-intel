@@ -27,7 +27,7 @@ export function describeWorkspace(sync,membership,refreshing,fallback,isPending=
 export function membershipAction({membership,refreshing,blocked,result}) {
   if(refreshing||membership.running||result==='busy') return {label:'Updating…',disabled:true};
   if(result==='limit') return {label:'Refresh temporarily paused',disabled:true};
-  if(blocked||['storage','provider'].includes(result)||membership.error) return {label:'Refresh unavailable',disabled:true};
+  if(blocked||result==='provider') return {label:'Refresh unavailable',disabled:true};
   if(result==='partial'||membership.refresh?.failed) return {label:'Retry failed updates',disabled:false};
   return {label:'Refresh priority alliances',disabled:false};
 }
