@@ -148,7 +148,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const [pendingView,setPendingView]=useState('members');
   const [temporaryPlan,setTemporaryPlan]=useState(null);
   const temporaryBlocked=()=>{setMessage('This action requires shared saving. Your saved records are unchanged.');return {error:'Shared saving is unavailable.'};};
-  useEffect(()=>{if(!pendingRosterSnapshots)return;const timer=setTimeout(()=>{saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);},3600000);return ()=>clearTimeout(timer);},[pendingRosterSnapshots]);
+  useEffect(()=>{if(!pendingRosterSnapshots)return;const timer=setTimeout(()=>{saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);setTemporaryPlan(null);},3600000);return ()=>clearTimeout(timer);},[pendingRosterSnapshots]);
   async function saveAttendance(attendance){
     if(!sync.joined||sync.conflicts?.length)return {error:'Connect to the shared workspace before recording attendance.'};
     try{
@@ -257,7 +257,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
         const retained=saveTemporaryRosters(sessionStorage,combined);
         setPendingRosterSnapshots(combined);
         setPendingView('members');
-        setTemporaryPlan(null);
+
         setWorkspaceOpen(false);
         failedAlliances.current=result.unavailable;
         setRefreshResult(result.unavailable.length?'partial':null);
@@ -273,6 +273,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
         (result.unavailable.length?` Still using saved rosters for ${result.unavailable.join(', ')}.`:''));
       saveTemporaryRosters(sessionStorage,null);
       setPendingRosterSnapshots(null);
+      setTemporaryPlan(null);
       await retry();
     }catch(error){const kind=failureKind(error,'provider');setRefreshResult(kind);setRefreshNotice(kind==='busy'?systemMessage(kind).description:'');}
     finally{rosterRefreshLock.current=false;setRosterRefreshing(false);}
@@ -437,7 +438,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       <div role="group" aria-label="Temporary data views" style={{display:'flex',flexWrap:'wrap',gap:8}}>{[['members','Members'],['compare','Compare'],['foundry','Foundry'],['canyon','Canyon Clash']].map(([id,label])=><button key={id} type="button" aria-pressed={pendingView===id} onClick={()=>setPendingView(id)}>{label}</button>)}</div>
       {pendingView==='members'&&<RosterTab players={pendingRoster.workspace?.players||[]} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} enable3573Tracking onSavePlayer={temporaryBlocked} onUpdatePlayers={temporaryBlocked} onDeletePlayer={temporaryBlocked} onSaveCustomRoles={temporaryBlocked} onRememberOcrAlias={temporaryBlocked} onSaveTeamworkPreferences={temporaryBlocked} onLoadAlliance={temporaryBlocked} onRefreshLegion={temporaryBlocked} showToast={setMessage} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}}/>}
       {pendingView==='compare'&&<SvsComparison players={pendingRoster.workspace?.players||[]} lastLabSummary={null} onLabSummary={()=>{}}/>}
-      {['foundry','canyon'].includes(pendingView)&&<><p>Temporary planning only. Changes are not saved to the shared workspace. Attendance and player edits are unavailable.</p><EventPlanner key={pendingView} kind={pendingView} players={(pendingRoster.workspace?.players||[]).filter(p=>p.membershipStatus!=='transferred_out')} attendancePlayers={pendingRoster.workspace?.players||[]} storage={(temporaryPlan||pendingRoster.workspace).foundry} onUpdate={action=>setTemporaryPlan(prev=>updateEventPlanner(prev||structuredClone(pendingRoster.workspace),action))} onScreenshotUpdate={temporaryBlocked} onAttendanceUpdate={temporaryBlocked} onRememberOcrAlias={temporaryBlocked} onSaveExtractionInstructions={temporaryBlocked} onSaveTeamworkPreferences={temporaryBlocked} onUpdatePlayerLanguage={temporaryBlocked} onOpenPlayerProfile={()=>setPendingView('members')} teamworkPreferences={data.talTeamPreferences||{}}/></>}
+      {['foundry','canyon'].includes(pendingView)&&<><p>Temporary planning only. Changes are not saved to the shared workspace. Attendance and player edits are unavailable.</p><EventPlanner key={pendingView} kind={pendingView} players={(pendingRoster.workspace?.players||[]).filter(p=>p.membershipStatus!=='transferred_out')} attendancePlayers={pendingRoster.workspace?.players||[]} storage={(temporaryPlan||pendingRoster.workspace).foundry} onUpdate={action=>setTemporaryPlan(prev=>updateEventPlanner({...structuredClone(pendingRoster.workspace),foundry:prev?.foundry||pendingRoster.workspace.foundry},action))} onScreenshotUpdate={temporaryBlocked} onAttendanceUpdate={temporaryBlocked} onRememberOcrAlias={temporaryBlocked} onSaveExtractionInstructions={temporaryBlocked} onSaveTeamworkPreferences={temporaryBlocked} onUpdatePlayerLanguage={temporaryBlocked} onOpenPlayerProfile={()=>setPendingView('members')} teamworkPreferences={data.talTeamPreferences||{}}/></>}
     </section>}
     {sheet.fallback&&<section className="ws-fallback" aria-label="Read-only player spreadsheet">
       <h2>{systemMessage('fallback').title}</h2>
