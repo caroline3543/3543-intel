@@ -1,3 +1,4 @@
+import {reserveSharedProviderCredits} from "../../../src/services/sharedProviderBudget.js";
 import {verifiedProviderUsage} from "../../../src/services/verifiedPlayerLocation.js";
 import { playerDetailsPath } from "./playerDetails.js";
 import { rankingsPath } from "./rankings.js";
@@ -105,6 +106,7 @@ Deno.serve(async req => {
   // A second, shared budget guard covers all calls made through this proxy,
   // not just the membership worker. Existing 300/day site limits remain.
   try {
+    if(Deno.env.get("SHARED_PROVIDER_BUDGET_ENABLED")==="1"&&!await reserveSharedProviderCredits({credits:2,env:{KV_REST_API_URL:Deno.env.get("KV_REST_API_URL"),KV_REST_API_TOKEN:Deno.env.get("KV_REST_API_TOKEN")}}))return respond({error:"Shared API allowance exhausted."},429,origin);
     const usageResponse = await fetch(API_ROOT + "/usage", {
       headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
       redirect: "error",
