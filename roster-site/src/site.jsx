@@ -143,6 +143,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const {data,setData:setSharedData,sync,receiveAttendance,publish,join,retry,resolve}=useSharedWorkspace(localInitial.current);
   const [pendingRosterSnapshots,setPendingRosterSnapshots]=useState(null);
   const pendingRoster=pendingRosterSnapshots?preparePriorityRefresh(data,pendingRosterSnapshots):null;
+  const [pendingView,setPendingView]=useState('members');
   async function saveAttendance(attendance){
     if(!sync.joined||sync.conflicts?.length)return {error:'Connect to the shared workspace before recording attendance.'};
     try{
@@ -248,6 +249,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       if(result.persistence==='pending'){
         const snapshots=new Map(Object.entries(result.snapshots||{}));
         setPendingRosterSnapshots(snapshots);
+        setPendingView('members');
         setWorkspaceOpen(false);
         failedAlliances.current=result.unavailable;
         setRefreshResult(result.unavailable.length?'partial':null);
@@ -423,7 +425,10 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       <h2>Fresh game data · not synced</h2>
       <p>These alliance observations are temporary. Your saved player records are unchanged. Missing players still need verification. Refresh again when cloud saving returns.</p>
       <button type="button" onClick={()=>setPendingRosterSnapshots(null)}>Close temporary view</button>
-      <FallbackRoster players={pendingRoster.workspace?.players||[]}/>
+      <div role="group" aria-label="Temporary data views" style={{display:'flex',flexWrap:'wrap',gap:8}}>{[['members','Members'],['compare','Compare'],['foundry','Foundry'],['canyon','Canyon Clash']].map(([id,label])=><button key={id} type="button" aria-pressed={pendingView===id} onClick={()=>setPendingView(id)}>{label}</button>)}</div>
+      {pendingView==='members'&&<FallbackRoster players={pendingRoster.workspace?.players||[]}/>}
+      {pendingView==='compare'&&<TemporaryAllianceSummary players={pendingRoster.workspace?.players||[]}/>}
+      {['foundry','canyon'].includes(pendingView)&&<><p>Use this fresh roster as a planning reference. Saved registrations and attendance are unchanged.</p><FallbackRoster players={(pendingRoster.workspace?.players||[]).filter(p=>p.membershipStatus!=='transferred_out')}/></>}
     </section>}
     {sheet.fallback&&<section className="ws-fallback" aria-label="Read-only player spreadsheet">
       <h2>{systemMessage('fallback').title}</h2>
@@ -432,7 +437,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       {sheet.url&&<a href={sheet.url} target="_blank" rel="noopener noreferrer">Open player spreadsheet</a>}
       <FallbackRoster players={sheet.players}/>
     </section>}
-    {!sheet.fallback&&<BottomNav tab={tab} onChange={navigate}/>}
+    {!pendingRoster&&!sheet.fallback&&<BottomNav tab={tab} onChange={navigate}/>}
     {legionRefresh&&<div role="status" style={{padding:'12px 20px',color:C.icy}}>Refreshing players: {legionRefresh.done} of {legionRefresh.total}<button style={{...button,marginLeft:8}} onClick={()=>{stopRefresh.current=true;}}>Stop after this player</button></div>}
     {!pendingRoster&&!sheet.fallback&&sync.mode!=='join'&&!sync.conflicts?.length&&<div>
     {tab==='members'&&!DEFAULT_ALLIANCES.every(tag=>players.some(p=>p.allianceTag===tag))&&<AllianceSetup players={players} onLoad={importRoster}/>}
@@ -483,4 +488,10 @@ function FallbackRoster({players}){
   return <><label>Search players <input type="search" value={search} onChange={event=>{setSearch(event.target.value);setLimit(25);}}/></label>
     <ul>{matching.slice(0,limit).map(p=><li key={p.id}><strong>{p.username}</strong><span>{[p.allianceTag,p.allianceRank,p.furnaceLevel,p.cityPower].filter(Boolean).join(' · ')}</span></li>)}</ul>
     {limit<matching.length&&<button type="button" onClick={()=>setLimit(n=>n+25)}>Show more players</button>}</>;
+}
+
+function TemporaryAllianceSummary({players}){
+ const groups=new Map();
+ for(const p of players){if(p.membershipStatus==='transferred_out')continue;const tag=p.allianceTag||'No alliance';const g=groups.get(tag)||{count:0};g.count++;groups.set(tag,g);}
+ return <table><thead><tr><th>Alliance</th><th>Players</th></tr></thead><tbody>{[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([tag,g])=><tr key={tag}><td>{tag}</td><td>{g.count}</td></tr>)}</tbody></table>;
 }
