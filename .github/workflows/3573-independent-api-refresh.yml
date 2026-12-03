@@ -11,7 +11,14 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: node --test tests/3573-independent-api-refresh.test.js
+      - run: node --test tests/3573-independent-api-refresh.test.js tests/3573-independent-api-budget.test.js tests/3573-independent-lookup.test.js tests/3573-shared-provider-budget.test.js
+      - name: Test atomic reservations against real local Redis
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y redis-server
+          redis-server --version
+          redis-server --port 16379 --save "" --appendonly no --daemonize yes
+          node --test tests/3573-shared-provider-redis.integration.mjs
       - run: npm ci
       - run: npm test
       - run: npm run build
