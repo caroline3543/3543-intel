@@ -29,7 +29,9 @@ test('verified provider roster survives storage 402, but provider 402 never beco
    assert.deepEqual(merged.workspace.players,local.players);
    assert.equal(merged.workspace.settings.lastApiRefresh.scope,'Priority alliance rosters');
    providerStatus=402;
-   assert.equal((await invoke()).status,402);
+   const restricted=await invoke();
+   assert.equal(restricted.status,503);
+   assert.equal(restricted.body.code,'storage_restricted');
    req.headers.cookie='';
    const count=calls.length;
    assert.equal((await invoke()).status,401);
