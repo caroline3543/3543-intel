@@ -1,4 +1,4 @@
-import {reserveIndependentCredit} from './independentApiBudget.js';
+import {reserveIndependentCredit,reserveUsageProbe} from './independentApiBudget.js';
 import {playerDetailsPath} from '../../supabase/functions/caroline3573/playerDetails.js';
 import {rankingsPath} from '../../supabase/functions/caroline3573/rankings.js';
 const ROOT='https://api.whiteoutstats.com/v1';
@@ -17,7 +17,7 @@ export function independentLookupPath(input){
  default:return null;
  }
 }
-export async function independentLookup(input,{env=process.env,fetcher=fetch,reserve=reserveIndependentCredit,timeout=95000}={}){
+export async function independentLookup(input,{env=process.env,fetcher=fetch,reserve=reserveIndependentCredit,probe=reserveUsageProbe,timeout=95000}={}){
  const fail=(status,error)=>({status,data:{error}});
  const path=independentLookupPath(input);
  if(!path)return fail(400,'Invalid game data request.');
@@ -25,6 +25,7 @@ export async function independentLookup(input,{env=process.env,fetcher=fetch,res
  if(!key||!/^wos_[\x21-\x7E]+$/.test(key))return fail(503,'Game data access is not configured.');
  const headers={Authorization:'Bearer '+key,Accept:'application/json'};
  try{
+  if(!await probe({env,fetcher}))return fail(429,'Player updates are temporarily paused.');
   const usage=await fetcher(ROOT+'/usage',{headers,redirect:'error',signal:AbortSignal.timeout(10000)});
   if(!usage.ok)throw Error('Usage unavailable');
   if(!await reserve({usage:await usage.json(),env,fetcher}))return fail(429,'Player updates are temporarily paused.');
