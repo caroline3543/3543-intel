@@ -1,3 +1,4 @@
+import {reserveSharedProviderCredits} from "../../src/services/sharedProviderBudget.js";
 import {reserveIndependentCredit,reserveUsageProbe} from './independentApiBudget.js';
 import {playerDetailsPath} from '../../supabase/functions/caroline3573/playerDetails.js';
 import {rankingsPath} from '../../supabase/functions/caroline3573/rankings.js';
@@ -17,7 +18,7 @@ export function independentLookupPath(input){
  default:return null;
  }
 }
-export async function independentLookup(input,{env=process.env,fetcher=fetch,reserve=reserveIndependentCredit,probe=reserveUsageProbe,timeout=95000}={}){
+export async function independentLookup(input,{env=process.env,fetcher=fetch,reserve=reserveIndependentCredit,probe=reserveUsageProbe,shared=reserveSharedProviderCredits,timeout=95000}={}){
  const fail=(status,error)=>({status,data:{error}});
  const path=independentLookupPath(input);
  if(!path)return fail(400,'Invalid game data request.');
@@ -26,6 +27,7 @@ export async function independentLookup(input,{env=process.env,fetcher=fetch,res
  const headers={Authorization:'Bearer '+key,Accept:'application/json'};
  try{
   if(!await probe({env,fetcher}))return fail(429,'Player updates are temporarily paused.');
+  if(!await shared({env,fetcher,credits:2}))return fail(429,'Player updates are temporarily paused.');
   const usage=await fetcher(ROOT+'/usage',{headers,redirect:'error',signal:AbortSignal.timeout(10000)});
   if(!usage.ok)throw Error('Usage unavailable');
   if(!await reserve({usage:await usage.json(),env,fetcher}))return fail(429,'Player updates are temporarily paused.');
