@@ -11,10 +11,14 @@ test('verified provider roster survives storage 402, but provider 402 never beco
  const tag=PRIORITY_ALLIANCES[0], at=new Date().toISOString();
  Object.assign(process.env,{SESSION_SECRET:'s'.repeat(40),ACCESS_PASSWORD_HASH:'salt:hash',GAME_API_URL:'https://example.supabase.co',GAME_API_PUBLIC_KEY:'test',GAME_SITE_TOKEN:'test',VERCEL_ENV:'production'});
  const payload={data:{ok:true,fresh:true,kid:3573,tag,cached_at:at,alliance:{kid:3573,abbr:tag,count:0},members:[]}};
- let providerStatus=200, calls=[];
+ let providerStatus=200, calls=[], failBeforeRead=true;
  globalThis.fetch=async(url,options)=>{
    calls.push(url);
-   return new Response(JSON.stringify(url.endsWith('/caroline3573')?payload:{}),{status:url.endsWith('/caroline3573')?providerStatus:402});
+   if(url.endsWith('/caroline3573'))return new Response(JSON.stringify(payload),{status:providerStatus});
+   const body=JSON.parse(options.body);
+   if(!failBeforeRead&&body.action==='workspace-operation-lease')return new Response(JSON.stringify({acquired:true}));
+   if(!failBeforeRead&&body.action==='read')return new Response(JSON.stringify({priorityApply:true}));
+   return new Response('{}',{status:402});
  };
  const req={method:'POST',headers:{host:'example.test',origin:'https://example.test',cookie:'__Host-caroline_access='+sessionToken()},body:{tags:[tag]}};
  const invoke=async()=>{let status,body;await handler(req,{setHeader(){},status(n){status=n;return this;},json(v){body=v;return this;}});return {status,body};};
@@ -28,6 +32,11 @@ test('verified provider roster survives storage 402, but provider 402 never beco
    const merged=preparePriorityRefresh(local,new Map(Object.entries(result.body.snapshots)));
    assert.deepEqual(merged.workspace.players,local.players);
    assert.equal(merged.workspace.settings.lastApiRefresh.scope,'Priority alliance rosters');
+   failBeforeRead=false;
+   const afterRead=await invoke();
+   assert.equal(afterRead.status,200);
+   assert.equal(afterRead.body.persistence,'pending');
+   assert.deepEqual(afterRead.body.snapshots,result.body.snapshots);
    providerStatus=402;
    const restricted=await invoke();
    assert.equal(restricted.status,503);
