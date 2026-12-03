@@ -1,3 +1,4 @@
+import {preparePriorityRefresh} from '../server/priorityRosterRefresh.js';
 import {CastleJoinerFinder} from './castle/CastleJoinerFinder.jsx';
 import {castleBoard} from '../../src/services/castleJoiners.js';
 import {EventCommandCentre} from './events/EventCommandCentre.jsx';
@@ -242,6 +243,14 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
         body:JSON.stringify({tags:failedAlliances.current}),signal:AbortSignal.timeout(125000)});
       const result=await response.json();
       if(!response.ok)throw Object.assign(Error('Refresh failed'),{status:response.status,code:result.code});
+      if(result.persistence==='pending'){
+        const snapshots=new Map(Object.entries(result.snapshots||{}));
+        const saved=await setData(prev=>preparePriorityRefresh(prev,snapshots).workspace||prev);
+        failedAlliances.current=result.unavailable;
+        setRefreshResult(result.unavailable.length?'partial':null);
+        setRefreshNotice(saved?.error?'Fresh game data is visible, but device saving failed. Keep this page open.':'Fresh game data is available on this device. Shared verification and sync are pending.');
+        return;
+      }
       const verification=result.missing===0?'No missing players to verify.':
         result.queued===result.missing?`${result.queued} queued for verification.`:
         `${result.missing} missing · ${result.queued} newly queued for verification.`;
@@ -253,7 +262,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     }catch(error){const kind=failureKind(error,'provider');setRefreshResult(kind);setRefreshNotice(kind==='busy'?systemMessage(kind).description:'');}
     finally{rosterRefreshLock.current=false;setRosterRefreshing(false);}
   }
-  const refreshAction=membershipAction({membership,refreshing:rosterRefreshing,blocked:!!sync.issue||!!legionRefresh||!sync.joined||sync.dirty||!!sync.conflicts?.length||sheet.fallback,result:refreshResult});
+  const refreshAction=membershipAction({membership,refreshing:rosterRefreshing,blocked:!!legionRefresh||!sync.ready||!sync.joined||!!sync.conflicts?.length,result:refreshResult});
   const latest=useRef(data);latest.current=data;
   const pendingTalSync=useRef({active:false,sawDirty:false});
   useEffect(()=>{
@@ -447,7 +456,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     </div>}
     </div>
     {workspaceOpen&&<WorkspaceOptions sync={sync} data={data} status={syncStatus} membership={membership} schedule={membershipSchedule}
-      action={refreshAction} refreshNotice={refreshNotice} sheet={sheet} onSheetSync={sheet.syncNow} onRefresh={refreshAction.label==='Retry failed updates'&&!failedAlliances.current.length?membership.start:refreshPriorityRosters}
+      action={refreshAction} refreshNotice={refreshNotice} sheet={sheet} onSheetSync={sheet.syncNow} onRefresh={refreshAction.label==='Retry failed updates'&&!failedAlliances.current.length&&!sync.issue?membership.start:refreshPriorityRosters}
       onReview={()=>{setWorkspaceOpen(false);navigate('members');setMembershipReview(n=>n+1);}} onExport={backup} exporting={exporting} canExportFiltered={tab==='members'&&!sheet.fallback} canExportTal={tab==='tal'}
       onPublish={publish} onJoin={join} onRetry={syncNow} onResolve={resolve} onClose={()=>setWorkspaceOpen(false)} onLogout={onLogout}
       onAlliance={()=>{setWorkspaceOpen(false);setImporting(true);}} onHelp={()=>{setWorkspaceOpen(false);setTourOpen(true);}}/>}
