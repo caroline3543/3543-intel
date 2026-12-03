@@ -84,7 +84,7 @@ export function SiteApp(){
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; } }
   `}</style>;
   const [access,setAccess]=useState('checking'),[password,setPassword]=useState(''),[remember,setRemember]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
-  useEffect(()=>{fetch('/api/session',{credentials:'same-origin'}).then(r=>r.json()).then(data=>{setAccess(data.authenticated?'open':'locked');if(data.error)setError(systemMessage('offline').description);}).catch(()=>{setAccess('locked');setError('Unable to check access. Try again.');});const lock=()=>{setAccess('locked');setError(systemMessage('expired').description);};window.addEventListener('roster:locked',lock);return()=>window.removeEventListener('roster:locked',lock);},[]);
+  useEffect(()=>{fetch('/api/session',{credentials:'same-origin'}).then(r=>r.json()).then(data=>{setAccess(data.authenticated?'open':'locked');if(data.error)setError(systemMessage('offline').description);}).catch(()=>{setAccess('locked');setError('Unable to check access. Try again.');});const lock=()=>{saveTemporaryRosters(sessionStorage,null);setAccess('locked');setError(systemMessage('expired').description);};window.addEventListener('roster:locked',lock);return()=>window.removeEventListener('roster:locked',lock);},[]);
   async function login(event){event.preventDefault();setBusy(true);setError('');try{const response=await fetch('/api/session',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password,remember})});const data=await response.json();if(!response.ok)throw Object.assign(Error('Sign in failed'),{status:response.status});setPassword('');setAccess('open');}catch(e){setError(e.status===401?systemMessage('password').description:e.status===429?'Too many sign-in attempts. Try again in 15 minutes.':publicFailure(e));}finally{setBusy(false);}}
   async function logout(){try{const r=await fetch('/api/session',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json'}});if(!r.ok)throw new Error();setAccess('locked');}catch{setError('Unable to sign out. Try again.');}}
   if(access==='checking')return <>{interactionStyles}<p style={{padding:24,color:C.icy}}>Checking access…</p></>;
@@ -253,8 +253,9 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       if(!response.ok)throw Object.assign(Error('Refresh failed'),{status:response.status,code:result.code});
       if(result.persistence==='pending'){
         const snapshots=new Map(Object.entries(result.snapshots||{}));
-        const retained=saveTemporaryRosters(sessionStorage,snapshots);
-        setPendingRosterSnapshots(snapshots);
+        const combined=new Map([...(pendingRosterSnapshots||[]),...snapshots]);
+        const retained=saveTemporaryRosters(sessionStorage,combined);
+        setPendingRosterSnapshots(combined);
         setPendingView('members');
         setTemporaryPlan(null);
         setWorkspaceOpen(false);
