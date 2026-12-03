@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {quotaRestricted} from '../server/supabaseQuota.js';
 import {accessContext, respond, sameOrigin} from '../server/access.js';
+import {independentLookup} from '../server/independentLookup.js';
 import {gameApiConfig} from '../server/gameApi.js';
 import {preparePriorityRefresh, commitPriorityRefresh} from '../server/priorityRosterRefresh.js';
 import {WORKSPACE_ID} from '../shared/workspace.js';
@@ -19,10 +20,12 @@ export default async function handler(req, res) {
     return respond(res,400,{error:'Choose one of the priority alliances.'});
   }
   const tags=requested?.length?[...new Set(requested)]:PRIORITY_ALLIANCES;
+  const direct=process.env.VERCEL_ENV==='preview'&&process.env.INDEPENDENT_API_PREVIEW==='1';
   const config = gameApiConfig();
-  if (!config) return respond(res,503,{error:'Alliance refresh is unavailable in this environment.'});
-  const {base, key, token} = config;
+  if (!config&&!direct) return respond(res,503,{error:'Alliance refresh is unavailable in this environment.'});
+  const {base, key, token} = config||{};
   async function call(name, body, timeout) {
+    if(!config)throw Error('Shared storage unavailable');
     const response = await fetch(base + '/functions/v1/' + name, {
       method:'POST', signal:AbortSignal.timeout(timeout),
       headers:{'Content-Type':'application/json', apikey:key, Authorization:'Bearer '+key, 'x-caroline-site-key':token},
@@ -39,7 +42,7 @@ export default async function handler(req, res) {
     return result;
   }
   async function fetchRoster(tag) {
-    const lookup = wait => call('caroline3573', {action:'alliance', state:3573, tag, wait}, (wait + 15) * 1000);
+    const lookup = wait => direct?independentLookup({action:'alliance',state:3573,tag,wait},{timeout:(wait+15)*1000}):call('caroline3573', {action:'alliance', state:3573, tag, wait}, (wait + 15) * 1000);
     const initial = await lookup(25);
     const payload = initial.data?.data;
     const retryAfter = Number(payload?.retry_after);
@@ -62,7 +65,8 @@ export default async function handler(req, res) {
   }
   try {
     let current;
-    try {
+    // Direct preview must never write to the live shared workspace.
+    if(!direct)try {
       const claim=await lock('acquire');
       if(claim.status===200&&claim.data?.acquired!==true)return respond(res,423,{error:'An alliance refresh is already running.'});
       acquired=claim.status===200&&claim.data?.acquired===true;
