@@ -143,8 +143,10 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const localInitial=useRef(null);if(!localInitial.current)localInitial.current=loadFromStorage(empty);
   const {data,setData:setSharedData,sync,receiveAttendance,publish,join,retry,resolve}=useSharedWorkspace(localInitial.current);
   const [pendingRosterSnapshots,setPendingRosterSnapshots]=useState(()=>loadTemporaryRosters(sessionStorage));
-  const pendingRoster=pendingRosterSnapshots?preparePriorityRefresh(data,pendingRosterSnapshots):null;
+  const pendingCandidate=pendingRosterSnapshots?preparePriorityRefresh(data,pendingRosterSnapshots):null;
+  const pendingRoster=pendingCandidate?.succeeded?.length?pendingCandidate:null;
   const [pendingView,setPendingView]=useState('members');
+  useEffect(()=>{if(!pendingRosterSnapshots)return;const timer=setTimeout(()=>{saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);},3600000);return ()=>clearTimeout(timer);},[pendingRosterSnapshots]);
   async function saveAttendance(attendance){
     if(!sync.joined||sync.conflicts?.length)return {error:'Connect to the shared workspace before recording attendance.'};
     try{
@@ -430,7 +432,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       <button type="button" onClick={()=>{saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);}}>Close temporary view</button>
       <div role="group" aria-label="Temporary data views" style={{display:'flex',flexWrap:'wrap',gap:8}}>{[['members','Members'],['compare','Compare'],['foundry','Foundry'],['canyon','Canyon Clash']].map(([id,label])=><button key={id} type="button" aria-pressed={pendingView===id} onClick={()=>setPendingView(id)}>{label}</button>)}</div>
       {pendingView==='members'&&<FallbackRoster players={pendingRoster.workspace?.players||[]}/>}
-      {pendingView==='compare'&&<TemporaryAllianceSummary players={pendingRoster.workspace?.players||[]}/>}
+      {pendingView==='compare'&&<SvsComparison players={pendingRoster.workspace?.players||[]} lastLabSummary={null} onLabSummary={()=>{}}/>}
       {['foundry','canyon'].includes(pendingView)&&<><p>Use this fresh roster as a planning reference. Saved registrations and attendance are unchanged.</p><FallbackRoster players={(pendingRoster.workspace?.players||[]).filter(p=>p.membershipStatus!=='transferred_out')}/></>}
     </section>}
     {sheet.fallback&&<section className="ws-fallback" aria-label="Read-only player spreadsheet">
@@ -476,7 +478,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     {workspaceOpen&&<WorkspaceOptions sync={sync} data={data} status={syncStatus} membership={membership} schedule={membershipSchedule}
       action={refreshAction} refreshNotice={refreshNotice} sheet={sheet} onSheetSync={sheet.syncNow} onRefresh={refreshAction.label==='Retry failed updates'&&!failedAlliances.current.length&&!sync.issue?membership.start:refreshPriorityRosters}
       onReview={()=>{setWorkspaceOpen(false);navigate('members');setMembershipReview(n=>n+1);}} onExport={backup} exporting={exporting} canExportFiltered={tab==='members'&&!sheet.fallback} canExportTal={tab==='tal'}
-      onPublish={publish} onJoin={join} onRetry={syncNow} onResolve={resolve} onClose={()=>setWorkspaceOpen(false)} onLogout={onLogout}
+      onPublish={publish} onJoin={join} onRetry={syncNow} onResolve={resolve} onClose={()=>setWorkspaceOpen(false)} onLogout={()=>{saveTemporaryRosters(sessionStorage,null);onLogout();}}
       onAlliance={()=>{setWorkspaceOpen(false);setImporting(true);}} onHelp={()=>{setWorkspaceOpen(false);setTourOpen(true);}}/>}
     {tourOpen&&!workspaceOpen&&!sheet.fallback&&!sync.issue&&<QuickTour haptics={preferences.haptics} onHapticsChange={haptics=>onPreferencesChange({haptics})} onClose={()=>{onPreferencesChange({tutorialSeen:true});setTourOpen(false);}}/>}
     {importing&&<AllianceImportPanel stateId="3573" players={players} onImport={(rows,assessment)=>importRoster(rows,{reconcileTag:assessment?.authoritative?rows[0]?.allianceTag:null,assessment})} onClose={()=>setImporting(false)}/>}
