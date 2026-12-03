@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {reserveSharedProviderCredits} from '../src/services/sharedProviderBudget.js';
+const exec=promisify(execFile);
+test('real Redis serializes simultaneous weighted reservations',async()=>{
+ const cli=async(...args)=>(await exec('redis-cli',['-p','16379','--raw',...args.map(String)])).stdout.trim();
+ await cli('FLUSHDB');
+ const fetcher=async(url,opts)=>new Response(JSON.stringify({result:Number(await cli(...JSON.parse(opts.body)))}));
+ const env={KV_REST_API_URL:'https://test.upstash.io',KV_REST_API_TOKEN:'test'};
+ const now=86400000;
+ const results=await Promise.all(Array.from({length:20},()=>reserveSharedProviderCredits({env,credits:5,fetcher,now})));
+ assert.equal(results.filter(Boolean).length,10);
+ assert.equal(await cli('GET','3573:account:minute:1440'),'50');
+ assert.equal(await cli('GET','3573:account:day:1'),'50');
+ await cli('SET','3573:account:day:1',3999);
+ assert.equal(await reserveSharedProviderCredits({env,credits:2,fetcher,now:now+60000}),false);
+ assert.equal(await reserveSharedProviderCredits({env,credits:1,fetcher,now:now+60000}),true);
+});
