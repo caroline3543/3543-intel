@@ -8,8 +8,8 @@ test('Redis reservation sends one atomic command with verified usage and shared 
   assert.equal(url,env.KV_REST_API_URL);
   const command=JSON.parse(opts.body);
   assert.equal(command[0],'EVAL');
-  assert.equal(command[2],3);
-  assert.deepEqual(command.slice(3),['3573:site:1','3573:provider:day:1','3573:provider:minute:1440',20,2]);
+  assert.equal(command[2],4);
+  assert.deepEqual(command.slice(3),['3573:site:1','3573:provider:day:1','3573:provider:minute:1440','3573:site:hour:24',20,2]);
   return new Response(JSON.stringify({result:1}));
  };
  assert.equal(await reserveIndependentCredit({usage,env,fetcher,now:86400000}),true);
