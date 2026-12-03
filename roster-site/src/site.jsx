@@ -146,6 +146,8 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const pendingCandidate=pendingRosterSnapshots?preparePriorityRefresh(data,pendingRosterSnapshots):null;
   const pendingRoster=pendingCandidate?.succeeded?.length?pendingCandidate:null;
   const [pendingView,setPendingView]=useState('members');
+  const [temporaryPlan,setTemporaryPlan]=useState(null);
+  const temporaryBlocked=()=>{setMessage('This action requires shared saving. Your saved records are unchanged.');return {error:'Shared saving is unavailable.'};};
   useEffect(()=>{if(!pendingRosterSnapshots)return;const timer=setTimeout(()=>{saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);},3600000);return ()=>clearTimeout(timer);},[pendingRosterSnapshots]);
   async function saveAttendance(attendance){
     if(!sync.joined||sync.conflicts?.length)return {error:'Connect to the shared workspace before recording attendance.'};
@@ -254,6 +256,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
         const retained=saveTemporaryRosters(sessionStorage,snapshots);
         setPendingRosterSnapshots(snapshots);
         setPendingView('members');
+        setTemporaryPlan(null);
         setWorkspaceOpen(false);
         failedAlliances.current=result.unavailable;
         setRefreshResult(result.unavailable.length?'partial':null);
@@ -431,9 +434,9 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       <p>These alliance observations are temporary. Your saved player records are unchanged. Missing players still need verification. Refresh again when cloud saving returns.</p>
       <button type="button" onClick={()=>{saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);}}>Close temporary view</button>
       <div role="group" aria-label="Temporary data views" style={{display:'flex',flexWrap:'wrap',gap:8}}>{[['members','Members'],['compare','Compare'],['foundry','Foundry'],['canyon','Canyon Clash']].map(([id,label])=><button key={id} type="button" aria-pressed={pendingView===id} onClick={()=>setPendingView(id)}>{label}</button>)}</div>
-      {pendingView==='members'&&<FallbackRoster players={pendingRoster.workspace?.players||[]}/>}
+      {pendingView==='members'&&<RosterTab players={pendingRoster.workspace?.players||[]} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} enable3573Tracking onSavePlayer={temporaryBlocked} onUpdatePlayers={temporaryBlocked} onDeletePlayer={temporaryBlocked} onSaveCustomRoles={temporaryBlocked} onRememberOcrAlias={temporaryBlocked} onSaveTeamworkPreferences={temporaryBlocked} onLoadAlliance={temporaryBlocked} onRefreshLegion={temporaryBlocked} showToast={setMessage} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}}/>}
       {pendingView==='compare'&&<SvsComparison players={pendingRoster.workspace?.players||[]} lastLabSummary={null} onLabSummary={()=>{}}/>}
-      {['foundry','canyon'].includes(pendingView)&&<><p>Use this fresh roster as a planning reference. Saved registrations and attendance are unchanged.</p><FallbackRoster players={(pendingRoster.workspace?.players||[]).filter(p=>p.membershipStatus!=='transferred_out')}/></>}
+      {['foundry','canyon'].includes(pendingView)&&<><p>Temporary planning only. Changes are not saved to the shared workspace. Attendance and player edits are unavailable.</p><EventPlanner key={pendingView} kind={pendingView} players={(pendingRoster.workspace?.players||[]).filter(p=>p.membershipStatus!=='transferred_out')} attendancePlayers={pendingRoster.workspace?.players||[]} storage={(temporaryPlan||data).foundry} onUpdate={action=>setTemporaryPlan(prev=>updateEventPlanner(prev||structuredClone(data),action))} onScreenshotUpdate={temporaryBlocked} onAttendanceUpdate={temporaryBlocked} onRememberOcrAlias={temporaryBlocked} onSaveExtractionInstructions={temporaryBlocked} onSaveTeamworkPreferences={temporaryBlocked} onUpdatePlayerLanguage={temporaryBlocked} onOpenPlayerProfile={()=>setPendingView('members')} teamworkPreferences={data.talTeamPreferences||{}}/></>}
     </section>}
     {sheet.fallback&&<section className="ws-fallback" aria-label="Read-only player spreadsheet">
       <h2>{systemMessage('fallback').title}</h2>
