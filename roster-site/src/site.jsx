@@ -141,6 +141,8 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const filteredRoster=useRef(null);
   const localInitial=useRef(null);if(!localInitial.current)localInitial.current=loadFromStorage(empty);
   const {data,setData:setSharedData,sync,receiveAttendance,publish,join,retry,resolve}=useSharedWorkspace(localInitial.current);
+  const [pendingRosterSnapshots,setPendingRosterSnapshots]=useState(null);
+  const pendingRoster=pendingRosterSnapshots?preparePriorityRefresh(data,pendingRosterSnapshots):null;
   async function saveAttendance(attendance){
     if(!sync.joined||sync.conflicts?.length)return {error:'Connect to the shared workspace before recording attendance.'};
     try{
@@ -245,10 +247,11 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       if(!response.ok)throw Object.assign(Error('Refresh failed'),{status:response.status,code:result.code});
       if(result.persistence==='pending'){
         const snapshots=new Map(Object.entries(result.snapshots||{}));
-        const saved=await setData(prev=>preparePriorityRefresh(prev,snapshots).workspace||prev);
+        setPendingRosterSnapshots(snapshots);
+        setWorkspaceOpen(false);
         failedAlliances.current=result.unavailable;
         setRefreshResult(result.unavailable.length?'partial':null);
-        setRefreshNotice(saved?.error?'Fresh game data is visible, but device saving failed. Keep this page open.':'Fresh game data is available on this device. Shared verification and sync are pending.');
+        setRefreshNotice('Fresh game data is available in a temporary read-only view. Shared verification is pending.');
         return;
       }
       const verification=result.missing===0?'No missing players to verify.':
@@ -258,6 +261,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       setRefreshResult(result.unavailable.length?'partial':null);
       setRefreshNotice(`${result.succeeded.length} of ${result.succeeded.length+result.unavailable.length} alliance lists refreshed · ${result.found} players found. ${verification}`+
         (result.unavailable.length?` Still using saved rosters for ${result.unavailable.join(', ')}.`:''));
+      setPendingRosterSnapshots(null);
       await retry();
     }catch(error){const kind=failureKind(error,'provider');setRefreshResult(kind);setRefreshNotice(kind==='busy'?systemMessage(kind).description:'');}
     finally{rosterRefreshLock.current=false;setRosterRefreshing(false);}
@@ -415,6 +419,12 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       {error&&<p role="alert" style={{fontSize:12,color:C.gold,margin:'8px 0 0'}}>{error}</p>}
     </header>
     {message&&<div role="status" style={{margin:'12px 20px 0',padding:10,color:C.icy,background:C.section,borderRadius:10,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>{message}<button style={button} onClick={()=>setMessage('')} aria-label="Dismiss message">✕</button></div>}
+    {pendingRoster&&<section className="ws-fallback" aria-label="Temporary game data">
+      <h2>Fresh game data · not synced</h2>
+      <p>These alliance observations are temporary. Your saved player records are unchanged. Missing players still need verification. Refresh again when cloud saving returns.</p>
+      <button type="button" onClick={()=>setPendingRosterSnapshots(null)}>Close temporary view</button>
+      <FallbackRoster players={pendingRoster.workspace?.players||[]}/>
+    </section>}
     {sheet.fallback&&<section className="ws-fallback" aria-label="Read-only player spreadsheet">
       <h2>{systemMessage('fallback').title}</h2>
       <p>{systemMessage('fallback').description}</p>
@@ -424,7 +434,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     </section>}
     {!sheet.fallback&&<BottomNav tab={tab} onChange={navigate}/>}
     {legionRefresh&&<div role="status" style={{padding:'12px 20px',color:C.icy}}>Refreshing players: {legionRefresh.done} of {legionRefresh.total}<button style={{...button,marginLeft:8}} onClick={()=>{stopRefresh.current=true;}}>Stop after this player</button></div>}
-    {!sheet.fallback&&sync.mode!=='join'&&!sync.conflicts?.length&&<div>
+    {!pendingRoster&&!sheet.fallback&&sync.mode!=='join'&&!sync.conflicts?.length&&<div>
     {tab==='members'&&!DEFAULT_ALLIANCES.every(tag=>players.some(p=>p.allianceTag===tag))&&<AllianceSetup players={players} onLoad={importRoster}/>}
     {returnToPlanner&&tab==='members'&&<div style={{position:'sticky',top:0,zIndex:10,padding:'10px 16px',background:'#142438',borderBottom:'1px solid #40546a'}}><button type="button" style={button} onClick={backToPlanner}>← Back to {EVENT_NAMES[returnToPlanner]||'Events'}</button></div>}
     {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking membershipReviewRequest={membershipReview} onVisiblePlayers={rows=>{filteredRoster.current=rows;}} transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));setMessage('TAL teamwork preferences saved.');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
@@ -471,6 +481,6 @@ function FallbackRoster({players}){
   const [limit,setLimit]=useState(25);
   const matching=players.filter(player=>[player.username,player.allianceTag].some(value=>String(value??'').toLowerCase().includes(search.toLowerCase())));
   return <><label>Search players <input type="search" value={search} onChange={event=>{setSearch(event.target.value);setLimit(25);}}/></label>
-    <ul>{matching.slice(0,limit).map(p=><li key={p.id}><strong>{p.username}</strong><span>{[p.allianceTag,p.allianceRank,p.furnaceLevel].filter(Boolean).join(' · ')}</span></li>)}</ul>
+    <ul>{matching.slice(0,limit).map(p=><li key={p.id}><strong>{p.username}</strong><span>{[p.allianceTag,p.allianceRank,p.furnaceLevel,p.cityPower].filter(Boolean).join(' · ')}</span></li>)}</ul>
     {limit<matching.length&&<button type="button" onClick={()=>setLimit(n=>n+25)}>Show more players</button>}</>;
 }
