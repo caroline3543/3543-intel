@@ -504,16 +504,71 @@ replaced** by a paste-only roster import:
   branch that isn't `fix/3573-paste-only` but does include this roster-site
   work, including this one.
 
-## 9. Exact next executable action
+## 9. Batch G — final regression/security sweep: DONE, no new issues
 
-1. **User:** give me the current Supabase dashboard egress figure (see
-   section 4) so Batch B's main open question — is egress actually high
-   right now — can be answered with real data instead of a stale number;
-   decide whether to push the `events` RLS migration (section 4) through
-   the normal Supabase flow; and decide OCR-upload's fate (section 8) —
-   delete the two obsolete test files, or treat them as the spec for
-   restoring the feature.
-2. Proceed to Batch G (final regression/security sweep) — re-run the full
-   `npm test` suite, both production builds, and a final pass with the
-   `security-review` skill or `silent-failure-hunter` subagent per
-   CLAUDE.md, now that Batches A–F are each individually verified.
+Scoped a security review to this session's actual code diff rather than the
+`security-review` skill's own default git range: the skill's internal
+`git diff --name-only origin/HEAD...` resolved against `main`, which predates
+the 485-file `fix/3573-independent-api-refresh` merge this branch already
+carries, producing an unusable 485+-file list. Used
+`git diff 2588c35..HEAD -- . ':!docs' ':!.claude/skills'` instead — exactly
+this session's own commits, excluding the handover doc and skill markdown —
+and reviewed that 8-file/342-line diff directly against the skill's security
+categories (injection, auth/authz, crypto/secrets, deserialization/XSS, data
+exposure):
+
+- `roster-site/server/presenceStore.js` — the only runtime-logic change
+  (Batch A's INCRBY-before-check reorder). Confirmed intentional, correctly
+  implements the exact charge-on-rejection fix CLAUDE.md requires, and is
+  covered by a real-Redis test proving the budget still advances on a
+  rejected reservation and that retries short-circuit on the cheap
+  pre-check without re-running `HGETALL`/`INCRBY`. No new issue.
+- `roster-site/src/components/WorkspaceOptions.jsx` — wires in
+  `MembershipRefreshStatus` with props sourced entirely from existing
+  internal app/sync state; the component itself is unchanged. No new
+  attacker-controlled surface.
+- `supabase/migrations/20261204000000_events_owner_policy_initplan.sql` —
+  wraps `auth.uid()` in `(select auth.uid())`, a scalar-subquery rewrite
+  that is semantically identical to the direct call (the compared UUID
+  literal is unchanged); an initplan performance fix, not a policy-logic
+  change.
+- `.claude/hooks/block-production-infra.py` / `.claude/settings.json` — the
+  agent's own guardrail tooling (blocks prod deploys/migrations/force-push
+  for *this session*, not application attack surface). A theoretical
+  regex-bypass here has no exploitation path against a real user or system.
+- `CLAUDE.md` and the two test files — documentation and test-only changes,
+  out of scope for a security pass.
+
+**No HIGH or MEDIUM confidence findings.**
+
+Re-ran the full regression suite after the review, clean on all three:
+
+```
+npm test                   → 704/704 pass, 0 fail
+npm run build               → root app builds clean (1,625.52 kB main chunk, pre-existing size warning only)
+npx vite build roster-site  → roster-site builds clean (780.00 kB main chunk, pre-existing size warning only)
+```
+
+Batches A–G are now each individually verified. Nothing in this pass
+required a code change — Batch G was audit-only.
+
+## 10. Exact next executable action
+
+Everything executable without the user has been done — Batches A–G are
+complete and pushed to `origin/claude/state-3573-phase-2-h0iv79`. Three
+items need the user directly, none of which block anything else:
+
+1. The current Supabase dashboard egress figure (section 4) — Batch B's
+   main open question, "is egress actually high right now," needs this to
+   move from a stale number to real data.
+2. Whether to push the `events` RLS migration (section 4,
+   `20261204000000_events_owner_policy_initplan.sql`) through the normal
+   Supabase flow — reviewed and verified equivalent in section 4 and again
+   in section 9's security pass, but deliberately left unapplied per the
+   "no production Supabase mutations" constraint.
+3. OCR-upload's fate (section 8) — delete
+   `tests/3573-ocr-upload-browser.mjs` / `tests/3573-ocr-review-browser.mjs`
+   as obsolete, or treat them as the spec for restoring the screenshot-OCR
+   import feature the paste-only flow replaced.
+
+No further autonomous batch work remains under the original Phase 2 spec.
