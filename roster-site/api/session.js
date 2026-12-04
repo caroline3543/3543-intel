@@ -1,14 +1,25 @@
-import {accessContext,organiserName,configured,cookie,passwordMatches,sameOrigin,sessionToken,respond} from '../server/access.js';
+import {accessContext,organiserName,linkedPlayerId,updateSessionProfile,configured,cookie,passwordMatches,sameOrigin,sessionToken,respond} from '../server/access.js';
 const attempts=new Map();
 export default function handler(req,res){
   if(!configured())return respond(res,503,{error:'Site access is not configured yet.'});
   if(req.method==='GET'){
     const context=accessContext(req);
-    return respond(res,200,context?{authenticated:true,role:context.role,organiser:context.organiser,draftScope:{workspace:context.workspaceId,principal:context.actor}}:{authenticated:false,role:null});
+    return respond(res,200,context?{authenticated:true,role:context.role,organiser:context.organiser,playerId:context.playerId,draftScope:{workspace:context.workspaceId,principal:context.actor}}:{authenticated:false,role:null});
   }
-  if(!['POST','DELETE'].includes(req.method))return respond(res,405,{error:'Method not allowed'});
+  if(!['POST','PATCH','DELETE'].includes(req.method))return respond(res,405,{error:'Method not allowed'});
   if(!sameOrigin(req))return respond(res,403,{error:'Open this website directly to sign in.'});
   if(req.method==='DELETE'){res.setHeader('Set-Cookie',cookie('',true));return respond(res,200,{authenticated:false});}
+  if(req.method==='PATCH'){
+    const context=accessContext(req);
+    if(!context)return respond(res,401,{error:'Sign in again to update your profile.'});
+    const name=organiserName(req.body?.name??context.organiser);
+    const playerId=req.body?.playerId===undefined?context.playerId:linkedPlayerId(req.body.playerId);
+    if(!name||(req.body?.playerId!=null&&!playerId))return respond(res,400,{error:'Check your name and selected player profile.'});
+    const updated=updateSessionProfile(req,{name,playerId});
+    if(!updated)return respond(res,401,{error:'Sign in again to update your profile.'});
+    res.setHeader('Set-Cookie',cookie(updated.token).replace(/Max-Age=\d+$/,'Max-Age='+updated.maxAge));
+    return respond(res,200,{authenticated:true,organiser:name,playerId});
+  }
   const ip=String(req.headers['x-forwarded-for']||'unknown').split(',')[0];
   const now=Date.now(),bucket=attempts.get(ip);
   if(bucket&&bucket.until>now&&bucket.count>=10)return respond(res,429,{error:'Too many attempts. Try again in 15 minutes.'});
