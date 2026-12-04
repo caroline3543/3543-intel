@@ -243,6 +243,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
 
   async function refreshPriorityRosters(){
     if(rosterRefreshLock.current)return;
+    if(temporaryPlan&&!window.confirm('Refreshing may replace your temporary event plan if shared saving has returned. Continue? Your temporary plan is not saved to the shared workspace.'))return;
     rosterRefreshLock.current=true;
     setRosterRefreshing(true);
     setRefreshNotice('');
@@ -434,7 +435,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     {pendingRoster&&<section className="ws-fallback" aria-label="Temporary game data">
       <h2>Fresh game data · not synced</h2>
       <p>These alliance observations are temporary. Your saved player records are unchanged. Missing players still need verification. Refresh again when cloud saving returns.</p>
-      <button type="button" onClick={()=>{saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);setTemporaryPlan(null);}}>Close temporary view</button>
+      <button type="button" onClick={()=>{if(temporaryPlan&&!window.confirm('Discard your unsaved temporary event plan?'))return;saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);setTemporaryPlan(null);}}>Close temporary view</button>
       <div role="group" aria-label="Temporary data views" style={{display:'flex',flexWrap:'wrap',gap:8}}>{[['members','Members'],['compare','Compare'],['foundry','Foundry'],['canyon','Canyon Clash']].map(([id,label])=><button key={id} type="button" aria-pressed={pendingView===id} onClick={()=>setPendingView(id)}>{label}</button>)}</div>
       {pendingView==='members'&&<RosterTab players={pendingRoster.workspace?.players||[]} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} enable3573Tracking onSavePlayer={temporaryBlocked} onUpdatePlayers={temporaryBlocked} onDeletePlayer={temporaryBlocked} onSaveCustomRoles={temporaryBlocked} onRememberOcrAlias={temporaryBlocked} onSaveTeamworkPreferences={temporaryBlocked} onLoadAlliance={temporaryBlocked} onRefreshLegion={temporaryBlocked} showToast={setMessage} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}}/>}
       {pendingView==='compare'&&<SvsComparison players={pendingRoster.workspace?.players||[]} lastLabSummary={null} onLabSummary={()=>{}}/>}
