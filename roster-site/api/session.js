@@ -1,8 +1,11 @@
-import {authorized,configured,cookie,passwordMatches,sameOrigin,sessionToken,respond} from '../server/access.js';
+import {accessContext,configured,cookie,passwordMatches,sameOrigin,sessionToken,respond} from '../server/access.js';
 const attempts=new Map();
 export default function handler(req,res){
   if(!configured())return respond(res,503,{error:'Site access is not configured yet.'});
-  if(req.method==='GET')return respond(res,200,{authenticated:authorized(req),role:authorized(req)?'leader':null});
+  if(req.method==='GET'){
+    const context=accessContext(req);
+    return respond(res,200,context?{authenticated:true,role:context.role,draftScope:{workspace:context.workspaceId,principal:context.actor}}:{authenticated:false,role:null});
+  }
   if(!['POST','DELETE'].includes(req.method))return respond(res,405,{error:'Method not allowed'});
   if(!sameOrigin(req))return respond(res,403,{error:'Open this website directly to sign in.'});
   if(req.method==='DELETE'){res.setHeader('Set-Cookie',cookie('',true));return respond(res,200,{authenticated:false});}
