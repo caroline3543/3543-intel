@@ -33,3 +33,5 @@ jobs:
         run: BUILD_PROFILE_FIXTURE=1 ../node_modules/.bin/vite build
       - name: Existing planner browser regression
         run: node tests/3573-event-planner-browser.mjs
+      - name: Temporary data outage browser regression
+        run: node tests/3573-offline-browser.mjs
