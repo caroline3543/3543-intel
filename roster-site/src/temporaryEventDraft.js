@@ -60,3 +60,15 @@ export function prepareDraftRecovery(draft,shared,revision){
   return {status:'ready',data:merged.data};
  }catch{return {status:'blocked'};}
 }
+
+export async function recoverStoredEventDraft(storage,scope,draft,locks,recover){
+ if(!locks?.request)return {status:'unsupported'};
+ return locks.request('3573:event-draft:'+JSON.stringify(scope),async()=>{
+  const local=readEventDraft(storage,scope);
+  if(local.status!=='available'||!sameWorkspaceValue(local.draft,draft))return {status:'local-conflict'};
+  const result=await recover(draft);
+  if(!['saved','already-shared'].includes(result?.status))return result;
+  if(!discardEventDraft(storage,scope,local.draft))return {status:'cleanup-failed'};
+  return result;
+ });
+}
