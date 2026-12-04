@@ -139,7 +139,30 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
   catch(e){state=previous;error(e);}
  }
 
- return {initialize,sync,update,receiveAttendance,publish,join,resolve,getState:()=>structuredClone(state),dispose(){disposed=true;clearTimeout(timer);clearTimeout(retryTimer);}};
+ // Exclusive recovery uses the same revision-checked request and verified receipt
+ // as ordinary workspace saves. It never queues an unreviewed draft.
+ async function recoverDraft(prepare){
+  if(disposed||running||!state.joined||state.conflicts.length||!equal(state.local,state.base))return {status:'busy'};
+  running=true;state.syncing=true;emit();
+  try{
+   const remote=await request('GET');
+   if(!remote.data||!Number.isSafeInteger(remote.revision)||remote.revision<state.revision)return {status:'blocked'};
+   if(disposed||!equal(state.local,state.base))return {status:'busy'};
+   integrate(remote);await persist();emit();
+   if(state.conflicts.length||!equal(state.local,state.base))return {status:'busy'};
+   const candidate=prepare(structuredClone(state.base),state.revision);
+   if(candidate.status!=='ready')return candidate;
+   validateWorkspace(candidate.data);
+   const snapshot=structuredClone(candidate.data),revision=state.revision;
+   const result=await request('POST',{revision,data:snapshot});
+   if(result.conflict){integrate(result);await persist();emit();return {status:'conflict'};}
+   if(!Number.isSafeInteger(result.revision)||result.revision<revision||!equal(result.data,snapshot))return {status:'unconfirmed'};
+   integrate(result);await persist();emit();
+   return {status:'saved',revision:result.revision};
+  }catch(e){error(e);return {status:'unconfirmed'};}
+  finally{running=false;state.syncing=false;emit();if(!equal(state.local,state.base)&&!state.conflicts.length)schedule();}
+ }
+ return {initialize,sync,update,receiveAttendance,publish,join,resolve,recoverDraft,getState:()=>structuredClone(state),dispose(){disposed=true;clearTimeout(timer);clearTimeout(retryTimer);}};
 }
 export function workspaceCache(){
  const db=new Promise((resolve,reject)=>{const request=indexedDB.open('caroline-shared-workspace',1);request.onupgradeneeded=()=>request.result.createObjectStore('workspace');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
