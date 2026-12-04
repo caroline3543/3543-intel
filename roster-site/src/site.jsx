@@ -355,6 +355,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
    }
   },[sync.dirty,sync.syncing,sync.issue,sync.conflicts?.length,sync.joined,sync.mode]);
   function saveTalPlan(talPlan){
+    window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:'tal',section:'teams'}}));
    const recordedAt = new Date().toISOString();
    pendingTalSync.current={active:true,sawDirty:false};
    setData(prev=>{
@@ -533,7 +534,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
       initialAlliance={attendanceTarget?.alliance} canEdit={sync.joined&&!sync.conflicts?.length} haptic={()=>tapFeedback(preferences.haptics)}/>}
     {['foundry','canyon'].filter(kind=>tab===kind||returnToPlanner===kind).map(kind=><div key={kind} style={{display:tab===kind?'block':'none'}}>
       <EventPlanner attendanceRevision={sync.revision} attendanceTarget={attendanceTarget} onAttendanceUpdate={saveAttendance} extractionInstructions={data.settings?.rosterExtractionInstructions} onSaveExtractionInstructions={value=>setSharedData(prev=>({...prev,settings:{...prev.settings,rosterExtractionInstructions:value}}))} kind={kind} players={activePlayers} attendancePlayers={players} storage={data.foundry}
-        onUpdate={action=>setData(prev=>updateEventPlanner(prev,action))} onScreenshotUpdate={saveScreenshotImport} onRememberOcrAlias={rememberOcrAlias} teamworkPreferences={data.talTeamPreferences||{}}
+        onUpdate={action=>{window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:tab,section:action.roleChanges?'registration':action.assignments?'assignments':action.teams?'teams':'overview'}}));return setData(prev=>updateEventPlanner(prev,action));}} onScreenshotUpdate={saveScreenshotImport} onRememberOcrAlias={rememberOcrAlias} teamworkPreferences={data.talTeamPreferences||{}}
         onRoleFeedback={()=>tapFeedback(preferences.haptics,navigator,14)}
         onSaveTeamworkPreferences={prefs=>setData(prev=>({...prev,talTeamPreferences:prefs}))}
         onUpdatePlayerLanguage={(ids,language)=>{
@@ -629,12 +630,14 @@ function PlanOrganisers({attribution,label,players=[],onAssign}){
 function LiveOrganisers({kind,players}){
  const [people,setPeople]=useState([]),[unavailable,setUnavailable]=useState(false);
  useEffect(()=>{
-  let active=true,busy=false;
+  let active=true,busy=false,lastEdit=0,section='overview';
+  function edited(event){if(event.detail?.kind===kind){lastEdit=Date.now();section=event.detail.section||'overview';}}
+  window.addEventListener('3573:planner-edit',edited);
   async function refresh(){
    if(!active||busy||document.visibilityState!=='visible')return;
    busy=true;
    try{
-    const response=await fetch('/api/presence',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,mode:'viewing',section:'overview'}),signal:AbortSignal.timeout(6000)});
+    const response=await fetch('/api/presence',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,mode:Date.now()-lastEdit<90000?'editing':'viewing',section:Date.now()-lastEdit<90000?section:'overview'}),signal:AbortSignal.timeout(6000)});
     if(!response.ok)throw Error('Unavailable');
     const result=await response.json();
     if(active){setPeople(Array.isArray(result.people)?result.people:[]);setUnavailable(false);}
@@ -642,7 +645,7 @@ function LiveOrganisers({kind,players}){
   }
   refresh();const timer=setInterval(refresh,45000);
   document.addEventListener('visibilitychange',refresh);
-  return()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
+  return()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('3573:planner-edit',edited);};
  },[kind]);
  return <section aria-label="Live organiser activity" style={{margin:'8px 16px',fontSize:12}}>
  <strong>Organisers active</strong>
