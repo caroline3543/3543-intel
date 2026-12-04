@@ -1,6 +1,7 @@
+import {gameApiConfig} from '../server/gameApi.js';
 import {accessContext,organiserName,linkedPlayerId,updateSessionProfile,configured,cookie,passwordMatches,sameOrigin,sessionToken,respond} from '../server/access.js';
 const attempts=new Map();
-export default function handler(req,res){
+export default async function handler(req,res){
   if(!configured())return respond(res,503,{error:'Site access is not configured yet.'});
   if(req.method==='GET'){
     const context=accessContext(req);
@@ -15,6 +16,18 @@ export default function handler(req,res){
     const name=organiserName(req.body?.name??context.organiser);
     const playerId=req.body?.playerId===undefined?context.playerId:linkedPlayerId(req.body.playerId);
     if(!name||(req.body?.playerId!=null&&!playerId))return respond(res,400,{error:'Check your name and selected player profile.'});
+    if(playerId&&playerId!==context.playerId){
+      const config=gameApiConfig();
+      if(!config)return respond(res,503,{error:'Player profiles are unavailable. You can link your profile later.'});
+      try{
+        const {base,key,token}=config;
+        const response=await fetch(base.replace(/\/$/,'')+'/functions/v1/caroline3573-workspace',{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:'Bearer '+key,'x-caroline-site-key':token},body:JSON.stringify({action:'read',workspaceId:context.workspaceId,actor:context.actor,role:context.role}),signal:AbortSignal.timeout(12000)});
+        if(!response.ok)return respond(res,503,{error:'Player profiles are unavailable. You can link your profile later.'});
+        const result=await response.json();
+        if(!Array.isArray(result.data?.players))return respond(res,503,{error:'Player profiles could not be checked. Try again later.'});
+        if(!result.data.players.some(p=>p.id===playerId))return respond(res,404,{error:'This player profile could not be found. Choose another profile.'});
+      }catch{return respond(res,503,{error:'Player profiles are unavailable. You can link your profile later.'});}
+    }
     const updated=updateSessionProfile(req,{name,playerId});
     if(!updated)return respond(res,401,{error:'Sign in again to update your profile.'});
     res.setHeader('Set-Cookie',cookie(updated.token).replace(/Max-Age=\d+$/,'Max-Age='+updated.maxAge));
