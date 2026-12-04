@@ -37,3 +37,23 @@ test('server restoration consumes request and confirms saved content',()=>{
  previous.players[1].membershipStatus='transferred_out';
  assert.throws(()=>stampEventPlans(previous,submitted,{name:'Editor',actor:'editor'}),/no longer available/);
 });
+
+test('equivalent reordered fields do not cause a false restoration conflict',()=>{
+ const current=plan();
+ const reviewed=Object.fromEntries(Object.entries(structuredClone(current)).reverse());
+ assert.deepEqual(preparePlanRestoration(current,reviewed,0).registrations,{b:'substitute'});
+});
+test('server rejects restoration after another organiser saves a newer revision',()=>{
+ const key=JSON.stringify(['foundry','HOT',1]);
+ const current=plan();
+ current.attribution.lastEditedAt='2026-12-01T00:00:00Z';
+ current.attribution.versions[0].at='2026-11-30T00:00:00Z';
+ const previous={players:[{id:'a'},{id:'b'}],foundry:{eventPlans:{[key]:current}}};
+ const submitted=structuredClone(previous);
+ submitted.foundry.eventPlans[key].restoreVersion={index:0,at:current.attribution.versions[0].at,reviewedAt:current.attribution.lastEditedAt};
+ const edited=structuredClone(previous);
+ edited.foundry.eventPlans[key].registrations.b='combatant';
+ const latest=stampEventPlans(previous,edited,{name:'Other organiser',actor:'other'},Date.parse('2026-12-02'));
+ assert.throws(()=>stampEventPlans(latest,submitted,{name:'Editor',actor:'editor'},Date.parse('2026-12-03')));
+ assert.equal(latest.foundry.eventPlans[key].registrations.b,'combatant');
+});
