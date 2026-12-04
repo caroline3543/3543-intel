@@ -1,3 +1,5 @@
+import {mergeEventWorkspace} from './sharedWorkspace.js';
+import {sameWorkspaceValue,validateWorkspace} from '../shared/workspace.js';
 // Durable event drafts are deliberately separate from expiring API observations.
 // Callers must supply an authenticated, stable workspace and principal scope.
 function key(scope){
@@ -31,4 +33,29 @@ export function discardEventDraft(storage,scope,expected){
   storage.removeItem(k);
   return storage.getItem(k)===null;
  }catch{return false;}
+}
+
+// Conservative recovery: only event storage is eligible, never temporary player observations.
+export function prepareDraftRecovery(draft,shared,revision){
+ if(!valid(draft)||!Number.isSafeInteger(revision)||revision<draft.revision)return {status:'blocked'};
+ try{
+  validateWorkspace(shared);
+  const base={...shared,foundry:draft.base.foundry};
+  const mine={...shared,foundry:draft.plan.foundry};
+  const merged=mergeEventWorkspace(base,mine,shared);
+  if(merged.conflicts.length)return {status:'conflict',conflicts:merged.conflicts};
+  // Do not introduce assignments for players not present in confirmed shared records.
+  const ids=new Set(shared.players.filter(p=>p.membershipStatus!=='transferred_out').map(p=>p.id));
+  for(const [key,plan] of Object.entries(merged.data.foundry?.eventPlans||{})){
+   const old=shared.foundry?.eventPlans?.[key];
+   if(sameWorkspaceValue(old,plan))continue;
+   for(const field of ['registrations','teams','assignments','powerByPlayer']){
+    for(const [id,value] of Object.entries(plan[field]||{})){
+     if(!ids.has(id)&&!sameWorkspaceValue(value,old?.[field]?.[id]))return {status:'blocked'};
+    }
+   }
+  }
+  if(sameWorkspaceValue(merged.data,shared))return {status:'already-shared'};
+  return {status:'ready',data:merged.data};
+ }catch{return {status:'blocked'};}
 }
