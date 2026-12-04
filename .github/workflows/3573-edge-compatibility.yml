@@ -16,7 +16,7 @@ jobs:
         run: deno cache supabase/functions/caroline3573-workspace/index.ts
       - name: Smoke test edge HTTP authentication without a database
         run: |
-          deno run --allow-net=127.0.0.1:8000 --allow-env supabase/functions/caroline3573-workspace/index.ts > /tmp/edge.log 2>&1 &
+          deno run --allow-net=0.0.0.0:8000 --allow-env supabase/functions/caroline3573-workspace/index.ts > /tmp/edge.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; cat /tmp/edge.log' EXIT
           for i in $(seq 1 30); do
