@@ -50,7 +50,8 @@ export default async function handler(req,res){
    }
    const result=await commitAttendance(attendance,access.actor,
     scope=>attendanceBridge({...scope,action:'attendance-snapshot'}),
-    patch=>attendanceBridge({...patch,action:'attendance-commit'}));
+    patch=>attendanceBridge({...patch,action:'attendance-commit'}),
+    {name:access.organiser,playerId:access.playerId});
    return respond(res,200,result);
   }
   const {result,status}=await bridge(body);
