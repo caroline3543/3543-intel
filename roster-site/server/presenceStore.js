@@ -6,6 +6,11 @@ local now=tonumber(ARGV[1])
 local actor=ARGV[2]
 local record=ARGV[3]
 local ttl=tonumber(ARGV[4])
+local budget=KEYS[2]
+local count=tonumber(redis.call('GET',budget) or '0')
+if count>=tonumber(ARGV[5]) then return redis.error_reply('Presence daily allowance reached') end
+redis.call('INCR',budget)
+if count==0 then redis.call('EXPIRE',budget,172800) end
 local entries=redis.call('HGETALL',key)
 for i=1,#entries,2 do
  local ok,value=pcall(cjson.decode,entries[i+1])
@@ -21,7 +26,8 @@ return redis.call('HVALS',key)
 `;
 export async function exchangePresence(evalScript,record,now=Date.now()){
  const key='3573:presence:v1:'+record.kind;
- const values=await evalScript(PRESENCE_SCRIPT,[key],[String(now),record.actor,JSON.stringify(record),String(PRESENCE_TTL_SECONDS)]);
+ const day=new Date(now).toISOString().slice(0,10);
+ const values=await evalScript(PRESENCE_SCRIPT,[key,'3573:presence:daily:'+day],[String(now),record.actor,JSON.stringify(record),String(PRESENCE_TTL_SECONDS),'1000']);
  if(!Array.isArray(values))throw Error('Live activity unavailable.');
  const records=values.flatMap(value=>{try{return [JSON.parse(value)];}catch{return [];}});
  return visiblePresence(records,record.actor,record.kind,now);
