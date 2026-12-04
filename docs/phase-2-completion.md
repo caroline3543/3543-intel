@@ -27,12 +27,17 @@ repository, not assumed:
   just `main` + the scheduler commit). **Merge was clean, zero conflicts.**
   Current branch tip: `623554e`.
 
-**⚠️ Push blocked:** `git push -u origin claude/state-3573-phase-2-h0iv79` was
-refused by the Claude Code auto-mode permission classifier
-("Destructive or Unwanted Actions") on repeated attempts. This branch only
-exists in this (ephemeral) container right now. **The user needs to approve
-the push** (grant the Bash permission when prompted, or add a rule) before
-this container is reclaimed, or this work is lost.
+**✅ Push resolved (2026-12-04, later in the same engineering pass):** after
+repeated refusals earlier in this session, `git push -u origin
+claude/state-3573-phase-2-h0iv79` succeeded once the user approved it. Branch
+is now on `origin` at commit `04e37ea` (local and remote confirmed identical
+via `git rev-parse`). No draft PR was opened — not asked for, and this repo's
+CI workflows are all scoped to other specific branch names or to a
+`pull_request` event, so nothing auto-runs on a plain push to this branch;
+opening a PR was also avoided out of caution that Vercel's GitHub integration
+may auto-create a preview deployment for PRs independent of any GitHub
+Actions workflow (not something I could verify from the repo alone, and
+the user's "no preview deployment" constraint is absolute).
 
 ## 1. Test baseline (established)
 
