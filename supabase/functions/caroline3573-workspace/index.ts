@@ -173,7 +173,8 @@ Deno.serve(async req=>{
   if(input.action!=='commit'||!Number.isSafeInteger(input.revision)||input.revision<0)return reply({error:'Invalid save request'},400);
   validateWorkspace(input.data);
   const writer=typeof input.actor==='string'?input.actor:'leader';
-  if(input.organiserIdentity?.organiser){
+  // Always preserve server-owned attribution, including legacy sessions without a name.
+  {
    const {data:current,error:readError}=await db.from('caroline_workspaces').select('data,revision,updated_at').eq('id','3573-leaders').single();
    if(readError)throw readError;
    if(current.revision!==input.revision)return snapshotReply({conflict:true,data:current.data,revision:current.revision,updatedAt:current.updated_at},409,input.responseCompression,'conflict');
