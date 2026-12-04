@@ -61,7 +61,9 @@ Deno.serve(async req=>{
    }
    try{
     const {status,...result}=await commitCastleOperation(input.operation,actor,
-     ()=>castleRpc('caroline_3573_castle_snapshot',{p_player:input.operation.player??null}),
+     ()=>input.operation.type==='batch'
+      ? castleRpc('caroline_3573_castle_batch_snapshot',{p_players:input.operation.changes.map((change:{player:string})=>change.player)})
+      : castleRpc('caroline_3573_castle_snapshot',{p_player:input.operation.player??null}),
      (revision:number,data:{settings:{castleAvailability:{active:string,battles:Record<string,unknown>}}})=>{
       const {active,battles}=data.settings.castleAvailability;
       return castleRpc('caroline_3573_castle_commit',{

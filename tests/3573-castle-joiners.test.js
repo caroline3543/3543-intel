@@ -38,7 +38,7 @@ test('unknown is separate and optimistic status changes the filter before orderi
   assert.deepEqual(result(entries,[],false,'all',active).map(x=>x.player.id),['b','a']);
   assert.deepEqual(result(entries,[],false,'all',active,{}, {b:'unknown'}).map(x=>x.player.id),['a','b']);
   assert.deepEqual(result(entries,[],false,'unavailable',active,{b:{status:'unavailable'}}).map(x=>x.player.id),['b']);
-  assert.deepEqual(['unknown','available','unavailable'].map(nextCastleStatus),['available','unavailable','available']);
+  assert.deepEqual(['unknown','available','unavailable'].map(nextCastleStatus),['available','unavailable','unknown']);
 });
 
 test('retry, undo and new occurrences preserve historical records and reject stale changes',()=>{
@@ -128,4 +128,108 @@ test('production availability sends one small authenticated operation and preser
   assert.equal(blocked.status,503);
   assert.equal(blocked.data.code,'storage_restricted');
   assert.equal(upstream.mock.callCount(),2);
+});
+
+test('readiness batches are atomic, idempotent and preserve player profiles and history',async()=>{
+  const action = (changes,n,battle='initial')=>({type:'batch',operation:uid(n),battle,changes});
+  const change = (player,fields={})=>({player,expected:null,status:'available',fullBattle:true,voice:'confirmed',window:null,...fields});
+  const run = (data,operation)=>applyCastleOperation(data,operation,'test','2026-12-05T01:00:00Z');
+  const save = (data,board)=>({...data,settings:{...data.settings,castleAvailability:board}});
+  const first = action([change('a'),change('b',{status:'unavailable',fullBattle:false,voice:'declined'})],20);
+  assert.ok(validCastleOperation(first));
+  const initial = save(sample,run(sample,first).board);
+  assert.strictEqual(initial.players,sample.players);
+  const records = castleRecords(castleBoard(initial));
+  assert.equal(records.a.fullBattle,true);
+  assert.equal(records.b.voice,'declined');
+  assert.ok(run(initial,first).unchanged);
+  const conflicting = action([change('a',{expected:uid(20),voice:'unknown'}),change('b')],21);
+  assert.equal(run(initial,conflicting).board.battles.initial.records.a.voice,'confirmed');
+  assert.match(run(initial,conflicting).error,/another device/);
+  assert.ok(!validCastleOperation(action([change('a',{status:'unavailable'})],22)));
+  assert.ok(!validCastleOperation(action([change('a'),change('a')],22)));
+  assert.ok(!validCastleOperation(action([change('a',{fullBattle:false,window:{start:'00:00',end:'00:00'}})],22)));
+  assert.ok(!validCastleOperation(action([change('a',{actor:'injected',window:null})],22)));
+  const window = {start:'23:00',end:'01:00'};
+  const partial = action([change('a',{expected:uid(20),fullBattle:false,window})],23);
+  assert.ok(validCastleOperation(partial));
+  const next = save(initial,run(initial,partial).board);
+  assert.deepEqual(castleRecords(castleBoard(next)).a.window,window);
+  const {board} = run(next,{type:'start',battle:'initial',operation:uid(24)});
+  assert.deepEqual(castleRecords(board),{});
+  assert.deepEqual(board.battles.initial.records.a.window,window);
+  assert.match(run(save(next,board),partial).error,/new Castle Battle/);
+});
+
+test('full-battle, voice and window transitions preserve consistent readiness',async()=>{
+  const {changeCastleReadiness} = await import('../src/services/castleJoiners.js');
+  const available=changeCastleReadiness(null,{fullBattle:true});
+  assert.deepEqual(available,{status:'available',fullBattle:true,voice:'unknown',window:null});
+  const withVoice=changeCastleReadiness(available,{voice:'confirmed'});
+  assert.deepEqual(changeCastleReadiness(withVoice,{status:'unknown'}),
+    {status:'unknown',fullBattle:false,voice:'confirmed',window:null});
+  const window={start:'12:00',end:'14:00'};
+  assert.deepEqual(changeCastleReadiness(withVoice,{window}),
+    {status:'available',fullBattle:false,voice:'confirmed',window});
+});
+
+test('readiness outbox is scoped to the signed browser session',async t=>{
+  const config={SESSION_SECRET:'test-only-secret-that-is-long-enough',ACCESS_PASSWORD_HASH:'test:salt',
+    GAME_API_URL:'https://isolated-fixture.invalid',GAME_API_PUBLIC_KEY:'fixture',GAME_SITE_TOKEN:'fixture',VERCEL_ENV:'production'};
+  const original=Object.fromEntries(Object.keys(config).map(key=>[key,process.env[key]]));
+  Object.assign(process.env,config);
+  t.after(()=>{for(const [key,value] of Object.entries(original)){
+    if(value===undefined)delete process.env[key];else process.env[key]=value;
+  }});
+  const {default:session} = await import('../roster-site/api/session.js');
+  const res={setHeader(){},status(code){this.code=code;return this;},json(data){return {status:this.code,data};}};
+  const req={method:'GET',headers:{host:'fixture.example',origin:'https://fixture.example',cookie:'__Host-caroline_access='+sessionToken()}};
+  const {data:{draftScope}} = session(req,res);
+  assert.ok(draftScope);
+  const operation={type:'batch',battle:'initial',operation:uid(30),
+    changes:[{player:'a',expected:null,status:'available',fullBattle:true,voice:'unknown',window:null}]};
+  req.method='POST';
+  req.body=operation;
+  req.headers['x-caroline-draft-scope']=draftScope;
+  const upstream=t.mock.method(globalThis,'fetch',async()=>Response.json({revision:1,board:{active:'initial',battles:{}}}));
+  assert.equal((await handler(req,res)).status,200);
+  req.headers.cookie='__Host-caroline_access='+sessionToken();
+  assert.equal((await handler(req,res)).data.code,'draft_session_changed');
+  delete req.headers['x-caroline-draft-scope'];
+  assert.equal((await handler(req,res)).status,403);
+  assert.equal(upstream.mock.callCount(),1);
+});
+
+test('readiness batches use the existing revision-checked workspace when the production patch is absent',async t=>{
+  const config={SESSION_SECRET:'test-only-secret-that-is-long-enough',ACCESS_PASSWORD_HASH:'test:salt',
+    GAME_API_URL:'https://isolated-fixture.invalid',GAME_API_PUBLIC_KEY:'fixture',GAME_SITE_TOKEN:'fixture',VERCEL_ENV:'production'};
+  const previous=Object.fromEntries(Object.keys(config).map(key=>[key,process.env[key]]));
+  Object.assign(process.env,config);
+  t.after(()=>{for(const [key,value] of Object.entries(previous)){
+    if(value===undefined)delete process.env[key];else process.env[key]=value;
+  }});
+  const {accessContext}=await import('../roster-site/server/access.js');
+  const request={method:'POST',headers:{host:'fixture.example',origin:'https://fixture.example',
+    cookie:'__Host-caroline_access='+sessionToken()},
+    body:{type:'batch',battle:'initial',operation:uid(40),changes:[
+      {player:'a',expected:null,status:'available',fullBattle:true,voice:'unknown',window:null},
+      {player:'b',expected:null,status:'available',fullBattle:false,voice:'confirmed',window:null},
+    ]}};
+  request.headers['x-caroline-draft-scope']=accessContext(request).actor;
+  const actions=[];
+  t.mock.method(globalThis,'fetch',async(_url,options)=>{
+    const body=JSON.parse(options.body);
+    actions.push(body.action);
+    if(body.action==='castle-availability')return Response.json({code:'castle_patch_unavailable'},{status:501});
+    if(body.action==='read')return Response.json({data:sample,revision:8});
+    assert.equal(body.revision,8);
+    assert.deepEqual(body.data.players,sample.players);
+    assert.equal(castleRecords(castleBoard(body.data)).b.voice,'confirmed');
+    return Response.json({revision:9});
+  });
+  const res={setHeader(){},status(code){this.code=code;return this;},json(data){return {status:this.code,data};}};
+  const result=await handler(request,res);
+  assert.equal(result.status,200);
+  assert.deepEqual(actions,['castle-availability','read','commit']);
+  assert.equal(castleRecords(result.data.board).a.fullBattle,true);
 });

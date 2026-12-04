@@ -25,6 +25,15 @@ begin
      or snapshot#>'{data,settings,castleAvailability,battles}' is distinct from '{}'::jsonb then
     raise exception 'Castle snapshot should include only the active battle and selected eligibility fields';
   end if;
+  snapshot := public.caroline_3573_castle_batch_snapshot(array['a','b','missing']);
+  if jsonb_array_length(snapshot#>'{data,players}') <> 2
+     or snapshot::text like '%Private notes%' then
+    raise exception 'Batch snapshot must contain only selected eligibility fields';
+  end if;
+  if has_function_privilege('anon','public.caroline_3573_castle_batch_snapshot(text[])','EXECUTE')
+     or has_function_privilege('authenticated','public.caroline_3573_castle_batch_snapshot(text[])','EXECUTE') then
+    raise exception 'Batch snapshot must be service-role only';
+  end if;
   saved := public.caroline_3573_castle_commit(version,current_id,active_battle,'castle-fixture');
   if saved is distinct from jsonb_build_object('revision',version+1) then
     raise exception 'Castle write should return only its committed revision';
