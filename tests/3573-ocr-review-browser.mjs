@@ -63,9 +63,10 @@ try {
     },{kind,evidenceImage});
     await page.reload();
     if(kind==='canyon')await page.getByRole('navigation',{name:'Choose event planner'}).getByRole('button',{name:'Canyon Clash'}).click();
+    await page.getByRole('button',{name:/^(Add players|Roster import options)$/}).click();
     await page.getByRole('button',{name:'Import roster'}).click();
     await page.getByRole('button',{name:'Review Legion 1 · 4 readings'}).click();
-    const review=page.getByRole('region',{name:'Review screenshot readings'});
+    const review=page.getByRole('region',{name:'Review imported players'});
     await review.getByRole('heading',{name:'Review imported players'}).waitFor();
     const row=name=>review.locator(`[data-imported-name="${name}"]`);
     const openRow=async name=>{
@@ -115,7 +116,7 @@ try {
     await reread.click();
     await review.getByRole('button',{name:'Rereading username…',exact:true}).waitFor({state:'hidden',timeout:90000});
     assert.equal(await retryStatus.innerText(),firstReading,'Repeated recognition must remain stable');
-    await page.getByRole('dialog',{name:'Screenshot import workspace'}).getByRole('button',{name:'Close',exact:true}).click();
+    await page.getByRole('dialog',{name:'Roster import workspace'}).getByRole('button',{name:'Close',exact:true}).click();
     await page.getByRole('button',{name:'Import roster'}).click();
     await page.getByRole('button',{name:'Review Legion 1 · 4 readings'}).click();
     await openRow('Northva1e');
@@ -142,7 +143,7 @@ try {
       assert.equal(await powerInput.inputValue(),value);
       assert.equal(await row('Juniper').count(),1);
     }
-    await page.getByRole('dialog',{name:'Screenshot import workspace'}).getByRole('button',{name:'Close',exact:true}).click();
+    await page.getByRole('dialog',{name:'Roster import workspace'}).getByRole('button',{name:'Close',exact:true}).click();
     await page.getByRole('button',{name:'Import roster'}).click();
     await page.getByRole('button',{name:'Review Legion 1 · 4 readings'}).click();
     await openRow('Juniper');
@@ -156,6 +157,7 @@ try {
     },{kind,enteredPower});
     await page.reload();
     if(kind==='canyon')await page.getByRole('navigation',{name:'Choose event planner'}).getByRole('button',{name:'Canyon Clash'}).click();
+    await page.getByRole('button',{name:/^(Add players|Roster import options)$/}).click();
     await page.getByRole('button',{name:'Import roster'}).click();
     await page.getByRole('button',{name:'Review Legion 1 · 4 readings'}).click();
     await openRow('Juniper');
@@ -188,7 +190,7 @@ try {
     await openRow('Aster');
     if(await row('Aster').getByRole('button',{name:'Keep existing registration'}).count())await row('Aster').getByRole('button',{name:'Keep existing registration'}).click();
     await review.getByRole('button',{name:'Review troop powers and registrations changes'}).click();
-    const confirm=review.getByRole('region',{name:'Confirm screenshot import'});
+    const confirm=review.getByRole('region',{name:'Confirm roster import'});
     await confirm.waitFor();
     await checkResponsive('current-confirmation');
     await page.screenshot({path:'ocr-review-captures/'+kind+'-current-confirmation.png'});
@@ -210,8 +212,9 @@ try {
     },{kind,enteredPower});
     await page.reload();
     if(kind==='canyon')await page.getByRole('navigation',{name:'Choose event planner'}).getByRole('button',{name:'Canyon Clash'}).click();
+    await page.getByRole('button',{name:/^(Add players|Roster import options)$/}).click();
     await page.getByRole('button',{name:'Import roster'}).click();
-    const pending=page.getByRole('dialog',{name:'Screenshot import workspace'});
+    const pending=page.getByRole('dialog',{name:'Roster import workspace'});
     await pending.getByRole('heading',{name:'Awaiting confirmation'}).waitFor();
     assert.equal(await pending.getByRole('button',{name:'Check save status'}).count(),1);
     assert.equal(await pending.getByRole('button',{name:'Clear screenshots'}).count(),0);
@@ -233,6 +236,7 @@ try {
     },{kind,enteredPower});
     await page.reload();
     if(kind==='canyon')await page.getByRole('navigation',{name:'Choose event planner'}).getByRole('button',{name:'Canyon Clash'}).click();
+    await page.getByRole('button',{name:/^(Add players|Roster import options)$/}).click();
     await page.getByRole('button',{name:'Import roster'}).click();
     await pending.getByRole('button',{name:'Check save status'}).click();
     await pending.getByText('Sample save not confirmed.',{exact:true}).waitFor();
@@ -262,17 +266,19 @@ try {
     });db.close();
   },evidenceImage);
   await page.reload();
+  await page.getByRole('button',{name:/^(Add players|Roster import options)$/}).click();
   await page.getByRole('button',{name:'Import roster'}).click();
   await page.getByRole('button',{name:/Review Legion 1 · 1 reading/}).click();
-  const review=page.getByRole('region',{name:'Review screenshot readings'});
+  const review=page.getByRole('region',{name:'Review imported players'});
   await review.getByRole('button',{name:'Review Northva1e',exact:true}).click();
   await review.getByRole('searchbox').fill('Northvale');
   await review.locator('.stage9-candidate-card').filter({hasText:'357301200'}).click();
-  await review.getByLabel('Remember this spelling for future uploads').check();
+  await review.getByLabel('Remember this spelling for future imports').check();
   await review.getByRole('button',{name:'Confirm match',exact:true}).click();
   await page.waitForFunction(()=>JSON.parse(sessionStorage.getItem('3573-event-preview-fixture-v1')).players.find(p=>p.id==='sample-0').ocrAliases?.includes('Northva1e'));
   await page.reload();
   await page.getByRole('navigation',{name:'Choose event planner'}).getByRole('button',{name:'Canyon Clash'}).click();
+  await page.getByRole('button',{name:/^(Add players|Roster import options)$/}).click();
   await page.getByRole('button',{name:'Import roster'}).click();
   await page.getByRole('button',{name:/Review Legion 1 · 1 reading/}).click();
   await review.getByRole('heading',{name:'Review imported players'}).waitFor();
