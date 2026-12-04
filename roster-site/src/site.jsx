@@ -155,22 +155,22 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
   const [draftNotice,setDraftNotice]=useState('');
   const draftRef=useRef(null);
   const recoveryBusy=useRef(false);
+  const draftWriteQueue=useRef(Promise.resolve());
+  const savedDraftRef=useRef(null);
   const [recoveringDraft,setRecoveringDraft]=useState(false);
   useEffect(()=>{
     let active=true;
     fetch('/api/session',{credentials:'same-origin',cache:'no-store'}).then(r=>r.json()).then(result=>{
       if(!active||!result.authenticated||!result.draftScope)return;
       let saved;try{saved=readEventDraft(window.localStorage,result.draftScope);}catch{saved={status:'unavailable'};}
-      if(saved.status==='available')setStoredDraft(saved.draft);
+      if(saved.status==='available'){savedDraftRef.current=saved.draft;setStoredDraft(saved.draft);}
       else if(saved.status!=='empty'){setDraftNotice('Your saved event plan could not be opened on this device.');return;}
       setDraftScope(result.draftScope);
     }).catch(()=>{if(active)setDraftNotice('Device draft saving is unavailable.');});
     return()=>{active=false;};
   },[]);
   async function editTemporaryPlan(action){
-    if(recoveryBusy.current)return;
-    recoveryBusy.current=true;
-    try{
+    if(recoveryBusy.current){setDraftNotice('Please wait for shared recovery to finish before editing.');return;}
     if(!draftScope){setDraftNotice('Checking access to your saved event plans. Try again shortly.');return;}
     if(storedDraft&&!draftRef.current){setDraftNotice('Recover or discard your existing event plan before starting another.');return;}
     const previous=draftRef.current;
@@ -180,16 +180,23 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
     const draft={id:previous?.id||crypto.randomUUID(),revision:previous?.revision??sync.revision,base:previous?.base||{foundry:structuredClone(sync.base?.foundry||data.foundry||{})},plan:{foundry:next.foundry}};
     draftRef.current=draft;
     setTemporaryPlan(draft.plan);
-    let saved=false;try{const write=()=>writeEventDraft(window.localStorage,draftScope,draft,storedDraft||null);saved=navigator.locks?await navigator.locks.request('3573:event-draft:'+JSON.stringify(draftScope),write):write();}catch{}
-    if(saved)setStoredDraft(draft);
-    setDraftNotice(saved?'Your event plan is saved on this device.':'Your event plan could not be saved on this device. Another tab may have changed it. Keep this tab open.');
-    }finally{recoveryBusy.current=false;}
+    setDraftNotice('Saving your event plan on this device…');
+    draftWriteQueue.current=draftWriteQueue.current.catch(()=>{}).then(async()=>{
+     let saved=false;try{const write=()=>writeEventDraft(window.localStorage,draftScope,draft,savedDraftRef.current);saved=navigator.locks?await navigator.locks.request('3573:event-draft:'+JSON.stringify(draftScope),write):write();}catch{}
+     if(saved){savedDraftRef.current=draft;setStoredDraft(draft);}
+     if(draftRef.current===draft)setDraftNotice(saved?'Your event plan is saved on this device.':'Your event plan could not be saved on this device. Another tab may have changed it. Keep this tab open.');
+    });
+    await draftWriteQueue.current;
   }
-  function discardTemporaryPlan(){
+  async function discardTemporaryPlan(){
     if(recoveryBusy.current)return;
     if(!window.confirm('Discard your unsaved temporary event plan?'))return;
+    recoveryBusy.current=true;
+    try{await draftWriteQueue.current;
+    const storedDraft=savedDraftRef.current;
     if(storedDraft){let removed=false;try{removed=discardEventDraft(window.localStorage,draftScope,storedDraft);}catch{}if(!removed){setDraftNotice('Your saved plan could not be discarded.');return;}}
-    draftRef.current=null;setStoredDraft(null);setTemporaryPlan(null);setDraftNotice('');
+    draftRef.current=null;setStoredDraft(null);setTemporaryPlan(null);setDraftNotice('');savedDraftRef.current=null;
+    }finally{recoveryBusy.current=false;}
   }
   async function saveRecoveredDraft(){
     if(recoveryBusy.current||!draftScope)return;
@@ -197,6 +204,8 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
     if(!draft||!window.confirm('Save this event plan to the shared workspace?'))return;
     recoveryBusy.current=true;setRecoveringDraft(true);
     try{
+      await draftWriteQueue.current;
+      const storedDraft=savedDraftRef.current;
       const result=await recoverDraft((shared,revision)=>prepareDraftRecovery(draft,shared,revision));
       if(!['saved','already-shared'].includes(result?.status)){
         setDraftNotice(result?.status==='conflict'?'Another organiser changed this event plan. Your draft is kept. Shared saving needs review.':result?.status==='blocked'?'Some event changes cannot be safely shared yet. Your draft is kept.':'Shared saving could not be confirmed. Your draft is kept. Try again.');
@@ -207,7 +216,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
         if(!removed){setDraftNotice('Shared saving was confirmed, but the device draft could not be removed. Check it before trying again.');return;}
       }
       draftRef.current=null;setStoredDraft(null);setTemporaryPlan(null);
-      setDraftNotice('Your event plan is saved to the shared workspace.');
+      savedDraftRef.current=null;setDraftNotice('Your event plan is saved to the shared workspace.');
     }catch{setDraftNotice('Shared saving could not be confirmed. Your draft is kept.');}
     finally{recoveryBusy.current=false;setRecoveringDraft(false);}
   }
