@@ -154,7 +154,7 @@ try{
     await page.getByText('1 missing membership · 1 failed').waitFor();
     await page.getByText('Refresh details',{exact:true}).click();
     await page.getByText('567 saved to the shared roster').waitFor();
-    await page.getByLabel('More workspace actions').click();
+    await page.getByRole('button',{name:'Close Workspace'}).click();
     await chips.getByRole('button',{name:/More/}).click();
     await page.getByRole('button',{name:/^FARM ·/}).click();
     await page.getByText('Test player 001',{exact:true}).click();

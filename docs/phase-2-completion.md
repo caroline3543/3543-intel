@@ -340,7 +340,86 @@ CLAUDE.md is intact, and finds the attribution/organiser-assignment code to
 already enforce server-ownership of identity correctly. Recorded here
 rather than reporting it as a "new fix" it is not.
 
-## 7. Exact next executable action
+## 7. Batch E — membership/player data integrity: one real UI defect found and fixed, plus a broken test harness step
+
+**Scope:** the automatic membership-verification pipeline (the worker that
+checks players against the game provider on a schedule, reconciles
+alliance-tag changes, flags missing/failed lookups) and whether organisers
+can actually see its results and the shared-budget/concurrency guarantees
+hold against a real database.
+
+**What was checked:**
+- `tests/automaticMembership*.test.js` (86 tests) — the policy, provider,
+  queue-adapter, safety, SQL-safety, transfer-view, worker and
+  workspace-merge unit suites for the automatic membership pipeline.
+- The full real-PostgreSQL integration path, reproduced locally exactly as
+  `.github/workflows/3573-membership-automation.yml` runs it (not assumed
+  from reading the workflow file): started a local `postgresql@16`
+  cluster, created an isolated `membership_test` database, applied the 8
+  `database/3573_automatic_membership_*.sql` / `3573_membership_*.sql`
+  schema files and all 7 `tests/3573_membership_*_postgres*.sql`
+  integration-check files via `psql -v ON_ERROR_STOP=1`, then ran the exact
+  concurrent-quota check CI runs (`membership_3573.reserve_request_credits`
+  called from two simultaneous `psql` sessions against the same budget row).
+- `tests/3573-player-spreadsheet.test.js` (8 tests).
+
+**A real defect found and fixed:** `roster-site/src/components/
+MembershipRefreshStatus.jsx` — a complete, already-tested component that
+renders the membership-verification outcome (completion status, stale/
+overdue/needsReview schedule breakdown, changed/unchanged and missing/
+failed counts, and a "Refresh details" disclosure with provider-call and
+persisted-row counts) — **was never imported or rendered anywhere in the
+app.** `grep -rn "MembershipRefreshStatus"` across the whole repo turned up
+only its own definition. It was added in commit `b3e597b`/`e42f783`/
+`f21783c` ("Repair State 3573 membership refresh and reconciliation",
+2026-11-23) but the integration step was missed, so organisers running a
+membership refresh today see no verification detail at all beyond the
+generic sync status — a real, user-facing gap in exactly the kind of data
+they need to trust the automation (how many players failed, how many are
+overdue, whether the refresh actually finished). Caught by *running*
+`tests/3573-membership-refresh-e2e.mjs` end-to-end (not just reading it) —
+it timed out waiting for text this component is the only source of.
+  - **Fix:** wired `MembershipRefreshStatus` into
+    `roster-site/src/components/WorkspaceOptions.jsx`, rendering it
+    unconditionally once the workspace panel opens (all the data it needs —
+    `membership.refresh`, `membership.error`, `sync.revision`, `schedule` —
+    was already flowing into `WorkspaceOptions` as props, just unused for
+    this). Removed the three now-redundant, more limited inline lines it
+    superseded (`refresh?.queued`/`refresh?.failed`/`schedule.stale`, which
+    were also gated behind an extra "Sync details" click the real component
+    doesn't need); kept the "Review N memberships" action button, which
+    `MembershipRefreshStatus` has no equivalent for.
+- **A second, separate problem surfaced once the first was fixed:** the
+  same e2e test's desktop-viewport flow then failed trying to click
+  `More workspace actions` a second time while the workspace panel was
+  still open from an earlier click — Playwright correctly refused, since
+  that button sits behind the panel's own overlay (which is itself the
+  real app behaving correctly: a modal shouldn't be clickable through its
+  backdrop). This was a bug in the **test**, not the app — a copy-paste
+  residue that should have clicked `Close Workspace` to return to the main
+  roster page (where the rest of that flow's assertions operate) instead
+  of re-triggering the open button. Fixed the one line in
+  `tests/3573-membership-refresh-e2e.mjs`; did not touch any assertion.
+- Re-ran `node --test tests/3573-membership-refresh-e2e.mjs`'s surrounding
+  suite (`npm test`, 704/704), both production builds
+  (`npm run build`, `npx vite build roster-site`), and the unrelated
+  `tests/3573-workspace-browser.mjs` browser test (still passes — no
+  regression from the `WorkspaceOptions.jsx` change) after making both
+  fixes.
+- **Full, real, end-to-end result:** `tests/3573-membership-refresh-e2e.mjs`
+  now **passes completely** — mobile flow (verified refresh runs against
+  649 fixture players, 33 provider calls, 567 persisted, exact counts
+  asserted) and desktop flow (verification-detail UI, alliance-filtered
+  roster, player-profile membership timestamp sourced from the real
+  Postgres row) both green against a real local PostgreSQL database, not
+  mocked.
+
+**Conclusion:** this is the real-defect batch, like Batch A — a genuine
+gap between what was built and tested in isolation and what users
+actually see, found only because the heavier browser+database
+integration test was actually executed rather than trusted from a read.
+
+## 8. Exact next executable action
 
 1. **User:** give me the current Supabase dashboard egress figure (see
    section 4) so Batch B's main open question — is egress actually high
@@ -348,10 +427,8 @@ rather than reporting it as a "new fix" it is not.
    and decide whether to push the `events` RLS migration (section 4)
    through the normal Supabase flow (it's committed, reviewed, and
    deliberately not applied, pending that decision).
-2. Proceed to Batch E (membership/player data integrity) — start from
-   `tests/3573-player-spreadsheet.test.js`,
-   `tests/3573-membership-refresh-e2e.mjs` and the
-   `3573_membership_*_postgres*.sql` fixtures to find the real
-   implementation files, the same way Batches B/C/D were investigated with
-   real tool runs before any fix (or no-fix) conclusion was written up
-   here.
+2. Proceed to Batch F (browser/concurrency/outage testing) — the OCR
+   import, bulk-paste and screenshot-review browser suites
+   (`tests/3573-ocr-*-browser.mjs`, `tests/3573-bulk-import-browser.mjs`,
+   `tests/3573-paste-squads-browser.mjs`) haven't been run for real in this
+   pass yet; start there before Batch G's final regression/security sweep.
