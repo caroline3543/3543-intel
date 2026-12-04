@@ -617,6 +617,9 @@ function PlanOrganisers({attribution,label,players=[],onAssign}){
  <div>Created by: {name(attribution?.createdBy)}</div>
  <div>Last edited by: {name(attribution?.lastEditedBy)}</div>
  {!!attribution?.supportingOrganisers?.length&&<div>Supporting organisers: {attribution.supportingOrganisers.map(name).join(', ')}</div>}
+ <details style={{marginTop:12}}><summary>Activity history</summary>
+ {!(attribution?.activity||[]).length?<p>No recorded activity yet.</p>:<ol style={{paddingLeft:20}}>{[...attribution.activity].reverse().map((entry,index)=><li key={entry.at+':'+index} style={{margin:'8px 0'}}><strong>{name(entry.editor)}</strong> updated {entry.fields.map(activityFieldLabel).join(', ')}<div><time dateTime={entry.at}>{new Date(entry.at).toLocaleString('en-GB',{timeZone:'UTC',dateStyle:'medium',timeStyle:'short'})} UTC</time></div></li>)}</ol>}
+ </details>
  {onAssign&&!editing&&<button style={button} onClick={begin}>Manage organisers</button>}
  {editing&&onAssign&&<div>
  <label>Search organisers <input value={query} onChange={e=>setQuery(e.target.value)}/></label>
@@ -653,4 +656,8 @@ function LiveOrganisers({kind,players}){
  <strong>Organisers active</strong>
  {unavailable?<p>Live activity unavailable. You can still edit your plan.</p>:!people.length?<p>No other organisers currently visible.</p>:people.map(person=><div key={person.actor} style={{display:'flex',alignItems:'center',gap:8}}>{players.find(p=>p.id===person.playerId)&&<PlayerAvatar player={players.find(p=>p.id===person.playerId)} size={28}/>}<span>{person.name} · {person.mode==='editing'?'Editing':'Viewing'} {person.section}</span></div>)}
  </section>;
+}
+
+function activityFieldLabel(field){
+ return ({registrations:'registration',registeredUnder:'registration details',teams:'teams',assignments:'building assignments',powerByPlayer:'troop power',attendance:'attendance',organisers:'organisers',occurrenceId:'event occurrence',records:'player selections'})[field]||'plan details';
 }
