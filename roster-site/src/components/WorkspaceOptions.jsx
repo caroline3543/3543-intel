@@ -60,9 +60,9 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
       <p>{status.description}</p>
       {risk&&<div className="ws-backup-warning"><p>Download a backup before signing out or switching devices.</p><button className="ws-pill" onClick={()=>downloadDeviceBackup(data)}><Icon name="backup"/>Download device backup</button></div>}
       {last&&<p className="ws-time">Last successful sync · {last}</p>}
-      <MembershipRefreshStatus refresh={refresh} error={membership.error} revision={sync.revision} schedule={schedule}/>
       <button className="ws-disclosure" type="button" onClick={()=>setDetails(v=>!v)} aria-expanded={details}>Sync details<Icon name="down"/></button>
       {details&&<div className="ws-details">
+        <MembershipRefreshStatus refresh={refresh} error={membership.error} revision={sync.revision} schedule={schedule}/>
         {schedule.needsReview>0&&<button type="button" className="ws-link" onClick={onReview}>Review {schedule.needsReview} memberships</button>}
         <p>Player spreadsheet · {sheet.connected?'Connected':sheet.checking?'Checking connection':'Connection unavailable'}</p>
         {Number.isInteger(sheet.conflicts)&&sheet.conflicts>0&&<p>{sheet.conflicts} spreadsheet edits need review</p>}

@@ -363,32 +363,57 @@ hold against a real database.
   called from two simultaneous `psql` sessions against the same budget row).
 - `tests/3573-player-spreadsheet.test.js` (8 tests).
 
-**A real defect found and fixed:** `roster-site/src/components/
-MembershipRefreshStatus.jsx` — a complete, already-tested component that
-renders the membership-verification outcome (completion status, stale/
-overdue/needsReview schedule breakdown, changed/unchanged and missing/
-failed counts, and a "Refresh details" disclosure with provider-call and
-persisted-row counts) — **was never imported or rendered anywhere in the
-app.** `grep -rn "MembershipRefreshStatus"` across the whole repo turned up
-only its own definition. It was added in commit `b3e597b`/`e42f783`/
-`f21783c` ("Repair State 3573 membership refresh and reconciliation",
-2026-11-23) but the integration step was missed, so organisers running a
-membership refresh today see no verification detail at all beyond the
-generic sync status — a real, user-facing gap in exactly the kind of data
-they need to trust the automation (how many players failed, how many are
-overdue, whether the refresh actually finished). Caught by *running*
-`tests/3573-membership-refresh-e2e.mjs` end-to-end (not just reading it) —
-it timed out waiting for text this component is the only source of.
-  - **Fix:** wired `MembershipRefreshStatus` into
-    `roster-site/src/components/WorkspaceOptions.jsx`, rendering it
-    unconditionally once the workspace panel opens (all the data it needs —
-    `membership.refresh`, `membership.error`, `sync.revision`, `schedule` —
-    was already flowing into `WorkspaceOptions` as props, just unused for
-    this). Removed the three now-redundant, more limited inline lines it
-    superseded (`refresh?.queued`/`refresh?.failed`/`schedule.stale`, which
-    were also gated behind an extra "Sync details" click the real component
-    doesn't need); kept the "Review N memberships" action button, which
-    `MembershipRefreshStatus` has no equivalent for.
+**A real defect found and fixed — corrected (self-review caught a wrong
+root-cause claim in my first pass; see below):** `roster-site/src/
+components/MembershipRefreshStatus.jsx` — a complete component rendering
+the membership-verification outcome (completion status, stale/overdue/
+needsReview schedule breakdown, changed/unchanged and missing/failed
+counts, a "Refresh details" disclosure with provider-call and
+persisted-row counts) — had no live call site, so organisers running a
+membership refresh saw no verification detail at all beyond the generic
+sync status. Caught by *running* `tests/3573-membership-refresh-e2e.mjs`
+end-to-end (not just reading it) — it timed out waiting for text this
+component is the only source of.
+  - **What I first wrote here, which was wrong:** I claimed via
+    `grep -rn "MembershipRefreshStatus"` that the component "was never
+    imported or rendered anywhere" and that an integration step was simply
+    missed when it was added in `f21783c`. A `pr-review-toolkit:
+    code-reviewer` pass on this commit checked `git log -S
+    "MembershipRefreshStatus" -- roster-site/src/site.jsx` and found two
+    hits, not one: `f21783c` **added** the call site (with the exact same
+    props I later re-added), and `55f70e3` — "Redesign Workspace and add
+    controlled player spreadsheet sync" (2026-12-01, three days before this
+    pass) — **deliberately removed it**, replacing it with the three
+    smaller, gated (`schedule.stale>0&&...` etc.) lines that were still in
+    place when I started. I verified this myself with `git show 55f70e3 --
+    roster-site/src/site.jsx`: it's real, the component was intentionally
+    dropped as part of a workspace-panel redesign, not merely forgotten.
+    So the real failure is that `tests/3573-membership-refresh-e2e.mjs`
+    (and the CI job that runs it,
+    `.github/workflows/3573-membership-automation.yml`) was not updated
+    when `55f70e3` landed — it's been failing since 2026-12-01, three days
+    before this session, which is a separate and more useful fact than
+    "integration was missed."
+  - **Fix, revised after that review:** my first fix put
+    `MembershipRefreshStatus` back exactly where `f21783c` had it — visible
+    immediately on panel open, un-gated. The reviewer flagged that this
+    partly reverses `55f70e3`'s own design choice (progressive disclosure:
+    push secondary sync/verification detail behind "Sync details") without
+    being asked to, and that showing it unconditionally means a fresh
+    install or an unpublished workspace (where `membership.refresh` is
+    still `null`) now always shows a "No moves queued for verification" /
+    "0 active players without a verified refresh" card with no `>0` guard,
+    which didn't appear before in either the pre- or post-redesign version.
+    **Moved it instead to inside the existing `{details&&...}` block**,
+    i.e. the same disclosure `55f70e3` already uses for this category of
+    information, replacing the three lines it supersedes there rather than
+    adding a new always-visible section. This respects the redesign's own
+    placement choice and avoids the empty-state issue (nobody sees a "0
+    active players" line unless they deliberately open "Sync details",
+    same as the other informational lines already in that block). Updated
+    `tests/3573-membership-refresh-e2e.mjs` to click "Sync details" once,
+    right after opening the panel, before either viewport's assertions —
+    a one-line addition, no assertion weakened or removed.
 - **A second, separate problem surfaced once the first was fixed:** the
   same e2e test's desktop-viewport flow then failed trying to click
   `More workspace actions` a second time while the workspace panel was

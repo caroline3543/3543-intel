@@ -115,6 +115,7 @@ try{
     assert.deepEqual((await chips.getByRole('button').allTextContents()).slice(1,6).map(text=>text.split(' · ')[0]),tags.slice(0,5));
     assert.equal(await page.getByText(/accounts? need membership review/).count(),0);
     await page.getByLabel('More workspace actions').click();
+    await page.getByRole('button',{name:'Sync details'}).click();
     if(width===390){
       await page.getByText('569 active players without a verified refresh in the past 72 hours').waitFor();
       await page.getByRole('button',{name:'Refresh priority alliances',exact:true}).first().click();
