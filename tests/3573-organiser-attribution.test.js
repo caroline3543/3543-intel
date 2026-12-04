@@ -51,3 +51,22 @@ test('TAL assignment preserves original creator',()=>{
  assert.equal(result.attribution.primaryOrganiser.playerId,'p1');
  assert.equal(result.organiserAssignment,undefined);
 });
+
+test('legacy sessions cannot forge or replace server-owned attribution in either planner',()=>{
+ const trusted={...recordPlanEdit(null,a,0),activity:[{at:'original',editor:a,fields:['teams']}],versions:[]};
+ const old={...workspace({occurrenceId:'one',teams:{},attribution:trusted}),talPlan:{teams:[],attribution:trusted}};
+ const next=structuredClone(old);
+ next.foundry.eventPlans.slot.teams.p='Blue';
+ next.foundry.eventPlans.slot.attribution=recordPlanEdit(null,b,1000);
+ next.talPlan.attribution=recordPlanEdit(null,b,1000);
+ const saved=stampEventPlans(old,next,null,1000);
+ assert.deepEqual(saved.foundry.eventPlans.slot.attribution,trusted);
+ assert.deepEqual(saved.talPlan.attribution,trusted);
+});
+test('legacy session cannot submit organiser assignment or restoration requests',()=>{
+ const old={...workspace({occurrenceId:'one',attribution:recordPlanEdit(null,a,0)}),players:[{id:'p1',username:'One'}]};
+ for(const request of [{organiserAssignment:{primaryPlayerId:'p1',supportingPlayerIds:[]}},{restoreVersion:{index:0,at:'old'}}]){
+  const next=workspace({occurrenceId:'one',...request});
+  assert.throws(()=>stampEventPlans(old,next,null,1000));
+ }
+});
