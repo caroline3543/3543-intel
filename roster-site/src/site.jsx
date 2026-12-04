@@ -1,5 +1,5 @@
 import {sameWorkspaceValue} from '../shared/workspace.js';
-import {readEventDraft,writeEventDraft,discardEventDraft,prepareDraftRecovery} from './temporaryEventDraft.js';
+import {readEventDraft,writeEventDraft,discardEventDraft,prepareDraftRecovery,recoverStoredEventDraft} from './temporaryEventDraft.js';
 import {loadTemporaryRosters,saveTemporaryRosters} from './temporaryRosters.js';
 import {preparePriorityRefresh} from '../server/priorityRosterRefresh.js';
 import {CastleJoinerFinder} from './castle/CastleJoinerFinder.jsx';
@@ -208,14 +208,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
     try{
       await draftWriteQueue.current;
       if(!navigator.locks){setDraftNotice('Use an updated browser to safely recover this plan. Your draft is kept.');return;}
-      const outcome=await navigator.locks.request('3573:event-draft:'+JSON.stringify(draftScope),async()=>{
-        const local=readEventDraft(window.localStorage,draftScope);
-        if(local.status!=='available'||!sameWorkspaceValue(local.draft,draft))return {status:'local-conflict'};
-        const result=await recoverDraft((shared,revision)=>prepareDraftRecovery(draft,shared,revision));
-        if(!['saved','already-shared'].includes(result?.status))return result;
-        if(!discardEventDraft(window.localStorage,draftScope,local.draft))return {status:'cleanup-failed'};
-        return result;
-      });
+      const outcome=await recoverStoredEventDraft(window.localStorage,draftScope,draft,navigator.locks,reviewed=>recoverDraft((shared,revision)=>prepareDraftRecovery(reviewed,shared,revision)));
       if(!['saved','already-shared'].includes(outcome?.status)){
         setDraftNotice(outcome?.status==='local-conflict'?'Your device plan changed or could not be saved. Keep this tab open and review the saved plan before recovering.':outcome?.status==='cleanup-failed'?'Shared saving was confirmed, but the device draft could not be removed. Check it before trying again.':outcome?.status==='conflict'?'Another organiser changed this event plan. Your draft is kept. Shared saving needs review.':outcome?.status==='blocked'?'Some event changes cannot be safely shared yet. Your draft is kept.':'Shared saving could not be confirmed. Your draft is kept. Try again.');
         return;
