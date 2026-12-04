@@ -34,6 +34,8 @@ test('server restoration consumes request and confirms saved content',()=>{
  assert.deepEqual(saved.foundry.eventPlans[key].registrations,{b:'substitute'});
  assert.equal(sameSavedContent(saved,submitted),true);
  assert.equal(saved.foundry.eventPlans[key].attribution.versions.length,2);
+ assert.ok(saved.foundry.eventPlans[key].attribution.activity.at(-1).fields.includes('restoration'));
+ assert.deepEqual(saved.foundry.eventPlans[key].attendance,current.attendance);
  previous.players[1].membershipStatus='transferred_out';
  assert.throws(()=>stampEventPlans(previous,submitted,{name:'Editor',actor:'editor'}),/no longer available/);
 });
