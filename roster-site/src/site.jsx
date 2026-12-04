@@ -525,8 +525,8 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
       workspace={sync.base||data} eventCards={eventCards} onPlanner={navigate} onProfile={id=>openPlannerProfile('events',id)}/>
     </div>}
     {['foundry','castle','canyon','tal'].includes(tab)&&<button type="button" onClick={()=>navigate('events')} style={{...button,margin:'6px 16px 2px',minHeight:44,padding:'5px 10px',background:'transparent',border:0}}>‹ Back to Events</button>}
-    {tab==='tal'&&<PlanOrganisers players={players} attribution={data.talPlan?.attribution}/>}
-    {['foundry','canyon'].includes(tab)&&<details style={{margin:'8px 16px'}}><summary>Event organisers</summary>{Object.entries(data.foundry?.eventPlans||{}).filter(([key])=>{try{return JSON.parse(key)[0]===tab;}catch{return false;}}).map(([key,plan])=>{const [,alliance,legion]=JSON.parse(key);return <PlanOrganisers players={players} key={key} label={alliance+' · Legion '+legion} attribution={plan.attribution}/>;})}</details>}
+    {tab==='tal'&&<PlanOrganisers players={players} attribution={data.talPlan?.attribution} onAssign={data.talPlan&&sync.joined?request=>setData(prev=>({...prev,talPlan:{...prev.talPlan,organiserAssignment:request}})):null}/>}
+    {['foundry','canyon'].includes(tab)&&<details style={{margin:'8px 16px'}}><summary>Event organisers</summary>{Object.entries(data.foundry?.eventPlans||{}).filter(([key])=>{try{return JSON.parse(key)[0]===tab;}catch{return false;}}).map(([key,plan])=>{const [,alliance,legion]=JSON.parse(key);return <PlanOrganisers players={players} key={key} label={alliance+' · Legion '+legion} attribution={plan.attribution} onAssign={sync.joined?request=>setData(prev=>{const current=prev.foundry?.eventPlans?.[key];if(!current||current.occurrenceId!==plan.occurrenceId)return prev;return {...prev,foundry:{...prev.foundry,eventPlans:{...prev.foundry.eventPlans,[key]:{...current,organiserAssignment:request}}}};}):null}/>;})}</details>}
     {tab==='svs'&&<SvsComparison players={players} lastLabSummary={data.settings?.compareLabTop100||null} onLabSummary={summary=>setData(prev=>({...prev,settings:{...prev.settings,compareLabTop100:summary}}))}/>}
     {tab==='castle'&&<CastleJoinerFinder players={players} board={castleBoard(sync.base||data)} revision={sync.revision}
       initialAlliance={attendanceTarget?.alliance} canEdit={sync.joined&&!sync.conflicts?.length} haptic={()=>tapFeedback(preferences.haptics)}/>}
@@ -600,7 +600,12 @@ function OrganiserProfile({initialName,players}){
  </div>}{notice&&<p role="status">{notice}</p>}</section>;
 }
 
-function PlanOrganisers({attribution,label,players=[]}){
+function PlanOrganisers({attribution,label,players=[],onAssign}){
+ const [editing,setEditing]=useState(false),[query,setQuery]=useState(''),[primary,setPrimary]=useState(''),[supporting,setSupporting]=useState([]);
+ const eligible=players.filter(p=>p.membershipStatus!=='transferred_out');
+ const matches=eligible.filter(p=>[p.username,p.id,p.fid].some(v=>String(v||'').toLowerCase().includes(query.toLowerCase()))).slice(0,15);
+ function begin(){setPrimary(attribution?.primaryOrganiser?.playerId||'');setSupporting((attribution?.supportingOrganisers||[]).map(p=>p.playerId).filter(Boolean));setEditing(true);}
+
  const name=person=>person?.username||person?.name||'Not recorded';
  return <section aria-label={label?label+' organisers':'Plan organisers'} style={{margin:'8px 16px',padding:12,borderRadius:10,background:C.section,color:C.icy,fontSize:12}}>
  {label&&<strong>{label}</strong>}
@@ -608,5 +613,14 @@ function PlanOrganisers({attribution,label,players=[]}){
  <div>Created by: {name(attribution?.createdBy)}</div>
  <div>Last edited by: {name(attribution?.lastEditedBy)}</div>
  {!!attribution?.supportingOrganisers?.length&&<div>Supporting organisers: {attribution.supportingOrganisers.map(name).join(', ')}</div>}
+ {onAssign&&!editing&&<button style={button} onClick={begin}>Manage organisers</button>}
+ {editing&&onAssign&&<div>
+ <label>Search organisers <input value={query} onChange={e=>setQuery(e.target.value)}/></label>
+ <p>Primary: {eligible.find(p=>p.id===primary)?.username||'Choose a player'}</p>
+ <p>Supporting: {supporting.map(id=>eligible.find(p=>p.id===id)?.username||id).join(', ')||'None'}</p>
+ {matches.map(p=><div key={p.id} style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}><PlayerAvatar player={p} size={28}/><span>{p.username} · {p.allianceTag||'No alliance'}</span><button style={button} onClick={()=>{setPrimary(p.id);setSupporting(v=>v.filter(id=>id!==p.id));}}>{primary===p.id?'Primary':'Make primary'}</button><button style={button} disabled={primary===p.id||(!supporting.includes(p.id)&&supporting.length>=20)} onClick={()=>setSupporting(v=>v.includes(p.id)?v.filter(id=>id!==p.id):[...v,p.id])}>{supporting.includes(p.id)?'Remove support':'Add support'}</button></div>)}
+ <button style={button} disabled={!eligible.some(p=>p.id===primary)||supporting.some(id=>!eligible.some(p=>p.id===id))} onClick={()=>{onAssign({primaryPlayerId:primary,supportingPlayerIds:supporting});setEditing(false);}}>Save organiser assignments</button>
+ <button style={button} onClick={()=>setEditing(false)}>Cancel</button>
+ </div>}
  </section>;
 }
