@@ -1,3 +1,4 @@
+import {useCastleReadiness} from './castle/useCastleReadiness.js';
 import {CastleJoinerFinder} from './castle/CastleJoinerFinder.jsx';
 import {castleBoard} from '../../src/services/castleJoiners.js';
 import {EventCommandCentre} from './events/EventCommandCentre.jsx';
@@ -81,15 +82,16 @@ export function SiteApp(){
     button:focus-visible, [role="button"]:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #E6BF7B; outline-offset: 2px; }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; } }
   `}</style>;
+  const [draftScope,setDraftScope]=useState(null);
   const [access,setAccess]=useState('checking'),[password,setPassword]=useState(''),[remember,setRemember]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
-  useEffect(()=>{fetch('/api/session',{credentials:'same-origin'}).then(r=>r.json()).then(data=>{setAccess(data.authenticated?'open':'locked');if(data.error)setError(systemMessage('offline').description);}).catch(()=>{setAccess('locked');setError('Unable to check access. Try again.');});const lock=()=>{setAccess('locked');setError(systemMessage('expired').description);};window.addEventListener('roster:locked',lock);return()=>window.removeEventListener('roster:locked',lock);},[]);
-  async function login(event){event.preventDefault();setBusy(true);setError('');try{const response=await fetch('/api/session',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password,remember})});const data=await response.json();if(!response.ok)throw Object.assign(Error('Sign in failed'),{status:response.status});setPassword('');setAccess('open');}catch(e){setError(e.status===401?systemMessage('password').description:e.status===429?'Too many sign-in attempts. Try again in 15 minutes.':publicFailure(e));}finally{setBusy(false);}}
+  useEffect(()=>{fetch('/api/session',{credentials:'same-origin'}).then(r=>r.json()).then(data=>{setDraftScope(data.draftScope ?? null);setAccess(data.authenticated?'open':'locked');if(data.error)setError(systemMessage('offline').description);}).catch(()=>{setAccess('locked');setError('Unable to check access. Try again.');});const lock=()=>{setAccess('locked');setError(systemMessage('expired').description);};window.addEventListener('roster:locked',lock);return()=>window.removeEventListener('roster:locked',lock);},[]);
+  async function login(event){event.preventDefault();setBusy(true);setError('');try{const response=await fetch('/api/session',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password,remember})});const data=await response.json();if(!response.ok)throw Object.assign(Error('Sign in failed'),{status:response.status});setPassword('');setDraftScope(data.draftScope ?? null);setAccess('open');}catch(e){setError(e.status===401?systemMessage('password').description:e.status===429?'Too many sign-in attempts. Try again in 15 minutes.':publicFailure(e));}finally{setBusy(false);}}
   async function logout(){try{const r=await fetch('/api/session',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json'}});if(!r.ok)throw new Error();setAccess('locked');}catch{setError('Unable to sign out. Try again.');}}
   if(access==='checking')return <>{interactionStyles}<p style={{padding:24,color:C.icy}}>Checking access…</p></>;
-  if(access==='open')return <>{interactionStyles}<Members onLogout={logout} error={error} preferences={preferences} onPreferencesChange={updatePreferences}/></>;
+  if(access==='open')return <>{interactionStyles}<Members draftScope={draftScope} onLogout={logout} error={error} preferences={preferences} onPreferencesChange={updatePreferences}/></>;
   return <>{interactionStyles}<main style={{maxWidth:420,margin:'12vh auto 0',padding:24}}><div style={{color:C.gold,fontSize:14,fontWeight:700}}>STATE 3573</div><h1 style={{fontSize:30,margin:'10px 0'}}>Caroline’s roster</h1><p style={{fontSize:16,color:C.icy,lineHeight:1.6}}>Enter the leader password to open the shared roster.</p><form onSubmit={login}><label htmlFor="password" style={{fontSize:14,color:C.icy}}>Site password</label><input id="password" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} style={{...button,width:'100%',margin:'8px 0 12px',fontSize:16,color:C.white}}/><label style={{display:'flex',alignItems:'center',gap:10,margin:'4px 0 14px',fontSize:14,color:C.icy,minHeight:44,cursor:'pointer'}}><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)} style={{width:20,height:20,accentColor:C.gold,flexShrink:0}}/><span>Remember me for 30 days</span></label>{error&&<p role="alert" style={{color:C.red}}>{error}</p>}<button disabled={busy} style={{...button,width:'100%',background:C.gold,color:C.bg}}>{busy?'Opening…':'Open roster'}</button></form><p style={{fontSize:13,color:C.icy,lineHeight:1.5,marginTop:20}}>Game lookups use Caroline’s API allowance. Your browser can save your password for autofill. Remember me keeps this device signed in using a secure session. Anyone with the leader password can edit the shared roster.</p></main></>;
 }
-function Members({onLogout,error,preferences,onPreferencesChange}){
+function Members({draftScope,onLogout,error,preferences,onPreferencesChange}){
   const [tab,setTab]=useState('members');
   const [transferEvents,setTransferEvents]=useState([]);
   useEffect(()=>{
@@ -140,6 +142,8 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const filteredRoster=useRef(null);
   const localInitial=useRef(null);if(!localInitial.current)localInitial.current=loadFromStorage(empty);
   const {data,setData:setSharedData,sync,receiveAttendance,publish,join,retry,resolve}=useSharedWorkspace(localInitial.current);
+  const canEditCastle=sync.joined&&!sync.conflicts?.length;
+  const castleSync=useCastleReadiness({board:castleBoard(sync.base||data),revision:sync.revision,canEdit:canEditCastle,draftScope});
   async function saveAttendance(attendance){
     if(!sync.joined||sync.conflicts?.length)return {error:'Connect to the shared workspace before recording attendance.'};
     try{
@@ -424,8 +428,8 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     </div>}
     {['foundry','castle','canyon','tal'].includes(tab)&&<button type="button" onClick={()=>navigate('events')} style={{...button,margin:'6px 16px 2px',minHeight:44,padding:'5px 10px',background:'transparent',border:0}}>‹ Back to Events</button>}
     {tab==='svs'&&<SvsComparison players={players} lastLabSummary={data.settings?.compareLabTop100||null} onLabSummary={summary=>setData(prev=>({...prev,settings:{...prev.settings,compareLabTop100:summary}}))}/>}
-    {tab==='castle'&&<CastleJoinerFinder players={players} board={castleBoard(sync.base||data)} revision={sync.revision}
-      initialAlliance={attendanceTarget?.alliance} canEdit={sync.joined&&!sync.conflicts?.length} haptic={()=>tapFeedback(preferences.haptics)}/>}
+    {tab==='castle'&&<CastleJoinerFinder players={players} sync={castleSync}
+      initialAlliance={attendanceTarget?.alliance} canEdit={canEditCastle} haptic={()=>tapFeedback(preferences.haptics)}/>}
     {['foundry','canyon'].filter(kind=>tab===kind||returnToPlanner===kind).map(kind=><div key={kind} style={{display:tab===kind?'block':'none'}}>
       <EventPlanner attendanceRevision={sync.revision} attendanceTarget={attendanceTarget} onAttendanceUpdate={saveAttendance} extractionInstructions={data.settings?.rosterExtractionInstructions} onSaveExtractionInstructions={value=>setSharedData(prev=>({...prev,settings:{...prev.settings,rosterExtractionInstructions:value}}))} kind={kind} players={activePlayers} attendancePlayers={players} storage={data.foundry}
         onUpdate={action=>setData(prev=>updateEventPlanner(prev,action))} onScreenshotUpdate={saveScreenshotImport} onRememberOcrAlias={rememberOcrAlias} teamworkPreferences={data.talTeamPreferences||{}}
