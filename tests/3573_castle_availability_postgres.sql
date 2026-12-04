@@ -1,4 +1,4 @@
--- Run on an isolated workspace database with the Castle availability migration.
+-- Run on an isolated workspace database with the Castle readiness migration.
 begin;
 set local role service_role;
 do $$
@@ -19,7 +19,7 @@ begin
   select revision into version from public.caroline_workspaces where id='3573-leaders';
   saved := public.caroline_workspace_commit(version,fixture,'castle-fixture');
   version := (saved->>'revision')::bigint;
-  snapshot := public.caroline_3573_castle_snapshot('a');
+  snapshot := public.caroline_3573_castle_batch_snapshot(array['a']);
   if snapshot#>'{data,players}' is distinct from
       '[{"id":"a","allianceTag":"HOT","membershipStatus":null,"troops":{"infantry":"Helios"}}]'::jsonb
      or snapshot#>'{data,settings,castleAvailability,battles}' is distinct from '{}'::jsonb then
@@ -53,8 +53,8 @@ end $$;
 reset role;
 do $$
 begin
-  if has_function_privilege('anon','public.caroline_3573_castle_snapshot(text)','execute')
-    or has_function_privilege('authenticated','public.caroline_3573_castle_snapshot(text)','execute')
+  if has_function_privilege('anon','public.caroline_3573_castle_batch_snapshot(text[])','execute')
+    or has_function_privilege('authenticated','public.caroline_3573_castle_batch_snapshot(text[])','execute')
     or has_function_privilege('anon','public.caroline_3573_castle_commit(bigint,text,jsonb,text)','execute')
     or has_function_privilege('authenticated','public.caroline_3573_castle_commit(bigint,text,jsonb,text)','execute') then
     raise exception 'Castle Battle RPCs must be service role only';
