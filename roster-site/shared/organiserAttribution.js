@@ -39,3 +39,16 @@ export function stampEventPlans(previous,next,identity,now=Date.now()){
  }
  return result;
 }
+
+ // Assignment requests contain stable player IDs, never client-authored identity snapshots.
+ export function assignPlanOrganisers(previous,request,players,editor,now=Date.now()){
+  if(!editor?.name||!request||typeof request.primaryPlayerId!=='string'||!Array.isArray(request.supportingPlayerIds)||request.supportingPlayerIds.length>20||request.supportingPlayerIds.some(id=>typeof id!=='string'))throw Error('Choose valid organiser profiles.');
+  const lookup=id=>{
+   const player=players.find(p=>p.id===id&&p.membershipStatus!=='transferred_out');
+   if(!player)throw Error('An organiser profile is no longer available.');
+   return {name:player.username||player.id,playerId:player.id,username:player.username||null,alliance:player.allianceTag||null};
+  };
+  const primary=lookup(request.primaryPlayerId);
+  const supporting=[...new Set(request.supportingPlayerIds)].filter(id=>id!==primary.playerId).map(lookup);
+  return changePlanOrganisers(recordPlanEdit(previous,editor,now,true),primary,supporting);
+ }
