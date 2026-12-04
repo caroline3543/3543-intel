@@ -169,6 +169,8 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
   },[]);
   async function editTemporaryPlan(action){
     if(recoveryBusy.current)return;
+    recoveryBusy.current=true;
+    try{
     if(!draftScope){setDraftNotice('Checking access to your saved event plans. Try again shortly.');return;}
     if(storedDraft&&!draftRef.current){setDraftNotice('Recover or discard your existing event plan before starting another.');return;}
     const previous=draftRef.current;
@@ -181,6 +183,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
     let saved=false;try{const write=()=>writeEventDraft(window.localStorage,draftScope,draft,storedDraft||null);saved=navigator.locks?await navigator.locks.request('3573:event-draft:'+JSON.stringify(draftScope),write):write();}catch{}
     if(saved)setStoredDraft(draft);
     setDraftNotice(saved?'Your event plan is saved on this device.':'Your event plan could not be saved on this device. Another tab may have changed it. Keep this tab open.');
+    }finally{recoveryBusy.current=false;}
   }
   function discardTemporaryPlan(){
     if(recoveryBusy.current)return;
