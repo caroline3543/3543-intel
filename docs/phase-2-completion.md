@@ -224,22 +224,77 @@ Edge Functions, which bypasses RLS — but worth a deliberate confirmation
 pass, not assumed); leaked-password protection disabled in Auth (a one-click
 dashboard toggle, not a code change).
 
-## 5. Exact next executable action
+## 5. Batch C — temporary event-plan recovery during outages: investigated, already solid, no fix needed
 
-1. **User:** approve the blocked `git push` (see the warning in section 0 —
-   still unresolved; the branch is now several commits further ahead, so
-   the risk of losing this work in an ephemeral container grows with time),
-   and give me the current Supabase dashboard egress figure (see section 4)
-   so Batch B's main question — is egress actually high right now — can be
-   answered with real data instead of a stale number.
-2. Once pushed, re-run `gh api repos/caroline3543/3543-intel/actions/runs`
-   for the most recent runs on this branch to confirm CI is still green on
-   top of the merge, the presence fix, the repo configuration commit, and
-   the new migration file.
-3. Decide whether to push the `events` RLS migration (section 4) through
-   the normal Supabase flow, independent of the git push above.
-4. Start Batch C (temporary event-plan recovery during outages) by reading
-   whatever module implements `roster-site`'s offline/outage handling
-   (`tests/3573-offline-browser.mjs` is the existing regression test for
-   it — read that first to find the real implementation files) rather than
-   assuming from the spec's description alone.
+**Scope:** the organiser-facing feature that lets a draft event plan survive
+an API/Supabase outage, and recovers cleanly once connectivity returns,
+without ever reintroducing stale data for a player who has since left the
+alliance.
+
+**What was checked:**
+- `roster-site/src/temporaryEventDraft.js` — the core module. Draft
+  read/write/discard are all compare-and-swap safe against an `expected`
+  prior value (so a background tab can't silently clobber a newer draft).
+  `prepareDraftRecovery` is conservative by design: it rejects stale
+  revisions outright, and it blocks reintroducing assignments for any
+  player who isn't in the confirmed shared record anymore (filtered via
+  `membershipStatus !== 'transferred_out'`) — i.e. it can't resurrect a
+  departed player's old assignment just because it was cached locally.
+  Conflicts are detected via `mergeEventWorkspace` rather than silently
+  taking either side. `recoverStoredEventDraft` wraps recovery in
+  `navigator.locks.request` for cross-tab safety.
+- `roster-site/src/temporaryRosters.js` — the simpler sessionStorage cache
+  backing the "Temporary game data" UI region (1-hour max age, no
+  persistence across outages longer than that by design).
+- `roster-site/src/site.jsx` (`editTemporaryPlan`, `discardTemporaryPlan`,
+  `saveRecoveredDraft`) — the UI integration. Every recovery failure mode
+  (`local-conflict`, `cleanup-failed`, `conflict`, `blocked`, generic
+  failure, unsupported browser with no Web Locks API) has a distinct
+  user-facing message rather than a generic "something went wrong."
+- `roster-site/src/useSharedWorkspace.js` / `sharedWorkspace.js` — confirmed
+  how the draft-recovery path plugs into the regular sync client (polls
+  every 5s while the tab is visible, re-syncs on focus/online/visibility
+  events) so a reconnect is detected promptly rather than only on next poll.
+
+**Verification actually run (not just read):**
+- `node --test tests/3573-temporary-event-draft.test.js` — **11/11 pass**,
+  covering exactly the dangerous edge cases: draft survives reopening,
+  storage failure isn't reported as a successful save, discard can't
+  delete a newer draft, recovery rejects older revisions and unconfirmed
+  players, recovery detects conflicting concurrent edits, a stale
+  competing tab is rejected before it can publish.
+- `tests/3573-offline-browser.mjs` (the real Playwright browser regression
+  test) was **run end-to-end**, not just read: it forces every `/api/**`
+  call except `/api/session` to return 503 with `storage_restricted`,
+  seeds a cached temporary-roster entry, and asserts the "Temporary game
+  data" region still renders correctly with **zero page errors and zero
+  write attempts** during the simulated outage, at both a phone and a
+  desktop viewport width. It passed cleanly (exit 0, no assertion
+  failures) after two environment-only fixes needed to run Playwright at
+  all in this container (`npm install --no-save --package-lock=false
+  playwright@1.56.1`, and a temporary `executablePath` override to match
+  this container's pre-installed Chromium revision). **Neither workaround
+  was committed** — `tests/3573-offline-browser.mjs` was reverted to its
+  original state via `git checkout --` immediately after the run, and
+  `git status` confirmed a clean tree.
+
+**Conclusion:** no defect found. Unlike Batch A (where a real charge-skip
+bug was caught and fixed), this feature was already built defensively
+and is covered by both unit and real-browser regression tests that were
+actually executed in this session, not assumed from reading the code.
+Documenting it this way — same as Batch B's "audited, no fix needed"
+sync-layer section — rather than inventing busywork to report progress.
+
+## 6. Exact next executable action
+
+1. **User:** give me the current Supabase dashboard egress figure (see
+   section 4) so Batch B's main open question — is egress actually high
+   right now — can be answered with real data instead of a stale number,
+   and decide whether to push the `events` RLS migration (section 4)
+   through the normal Supabase flow (it's committed, reviewed, and
+   deliberately not applied, pending that decision).
+2. Proceed to Batch D (organiser collaboration verification) — read the
+   organiser-presence and attribution code paths referenced in Batch A's
+   section before assuming they're untested, the same way Batches B and C
+   were investigated with real tool runs before any fix (or no-fix)
+   conclusion was written up here.
