@@ -156,14 +156,15 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     let active=true;
     fetch('/api/session',{credentials:'same-origin',cache:'no-store'}).then(r=>r.json()).then(result=>{
       if(!active||!result.authenticated||!result.draftScope)return;
-      setDraftScope(result.draftScope);
       let saved;try{saved=readEventDraft(window.localStorage,result.draftScope);}catch{saved={status:'unavailable'};}
       if(saved.status==='available')setStoredDraft(saved.draft);
-      else if(saved.status!=='empty')setDraftNotice('Your saved event plan could not be opened on this device.');
+      else if(saved.status!=='empty'){setDraftNotice('Your saved event plan could not be opened on this device.');return;}
+      setDraftScope(result.draftScope);
     }).catch(()=>{if(active)setDraftNotice('Device draft saving is unavailable.');});
     return()=>{active=false;};
   },[]);
   function editTemporaryPlan(action){
+    if(!draftScope){setDraftNotice('Checking access to your saved event plans. Try again shortly.');return;}
     if(storedDraft&&!draftRef.current){setDraftNotice('Recover or discard your existing event plan before starting another.');return;}
     const previous=draftRef.current;
     const source=pendingRoster?.workspace||data;
