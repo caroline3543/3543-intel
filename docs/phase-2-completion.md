@@ -285,7 +285,62 @@ actually executed in this session, not assumed from reading the code.
 Documenting it this way — same as Batch B's "audited, no fix needed"
 sync-layer section — rather than inventing busywork to report progress.
 
-## 6. Exact next executable action
+## 6. Batch D — organiser collaboration verification: audited, confirms Batch A's fix, no new defect
+
+**Scope:** multi-organiser presence (who's viewing/editing a planner right
+now), attribution (who created/last edited an event plan, who's assigned as
+primary/supporting organiser), and that the server — never the client —
+owns those facts.
+
+**What was checked:**
+- `roster-site/server/organiserPresence.js` / `presenceStore.js` — this
+  *is* the Redis presence-budget code CLAUDE.md's security section points
+  to as the real example of "charge the cost even on a rejected call."
+  Re-read line by line to confirm the fix is still in place: the Lua
+  script (`PRESENCE_SCRIPT`) reserves the worst-case cost
+  (`10+#entries/2`, i.e. the real EVAL+GET+HGETALL+HDELs it's about to do)
+  and commits it with `INCRBY` *before* checking whether that cost pushes
+  the daily total over budget, so a retry storm against an
+  already-near-limit key can't get free, uncharged reservation attempts.
+  Confirmed present and unchanged — no regression.
+- `roster-site/shared/organiserAttribution.js` — confirmed the client
+  can't forge attribution: `stampEventPlans`/`restoreSubmitted` always
+  `strip()` any client-submitted `attribution`/`organiserAssignment`
+  fields before use, and recompute attribution server-side from the
+  authenticated session's `identity`, never from client-submitted data.
+  `assignPlanOrganisers` looks organiser profiles up by stable player ID
+  against the server's own player list (filtering out
+  `membershipStatus==='transferred_out'`) rather than trusting a
+  client-supplied name/identity snapshot.
+
+**Verification actually run (not just read):**
+- `node --test tests/3573-organiser-presence.test.js
+  tests/3573-presence-store.test.js tests/3573-organiser-attribution.test.js`
+  — **16 + 9 = 25/25 pass**, including two tests that spin up a real local
+  `redis-server` integration (not mocked): "real Redis serializes
+  concurrent presence and charges the weighted cost even on a rejected
+  reservation" and "real Redis prunes expired and malformed presence
+  entries and enforces the 100-entry cap" — both passed against actual
+  Redis `EVAL`, not a stub.
+- `tests/3573-workspace-browser.mjs` (the real Playwright browser
+  regression test for the shared-workspace UI, multi-viewport) was run
+  end-to-end via `CHROMIUM_EXECUTABLE_PATH=/opt/pw-browsers/chromium
+  node tests/3573-workspace-browser.mjs` (the script already supports
+  this env var — no file edit needed this time) and **passed cleanly**:
+  `PASS Workspace mobile screenshots, permission gates, quota feedback,
+  backup and read-only fallback`. This specifically asserts that raw
+  backend error text (`42P01`, `"raw failure"`, `"internal provider"`,
+  `429`) never reaches the organiser-facing panel even when the mocked
+  API returns exactly that in its error body — a real check against
+  internal-detail leakage, not just a status-code check.
+
+**Conclusion:** no new defect. This batch mainly re-confirms, independently
+and with a live test run, that the Batch A Redis-budget fix referenced in
+CLAUDE.md is intact, and finds the attribution/organiser-assignment code to
+already enforce server-ownership of identity correctly. Recorded here
+rather than reporting it as a "new fix" it is not.
+
+## 7. Exact next executable action
 
 1. **User:** give me the current Supabase dashboard egress figure (see
    section 4) so Batch B's main open question — is egress actually high
@@ -293,8 +348,10 @@ sync-layer section — rather than inventing busywork to report progress.
    and decide whether to push the `events` RLS migration (section 4)
    through the normal Supabase flow (it's committed, reviewed, and
    deliberately not applied, pending that decision).
-2. Proceed to Batch D (organiser collaboration verification) — read the
-   organiser-presence and attribution code paths referenced in Batch A's
-   section before assuming they're untested, the same way Batches B and C
-   were investigated with real tool runs before any fix (or no-fix)
-   conclusion was written up here.
+2. Proceed to Batch E (membership/player data integrity) — start from
+   `tests/3573-player-spreadsheet.test.js`,
+   `tests/3573-membership-refresh-e2e.mjs` and the
+   `3573_membership_*_postgres*.sql` fixtures to find the real
+   implementation files, the same way Batches B/C/D were investigated with
+   real tool runs before any fix (or no-fix) conclusion was written up
+   here.
