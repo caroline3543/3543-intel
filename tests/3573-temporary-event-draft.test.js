@@ -66,3 +66,21 @@ test('new draft cannot overwrite an existing draft without reviewing it',()=>{
  assert.equal(writeEventDraft(s,scope,{...draft,id:'new'},null),false);
  assert.deepEqual(readEventDraft(s,scope).draft,draft);
 });
+
+import {recoverStoredEventDraft} from '../roster-site/src/temporaryEventDraft.js';
+const locks={request:async(key,fn)=>fn()};
+test('recovery keeps draft on conflict, failed confirmation or missing browser locks',async()=>{
+ const s=storage();writeEventDraft(s,scope,draft);
+ for(const status of ['conflict','unconfirmed','blocked','busy']){
+  assert.equal((await recoverStoredEventDraft(s,scope,draft,locks,async()=>({status}))).status,status);
+  assert.deepEqual(readEventDraft(s,scope).draft,draft);
+ }
+ assert.equal((await recoverStoredEventDraft(s,scope,draft,null,async()=>{throw Error('must not publish')})).status,'unsupported');
+});
+test('recovery refuses stale tab before publishing and clears only confirmed draft',async()=>{
+ const s=storage(),newer={...draft,id:'newer'};writeEventDraft(s,scope,newer);
+ assert.equal((await recoverStoredEventDraft(s,scope,draft,locks,async()=>{throw Error('must not publish')})).status,'local-conflict');
+ assert.deepEqual(readEventDraft(s,scope).draft,newer);
+ assert.equal((await recoverStoredEventDraft(s,scope,newer,locks,async()=>({status:'saved'}))).status,'saved');
+ assert.equal(readEventDraft(s,scope).status,'empty');
+});
