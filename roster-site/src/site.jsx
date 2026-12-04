@@ -525,6 +525,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
       workspace={sync.base||data} eventCards={eventCards} onPlanner={navigate} onProfile={id=>openPlannerProfile('events',id)}/>
     </div>}
     {['foundry','castle','canyon','tal'].includes(tab)&&<button type="button" onClick={()=>navigate('events')} style={{...button,margin:'6px 16px 2px',minHeight:44,padding:'5px 10px',background:'transparent',border:0}}>‹ Back to Events</button>}
+    {['tal','foundry','canyon'].includes(tab)&&sync.joined&&<LiveOrganisers key={tab} kind={tab} players={players}/>}
     {tab==='tal'&&<PlanOrganisers players={players} attribution={data.talPlan?.attribution} onAssign={data.talPlan&&sync.joined?request=>setData(prev=>({...prev,talPlan:{...prev.talPlan,organiserAssignment:request}})):null}/>}
     {['foundry','canyon'].includes(tab)&&<details style={{margin:'8px 16px'}}><summary>Event organisers</summary>{Object.entries(data.foundry?.eventPlans||{}).filter(([key])=>{try{return JSON.parse(key)[0]===tab;}catch{return false;}}).map(([key,plan])=>{const [,alliance,legion]=JSON.parse(key);return <PlanOrganisers players={players} key={key} label={alliance+' · Legion '+legion} attribution={plan.attribution} onAssign={sync.joined?request=>setData(prev=>{const current=prev.foundry?.eventPlans?.[key];if(!current||current.occurrenceId!==plan.occurrenceId)return prev;return {...prev,foundry:{...prev.foundry,eventPlans:{...prev.foundry.eventPlans,[key]:{...current,organiserAssignment:request}}}};}):null}/>;})}</details>}
     {tab==='svs'&&<SvsComparison players={players} lastLabSummary={data.settings?.compareLabTop100||null} onLabSummary={summary=>setData(prev=>({...prev,settings:{...prev.settings,compareLabTop100:summary}}))}/>}
@@ -622,5 +623,29 @@ function PlanOrganisers({attribution,label,players=[],onAssign}){
  <button style={button} disabled={!eligible.some(p=>p.id===primary)||supporting.some(id=>!eligible.some(p=>p.id===id))} onClick={()=>{onAssign({primaryPlayerId:primary,supportingPlayerIds:supporting});setEditing(false);}}>Save organiser assignments</button>
  <button style={button} onClick={()=>setEditing(false)}>Cancel</button>
  </div>}
+ </section>;
+}
+
+function LiveOrganisers({kind,players}){
+ const [people,setPeople]=useState([]),[unavailable,setUnavailable]=useState(false);
+ useEffect(()=>{
+  let active=true,busy=false;
+  async function refresh(){
+   if(!active||busy||document.visibilityState!=='visible')return;
+   busy=true;
+   try{
+    const response=await fetch('/api/presence',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,mode:'viewing',section:'overview'}),signal:AbortSignal.timeout(6000)});
+    if(!response.ok)throw Error('Unavailable');
+    const result=await response.json();
+    if(active){setPeople(Array.isArray(result.people)?result.people:[]);setUnavailable(false);}
+   }catch{if(active){setPeople([]);setUnavailable(true);}}finally{busy=false;}
+  }
+  refresh();const timer=setInterval(refresh,45000);
+  document.addEventListener('visibilitychange',refresh);
+  return()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
+ },[kind]);
+ return <section aria-label="Live organiser activity" style={{margin:'8px 16px',fontSize:12}}>
+ <strong>Organisers active</strong>
+ {unavailable?<p>Live activity unavailable. You can still edit your plan.</p>:!people.length?<p>No other organisers currently visible.</p>:people.map(person=><div key={person.actor} style={{display:'flex',alignItems:'center',gap:8}}>{players.find(p=>p.id===person.playerId)&&<PlayerAvatar player={players.find(p=>p.id===person.playerId)} size={28}/>}<span>{person.name} · {person.mode==='editing'?'Editing':'Viewing'} {person.section}</span></div>)}
  </section>;
 }
