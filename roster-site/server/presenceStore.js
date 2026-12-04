@@ -9,12 +9,14 @@ local ttl=tonumber(ARGV[4])
 local budget=KEYS[2]
 local count=tonumber(redis.call('GET',budget) or '0')
 if count>=tonumber(ARGV[5]) then return redis.error_reply('Presence daily allowance reached') end
--- Reserve worst-case command cost before pruning or writing.
+-- Reserve worst-case command cost before pruning or writing, and commit the charge
+-- immediately -- even a call this reservation ultimately rejects has already spent
+-- EVAL+GET+HGETALL, so a retrying client must not get those for free.
 local entries=redis.call('HGETALL',key)
 local cost=10+#entries/2
-if count+cost>tonumber(ARGV[5]) then return redis.error_reply('Presence daily allowance reached') end
 redis.call('INCRBY',budget,cost)
 if count==0 then redis.call('EXPIRE',budget,172800) end
+if count+cost>tonumber(ARGV[5]) then return redis.error_reply('Presence daily allowance reached') end
 for i=1,#entries,2 do
  local ok,value=pcall(cjson.decode,entries[i+1])
  if not ok or not value.expiresAt or value.expiresAt<=now then redis.call('HDEL',key,entries[i]) end
