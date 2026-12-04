@@ -1,0 +1,21 @@
+name: 3573 edge compatibility
+on:
+  push:
+    branches: [fix/3573-independent-api-refresh]
+permissions:
+  contents: read
+jobs:
+  edge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Resolve workspace edge dependencies without production credentials
+        run: deno cache supabase/functions/caroline3573-workspace/index.ts
+      - name: Inventory Vercel API entry points
+        run: |
+          find roster-site/api -type f | sort
+          echo "API files:"
+          find roster-site/api -type f | wc -l
