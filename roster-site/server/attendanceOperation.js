@@ -17,7 +17,7 @@ export function validateAttendanceOperation(input) {
   return input;
 }
 
-export async function commitAttendance(input, actor, read, commit) {
+export async function commitAttendance(input, actor, read, commit, organiserIdentity=null) {
   const action = validateAttendanceOperation(input);
   const {kind, alliance, legion, occurrenceId, operationId, bulkId} = action;
   const slot = plannerKey(kind, alliance, legion);
@@ -32,7 +32,7 @@ export async function commitAttendance(input, actor, read, commit) {
       const record = player.plannerAttendance[occurrenceId];
       return record.attendanceEdit === operationId ? [[player.id, record]] : [];
     }));
-    const receipt = workspace.foundry.attendanceOperations[operationId];
+    const receipt = {...workspace.foundry.attendanceOperations[operationId],...(organiserIdentity?.name?{organiser:{name:organiserIdentity.name,playerId:organiserIdentity.playerId||null}}:{})};
     const result = await commit({...scope,revision:snapshot.revision,records,receipt});
     if (result.conflict) continue;
     if (!Number.isSafeInteger(result.revision) || result.revision <= snapshot.revision ||
