@@ -68,7 +68,7 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
    await persist();
    const result=await request('POST',{revision,data:snapshot});
    if(result.conflict){integrate(result);await persist();emit();if(!state.conflicts.length)schedule();return;}
-   if(!Number.isSafeInteger(result.revision)||result.revision<revision||!equal(result.data,snapshot))throw Error('Save could not be verified. Your edits are waiting on this device.');
+   if(!Number.isSafeInteger(result.revision)||result.revision<revision||!sameSavedContent(result.data,snapshot))throw Error('Save could not be verified. Your edits are waiting on this device.');
    const merged=mergeEventWorkspace(snapshot,state.local,result.data);
    state.base=structuredClone(result.data);state.local=merged.data;state.revision=result.revision;state.updatedAt=result.updatedAt;state.conflicts=merged.conflicts;state.issue=null;
    state.status=state.conflicts.length?'Conflicting edits · review below':equal(state.local,state.base)?'Shared · all changes saved':'Syncing changes…';await persist();emit();
@@ -122,7 +122,7 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
    validateWorkspace(state.local);await persist();running=true;
    const snapshot=structuredClone(state.local),result=await request('POST',{revision:0,data:snapshot});
    if(result.conflict){state.joined=false;state.mode='join';state.remote=result;state.status='Another leader started sharing first. Open the shared roster below.';}
-   else{if(!Number.isSafeInteger(result.revision)||result.revision<1||!equal(result.data,snapshot))throw Error('Shared save could not be verified. Your device copy is kept.');const merged=mergeEventWorkspace(snapshot,state.local,result.data);state.base=result.data;state.local=merged.data;state.revision=result.revision;state.updatedAt=result.updatedAt;state.issue=null;state.status='Shared · all changes saved';}
+   else{if(!Number.isSafeInteger(result.revision)||result.revision<1||!sameSavedContent(result.data,snapshot))throw Error('Shared save could not be verified. Your device copy is kept.');const merged=mergeEventWorkspace(snapshot,state.local,result.data);state.base=result.data;state.local=merged.data;state.revision=result.revision;state.updatedAt=result.updatedAt;state.issue=null;state.status='Shared · all changes saved';}
    await persist();emit();
   }catch(e){state.mode='active';error(e);await persist();}
   finally{running=false;}
@@ -156,7 +156,7 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
    const snapshot=structuredClone(candidate.data),revision=state.revision;
    const result=await request('POST',{revision,data:snapshot});
    if(result.conflict){integrate(result);await persist();emit();return {status:'conflict'};}
-   if(!Number.isSafeInteger(result.revision)||result.revision<revision||!equal(result.data,snapshot))return {status:'unconfirmed'};
+   if(!Number.isSafeInteger(result.revision)||result.revision<revision||!sameSavedContent(result.data,snapshot))return {status:'unconfirmed'};
    integrate(result);await persist();emit();
    return {status:'saved',revision:result.revision};
   }catch(e){error(e);return {status:'unconfirmed'};}
@@ -195,3 +195,14 @@ export async function workspaceRequest(method,input){
  if(workspaceSave&&response.ok&&data.confirmed===true&&!Object.hasOwn(data,'data'))return {...data,data:input.data};
  return data;
 }
+
+ // Only server-owned attribution may differ from the submitted save.
+ function sameSavedContent(actual,submitted){
+  function withoutAttribution(workspace){
+   if(!workspace?.foundry?.eventPlans)return workspace;
+   return {...workspace,foundry:{...workspace.foundry,eventPlans:Object.fromEntries(Object.entries(workspace.foundry.eventPlans).map(([key,plan])=>{
+    const {attribution,...rest}=plan;return [key,rest];
+   }))}};
+  }
+  return equal(withoutAttribution(actual),withoutAttribution(submitted));
+ }
