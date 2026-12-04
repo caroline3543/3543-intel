@@ -572,3 +572,159 @@ items need the user directly, none of which block anything else:
    import feature the paste-only flow replaced.
 
 No further autonomous batch work remains under the original Phase 2 spec.
+
+## 11. HANDOVER — Phase 2 work transferred to ChatGPT Work (2026-12-04)
+
+**The user ended this session here and is moving remaining Phase 2 work to
+another tool. No further autonomous work was done past this point. The items
+below were in progress when the session was stopped and are explicitly
+unverified unless marked otherwise.**
+
+### Repository / branch / commits
+
+- Repo: `caroline3543/3543-intel`. Branch: `claude/state-3573-phase-2-h0iv79`.
+- Latest pushed commit: `6a29a41` ("Restore OCR screenshot-upload import
+  alongside paste, update stale test selectors"), pushed to
+  `origin/claude/state-3573-phase-2-h0iv79` in this handover. Previous
+  commit was `97173f4` (Batch G).
+- Working tree is otherwise clean. One untracked, uncommitted directory
+  remains on disk in this container only: `ocr-review-captures/` (4 PNG
+  screenshots, ~204 KB) — debug captures from browser-test diagnosis, not
+  source, deliberately **not committed**. Safe to delete; will not survive
+  this container anyway.
+
+### What was asked (user's 4-part acceptance request, 2026-12-04) and its status
+
+**1. Supabase egress benchmarks — NOT COMPLETED.** No new measurement work
+was done on this item in this session. Batch B (prior, already on `main`
+via the merged branch) is the only existing evidence; it explicitly could
+not verify the live 19.962 GB / 5 GB figure the user supplied against any
+MCP-available dashboard data, and found the sync layer already optimised
+with no obvious full-refetch bug. **Still needed:** real before/after byte
+counts per operation, projected monthly consumption, and an explicit
+answer on whether organiser attribution increases transfer — none of this
+exists yet as hard data.
+
+**2. RLS migration (`supabase/migrations/20261204000000_events_owner_policy_initplan.sql`)
+local verification — COMPLETED, migration NOT applied to production.**
+Ran a full local Postgres before/migration/after/rollback test (isolated
+`rls_initplan_test` DB, not the linked Supabase project):
+- Purpose: rewrites `auth.uid() = <uuid>` to `(select auth.uid()) = <uuid>`
+  in the `"Owner event access"` policy on `events` — the standard
+  `auth_rls_initplan` lint fix (per-row function call → one evaluation per
+  query via a planner InitPlan). No change to the compared value or logic.
+- Access-permission equivalence: confirmed identical before and after —
+  owner UID sees all rows, non-owner UID sees none, no-claim/anonymous
+  session sees none, in both states.
+- Plan evidence: BEFORE — `Filter: (nullif(current_setting(...),'')::uuid = ...)`
+  (re-evaluated per row candidate). AFTER — `InitPlan 1 (returns $0)` +
+  `Filter: ($0 = ...)` (evaluated once). Confirms the optimisation is real.
+- Write-path enforcement: owner INSERT succeeds; non-owner INSERT is
+  correctly rejected by RLS, under the migrated policy.
+- Rollback: `ALTER POLICY ... USING (auth.uid() = ...) WITH CHECK (...)`
+  inside a transaction, tested live — reverts access results and query
+  plan shape exactly to the pre-migration state. This is a real, exercised
+  rollback, not a theoretical one.
+- Egress impact: this is a planner/CPU-cost optimisation, not an egress
+  reduction — it changes how many times a function runs per query, not how
+  many bytes Postgres returns to the client.
+- Mandatory for Phase 2 acceptance: **no** — it is a performance
+  improvement with verified-equivalent access behaviour, not a
+  functional requirement. Still blocked from production by this
+  session's explicit instruction ("do not apply the migration to
+  production yet") — no further action was or should be taken on this
+  without the user's separate go-ahead.
+- Note for whoever picks this up: building a local RLS test fixture with a
+  real `SET ROLE <target-role>` on a NOLOGIN role (mirroring how
+  Supabase/PostgREST actually connects) — not a separate NOINHERIT login
+  role granted membership — is required for the fixture to apply the
+  policy at all. A NOINHERIT member role silently fails to match a
+  policy's `TO <role>` clause (`has_privs_of_role` semantics, not plain
+  membership), producing false "everything denied" results that look like
+  a migration bug but are a fixture bug. The working fixture is at
+  `/tmp/claude-0/s/650802547515/scratchpad/rls_initplan_setup.sql` and
+  `rls_initplan_verify.sql` in this session's scratchpad — **not saved
+  anywhere durable**; recreate the pattern described above if needed again.
+
+**3. OCR screenshot import regression — CODE RESTORED, NOT RE-VERIFIED
+end-to-end.** Confirmed via git archaeology (`cce12f2`, its own commit
+message and `docs/3573-preview-engineering-progress.md`) that
+screenshot-upload OCR import was removed only from a specific preview
+branch (`fix/3573-paste-only`), explicitly documented there as preview-only
+with production deployment "requiring separate authorization" — i.e. a
+real regression on this branch, not an intentional permanent removal. Restored
+it in `roster-site/src/foundry/RosterScreenshotImport.jsx` (screenshot
+upload as a method alongside paste, not replacing it) and
+`roster-site/vite.config.js` (OCR model asset plugin, path-anchoring bug
+fixed). Updated the two affected tests' stale selectors in
+`tests/3573-ocr-upload-browser.mjs` and `tests/3573-ocr-review-browser.mjs`
+to match current UI labels and the import-method-toggle gating the UI now
+requires. All of this is committed and pushed (`6a29a41`).
+**What is verified:** `npm test` (704/704) and both production builds
+(`npm run build`, `npx vite build roster-site`, and the
+`BUILD_PROFILE_FIXTURE=1 npm run build --prefix roster-site` fixture build)
+all passed clean against this restoration, before this session was
+interrupted. **What is NOT verified:** the two OCR browser tests
+themselves (`node tests/3573-ocr-upload-browser.mjs` and
+`node tests/3573-ocr-review-browser.mjs`) have not been run to a confirmed
+pass against the restored component in this session. A background run of
+the upload test was started earlier and its outcome was never checked
+before the handover instruction arrived — **treat it as not run**. This is
+the single biggest open item for whoever continues this work.
+
+**4. Final consolidated acceptance report — NOT COMPLETED.** No
+PASS/FAIL/BLOCKED/NOT TESTED table was produced. See the summary below for
+the closest available substitute.
+
+### Mandatory-requirement status summary (best available, not the formal report requested)
+
+| Requirement | Status |
+|---|---|
+| Phase 2 Batches A–G (original scope) | PASS — committed at `97173f4`, per section 9 |
+| Supabase egress benchmarks (before/after, monthly estimate) | NOT TESTED |
+| RLS migration local verification | PASS (see item 2 above) |
+| RLS migration applied to production | BLOCKED — explicitly withheld per user instruction |
+| OCR screenshot-upload restored in code | PASS (committed `6a29a41`) |
+| OCR upload/review browser tests passing against restored code | NOT TESTED |
+| `npm test` full suite | PASS (704/704, last run before OCR restoration's browser tests) |
+| Root build (`npm run build`) | PASS |
+| `roster-site` build (`npx vite build roster-site`) | PASS |
+| `roster-site` fixture build (`BUILD_PROFILE_FIXTURE=1`) | PASS |
+| Consolidated final acceptance report | NOT TESTED / not produced |
+
+### Exact next executable actions, in order
+
+1. Run `node tests/3573-ocr-upload-browser.mjs` and
+   `node tests/3573-ocr-review-browser.mjs` against a fresh
+   `BUILD_PROFILE_FIXTURE=1 npm run build --prefix roster-site` build +
+   `npx vite preview` (or dev server), fix whatever they surface against
+   the restored `RosterScreenshotImport.jsx`, and re-run `npm test` plus
+   both builds once more as final confirmation.
+2. Get the user's current live Supabase dashboard egress figure (the
+   19.962 GB number given is described as "previous" — get the current
+   one) and build the before/after byte benchmarks requested in item 1 of
+   the acceptance questions, explicitly distinguishing engineering
+   benchmarks (local/synthetic) from live account consumption.
+3. Do not apply `supabase/migrations/20261204000000_events_owner_policy_initplan.sql`
+   to the linked production Supabase project without the user's explicit
+   separate approval — it is verified-safe locally but that approval has
+   not been given.
+4. Once 1–2 are done, write the consolidated Phase 2 acceptance report
+   referencing `6a29a41` (or whatever commit is current then), with direct
+   links to the branch, commits, and CI runs, and a PASS/FAIL/BLOCKED/NOT
+   TESTED line per mandatory requirement.
+5. Do not deploy, promote, or touch production Supabase, and do not begin
+   Phase 3, without the user's explicit approval — standing constraint,
+   unchanged.
+
+### External infrastructure blockers
+
+- No Supabase MCP tool available in this session surfaced live project
+  egress/usage figures matching the user-supplied 19.962 GB account total —
+  this needs the Supabase dashboard directly (Project Settings → Usage) or
+  a connector/credential this session didn't have.
+- Real-Redis integration tests and the Playwright browser regression suite
+  require `redis-server` and a Chromium binary respectively; both were
+  available in this container session but that environment does not
+  carry over — whoever continues this needs an equivalent setup (see
+  `CLAUDE.md` "Testing commands").
