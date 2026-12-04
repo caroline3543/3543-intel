@@ -211,6 +211,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
   const temporaryBlocked=()=>{setMessage('This action requires shared saving. Your saved records are unchanged.');return {error:'Shared saving is unavailable.'};};
   useEffect(()=>{if(!pendingRosterSnapshots||temporaryPlan)return;const timer=setTimeout(()=>{saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);},3600000);return ()=>clearTimeout(timer);},[pendingRosterSnapshots,temporaryPlan]);
   async function saveAttendance(attendance){
+    window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:tab,section:'attendance'}}));
     if(!sync.joined||sync.conflicts?.length)return {error:'Connect to the shared workspace before recording attendance.'};
     try{
       const result=await workspaceRequest('POST',{attendance});
@@ -257,6 +258,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
     return {error:'Spelling save not verified. Check workspace sync.'};
   }
   async function saveScreenshotImport(action,{verifyOnly=false,purpose='import'}={}){
+    if(!verifyOnly)window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:tab,section:'registration'}}));
     if(!sync.ready||!sync.joined||sync.conflicts?.length)return {error:purpose==='registration'?'Connect to the shared workspace and resolve sync conflicts before saving registration.':'Connect to the shared workspace and resolve sync conflicts before importing.'};
     if(!verifyOnly){
     const result=await setSharedData(prev=>updateEventPlanner(prev,action));
@@ -527,8 +529,8 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
     </div>}
     {['foundry','castle','canyon','tal'].includes(tab)&&<button type="button" onClick={()=>navigate('events')} style={{...button,margin:'6px 16px 2px',minHeight:44,padding:'5px 10px',background:'transparent',border:0}}>‹ Back to Events</button>}
     {['tal','foundry','canyon'].includes(tab)&&sync.joined&&<LiveOrganisers key={tab} kind={tab} players={players}/>}
-    {tab==='tal'&&<PlanOrganisers players={players} attribution={data.talPlan?.attribution} onAssign={data.talPlan&&sync.joined?request=>setData(prev=>({...prev,talPlan:{...prev.talPlan,organiserAssignment:request}})):null}/>}
-    {['foundry','canyon'].includes(tab)&&<details style={{margin:'8px 16px'}}><summary>Event organisers</summary>{Object.entries(data.foundry?.eventPlans||{}).filter(([key])=>{try{return JSON.parse(key)[0]===tab;}catch{return false;}}).map(([key,plan])=>{const [,alliance,legion]=JSON.parse(key);return <PlanOrganisers players={players} key={key} label={alliance+' · Legion '+legion} attribution={plan.attribution} onAssign={sync.joined?request=>setData(prev=>{const current=prev.foundry?.eventPlans?.[key];if(!current||current.occurrenceId!==plan.occurrenceId)return prev;return {...prev,foundry:{...prev.foundry,eventPlans:{...prev.foundry.eventPlans,[key]:{...current,organiserAssignment:request}}}};}):null}/>;})}</details>}
+    {tab==='tal'&&<PlanOrganisers players={players} attribution={data.talPlan?.attribution} onAssign={data.talPlan&&sync.joined?request=>{window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:'tal',section:'organisers'}}));return setSharedData(prev=>({...prev,talPlan:{...prev.talPlan,organiserAssignment:request}}));}:null}/>}
+    {['foundry','canyon'].includes(tab)&&<details style={{margin:'8px 16px'}}><summary>Event organisers</summary>{Object.entries(data.foundry?.eventPlans||{}).filter(([key])=>{try{return JSON.parse(key)[0]===tab;}catch{return false;}}).map(([key,plan])=>{const [,alliance,legion]=JSON.parse(key);return <PlanOrganisers players={players} key={key} label={alliance+' · Legion '+legion} attribution={plan.attribution} onAssign={sync.joined?request=>{window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:tab,section:'organisers'}}));return setSharedData(prev=>{const current=prev.foundry?.eventPlans?.[key];if(!current||current.occurrenceId!==plan.occurrenceId)return prev;return {...prev,foundry:{...prev.foundry,eventPlans:{...prev.foundry.eventPlans,[key]:{...current,organiserAssignment:request}}}};});}:null}/>;})}</details>}
     {tab==='svs'&&<SvsComparison players={players} lastLabSummary={data.settings?.compareLabTop100||null} onLabSummary={summary=>setData(prev=>({...prev,settings:{...prev.settings,compareLabTop100:summary}}))}/>}
     {tab==='castle'&&<CastleJoinerFinder players={players} board={castleBoard(sync.base||data)} revision={sync.revision}
       initialAlliance={attendanceTarget?.alliance} canEdit={sync.joined&&!sync.conflicts?.length} haptic={()=>tapFeedback(preferences.haptics)}/>}
