@@ -25,7 +25,7 @@ export function stampEventPlans(previous,next,identity,now=Date.now()){
  
  const eventPlans=Object.fromEntries(Object.entries(after).map(([key,submitted])=>{
   const old=before[key];
-  const plan=submitted.restoreVersion===undefined?submitted:restoreSubmitted(old,submitted,identity);
+  const plan=submitted.restoreVersion===undefined?submitted:restoreSubmitted(old,submitted,identity,previous?.players||[],before,key);
   const sameOccurrence=Boolean(old&&old.occurrenceId===plan.occurrenceId);
   const prior=sameOccurrence?old.attribution:null;
   const changed=!sameOccurrence||!sameWorkspaceValue(strip(old),strip(plan));
@@ -35,7 +35,7 @@ export function stampEventPlans(previous,next,identity,now=Date.now()){
  const result=next.foundry&&next.foundry.eventPlans?{...next,foundry:{...next.foundry,eventPlans}}:{...next};
  if(next.talPlan){
   const old=previous?.talPlan;
-  if(next.talPlan.restoreVersion!==undefined)next={...next,talPlan:restoreSubmitted(old,next.talPlan,identity)};
+  if(next.talPlan.restoreVersion!==undefined)next={...next,talPlan:restoreSubmitted(old,next.talPlan,identity,previous?.players||[])};
   const prior=old?.attribution;
   const changed=!sameWorkspaceValue(strip(old),strip(next.talPlan));
   const attribution=next.talPlan.organiserAssignment?assignPlanOrganisers(prior,next.talPlan.organiserAssignment,previous?.players||[],identity,now):changed?recordPlanEdit(prior,identity,now,Boolean(old)):prior;
@@ -71,9 +71,24 @@ export function stampEventPlans(previous,next,identity,now=Date.now()){
   return {...attribution,versions:savedVersions,activity:[...history,{at:new Date(now).toISOString(),editor,fields:fields.slice(0,30)}].slice(-30)};
  }
 
-function restoreSubmitted(current,submitted,identity){
+function restoreSubmitted(current,submitted,identity,players,plans={},slotKey=null){
  if(!identity?.name||!current||current.occurrenceId!==submitted.occurrenceId||submitted.organiserAssignment)throw Error('Review the current event before restoring.');
  const request=submitted.restoreVersion;
  if(!request||!Number.isSafeInteger(request.index)||typeof request.at!=='string'||current.attribution?.versions?.[request.index]?.at!==request.at||current.attribution?.lastEditedAt!==request.reviewedAt)throw Error('This plan changed. Review it again.');
- return preparePlanRestoration(current,current,request.index);
+ const restored=preparePlanRestoration(current,current,request.index);
+ const active=new Set(players.filter(p=>p.membershipStatus!=='transferred_out').map(p=>p.id));
+ for(const id of Object.keys(restored.registrations||{})){
+  const role=restored.registrations[id];
+  if(!role||role==='unassigned'||role==='not-participating')continue;
+  if(!active.has(id))throw Error('A registered player is no longer available.');
+  if(slotKey){
+   const [kind,alliance]=JSON.parse(slotKey);
+   for(const [key,other] of Object.entries(plans)){
+    if(key===slotKey)continue;
+    const [otherKind,otherAlliance]=JSON.parse(key);
+    if(kind===otherKind&&alliance===otherAlliance&&['combatant','substitute'].includes(other.registrations?.[id])&&['combatant','substitute'].includes(role))throw Error('A player is already registered in another legion.');
+   }
+  }
+ }
+ return restored;
 }
