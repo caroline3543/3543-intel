@@ -200,12 +200,12 @@ export async function workspaceRequest(method,input){
  function sameSavedContent(actual,submitted){
   function withoutAttribution(workspace){
    if(workspace?.talPlan){
-    const {attribution,...talPlan}=workspace.talPlan;
+    const {attribution,organiserAssignment,...talPlan}=workspace.talPlan;
     workspace={...workspace,talPlan};
    }
    if(!workspace?.foundry?.eventPlans)return workspace;
    return {...workspace,foundry:{...workspace.foundry,eventPlans:Object.fromEntries(Object.entries(workspace.foundry.eventPlans).map(([key,plan])=>{
-    const {attribution,...rest}=plan;return [key,rest];
+    const {attribution,organiserAssignment,...rest}=plan;return [key,rest];
    }))}};
   }
   return equal(withoutAttribution(actual),withoutAttribution(submitted));
