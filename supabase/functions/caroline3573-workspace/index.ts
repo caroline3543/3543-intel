@@ -1,5 +1,6 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 import {validateWorkspace} from './workspace.js';
+import {sameWorkspaceValue} from '../../../roster-site/shared/workspace.js';
 import {attributionIdentity,stampEventPlans} from '../../../roster-site/shared/organiserAttribution.js';
 import {commitCastleOperation} from '../../../roster-site/server/castleOperation.js';
 import {commitPriorityRefresh} from '../../../roster-site/server/priorityRosterRefresh.js';
@@ -177,9 +178,10 @@ Deno.serve(async req=>{
    if(readError)throw readError;
    if(current.revision!==input.revision)return snapshotReply({conflict:true,data:current.data,revision:current.revision,updatedAt:current.updated_at},409,input.responseCompression,'conflict');
    const identity=attributionIdentity({...input.organiserIdentity,actor:writer},current.data?.players||[]);
-   input.data=validateWorkspace(stampEventPlans(current.data,input.data,identity));
-   // Return the actual stored snapshot, not an acknowledgement of the unstamped client data.
-   input.commitAck=0;
+   const stamped=validateWorkspace(stampEventPlans(current.data,input.data,identity));
+   // Preserve compact acknowledgements when attribution did not change the submitted snapshot.
+   if(!sameWorkspaceValue(stamped,input.data))input.commitAck=0;
+   input.data=stamped;
   }
   if(input.commitAck===1){
    const {data:ack,error:ackError}=await db.rpc('caroline_3573_workspace_commit_ack',{
