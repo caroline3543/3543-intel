@@ -20,13 +20,13 @@ export function changePlanOrganisers(previous,primary,supporting){
 
 export function stampEventPlans(previous,next,identity,now=Date.now()){
  const before=previous?.foundry?.eventPlans||{},after=next?.foundry?.eventPlans||{};
- const strip=plan=>{if(!plan)return null;const {attribution,...fields}=plan;return fields;};
+ const strip=plan=>{if(!plan)return null;const {attribution,organiserAssignment,...fields}=plan;return fields;};
  
  const eventPlans=Object.fromEntries(Object.entries(after).map(([key,plan])=>{
   const old=before[key],sameOccurrence=Boolean(old&&old.occurrenceId===plan.occurrenceId);
   const prior=sameOccurrence?old.attribution:null;
   const changed=!sameOccurrence||!sameWorkspaceValue(strip(old),strip(plan));
-  const attribution=changed?recordPlanEdit(prior,identity,now,sameOccurrence):prior;
+  const attribution=plan.organiserAssignment?assignPlanOrganisers(prior,plan.organiserAssignment,previous?.players||[],identity,now):changed?recordPlanEdit(prior,identity,now,sameOccurrence):prior;
   return [key,{...strip(plan),...(attribution?{attribution}:{})}];
  }));
  const result=next.foundry&&next.foundry.eventPlans?{...next,foundry:{...next.foundry,eventPlans}}:{...next};
@@ -34,7 +34,7 @@ export function stampEventPlans(previous,next,identity,now=Date.now()){
   const old=previous?.talPlan;
   const prior=old?.attribution;
   const changed=!sameWorkspaceValue(strip(old),strip(next.talPlan));
-  const attribution=changed?recordPlanEdit(prior,identity,now,Boolean(old)):prior;
+  const attribution=next.talPlan.organiserAssignment?assignPlanOrganisers(prior,next.talPlan.organiserAssignment,previous?.players||[],identity,now):changed?recordPlanEdit(prior,identity,now,Boolean(old)):prior;
   result.talPlan={...strip(next.talPlan),...(attribution?{attribution}:{})};
  }
  return result;
