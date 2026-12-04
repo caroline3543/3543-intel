@@ -444,16 +444,76 @@ gap between what was built and tested in isolation and what users
 actually see, found only because the heavier browser+database
 integration test was actually executed rather than trusted from a read.
 
-## 8. Exact next executable action
+## 8. Batch F — browser/concurrency/outage testing: two suites verified real, two found testing a removed feature
+
+**What was run for real (not just read):**
+- `tests/3573-paste-squads-browser.mjs` — the current, maintained browser
+  coverage for roster import — passed cleanly across all three viewport
+  widths (320/390/428) and both event kinds (Foundry, Canyon Clash), no
+  page errors, with real timing evidence captured
+  (`clickToRowsMs`/`syntheticJourneyMs`).
+- `tests/3573-bulk-import-browser.mjs` — bulk troop-power paste, alliance
+  suggestion matching, cross-alliance review and exact-Unicode handling on
+  mobile and desktop — passed cleanly after the same environment-only
+  Chromium-executable-path workaround used elsewhere in this handover
+  (patched locally, ran, then reverted via `git checkout --`; confirmed
+  clean tree afterward — nothing committed).
+
+**A finding, not a fix — flagging for a product decision rather than
+unilaterally rewriting or deleting test coverage:**
+`tests/3573-ocr-upload-browser.mjs` and `tests/3573-ocr-review-browser.mjs`
+both fail immediately — not because of an environment issue, but because
+they test a **screenshot-upload-and-OCR** roster-import workflow
+("Upload screenshots", a worker-based OCR scan, a dialog named "Screenshot
+import workspace") that this branch's own history shows was **deliberately
+replaced** by a paste-only roster import:
+- `git log --oneline -- roster-site/src/foundry/RosterScreenshotImport.jsx`
+  shows `cce12f2` ("Release a paste-only roster import preview",
+  2026-11-28) and several commits after it (`b08e897`, `224efac`) building
+  out that replacement. The current component has no file input, no OCR
+  worker, and its dialog is now named "Roster import workspace" with a
+  "Match players" paste box — confirmed by reading the component directly,
+  not inferred from the commit message alone.
+- `tests/3573-paste-squads-browser.mjs` already targets exactly this new
+  flow (same dialog name, same "Roster import options"/"Add players"
+  toggle, "Match players" button) and — per the point above — passes for
+  real against it. The CI workflow (`.github/workflows/
+  stage9-baseline-integrity.yml`) even has a `fix/3573-paste-only`
+  branch-name conditional that skips the OCR-upload step specifically
+  where the paste-only work was being developed, which lines up with OCR
+  upload being intentionally superseded, not merely neglected.
+- **I did not rewrite or delete these two files.** I started patching
+  `tests/3573-ocr-upload-browser.mjs` to add the missing "Roster import
+  options" click (the same fix Batch E needed), got it past that line, and
+  then hit a completely different dialog with no file-upload UI at all —
+  at that point it became clear this isn't a one-line test-maintenance gap
+  like Batch E's; it's two whole test files built against a UI that was
+  intentionally replaced two weeks before this session. Rewriting them to
+  match the paste-only flow would mean writing substantial new test logic
+  for a feature I'd be reverse-engineering, which is a bigger and riskier
+  undertaking than this pass should do unprompted. Reverted my partial
+  edit via `git checkout --` (confirmed clean).
+- **Recommendation, not an action taken:** decide whether OCR screenshot
+  upload is gone for good (in which case `3573-ocr-upload-browser.mjs` and
+  `3573-ocr-review-browser.mjs` should be deleted — their coverage already
+  has a real replacement in `3573-paste-squads-browser.mjs`) or whether it
+  needs to come back as an additional import method alongside paste (in
+  which case these two files are the acceptance spec for restoring it).
+  Either way, `.github/workflows/stage9-baseline-integrity.yml`'s "Mobile
+  OCR upload acceptance" step is presumably failing in CI right now on any
+  branch that isn't `fix/3573-paste-only` but does include this roster-site
+  work, including this one.
+
+## 9. Exact next executable action
 
 1. **User:** give me the current Supabase dashboard egress figure (see
    section 4) so Batch B's main open question — is egress actually high
-   right now — can be answered with real data instead of a stale number,
-   and decide whether to push the `events` RLS migration (section 4)
-   through the normal Supabase flow (it's committed, reviewed, and
-   deliberately not applied, pending that decision).
-2. Proceed to Batch F (browser/concurrency/outage testing) — the OCR
-   import, bulk-paste and screenshot-review browser suites
-   (`tests/3573-ocr-*-browser.mjs`, `tests/3573-bulk-import-browser.mjs`,
-   `tests/3573-paste-squads-browser.mjs`) haven't been run for real in this
-   pass yet; start there before Batch G's final regression/security sweep.
+   right now — can be answered with real data instead of a stale number;
+   decide whether to push the `events` RLS migration (section 4) through
+   the normal Supabase flow; and decide OCR-upload's fate (section 8) —
+   delete the two obsolete test files, or treat them as the spec for
+   restoring the feature.
+2. Proceed to Batch G (final regression/security sweep) — re-run the full
+   `npm test` suite, both production builds, and a final pass with the
+   `security-review` skill or `silent-failure-hunter` subagent per
+   CLAUDE.md, now that Batches A–F are each individually verified.
