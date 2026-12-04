@@ -4,13 +4,14 @@ export function newPlayer(overrides = {}) {
   return {
     id:                 uid(),
     fid:                '',
+    importedSheet:      null, // Original spreadsheet fields, row identity and source notes; never an API observation.
     providerDetails:    null, // State/FID, retrieval dates, Arena heroes, chief gear and complete source response.
     observationHistory: [], // Latest 200 dated source observations; see newPlayerObservation.
     providerRankings:   {}, // Board snapshots keyed by category; scoped to the workspace state.
     avatarUrl:          null,
     power:              null,
     kills:              null,
-    providerStats:      null, // Complete fetched member data plus retrieval/source information; locationObservation stores independent state/FID/x/y/retrievedAt/cachedAt.
+    providerStats:      null, // Complete fetched member data plus retrieval/source information; allianceObservation is {tag,at,noAlliance} or null and dates alliance evidence independently; locationObservation stores independent state/FID/x/y/retrievedAt/cachedAt.
     username:           '',
     alias:              '',
     pastUsernames:      [], // history of previous usernames, oldest first — see BulkNameAdd.jsx, which appends here on a detected FID-matched rename rather than silently overwriting
@@ -35,6 +36,8 @@ export function newPlayer(overrides = {}) {
     allianceRank:       null, // 'R5'|'R4'|'R3'|'R2'|'R1'|null — mutually exclusive, unlike roles (which are multi-select)
     availableTroops:     null, // optional counts at each recorded troop tier; battle overrides remain isolated
     marchCapacity:       null,
+    talTroopInventory:    null, // Reusable T11/T10 counts by infantry/lancer/marksman; null = unknown
+    talTroopInventoryRecordedAt: null, // UTC date of last manual inventory save
     leadershipRank:      null, // explicit commander rank; smaller is stronger
     teamAssignment:     null,
     blacklisted:        false, // excludes from Battle Plan leader/joiner selection — roster entry and history are kept, not hidden
@@ -62,6 +65,7 @@ export function newLeaderProfile(overrides = {}) {
   return {
     role:      'none', // 'leader' | 'substitute' | 'both' | 'none'
     teams:     [],      // newLeaderTeam()[]
+    rallyCapacity: null, // Saved base rally size; TAL match overrides remain event-specific
     marchTime: null,    // seconds — same "last 2 digits = seconds" input convention as Live Rally Room. Belongs at the profile level, not per-team: it's a property of this player's city, not of a specific offense/defense loadout.
     updatedAt: new Date().toISOString(),
     ...overrides,

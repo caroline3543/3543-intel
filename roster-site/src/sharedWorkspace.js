@@ -1,0 +1,235 @@
+import {preparePlanRestoration} from '../shared/planRestoration.js';
+import {failureKind,systemMessage} from '../shared/systemMessages.js';
+import {EVENT_NAMES,eventAssignments} from '../../src/services/eventPlanner.js';
+import {sharedData,mergeWorkspace,resolveConflicts,validateWorkspace,sameWorkspaceValue} from '../shared/workspace.js';
+import {applyWorkspaceDeltas} from './workspaceDeltas.js';
+const equal=sameWorkspaceValue;
+const meaningful=data=>Boolean(data?.players?.length||data?.events?.length||data?.customRoles?.length||data?.talPlan);
+export function mergeEventWorkspace(base,mine,shared) {
+ const merged=mergeWorkspace(base,mine,shared);
+ for(const kind of Object.keys(EVENT_NAMES)){
+  const local=eventAssignments(mine?.foundry,kind),remote=eventAssignments(shared?.foundry,kind);
+  if([...eventAssignments(merged.data.foundry,kind)].some(([id,rows])=>
+    rows.length>Math.max(1,local.get(id)?.length||0,remote.get(id)?.length||0))){
+   return {data:structuredClone(mine),conflicts:[{path:[],base,mine,shared}]};
+  }
+ }
+ return merged;
+}
+export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onStatus=()=>{}}){
+ let state={local:sharedData(initial),base:null,revision:0,joined:false,updatedAt:null,conflicts:[],mode:'connecting',issue:null,status:'Opening shared workspace…',ready:false,deviceBackup:null,syncing:false,checkedAt:null};
+ let cachedLocal=null;
+ let running=false,disposed=false,timer=null,persisting=Promise.resolve(),retryTimer=null,retryDelay=2000,retryAt=0;
+ function emit(){if(!disposed){onChange(state.local);onStatus({...state,dirty:!equal(state.local,state.base),savedOnDevice:state.local===cachedLocal});}}
+ function persist(){const local=state.local,value=structuredClone(state);persisting=persisting.catch(()=>{}).then(async()=>{await cache.write(value);cachedLocal=local;});return persisting;}
+ function schedule(){clearTimeout(timer);if(!disposed)timer=setTimeout(()=>{sync({manual:false});},600);}
+ function scheduleRetry(wait){
+  clearTimeout(retryTimer);
+  retryAt=Date.now()+Math.max(wait,retryDelay);
+  retryDelay=Math.min(retryDelay*2,60000);
+  if(!disposed&&!state.conflicts.length)retryTimer=setTimeout(()=>{retryTimer=null;sync({manual:false});},retryAt-Date.now());
+ }
+ function recovered(){clearTimeout(retryTimer);retryTimer=null;retryDelay=2000;retryAt=0;}
+ function error(failure,kind=failureKind(failure,'offline')){const message=systemMessage(kind).description;state.status=message;state.issue=message;state.issueKind=kind;emit();scheduleRetry(failure?.retryAfterMs??0);}
+ function integrate(remote){
+  if(!Number.isSafeInteger(remote.revision)||remote.revision<state.revision)throw Error('Unable to verify shared data. Retry sync.');
+  if(remote.data==null){
+   if(state.joined){if(state.revision===0&&state.base==null){state.mode='active';return;}throw Error('Shared data is unavailable. Your device copy is kept.');}
+   state.mode='unpublished';state.issue=null;state.status='Saved on this device · not shared yet';state.remote=remote;return;
+  }
+  validateWorkspace(remote.data);
+  if(!state.joined){
+   if(meaningful(state.local)){state.mode='join';state.issue=null;state.remote=remote;state.status='A shared roster is ready. Choose which copy to open.';return;}
+   state.local=structuredClone(remote.data);state.joined=true;
+  }else{
+   const merged=mergeEventWorkspace(state.base,state.local,remote.data);state.local=merged.data;state.conflicts=merged.conflicts;
+  }
+  state.base=structuredClone(remote.data);state.revision=remote.revision;state.updatedAt=remote.updatedAt;state.mode='active';
+  if(state.conflicts.length||equal(state.local,state.base))state.issue=null;
+  state.status=state.conflicts.length?'Conflicting edits · review below':equal(state.local,state.base)?'Shared · all changes saved':'Syncing changes…';
+ }
+ async function initialize(){
+  try{const saved=await cache.read();if(saved){state={...state,...saved,ready:false,mode:saved.joined?'active':'connecting'};state.local=sharedData(state.local);cachedLocal=state.local;}}
+  catch{state.status='Device backup could not be opened. Shared data will be checked.';}
+  state.ready=true;emit();await sync();
+ }
+ async function sync({manual=true}={}){
+  if(disposed||running||state.conflicts.length||(!manual&&Date.now()<retryAt))return;
+  clearTimeout(retryTimer);retryTimer=null;running=true;state.syncing=true;state.status='Syncing…';emit();
+  try{
+   let remote=await request('GET',state.joined&&state.base?{revision:state.revision}:undefined);
+   if(Object.hasOwn(remote,'deltas')){
+    try{remote={...remote,data:applyWorkspaceDeltas(state.base,state.revision,remote)};}
+    catch{remote=await request('GET');}
+   }
+   if(!remote.unchanged){integrate(remote);await persist();}else{state.status=equal(state.local,state.base)?'Shared · all changes saved':'Syncing changes…';if(equal(state.local,state.base))state.issue=null;}emit();
+   if(!state.joined||state.conflicts.length||equal(state.local,state.base))return;
+   validateWorkspace(state.local);state.status='Syncing changes…';emit();
+   const snapshot=structuredClone(state.local),revision=state.revision;
+   await persist();
+   const result=await request('POST',{revision,data:snapshot});
+   if(result.conflict){integrate(result);await persist();emit();if(!state.conflicts.length)schedule();return;}
+   if(!Number.isSafeInteger(result.revision)||result.revision<=revision||!sameSavedContent(result.data,snapshot))throw Error('Save could not be verified. Your edits are waiting on this device.');
+   const merged=mergeEventWorkspace(snapshot,state.local,result.data);
+   state.base=structuredClone(result.data);state.local=merged.data;state.revision=result.revision;state.updatedAt=result.updatedAt;state.conflicts=merged.conflicts;state.issue=null;
+   state.status=state.conflicts.length?'Conflicting edits · review below':equal(state.local,state.base)?'Shared · all changes saved':'Syncing changes…';await persist();emit();
+   if(!equal(state.local,state.base)&&!state.conflicts.length)schedule();
+   state.checkedAt=new Date().toISOString();recovered();
+  }catch(e){error(e);}
+  finally{running=false;state.syncing=false;if(!state.issue){state.checkedAt=new Date().toISOString();recovered();}emit();}
+ }
+ function receiveAttendance({revision,patch}){
+  if(!state.joined||!state.base||state.conflicts.length)return false;
+  if(revision<=state.revision)return true;
+  if(running||revision!==state.revision+1||!patch){schedule();return false;}
+  const {occurrenceId,operationId,records,receipt}=patch;
+  const remote={
+   ...state.base,
+   players:state.base.players.map(player=>Object.hasOwn(records,player.id)?
+    {...player,plannerAttendance:{...player.plannerAttendance,[occurrenceId]:records[player.id]}}:player),
+   foundry:{...state.base.foundry,attendanceOperations:{...state.base.foundry?.attendanceOperations,[operationId]:receipt}}
+  };
+  integrate({data:remote,revision,updatedAt:receipt.at});
+  state.checkedAt=new Date().toISOString();
+  emit();
+  void persist().catch(error);
+  if(state.conflicts.length===0&&!equal(state.local,state.base))schedule();
+  return true;
+ }
+ function update(value){
+  const next=typeof value==='function'?value(state.local):value;
+  if(next===state.local)return Promise.resolve({changed:false});
+  state.local=sharedData(next);
+  const snapshot=state.local;
+  state.status='Saving on this device…';
+  emit();
+  return persist().then(()=>{
+   if(!disposed){
+    if(state.local===snapshot&&!state.issue&&(!state.joined||!equal(state.local,state.base)))state.status=state.joined?'Saved on this device · waiting to sync':'Saved on this device · not shared yet';
+    emit();
+    if(state.joined)schedule();
+   }
+   return {changed:true};
+  }).catch(()=>{
+   const failure=Error('Device storage is full. Download a backup before closing.');
+   error(failure,'unsaved');
+   return {changed:true,error:systemMessage('unsaved').description};
+  });
+ }
+ async function publish(){
+  if(running||state.joined||state.mode!=='unpublished')return;
+  state.joined=true;state.base=null;state.revision=0;state.mode='active';state.status='Starting shared workspace…';
+  try{
+   validateWorkspace(state.local);await persist();running=true;
+   const snapshot=structuredClone(state.local),result=await request('POST',{revision:0,data:snapshot});
+   if(result.conflict){state.joined=false;state.mode='join';state.remote=result;state.status='Another leader started sharing first. Open the shared roster below.';}
+   else{if(!Number.isSafeInteger(result.revision)||result.revision<1||!sameSavedContent(result.data,snapshot))throw Error('Shared save could not be verified. Your device copy is kept.');const merged=mergeEventWorkspace(snapshot,state.local,result.data);state.base=result.data;state.local=merged.data;state.revision=result.revision;state.updatedAt=result.updatedAt;state.issue=null;state.status='Shared · all changes saved';}
+   await persist();emit();
+  }catch(e){state.mode='active';error(e);await persist();}
+  finally{running=false;}
+ }
+ async function join(){
+  if(!state.remote?.data||running)return;const previous=structuredClone(state);
+  try{
+   state.deviceBackup=structuredClone(state.local);state.local=structuredClone(state.remote.data);state.base=structuredClone(state.remote.data);state.revision=state.remote.revision;state.updatedAt=state.remote.updatedAt;state.joined=true;state.conflicts=[];delete state.remote;state.mode='active';state.issue=null;state.status='Shared · all changes saved';await persist();emit();schedule();
+  }catch(e){state=previous;error(Error('Device backup could not be saved. Download your copy before trying again.'));}
+ }
+ async function resolve(side){
+  if(!['mine','shared'].includes(side)||!state.conflicts.length)return;const previous=structuredClone(state);
+  try{state.local=resolveConflicts(state.local,state.conflicts,side);state.conflicts=[];state.status='Syncing resolved changes…';await persist();emit();schedule();}
+  catch(e){state=previous;error(e);}
+ }
+
+ // Exclusive recovery uses the same revision-checked request and verified receipt
+ // as ordinary workspace saves. It never queues an unreviewed draft.
+ async function recoverDraft(prepare){
+  if(disposed||running||!state.joined||state.conflicts.length||!equal(state.local,state.base))return {status:'busy'};
+  running=true;state.syncing=true;emit();
+  try{
+   const remote=await request('GET');
+   if(!remote.data||!Number.isSafeInteger(remote.revision)||remote.revision<state.revision)return {status:'blocked'};
+   if(disposed||!equal(state.local,state.base))return {status:'busy'};
+   integrate(remote);await persist();emit();
+   if(state.conflicts.length||!equal(state.local,state.base))return {status:'busy'};
+   const candidate=prepare(structuredClone(state.base),state.revision);
+   if(candidate.status!=='ready')return candidate;
+   validateWorkspace(candidate.data);
+   const snapshot=structuredClone(candidate.data),revision=state.revision;
+   const result=await request('POST',{revision,data:snapshot});
+   if(result.conflict){integrate(result);await persist();emit();return {status:'conflict'};}
+   if(!Number.isSafeInteger(result.revision)||result.revision<revision||!sameSavedContent(result.data,snapshot))return {status:'unconfirmed'};
+   integrate(result);await persist();emit();
+   return {status:'saved',revision:result.revision};
+  }catch(e){error(e);return {status:'unconfirmed'};}
+  finally{running=false;state.syncing=false;emit();if(!equal(state.local,state.base)&&!state.conflicts.length)schedule();}
+ }
+ return {initialize,sync,update,receiveAttendance,publish,join,resolve,recoverDraft,getState:()=>structuredClone(state),dispose(){disposed=true;clearTimeout(timer);clearTimeout(retryTimer);}};
+}
+export function workspaceCache(){
+ const db=new Promise((resolve,reject)=>{const request=indexedDB.open('caroline-shared-workspace',1);request.onupgradeneeded=()=>request.result.createObjectStore('workspace');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+ return {
+  async read(){const database=await db;return new Promise((resolve,reject)=>{const tx=database.transaction('workspace'),r=tx.objectStore('workspace').get('3573-leaders');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});},
+  async write(value){const database=await db;return new Promise((resolve,reject)=>{const tx=database.transaction('workspace','readwrite');tx.objectStore('workspace').put(value,'3573-leaders');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Device save interrupted'));});},
+ };
+}
+export async function workspaceRequest(method,input){
+ let body;
+ if(input&&method==='POST'){
+  if(input.attendance)body=JSON.stringify(input);
+  else if(typeof CompressionStream!=='undefined'){
+   const stream=new Blob([JSON.stringify(input.data)]).stream().pipeThrough(new CompressionStream('gzip'));
+   const bytes=new Uint8Array(await new Response(stream).arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));body=JSON.stringify({revision:input.revision,encoded:btoa(binary)});
+  }else body=JSON.stringify(input);
+  if(body.length>4*1024*1024)throw Error('This save is too large for this browser. Your device copy is kept; download a backup.');
+ }
+ const revisionCheck=method==='GET'&&input?.revision!=null;
+ const workspaceSave=method==='POST'&&input?.data&&!input.attendance;
+ const query=revisionCheck?'?revision='+input.revision+'&delta=1':workspaceSave?'?ack=1':'';
+ const response=await fetch('/api/workspace'+query,{method,credentials:'same-origin',headers:method==='POST'?{'Content-Type':'application/json'}:undefined,body,signal:AbortSignal.timeout(30000)});
+ const data=await response.json();
+ if(response.status===401)window.dispatchEvent(new Event('roster:locked'));
+ if(!response.ok&&response.status!==409){
+  const error=Object.assign(Error(data.error||'Connection unavailable.'),{status:response.status,code:data.code});
+  if(data.code==='storage_restricted')error.retryAfterMs=300000;
+  throw error;
+ }
+ if(workspaceSave&&response.ok&&data.confirmed===true&&!Object.hasOwn(data,'data'))return {...data,data:input.data};
+ return data;
+}
+
+ // Only server-owned attribution may differ from the submitted save.
+ export function sameSavedContent(actual,submitted){
+  function expectedPlan(plan){
+   if(!plan?.restoreVersion)return plan;
+   const {restoreVersion,...current}=plan;
+   return preparePlanRestoration(current,current,restoreVersion.index);
+  }
+  try{
+   if(submitted?.talPlan?.restoreVersion)submitted={...submitted,talPlan:expectedPlan(submitted.talPlan)};
+   if(submitted?.foundry?.eventPlans)submitted={...submitted,foundry:{...submitted.foundry,eventPlans:Object.fromEntries(Object.entries(submitted.foundry.eventPlans).map(([key,plan])=>[key,expectedPlan(plan)]))}};
+  }catch{return false;}
+
+  function confirmed(plan,saved){
+   const request=plan?.organiserAssignment;
+   if(!request)return true;
+   if(saved?.organiserAssignment||saved?.attribution?.primaryOrganiser?.playerId!==request.primaryPlayerId)return false;
+   const expected=[...new Set(request.supportingPlayerIds)].filter(id=>id!==request.primaryPlayerId).sort();
+   const received=(saved.attribution.supportingOrganisers||[]).map(p=>p.playerId).sort();
+   return equal(expected,received);
+  }
+  if(!confirmed(submitted?.talPlan,actual?.talPlan))return false;
+  for(const [key,plan] of Object.entries(submitted?.foundry?.eventPlans||{})){
+   if(!confirmed(plan,actual?.foundry?.eventPlans?.[key]))return false;
+  }
+  function withoutAttribution(workspace){
+   if(workspace?.talPlan){
+    const {attribution,organiserAssignment,...talPlan}=workspace.talPlan;
+    workspace={...workspace,talPlan};
+   }
+   if(!workspace?.foundry?.eventPlans)return workspace;
+   return {...workspace,foundry:{...workspace.foundry,eventPlans:Object.fromEntries(Object.entries(workspace.foundry.eventPlans).map(([key,plan])=>{
+    const {attribution,organiserAssignment,...rest}=plan;return [key,rest];
+   }))}};
+  }
+  return equal(withoutAttribution(actual),withoutAttribution(submitted));
+ }
