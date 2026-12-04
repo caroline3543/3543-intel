@@ -199,6 +199,10 @@ export async function workspaceRequest(method,input){
  // Only server-owned attribution may differ from the submitted save.
  function sameSavedContent(actual,submitted){
   function withoutAttribution(workspace){
+   if(workspace?.talPlan){
+    const {attribution,...talPlan}=workspace.talPlan;
+    workspace={...workspace,talPlan};
+   }
    if(!workspace?.foundry?.eventPlans)return workspace;
    return {...workspace,foundry:{...workspace.foundry,eventPlans:Object.fromEntries(Object.entries(workspace.foundry.eventPlans).map(([key,plan])=>{
     const {attribution,...rest}=plan;return [key,rest];
