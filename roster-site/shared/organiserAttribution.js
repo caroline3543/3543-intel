@@ -4,10 +4,10 @@ export function attributionIdentity(access,players=[]){
  const player=players.find(p=>p.id===access.playerId);
  return {name:access.organiser,playerId:player?.id||null,username:player?.username||null,alliance:player?.allianceTag||null,actor:access.actor};
 }
-export function recordPlanEdit(previous,identity,now=Date.now()){
+export function recordPlanEdit(previous,identity,now=Date.now(),existing=false){
  if(!identity)return previous||null;
  const at=new Date(now).toISOString();
- return {...previous,createdBy:previous?.createdBy||identity,createdAt:previous?.createdAt||at,primaryOrganiser:previous?.primaryOrganiser||identity,supportingOrganisers:previous?.supportingOrganisers||[],lastEditedBy:identity,lastEditedAt:at};
+ return {...previous,createdBy:previous?.createdBy??(existing?null:identity),createdAt:previous?.createdAt??(existing?null:at),primaryOrganiser:previous?.primaryOrganiser??(existing?null:identity),supportingOrganisers:previous?.supportingOrganisers||[],lastEditedBy:identity,lastEditedAt:at};
 }
 export function changePlanOrganisers(previous,primary,supporting){
  if(!previous||!primary?.name||!Array.isArray(supporting)||supporting.length>20)return previous;
@@ -15,4 +15,18 @@ export function changePlanOrganisers(previous,primary,supporting){
  const seen=new Set([key(primary)]);
  const unique=supporting.filter(p=>{if(!p?.name||(!p.playerId&&!p.actor)||seen.has(key(p)))return false;seen.add(key(p));return true;});
  return {...previous,primaryOrganiser:primary,supportingOrganisers:unique};
+}
+
+export function stampEventPlans(previous,next,identity,now=Date.now()){
+ const before=previous?.foundry?.eventPlans||{},after=next?.foundry?.eventPlans||{};
+ const strip=plan=>{if(!plan)return null;const {attribution,...fields}=plan;return fields;};
+ const canonical=value=>JSON.stringify(value,undefined);
+ const eventPlans=Object.fromEntries(Object.entries(after).map(([key,plan])=>{
+  const old=before[key],sameOccurrence=Boolean(old&&old.occurrenceId===plan.occurrenceId);
+  const prior=sameOccurrence?old.attribution:null;
+  const changed=!sameOccurrence||canonical(strip(old))!==canonical(strip(plan));
+  const attribution=changed?recordPlanEdit(prior,identity,now,sameOccurrence):prior;
+  return [key,{...strip(plan),...(attribution?{attribution}:{})}];
+ }));
+ return next.foundry?{...next,foundry:{...next.foundry,eventPlans}}:next;
 }
