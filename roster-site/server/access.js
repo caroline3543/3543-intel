@@ -23,14 +23,27 @@ export function sessionToken(env=process.env,now=Date.now(),remember=false,name=
   const payload=Buffer.from(JSON.stringify({role:'leader',workspaceId:'3573-leaders',organiser:organiserName(name),exp:Math.floor(now/1000)+(remember?REMEMBER_TTL:TTL),nonce:randomBytes(16).toString('hex')})).toString('base64url');
   return `${payload}.${sign(payload,env)}`;
 }
-export function accessContext(req,env=process.env,now=Date.now()){
+function sessionClaims(req,env=process.env,now=Date.now()){
   if(!configured(env))return false;
   const token=(req.headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(COOKIE+'='))?.slice(COOKIE.length+1)||'';
   const [payload,signature,...rest]=token.split('.');
   if(rest.length||!payload||!signature)return false;
   const expected=sign(payload,env),a=Buffer.from(signature),b=Buffer.from(expected);
   if(a.length!==b.length||!timingSafeEqual(a,b))return false;
-  try{const value=JSON.parse(Buffer.from(payload,'base64url'));const {exp}=value;if(!Number.isInteger(exp)||exp<=Math.floor(now/1000)||exp>Math.floor(now/1000)+REMEMBER_TTL)return null;if(value.role&&value.role!=='leader'||value.workspaceId&&value.workspaceId!=='3573-leaders')return null;return {role:'leader',workspaceId:'3573-leaders',organiser:organiserName(value.organiser),actor:createHmac('sha256',env.SESSION_SECRET).update(value.nonce||payload).digest('hex').slice(0,24)};}catch{return null;}
+  try{const value=JSON.parse(Buffer.from(payload,'base64url'));const {exp}=value;if(!Number.isInteger(exp)||exp<=Math.floor(now/1000)||exp>Math.floor(now/1000)+REMEMBER_TTL)return null;if(value.role&&value.role!=='leader'||value.workspaceId&&value.workspaceId!=='3573-leaders')return null;return {...value,nonce:value.nonce||payload};}catch{return null;}
+}
+export function linkedPlayerId(value){
+ return typeof value==='string'&&value.length<=128&&value.length>0&&!/[\p{Cc}\p{Cf}]/u.test(value)?value:null;
+}
+export function accessContext(req,env=process.env,now=Date.now()){
+ const value=sessionClaims(req,env,now);if(!value)return null;
+ return {role:'leader',workspaceId:'3573-leaders',organiser:organiserName(value.organiser),playerId:linkedPlayerId(value.playerId),actor:createHmac('sha256',env.SESSION_SECRET).update(value.nonce).digest('hex').slice(0,24)};
+}
+// Preserve the original expiry and draft principal when changing self-declared attribution.
+export function updateSessionProfile(req,{name,playerId},env=process.env,now=Date.now()){
+ const value=sessionClaims(req,env,now);if(!value)return null;
+ const payload=Buffer.from(JSON.stringify({...value,organiser:organiserName(name),playerId:linkedPlayerId(playerId)})).toString('base64url');
+ return {token:payload+'.'+sign(payload,env),maxAge:value.exp-Math.floor(now/1000)};
 }
 export function authorized(req,env=process.env,now=Date.now()){return Boolean(accessContext(req,env,now));}
 export function cookie(token,clear=false,remember=false){return `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${clear?0:remember?REMEMBER_TTL:TTL}`;}
