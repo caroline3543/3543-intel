@@ -1,5 +1,6 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 import {validateWorkspace} from './workspace.js';
+import {attributionIdentity,stampEventPlans} from '../../../roster-site/shared/organiserAttribution.js';
 import {commitCastleOperation} from '../../../roster-site/server/castleOperation.js';
 import {commitPriorityRefresh} from '../../../roster-site/server/priorityRosterRefresh.js';
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
@@ -171,6 +172,15 @@ Deno.serve(async req=>{
   if(input.action!=='commit'||!Number.isSafeInteger(input.revision)||input.revision<0)return reply({error:'Invalid save request'},400);
   validateWorkspace(input.data);
   const writer=typeof input.actor==='string'?input.actor:'leader';
+  if(input.organiserIdentity?.organiser){
+   const {data:current,error:readError}=await db.from('caroline_workspaces').select('data,revision,updated_at').eq('id','3573-leaders').single();
+   if(readError)throw readError;
+   if(current.revision!==input.revision)return snapshotReply({conflict:true,data:current.data,revision:current.revision,updatedAt:current.updated_at},409,input.responseCompression,'conflict');
+   const identity=attributionIdentity({...input.organiserIdentity,actor:writer},current.data?.players||[]);
+   input.data=validateWorkspace(stampEventPlans(current.data,input.data,identity));
+   // Return the actual stored snapshot, not an acknowledgement of the unstamped client data.
+   input.commitAck=0;
+  }
   if(input.commitAck===1){
    const {data:ack,error:ackError}=await db.rpc('caroline_3573_workspace_commit_ack',{
     p_revision:input.revision,p_data:input.data,p_writer:writer
