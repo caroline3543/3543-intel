@@ -29,5 +29,13 @@ export function stampEventPlans(previous,next,identity,now=Date.now()){
   const attribution=changed?recordPlanEdit(prior,identity,now,sameOccurrence):prior;
   return [key,{...strip(plan),...(attribution?{attribution}:{})}];
  }));
- return next.foundry&&next.foundry.eventPlans?{...next,foundry:{...next.foundry,eventPlans}}:next;
+ const result=next.foundry&&next.foundry.eventPlans?{...next,foundry:{...next.foundry,eventPlans}}:{...next};
+ if(next.talPlan){
+  const old=previous?.talPlan;
+  const prior=old?.attribution;
+  const changed=!sameWorkspaceValue(strip(old),strip(next.talPlan));
+  const attribution=changed?recordPlanEdit(prior,identity,now,Boolean(old)):prior;
+  result.talPlan={...strip(next.talPlan),...(attribution?{attribution}:{})};
+ }
+ return result;
 }
