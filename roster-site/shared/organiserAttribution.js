@@ -1,3 +1,4 @@
+import {sameWorkspaceValue} from './workspace.js';
 // Attribution is self-declared; it never grants permissions.
 export function attributionIdentity(access,players=[]){
  if(!access?.organiser)return null;
@@ -7,7 +8,7 @@ export function attributionIdentity(access,players=[]){
 export function recordPlanEdit(previous,identity,now=Date.now(),existing=false){
  if(!identity)return previous||null;
  const at=new Date(now).toISOString();
- return {...previous,createdBy:previous?.createdBy??(existing?null:identity),createdAt:previous?.createdAt??(existing?null:at),primaryOrganiser:previous?.primaryOrganiser??(existing?null:identity),supportingOrganisers:previous?.supportingOrganisers||[],lastEditedBy:identity,lastEditedAt:at};
+ return {...previous,createdBy:previous?previous.createdBy??null:existing?null:identity,createdAt:previous?previous.createdAt??null:existing?null:at,primaryOrganiser:previous?previous.primaryOrganiser??null:existing?null:identity,supportingOrganisers:previous?.supportingOrganisers||[],lastEditedBy:identity,lastEditedAt:at};
 }
 export function changePlanOrganisers(previous,primary,supporting){
  if(!previous||!primary?.name||!Array.isArray(supporting)||supporting.length>20)return previous;
@@ -20,11 +21,11 @@ export function changePlanOrganisers(previous,primary,supporting){
 export function stampEventPlans(previous,next,identity,now=Date.now()){
  const before=previous?.foundry?.eventPlans||{},after=next?.foundry?.eventPlans||{};
  const strip=plan=>{if(!plan)return null;const {attribution,...fields}=plan;return fields;};
- const canonical=value=>JSON.stringify(value,undefined);
+ 
  const eventPlans=Object.fromEntries(Object.entries(after).map(([key,plan])=>{
   const old=before[key],sameOccurrence=Boolean(old&&old.occurrenceId===plan.occurrenceId);
   const prior=sameOccurrence?old.attribution:null;
-  const changed=!sameOccurrence||canonical(strip(old))!==canonical(strip(plan));
+  const changed=!sameOccurrence||!sameWorkspaceValue(strip(old),strip(plan));
   const attribution=changed?recordPlanEdit(prior,identity,now,sameOccurrence):prior;
   return [key,{...strip(plan),...(attribution?{attribution}:{})}];
  }));
