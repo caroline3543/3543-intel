@@ -1,3 +1,4 @@
+import {applyRallyPlan,validRallyPlan} from './castleRallyOperation.js';
 import {castleBoard, castleMark, castleMember, castleRecords, castleTroops, CASTLE_STATUSES, CASTLE_VOICE, castleReadiness, validCastleWindow} from '../../src/services/castleJoiners.js';
 
 const id = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -13,6 +14,7 @@ function validChange(change) {
 export function validCastleOperation(input) {
   if (!input || typeof input.operation !== 'string' || !id.test(input.operation) || !(input.battle === 'initial' || (typeof input.battle === 'string' && id.test(input.battle)))) return false;
   if (input.type === 'start') return Object.keys(input).length === 3;
+  if (input.type === 'rally') return Object.keys(input).length===5 && (input.expected===null || (typeof input.expected==='string'&&id.test(input.expected))) && validRallyPlan(input.plan);
   if (input.type === 'batch') {
     return Object.keys(input).length === 4 && Array.isArray(input.changes) && input.changes.length > 0 &&
       input.changes.length <= 2000 && input.changes.every(validChange) &&
@@ -31,6 +33,7 @@ export function applyCastleOperation(data,input,actor,at) {
     ...board.battles,[input.operation]:{startedAt:at,startedBy:actor,records:{}},
   }}};
 
+  if(input.type==='rally') return applyRallyPlan(board,board.battles[board.active]??{startedAt:at,startedBy:actor,records:{}},input,data.players);
   const records = castleRecords(board);
   const changes = input.type === 'batch' ? input.changes : [input];
   const roster = new Map(data.players.map(player=>[player.id,player]));

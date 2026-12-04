@@ -10,7 +10,7 @@ export default async function handler(req,res) {
     return respond(res,403,{error:'Organiser access is required.'});
   if (req.method !== 'POST') return respond(res,405,{error:'Method not allowed'});
   const draftScope = req.headers['x-caroline-draft-scope'];
-  if ((draftScope !== undefined || req.body?.type === 'batch') && draftScope !== access.actor)
+  if ((draftScope !== undefined || ['batch','rally'].includes(req.body?.type)) && draftScope !== access.actor)
     return respond(res,403,{code:'draft_session_changed',error:'Sign in again to open Castle Battle.'});
   if (!validCastleOperation(req.body)) return respond(res,400,{error:'Invalid availability change.'});
   const isPreview = isAttendancePreview();

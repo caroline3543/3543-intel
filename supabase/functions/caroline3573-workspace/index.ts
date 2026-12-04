@@ -1,3 +1,4 @@
+import {rallyPlayerIds} from '../../../src/services/castleRally.js';
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 import {validateWorkspace} from './workspace.js';
 import {commitCastleOperation} from '../../../roster-site/server/castleOperation.js';
@@ -62,7 +63,7 @@ Deno.serve(async req=>{
    try{
     const {status,...result}=await commitCastleOperation(input.operation,actor,
      ()=>castleRpc('caroline_3573_castle_batch_snapshot',{
-      p_players:input.operation.type==='batch'
+      p_players:input.operation.type==='rally' ? rallyPlayerIds(input.operation.plan) : input.operation.type==='batch'
        ? input.operation.changes.map((change:{player:string})=>change.player)
        : input.operation.player ? [input.operation.player] : [],
      }),

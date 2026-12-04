@@ -8,7 +8,7 @@ declare
   snapshot jsonb;
   final jsonb;
   history jsonb := '{"startedAt":"earlier","records":{"a":{"status":"available"}}}';
-  active_battle jsonb := '{"startedAt":"today","records":{"a":{"status":"unavailable"}}}';
+  active_battle jsonb := '{"startedAt":"today","records":{"a":{"status":"unavailable"}},"rallyPlan":{"teams":[{"id":"alpha","leader":"a"}],"excluded":[]}}';
   current_id text := '3a1b42f2-c241-4001-a001-000000000001';
   old_id text := '3a1b42f2-c241-4001-a001-000000000002';
   fixture jsonb := '{"players":[{"id":"a","allianceTag":"HOT","troops":{"infantry":"Helios"},"notes":"Private notes"},{"id":"b"}],"settings":{"stateId":"3573","other":true},"events":[],"customRoles":[]}';
