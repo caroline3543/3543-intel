@@ -172,6 +172,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
   async function editTemporaryPlan(action){
     if(recoveryBusy.current){setDraftNotice('Please wait for shared recovery to finish before editing.');return;}
     if(!draftScope){setDraftNotice('Checking access to your saved event plans. Try again shortly.');return;}
+    if(!navigator.locks){setDraftNotice('This browser cannot safely save temporary event plans. Use an updated browser before editing offline.');return;}
     if(storedDraft&&!draftRef.current){setDraftNotice('Recover or discard your existing event plan before starting another.');return;}
     const previous=draftRef.current;
     const source=pendingRoster?.workspace||data;
@@ -182,7 +183,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
     setTemporaryPlan(draft.plan);
     setDraftNotice('Saving your event plan on this device…');
     draftWriteQueue.current=draftWriteQueue.current.catch(()=>{}).then(async()=>{
-     let saved=false;try{const write=()=>writeEventDraft(window.localStorage,draftScope,draft,savedDraftRef.current);saved=navigator.locks?await navigator.locks.request('3573:event-draft:'+JSON.stringify(draftScope),write):write();}catch{}
+     let saved=false;try{const write=()=>writeEventDraft(window.localStorage,draftScope,draft,savedDraftRef.current);saved=navigator.locks?await navigator.locks.request('3573:event-draft:'+JSON.stringify(draftScope),write):false;}catch{}
      if(saved){savedDraftRef.current=draft;setStoredDraft(draft);}
      if(draftRef.current===draft)setDraftNotice(saved?'Your event plan is saved on this device.':'Your event plan could not be saved on this device. Another tab may have changed it. Keep this tab open.');
     });
@@ -194,7 +195,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
     recoveryBusy.current=true;
     try{await draftWriteQueue.current;
     const storedDraft=savedDraftRef.current;
-    if(storedDraft){let removed=false;try{const discard=()=>discardEventDraft(window.localStorage,draftScope,storedDraft);removed=navigator.locks?await navigator.locks.request('3573:event-draft:'+JSON.stringify(draftScope),discard):discard();}catch{}if(!removed){setDraftNotice('Your saved plan could not be discarded.');return;}}
+    if(storedDraft){let removed=false;try{const discard=()=>discardEventDraft(window.localStorage,draftScope,storedDraft);removed=navigator.locks?await navigator.locks.request('3573:event-draft:'+JSON.stringify(draftScope),discard):false;}catch{}if(!removed){setDraftNotice('Your saved plan could not be discarded.');return;}}
     draftRef.current=null;setStoredDraft(null);setTemporaryPlan(null);setDraftNotice('');savedDraftRef.current=null;
     }finally{recoveryBusy.current=false;}
   }
@@ -212,7 +213,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
         return;
       }
       if(storedDraft){
-        let removed=false;try{const discard=()=>discardEventDraft(window.localStorage,draftScope,storedDraft);removed=navigator.locks?await navigator.locks.request('3573:event-draft:'+JSON.stringify(draftScope),discard):discard();}catch{}
+        let removed=false;try{const discard=()=>discardEventDraft(window.localStorage,draftScope,storedDraft);removed=navigator.locks?await navigator.locks.request('3573:event-draft:'+JSON.stringify(draftScope),discard):false;}catch{}
         if(!removed){setDraftNotice('Shared saving was confirmed, but the device draft could not be removed. Check it before trying again.');return;}
       }
       draftRef.current=null;setStoredDraft(null);setTemporaryPlan(null);
