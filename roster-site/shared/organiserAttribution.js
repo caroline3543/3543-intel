@@ -27,7 +27,7 @@ export function stampEventPlans(previous,next,identity,now=Date.now()){
   const prior=sameOccurrence?old.attribution:null;
   const changed=!sameOccurrence||!sameWorkspaceValue(strip(old),strip(plan));
   const attribution=plan.organiserAssignment?assignPlanOrganisers(prior,plan.organiserAssignment,previous?.players||[],identity,now):changed?recordPlanEdit(prior,identity,now,sameOccurrence):prior;
-  return [key,{...strip(plan),...(attribution?{attribution}:{})}];
+  return [key,{...strip(plan),...(attribution?{attribution:withActivity(prior,attribution,sameOccurrence?strip(old):null,strip(plan),identity,now)}:{})}];
  }));
  const result=next.foundry&&next.foundry.eventPlans?{...next,foundry:{...next.foundry,eventPlans}}:{...next};
  if(next.talPlan){
@@ -35,7 +35,7 @@ export function stampEventPlans(previous,next,identity,now=Date.now()){
   const prior=old?.attribution;
   const changed=!sameWorkspaceValue(strip(old),strip(next.talPlan));
   const attribution=next.talPlan.organiserAssignment?assignPlanOrganisers(prior,next.talPlan.organiserAssignment,previous?.players||[],identity,now):changed?recordPlanEdit(prior,identity,now,Boolean(old)):prior;
-  result.talPlan={...strip(next.talPlan),...(attribution?{attribution}:{})};
+  result.talPlan={...strip(next.talPlan),...(attribution?{attribution:withActivity(prior,attribution,strip(old),strip(next.talPlan),identity,now)}:{})};
  }
  return result;
 }
@@ -51,4 +51,15 @@ export function stampEventPlans(previous,next,identity,now=Date.now()){
   const primary=lookup(request.primaryPlayerId);
   const supporting=[...new Set(request.supportingPlayerIds)].filter(id=>id!==primary.playerId).map(lookup);
   return changePlanOrganisers(recordPlanEdit(previous,editor,now,true),primary,supporting);
+ }
+
+ // Keep a bounded, server-owned summary per confirmed revision, not per UI interaction.
+ export function withActivity(previous,attribution,before,after,editor,now){
+  if(!editor||!attribution)return attribution;
+  const fields=[...new Set([...Object.keys(before||{}),...Object.keys(after||{})])].filter(key=>!sameWorkspaceValue(before?.[key],after?.[key]));
+  const organisersChanged=!sameWorkspaceValue(previous?.primaryOrganiser,attribution.primaryOrganiser)||!sameWorkspaceValue(previous?.supportingOrganisers||[],attribution.supportingOrganisers||[]);
+  if(organisersChanged)fields.push('organisers');
+  if(!fields.length)return attribution;
+  const history=Array.isArray(previous?.activity)?previous.activity:[];
+  return {...attribution,activity:[...history,{at:new Date(now).toISOString(),editor,fields:fields.slice(0,30)}].slice(-30)};
  }
