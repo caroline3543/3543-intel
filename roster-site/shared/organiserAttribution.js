@@ -61,5 +61,8 @@ export function stampEventPlans(previous,next,identity,now=Date.now()){
   if(organisersChanged)fields.push('organisers');
   if(!fields.length)return attribution;
   const history=Array.isArray(previous?.activity)?previous.activity:[];
-  return {...attribution,activity:[...history,{at:new Date(now).toISOString(),editor,fields:fields.slice(0,30)}].slice(-30)};
+  const versions=Array.isArray(previous?.versions)?previous.versions:[];
+  const snapshot=before&&Object.fromEntries(Object.entries(before).filter(([key])=>['registrations','registeredUnder','teams','assignments','records'].includes(key)));
+  const savedVersions=snapshot&&Object.keys(snapshot).length&&new TextEncoder().encode(JSON.stringify(snapshot)).length<=65536?[...versions,{at:new Date(now).toISOString(),editor,plan:snapshot}].slice(-5):versions;
+  return {...attribution,versions:savedVersions,activity:[...history,{at:new Date(now).toISOString(),editor,fields:fields.slice(0,30)}].slice(-30)};
  }
