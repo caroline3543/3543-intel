@@ -29,5 +29,5 @@ export function stampEventPlans(previous,next,identity,now=Date.now()){
   const attribution=changed?recordPlanEdit(prior,identity,now,sameOccurrence):prior;
   return [key,{...strip(plan),...(attribution?{attribution}:{})}];
  }));
- return next.foundry?{...next,foundry:{...next.foundry,eventPlans}}:next;
+ return next.foundry&&next.foundry.eventPlans?{...next,foundry:{...next.foundry,eventPlans}}:next;
 }
