@@ -1,4 +1,4 @@
-import {readEventDraft,writeEventDraft,discardEventDraft} from './temporaryEventDraft.js';
+import {readEventDraft,writeEventDraft,discardEventDraft,prepareDraftRecovery} from './temporaryEventDraft.js';
 import {loadTemporaryRosters,saveTemporaryRosters} from './temporaryRosters.js';
 import {preparePriorityRefresh} from '../server/priorityRosterRefresh.js';
 import {CastleJoinerFinder} from './castle/CastleJoinerFinder.jsx';
@@ -142,7 +142,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const [exporting,setExporting]=useState(false);
   const filteredRoster=useRef(null);
   const localInitial=useRef(null);if(!localInitial.current)localInitial.current=loadFromStorage(empty);
-  const {data,setData:setSharedData,sync,receiveAttendance,publish,join,retry,resolve}=useSharedWorkspace(localInitial.current);
+  const {data,setData:setSharedData,sync,receiveAttendance,publish,join,retry,resolve,recoverDraft}=useSharedWorkspace(localInitial.current);
   const [pendingRosterSnapshots,setPendingRosterSnapshots]=useState(()=>loadTemporaryRosters(sessionStorage));
   const pendingCandidate=pendingRosterSnapshots?preparePriorityRefresh(data,pendingRosterSnapshots):null;
   const pendingRoster=pendingCandidate?.succeeded?.length?pendingCandidate:null;
@@ -152,6 +152,8 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const [storedDraft,setStoredDraft]=useState(null);
   const [draftNotice,setDraftNotice]=useState('');
   const draftRef=useRef(null);
+  const recoveryBusy=useRef(false);
+  const [recoveringDraft,setRecoveringDraft]=useState(false);
   useEffect(()=>{
     let active=true;
     fetch('/api/session',{credentials:'same-origin',cache:'no-store'}).then(r=>r.json()).then(result=>{
@@ -164,6 +166,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     return()=>{active=false;};
   },[]);
   function editTemporaryPlan(action){
+    if(recoveryBusy.current)return;
     if(!draftScope){setDraftNotice('Checking access to your saved event plans. Try again shortly.');return;}
     if(storedDraft&&!draftRef.current){setDraftNotice('Recover or discard your existing event plan before starting another.');return;}
     const previous=draftRef.current;
@@ -178,9 +181,30 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     setDraftNotice(saved?'Your event plan is saved on this device.':'Your event plan could not be saved on this device. Keep this tab open.');
   }
   function discardTemporaryPlan(){
+    if(recoveryBusy.current)return;
     if(!window.confirm('Discard your unsaved temporary event plan?'))return;
     if(storedDraft){let removed=false;try{removed=discardEventDraft(window.localStorage,draftScope,storedDraft);}catch{}if(!removed){setDraftNotice('Your saved plan could not be discarded.');return;}}
     draftRef.current=null;setStoredDraft(null);setTemporaryPlan(null);setDraftNotice('');
+  }
+  async function saveRecoveredDraft(){
+    if(recoveryBusy.current||!draftScope)return;
+    const draft=draftRef.current||storedDraft;
+    if(!draft||!window.confirm('Save this event plan to the shared workspace?'))return;
+    recoveryBusy.current=true;setRecoveringDraft(true);
+    try{
+      const result=await recoverDraft((shared,revision)=>prepareDraftRecovery(draft,shared,revision));
+      if(!['saved','already-shared'].includes(result?.status)){
+        setDraftNotice(result?.status==='conflict'?'Another organiser changed this event plan. Your draft is kept. Shared saving needs review.':result?.status==='blocked'?'Some event changes cannot be safely shared yet. Your draft is kept.':'Shared saving could not be confirmed. Your draft is kept. Try again.');
+        return;
+      }
+      if(storedDraft){
+        let removed=false;try{removed=discardEventDraft(window.localStorage,draftScope,storedDraft);}catch{}
+        if(!removed){setDraftNotice('Shared saving was confirmed, but the device draft could not be removed. Check it before trying again.');return;}
+      }
+      draftRef.current=null;setStoredDraft(null);setTemporaryPlan(null);
+      setDraftNotice('Your event plan is saved to the shared workspace.');
+    }catch{setDraftNotice('Shared saving could not be confirmed. Your draft is kept.');}
+    finally{recoveryBusy.current=false;setRecoveringDraft(false);}
   }
   const temporaryBlocked=()=>{setMessage('This action requires shared saving. Your saved records are unchanged.');return {error:'Shared saving is unavailable.'};};
   useEffect(()=>{if(!pendingRosterSnapshots||temporaryPlan)return;const timer=setTimeout(()=>{saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);},3600000);return ()=>clearTimeout(timer);},[pendingRosterSnapshots,temporaryPlan]);
@@ -470,7 +494,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     {(storedDraft||temporaryPlan||draftNotice)&&<section className="ws-fallback" aria-label="Temporary event plan recovery">
       <h2>Temporary event plan</h2><p role="status">{draftNotice||'An unsaved event plan is available on this device.'}</p>
       {storedDraft&&!temporaryPlan&&<button type="button" onClick={()=>{draftRef.current=storedDraft;setTemporaryPlan(storedDraft.plan);setPendingView('foundry');}}>Recover event plan</button>}
-      {(storedDraft||temporaryPlan)&&<button type="button" onClick={discardTemporaryPlan}>Discard event plan</button>}
+      {(storedDraft||temporaryPlan)&&<><button type="button" disabled={recoveringDraft} onClick={saveRecoveredDraft}>{recoveringDraft?'Checking shared save…':'Save plan to shared workspace'}</button><button type="button" disabled={recoveringDraft} onClick={discardTemporaryPlan}>Discard event plan</button></>}
     </section>}
     {(pendingRoster||temporaryPlan)&&<section className="ws-fallback" aria-label="Temporary game data">
       <h2>Fresh game data · not synced</h2>
