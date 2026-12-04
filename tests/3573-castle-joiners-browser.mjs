@@ -6,8 +6,9 @@ import {commitCastleOperation} from '../roster-site/server/castleOperation.js';
 import {createRequire} from 'node:module';
 import {castleBoard,castleRecords} from '../src/services/castleJoiners.js';
 
-const origin='http://127.0.0.1:4201';
-const server=spawn('./node_modules/.bin/vite',['preview','roster-site','--host','127.0.0.1','--port','4201','--strictPort'],{stdio:'inherit'});
+const port=process.env.CASTLE_TEST_PORT??'4201';
+const origin='http://127.0.0.1:'+port;
+const server=spawn('./node_modules/.bin/vite',['preview','roster-site','--host','127.0.0.1','--port',port,'--strictPort'],{stdio:'inherit'});
 const captures=process.env.CASTLE_CAPTURES||'castle-joiners-captures';
 const make=(id,tag,keys,norah=false,membershipStatus)=>({id,username:'Player '+id.toUpperCase(),allianceTag:tag,
   languages:id==='a'?['English']:[],troops:Object.fromEntries(keys.map(key=>[key,'Helios FC8'])),joinerHeroes:norah?[{hero:'Norah',skillLevel:5}]:[],membershipStatus});
@@ -234,6 +235,83 @@ try {
     if(width===1440) await audit(page);
     await page.close();
   }
+  if (process.env.CASTLE_RALLY_TEST) {
+    const start=await launch(390);
+    const page=start.page;
+    let finder=await open(page);
+    await alliances(finder,['HOT']);
+    await button(finder,'Player A full battle').click();
+    await button(finder,'Player A voice chat').click();
+    await button(finder,'Player B full battle').click();
+    await finder.getByText(/Synced/).waitFor();
+    await button(finder,'Rally teams').click();
+    const rally=()=>finder.locator('.rally-workspace');
+    const card=name=>rally().locator('.rally-card').filter({has:page.getByRole('button',{name:new RegExp('^'+name+' ·')})});
+    async function create(name,alliance){
+      await button(rally(),'New team').click();
+      const form=finder.getByRole('dialog',{name:'New team',exact:true});
+      await form.getByLabel('Team name').fill(name);
+      await form.getByLabel('Team colour').selectOption(name);
+      await form.getByLabel('Planned battle alliance').selectOption(alliance);
+      await form.getByLabel('Joiner positions').fill('3');
+      await button(form,'Save team').click();
+      await card(name).waitFor();
+    }
+    await create('Blue','ARC');
+    await create('Pink','HOT');
+    const blue=card('Blue'),pink=card('Pink');
+    await button(blue,'Team settings').click();
+    await button(finder.getByRole('dialog',{name:'Team settings'}),'Choose primary leader').click();
+    await finder.getByRole('dialog',{name:'Choose primary leader'}).getByRole('button',{name:/^Player A ·/}).click();
+    await button(blue,'Add joiner').click();
+    await finder.getByRole('dialog',{name:'Add joiner'}).getByRole('button',{name:/^Player B ·/}).click();
+    await blue.getByText(/Transfer to ARC/).first().waitFor();
+    await button(blue,'Copy team').click();
+    if(!webkitMode) assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Player B \[HOT → ARC\]/);
+    await button(pink,'Add joiner').click();
+    const picker=finder.getByRole('dialog',{name:'Add joiner'});
+    await picker.getByRole('checkbox',{name:'Include other eligible players'}).check();
+    await picker.getByRole('button',{name:/^Player B ·/}).click();
+    await button(finder.getByRole('dialog',{name:'Move Player B?'}),'Confirm move').click();
+    await pink.getByText('Player B',{exact:true}).waitFor();
+    await button(pink,'Manage Player B').click();
+    await button(finder.getByRole('dialog',{name:'Manage Player B'}),'Lock assignment').click();
+    await button(rally(),'More rally actions').click();
+    await button(finder.getByRole('dialog',{name:'Rally actions'}),'Auto allocation').click();
+    const allocation=finder.getByRole('dialog',{name:'Automatic allocation'});
+    await allocation.getByLabel('Scope').selectOption('regenerate');
+    await button(allocation,'Preview allocation').click();
+    await allocation.getByText(/Pink · Player B/).waitFor();
+    await button(allocation,'Apply allocation').click();
+    await rally().getByText(/Synced/).waitFor();
+    await alliances(finder,['ARC']);
+    await blue.getByText('Player A',{exact:true}).waitFor();
+    assert.deepEqual(snapshot.data.players,players);
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await capture(page,'rally-390-expanded');
+    await audit(page);
+    unavailable=true;
+    await button(rally(),'New team').click();
+    const draft=finder.getByRole('dialog',{name:'New team',exact:true});
+    await draft.getByLabel('Team name').fill('Offline');
+    await button(draft,'Save team').click();
+    await rally().getByText(/Waiting to sync/).waitFor();
+    finder=await open(page);
+    await button(finder,'Rally teams').click();
+    await card('Offline').waitFor();
+    unavailable=false;
+    await button(rally(),'Retry').click();
+    await rally().getByText(/Synced/).waitFor();
+    for(const [width,theme] of [[820,'dark'],[1440,'light']]){
+      const {page:other}=await launch(width,theme);
+      const scope=await open(other);
+      await button(scope,'Rally teams').click();
+      await scope.getByRole('button',{name:/^Pink ·/}).click();
+      await capture(other,'rally-'+width+'-'+theme);
+      await audit(other);
+      await other.close();
+    }
+  }
   if (!webkitMode) {
     const extraPlayers=Array.from({length:660},(_,index)=>make('perf-'+index,index%2?'HOT':'ARC',troops));
     snapshot={revision:snapshot.revision+1,data:{...snapshot.data,players:[...players,...extraPlayers]}};
@@ -241,7 +319,7 @@ try {
     const finder=await open(page);
     await alliances(finder,'all');
     await count(finder,666).waitFor();
-    await timeClick(page,mark(finder,'a','Unknown'),'a','available');
+    await timeClick(page,mark(finder,'d','Unknown'),'d','available');
     await finder.getByText(/Synced/).waitFor();
     await page.close();
   }

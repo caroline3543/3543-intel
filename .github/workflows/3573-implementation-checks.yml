@@ -16,6 +16,7 @@ on:
       - work/3573-compare-live-data-redesign
       - work/3573-workspace-player-sheets
       - work/3573-castle-readiness
+      - work/3573-castle-rally-teams
 
 permissions:
   contents: read
@@ -95,6 +96,7 @@ jobs:
       - name: Castle Battle Joiner Finder browser checks
         env:
           CASTLE_AXE: 1
+          CASTLE_RALLY_TEST: 1
         run: node tests/3573-castle-joiners-browser.mjs
       - name: Upload Castle Joiner Finder screenshots
         if: always()

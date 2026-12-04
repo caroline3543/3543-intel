@@ -1,3 +1,5 @@
+import {CastleRallyTeams} from './CastleRallyTeams.jsx';
+import {indexLeadershipEvents} from '../../../src/services/eventLeadership.js';
 import {memo,useEffect,useMemo,useRef,useState} from 'react';
 import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
 import {state3573AllianceTags} from '../../../src/services/state3573Alliances.js';
@@ -118,8 +120,10 @@ const JoinerRow = memo(function JoinerRow({entry,record,canEdit,selecting,select
   </li>;
 });
 
-export function CastleJoinerFinder({players,sync,initialAlliance,canEdit,haptic}) {
+export function CastleJoinerFinder({players,sync,initialAlliance,canEdit,haptic,workspace}) {
   const alliances = useMemo(()=>state3573AllianceTags(players.filter(castleMember)),[players]);
+  const [view,setView] = useState('Joiners');
+  const attendance=useMemo(()=>view==='Rally teams'?indexLeadershipEvents(workspace).filter(event=>event.start<=Date.now()):[],[view,workspace]);
   const [settings,setSettings] = useState(readSettings);
   const fallback = alliances.includes(initialAlliance) ? initialAlliance : alliances.find(tag=>players.some(p=>p.allianceTag===tag&&castleMember(p))) || alliances[0];
   const savedAlliances = Array.isArray(settings.alliances) ? settings.alliances.filter(tag=>alliances.includes(tag)) : [];
@@ -237,6 +241,14 @@ export function CastleJoinerFinder({players,sync,initialAlliance,canEdit,haptic}
       aria-haspopup="dialog" onClick={()=>{setAllianceDraft(scope);setPanel('alliance');}}>
       <span>{settings.alliance===''?'All alliances':scope.join(', ')}</span><Icon type="down" size={15}/>
     </button>
+    <div className="castle-segments rally-navigation" role="group" aria-label="Castle Battle view">
+      {['Joiners','Rally teams'].map(tab=><button type="button" key={tab} aria-pressed={tab===view} onClick={()=>{
+        haptic();setPanel(null);setView(tab);
+      }}>{tab}</button>)}
+    </div>
+    {view==='Rally teams' && <CastleRallyTeams key={battle} players={players} alliances={alliances} sync={sync} canEdit={canEdit}
+      haptic={haptic} attendance={attendance} Dialog={ContextDialog}/>}
+    {view==='Joiners' && <>
     <h2>Joiner finder</h2>
     <div className="castle-card castle-controls">
       <div className="castle-troops" aria-label="Required Helios troops">
@@ -303,16 +315,6 @@ export function CastleJoinerFinder({players,sync,initialAlliance,canEdit,haptic}
         <button type="button" disabled={!editable||!selected.size} aria-haspopup="dialog" aria-label="More bulk actions" onClick={()=>setPanel('bulk')}>More</button>
       </div>}
     </div>}
-    {panel==='alliance' && <ContextDialog title="Alliances" onClose={()=>setPanel(null)}>
-      <button type="button" onClick={()=>setAllianceDraft(alliances)}>Select all</button>
-      <div className="castle-options">{alliances.map(tag=><label key={tag}>
-        <input type="checkbox" checked={allianceDraft.includes(tag)} onChange={event=>setAllianceDraft(draft=>event.target.checked?[...draft,tag]:draft.filter(value=>value!==tag))}/>{tag}
-      </label>)}</div>
-      <button type="button" disabled={!allianceDraft.length} onClick={()=>{
-        changeFilters({alliance:allianceDraft.length===alliances.length?'':null,alliances:alliances.filter(tag=>allianceDraft.includes(tag))});
-        setPanel(null);
-      }}>Done</button>
-    </ContextDialog>}
     {panel==='filters' && <ContextDialog title="Joiner filters" onClose={()=>setPanel(null)}>
       <label>Search players <input type="search" value={filters.search ?? ''} onChange={event=>changeExtras({search:event.target.value})}/></label>
       <div className="castle-options">{extraFilters.map(([name,label])=><label key={name}>
@@ -340,5 +342,16 @@ export function CastleJoinerFinder({players,sync,initialAlliance,canEdit,haptic}
       mark={castleReadiness(panel.record)}
       canEdit={editable&&!selection} onClose={()=>setPanel(null)}
       onSave={change=>{submit([detailsPlayer.id],change,panel.record);setPanel(null);}}/>}
+    </>}
+    {panel==='alliance' && <ContextDialog title="Alliances" onClose={()=>setPanel(null)}>
+      <button type="button" onClick={()=>setAllianceDraft(alliances)}>Select all</button>
+      <div className="castle-options">{alliances.map(tag=><label key={tag}>
+        <input type="checkbox" checked={allianceDraft.includes(tag)} onChange={event=>setAllianceDraft(draft=>event.target.checked?[...draft,tag]:draft.filter(value=>value!==tag))}/>{tag}
+      </label>)}</div>
+      <button type="button" disabled={!allianceDraft.length} onClick={()=>{
+        changeFilters({alliance:allianceDraft.length===alliances.length?'':null,alliances:alliances.filter(tag=>allianceDraft.includes(tag))});
+        setPanel(null);
+      }}>Done</button>
+    </ContextDialog>}
   </section>;
 }

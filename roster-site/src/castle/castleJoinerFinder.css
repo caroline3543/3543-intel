@@ -166,3 +166,25 @@
   .castle-troop-icons span[data-helios=true] {background:#f2e5cd}
   .castle-troops button[aria-pressed=true] i,.castle-norah[aria-checked=true] i {color:white}
 }
+.rally-navigation {margin:8px 0 14px}
+.rally-workspace {display:grid;gap:9px}
+.rally-heading,.rally-card-toggle,.rally-person,.rally-joiner {display:flex;align-items:center;gap:8px;min-width:0}
+.rally-heading,.rally-card-toggle,.rally-joiner {justify-content:space-between}
+.rally-heading h2 {margin:0;font-size:19px;color:var(--castle-ink);font-weight:650}
+.rally-workspace small,.rally-picker small {display:block;color:var(--castle-muted);font-size:12px;margin-top:4px}
+.rally-workspace button,.rally-actions button {min-height:44px;min-width:44px;border:0;padding:5px 9px;border-radius:8px;background:var(--castle-inset);color:inherit}
+.rally-workspace button:disabled,.castle-dialog .rally-actions button:disabled {opacity:.45}
+.rally-actions {display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.rally-card {border-inline-start:3px solid var(--rally-color,transparent);overflow-wrap:anywhere}
+.rally-workspace .rally-card-toggle {width:100%;background:none;text-align:left;padding:10px 13px;min-height:60px}
+.rally-expanded {display:grid;gap:7px;padding:3px 12px 9px;border-top:1px solid var(--castle-line)}
+.rally-joiner {border-top:1px solid var(--castle-line);padding:4px 0}
+.rally-person {justify-content:flex-start;font-size:13px;overflow-wrap:anywhere}
+.rally-person>div:first-child {flex:none}
+.rally-workspace .rally-warning {color:var(--castle-gold)}
+.rally-reserves {padding:0 12px}
+.rally-reserves summary,.castle-dialog summary {min-height:44px;display:flex;align-items:center;cursor:pointer}
+.rally-reserves input {max-width:100%;min-height:44px;border:1px solid var(--castle-line);background:var(--castle-inset);color:inherit;border-radius:8px}
+.castle-dialog .rally-checkbox {display:flex;align-items:center;min-height:38px}
+.rally-picker {display:grid;gap:4px;margin-top:8px}
+.rally-picker button {text-align:left;overflow-wrap:anywhere}

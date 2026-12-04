@@ -15,6 +15,7 @@ export function useCastleReadiness({board,revision,canEdit,draftScope}) {
   const [online,setOnline] = useState(()=>navigator.onLine);
   const current = receipt?.revision > revision ? receipt.board : board;
   const job = queue[0];
+  const pendingRally = queue.findLast(({operation})=>operation.type==='rally'&&operation.battle===current.active)?.operation;
   const optimistic = useMemo(()=>Object.fromEntries(queue.flatMap(({operation})=>operation.battle===current.active
     ? (operation.changes ?? []).map(change=>[change.player,{...change,operation:operation.operation}]) : [])),[queue,current.active]);
 
@@ -96,6 +97,6 @@ export function useCastleReadiness({board,revision,canEdit,draftScope}) {
   const status = queue.length
     ? waiting ? (local ? 'Saved locally · Waiting to sync' : 'Save failed · Changes are open in this tab') : 'Saving…'
     : receipt ? 'Synced' : '';
-  return {current,optimistic,enqueue,pending:queue.length>0,starting:queue.some(item=>item.operation.type==='start'),
+  return {current,optimistic,pendingRally,enqueue,pending:queue.length>0,starting:queue.some(item=>item.operation.type==='start'),
     status,notice,waiting,retry:()=>setFailure(null)};
 }
