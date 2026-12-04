@@ -207,15 +207,18 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
     recoveryBusy.current=true;setRecoveringDraft(true);
     try{
       await draftWriteQueue.current;
-      const storedDraft=savedDraftRef.current;
-      const result=await recoverDraft((shared,revision)=>prepareDraftRecovery(draft,shared,revision));
-      if(!['saved','already-shared'].includes(result?.status)){
-        setDraftNotice(result?.status==='conflict'?'Another organiser changed this event plan. Your draft is kept. Shared saving needs review.':result?.status==='blocked'?'Some event changes cannot be safely shared yet. Your draft is kept.':'Shared saving could not be confirmed. Your draft is kept. Try again.');
+      if(!navigator.locks){setDraftNotice('Use an updated browser to safely recover this plan. Your draft is kept.');return;}
+      const outcome=await navigator.locks.request('3573:event-draft:'+JSON.stringify(draftScope),async()=>{
+        const local=readEventDraft(window.localStorage,draftScope);
+        if(local.status!=='available'||!sameWorkspaceValue(local.draft,draft))return {status:'local-conflict'};
+        const result=await recoverDraft((shared,revision)=>prepareDraftRecovery(draft,shared,revision));
+        if(!['saved','already-shared'].includes(result?.status))return result;
+        if(!discardEventDraft(window.localStorage,draftScope,local.draft))return {status:'cleanup-failed'};
+        return result;
+      });
+      if(!['saved','already-shared'].includes(outcome?.status)){
+        setDraftNotice(outcome?.status==='local-conflict'?'Your device plan changed or could not be saved. Keep this tab open and review the saved plan before recovering.':outcome?.status==='cleanup-failed'?'Shared saving was confirmed, but the device draft could not be removed. Check it before trying again.':outcome?.status==='conflict'?'Another organiser changed this event plan. Your draft is kept. Shared saving needs review.':outcome?.status==='blocked'?'Some event changes cannot be safely shared yet. Your draft is kept.':'Shared saving could not be confirmed. Your draft is kept. Try again.');
         return;
-      }
-      if(storedDraft){
-        let removed=false;try{const discard=()=>discardEventDraft(window.localStorage,draftScope,storedDraft);removed=navigator.locks?await navigator.locks.request('3573:event-draft:'+JSON.stringify(draftScope),discard):false;}catch{}
-        if(!removed){setDraftNotice('Shared saving was confirmed, but the device draft could not be removed. Check it before trying again.');return;}
       }
       draftRef.current=null;setStoredDraft(null);setTemporaryPlan(null);
       savedDraftRef.current=null;setDraftNotice('Your event plan is saved to the shared workspace.');
