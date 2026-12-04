@@ -1,3 +1,4 @@
+import {preparePlanRestoration} from './planRestoration.js';
 import {sameWorkspaceValue} from './workspace.js';
 // Attribution is self-declared; it never grants permissions.
 export function attributionIdentity(access,players=[]){
@@ -20,10 +21,12 @@ export function changePlanOrganisers(previous,primary,supporting){
 
 export function stampEventPlans(previous,next,identity,now=Date.now()){
  const before=previous?.foundry?.eventPlans||{},after=next?.foundry?.eventPlans||{};
- const strip=plan=>{if(!plan)return null;const {attribution,organiserAssignment,...fields}=plan;return fields;};
+ const strip=plan=>{if(!plan)return null;const {attribution,organiserAssignment,restoreVersion,...fields}=plan;return fields;};
  
- const eventPlans=Object.fromEntries(Object.entries(after).map(([key,plan])=>{
-  const old=before[key],sameOccurrence=Boolean(old&&old.occurrenceId===plan.occurrenceId);
+ const eventPlans=Object.fromEntries(Object.entries(after).map(([key,submitted])=>{
+  const old=before[key];
+  const plan=submitted.restoreVersion===undefined?submitted:restoreSubmitted(old,submitted,identity);
+  const sameOccurrence=Boolean(old&&old.occurrenceId===plan.occurrenceId);
   const prior=sameOccurrence?old.attribution:null;
   const changed=!sameOccurrence||!sameWorkspaceValue(strip(old),strip(plan));
   const attribution=plan.organiserAssignment?assignPlanOrganisers(prior,plan.organiserAssignment,previous?.players||[],identity,now):changed?recordPlanEdit(prior,identity,now,sameOccurrence):prior;
@@ -32,6 +35,7 @@ export function stampEventPlans(previous,next,identity,now=Date.now()){
  const result=next.foundry&&next.foundry.eventPlans?{...next,foundry:{...next.foundry,eventPlans}}:{...next};
  if(next.talPlan){
   const old=previous?.talPlan;
+  if(next.talPlan.restoreVersion!==undefined)next={...next,talPlan:restoreSubmitted(old,next.talPlan,identity)};
   const prior=old?.attribution;
   const changed=!sameWorkspaceValue(strip(old),strip(next.talPlan));
   const attribution=next.talPlan.organiserAssignment?assignPlanOrganisers(prior,next.talPlan.organiserAssignment,previous?.players||[],identity,now):changed?recordPlanEdit(prior,identity,now,Boolean(old)):prior;
@@ -66,3 +70,10 @@ export function stampEventPlans(previous,next,identity,now=Date.now()){
   const savedVersions=snapshot&&Object.keys(snapshot).length&&new TextEncoder().encode(JSON.stringify(snapshot)).length<=65536?[...versions,{at:new Date(now).toISOString(),editor,plan:snapshot}].slice(-5):versions;
   return {...attribution,versions:savedVersions,activity:[...history,{at:new Date(now).toISOString(),editor,fields:fields.slice(0,30)}].slice(-30)};
  }
+
+function restoreSubmitted(current,submitted,identity){
+ if(!identity?.name||!current||current.occurrenceId!==submitted.occurrenceId||submitted.organiserAssignment)throw Error('Review the current event before restoring.');
+ const request=submitted.restoreVersion;
+ if(!request||!Number.isSafeInteger(request.index)||typeof request.at!=='string'||current.attribution?.versions?.[request.index]?.at!==request.at||current.attribution?.lastEditedAt!==request.reviewedAt)throw Error('This plan changed. Review it again.');
+ return preparePlanRestoration(current,current,request.index);
+}
