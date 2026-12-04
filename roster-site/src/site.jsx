@@ -1,3 +1,4 @@
+import {readEventDraft,writeEventDraft,discardEventDraft} from './temporaryEventDraft.js';
 import {loadTemporaryRosters,saveTemporaryRosters} from './temporaryRosters.js';
 import {preparePriorityRefresh} from '../server/priorityRosterRefresh.js';
 import {CastleJoinerFinder} from './castle/CastleJoinerFinder.jsx';
@@ -147,6 +148,39 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const pendingRoster=pendingCandidate?.succeeded?.length?pendingCandidate:null;
   const [pendingView,setPendingView]=useState('members');
   const [temporaryPlan,setTemporaryPlan]=useState(null);
+  const [draftScope,setDraftScope]=useState(null);
+  const [storedDraft,setStoredDraft]=useState(null);
+  const [draftNotice,setDraftNotice]=useState('');
+  const draftRef=useRef(null);
+  useEffect(()=>{
+    let active=true;
+    fetch('/api/session',{credentials:'same-origin',cache:'no-store'}).then(r=>r.json()).then(result=>{
+      if(!active||!result.authenticated||!result.draftScope)return;
+      setDraftScope(result.draftScope);
+      let saved;try{saved=readEventDraft(window.localStorage,result.draftScope);}catch{saved={status:'unavailable'};}
+      if(saved.status==='available')setStoredDraft(saved.draft);
+      else if(saved.status!=='empty')setDraftNotice('Your saved event plan could not be opened on this device.');
+    }).catch(()=>{if(active)setDraftNotice('Device draft saving is unavailable.');});
+    return()=>{active=false;};
+  },[]);
+  function editTemporaryPlan(action){
+    if(storedDraft&&!draftRef.current){setDraftNotice('Recover or discard your existing event plan before starting another.');return;}
+    const previous=draftRef.current;
+    const source=pendingRoster?.workspace||data;
+    const next=updateEventPlanner({...source,foundry:previous?.plan?.foundry||source.foundry},action);
+    if(!next.foundry)return;
+    const draft={id:previous?.id||crypto.randomUUID(),revision:previous?.revision??sync.revision,base:previous?.base||{foundry:structuredClone(sync.base?.foundry||data.foundry||{})},plan:{foundry:next.foundry}};
+    draftRef.current=draft;
+    setTemporaryPlan(draft.plan);
+    let saved=false;try{saved=writeEventDraft(window.localStorage,draftScope,draft);}catch{}
+    if(saved)setStoredDraft(draft);
+    setDraftNotice(saved?'Your event plan is saved on this device.':'Your event plan could not be saved on this device. Keep this tab open.');
+  }
+  function discardTemporaryPlan(){
+    if(!window.confirm('Discard your unsaved temporary event plan?'))return;
+    if(storedDraft){let removed=false;try{removed=discardEventDraft(window.localStorage,draftScope,storedDraft);}catch{}if(!removed){setDraftNotice('Your saved plan could not be discarded.');return;}}
+    draftRef.current=null;setStoredDraft(null);setTemporaryPlan(null);setDraftNotice('');
+  }
   const temporaryBlocked=()=>{setMessage('This action requires shared saving. Your saved records are unchanged.');return {error:'Shared saving is unavailable.'};};
   useEffect(()=>{if(!pendingRosterSnapshots||temporaryPlan)return;const timer=setTimeout(()=>{saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);},3600000);return ()=>clearTimeout(timer);},[pendingRosterSnapshots,temporaryPlan]);
   async function saveAttendance(attendance){
@@ -432,14 +466,19 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       {error&&<p role="alert" style={{fontSize:12,color:C.gold,margin:'8px 0 0'}}>{error}</p>}
     </header>
     {message&&<div role="status" style={{margin:'12px 20px 0',padding:10,color:C.icy,background:C.section,borderRadius:10,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>{message}<button style={button} onClick={()=>setMessage('')} aria-label="Dismiss message">✕</button></div>}
-    {pendingRoster&&<section className="ws-fallback" aria-label="Temporary game data">
+    {(storedDraft||temporaryPlan||draftNotice)&&<section className="ws-fallback" aria-label="Temporary event plan recovery">
+      <h2>Temporary event plan</h2><p role="status">{draftNotice||'An unsaved event plan is available on this device.'}</p>
+      {storedDraft&&!temporaryPlan&&<button type="button" onClick={()=>{draftRef.current=storedDraft;setTemporaryPlan(storedDraft.plan);setPendingView('foundry');}}>Recover event plan</button>}
+      {(storedDraft||temporaryPlan)&&<button type="button" onClick={discardTemporaryPlan}>Discard event plan</button>}
+    </section>}
+    {(pendingRoster||temporaryPlan)&&<section className="ws-fallback" aria-label="Temporary game data">
       <h2>Fresh game data · not synced</h2>
       <p>These alliance observations are temporary. Your saved player records are unchanged. Missing players still need verification. Refresh again when cloud saving returns.</p>
-      <button type="button" onClick={()=>{if(temporaryPlan&&!window.confirm('Discard your unsaved temporary event plan?'))return;saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);setTemporaryPlan(null);}}>Close temporary view</button>
+      <button type="button" onClick={()=>{if(temporaryPlan){setDraftNotice('Recover or discard your temporary event plan before closing this view.');return;}saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);}}>Close temporary view</button>
       <div role="group" aria-label="Temporary data views" style={{display:'flex',flexWrap:'wrap',gap:8}}>{[['members','Members'],['compare','Compare'],['foundry','Foundry'],['canyon','Canyon Clash']].map(([id,label])=><button key={id} type="button" aria-pressed={pendingView===id} onClick={()=>setPendingView(id)}>{label}</button>)}</div>
-      {pendingView==='members'&&<RosterTab players={pendingRoster.workspace?.players||[]} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} enable3573Tracking onSavePlayer={temporaryBlocked} onUpdatePlayers={temporaryBlocked} onDeletePlayer={temporaryBlocked} onSaveCustomRoles={temporaryBlocked} onRememberOcrAlias={temporaryBlocked} onSaveTeamworkPreferences={temporaryBlocked} onLoadAlliance={temporaryBlocked} onRefreshLegion={temporaryBlocked} showToast={setMessage} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}}/>}
-      {pendingView==='compare'&&<SvsComparison players={pendingRoster.workspace?.players||[]} lastLabSummary={null} onLabSummary={()=>{}}/>}
-      {['foundry','canyon'].includes(pendingView)&&<><p>Temporary planning only. Changes are not saved to the shared workspace. Keep this tab open; game data may become outdated while you plan. Attendance and player edits are unavailable.</p><EventPlanner key={pendingView} kind={pendingView} players={(pendingRoster.workspace?.players||[]).filter(p=>p.membershipStatus!=='transferred_out')} attendancePlayers={pendingRoster.workspace?.players||[]} storage={(temporaryPlan||pendingRoster.workspace).foundry} onUpdate={action=>setTemporaryPlan(prev=>updateEventPlanner({...structuredClone(pendingRoster.workspace),foundry:prev?.foundry||pendingRoster.workspace.foundry},action))} onScreenshotUpdate={temporaryBlocked} onAttendanceUpdate={temporaryBlocked} onRememberOcrAlias={temporaryBlocked} onSaveExtractionInstructions={temporaryBlocked} onSaveTeamworkPreferences={temporaryBlocked} onUpdatePlayerLanguage={temporaryBlocked} onOpenPlayerProfile={()=>setPendingView('members')} teamworkPreferences={data.talTeamPreferences||{}}/></>}
+      {pendingView==='members'&&<RosterTab players={pendingRoster?.workspace?.players||data.players||[]} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} enable3573Tracking onSavePlayer={temporaryBlocked} onUpdatePlayers={temporaryBlocked} onDeletePlayer={temporaryBlocked} onSaveCustomRoles={temporaryBlocked} onRememberOcrAlias={temporaryBlocked} onSaveTeamworkPreferences={temporaryBlocked} onLoadAlliance={temporaryBlocked} onRefreshLegion={temporaryBlocked} showToast={setMessage} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}}/>}
+      {pendingView==='compare'&&<SvsComparison players={pendingRoster?.workspace?.players||data.players||[]} lastLabSummary={null} onLabSummary={()=>{}}/>}
+      {['foundry','canyon'].includes(pendingView)&&<><p>Temporary planning only. Changes are not saved to the shared workspace. Keep this tab open; game data may become outdated while you plan. Attendance and player edits are unavailable.</p><EventPlanner key={pendingView} kind={pendingView} players={(pendingRoster?.workspace?.players||data.players||[]).filter(p=>p.membershipStatus!=='transferred_out')} attendancePlayers={pendingRoster?.workspace?.players||data.players||[]} storage={(temporaryPlan||pendingRoster?.workspace||data).foundry} onUpdate={editTemporaryPlan} onScreenshotUpdate={temporaryBlocked} onAttendanceUpdate={temporaryBlocked} onRememberOcrAlias={temporaryBlocked} onSaveExtractionInstructions={temporaryBlocked} onSaveTeamworkPreferences={temporaryBlocked} onUpdatePlayerLanguage={temporaryBlocked} onOpenPlayerProfile={()=>setPendingView('members')} teamworkPreferences={data.talTeamPreferences||{}}/></>}
     </section>}
     {sheet.fallback&&<section className="ws-fallback" aria-label="Read-only player spreadsheet">
       <h2>{systemMessage('fallback').title}</h2>
@@ -448,9 +487,9 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       {sheet.url&&<a href={sheet.url} target="_blank" rel="noopener noreferrer">Open player spreadsheet</a>}
       <FallbackRoster players={sheet.players}/>
     </section>}
-    {!pendingRoster&&!sheet.fallback&&<BottomNav tab={tab} onChange={navigate}/>}
+    {!pendingRoster&&!temporaryPlan&&!sheet.fallback&&<BottomNav tab={tab} onChange={navigate}/>}
     {legionRefresh&&<div role="status" style={{padding:'12px 20px',color:C.icy}}>Refreshing players: {legionRefresh.done} of {legionRefresh.total}<button style={{...button,marginLeft:8}} onClick={()=>{stopRefresh.current=true;}}>Stop after this player</button></div>}
-    {!pendingRoster&&!sheet.fallback&&sync.mode!=='join'&&!sync.conflicts?.length&&<div>
+    {!pendingRoster&&!temporaryPlan&&!sheet.fallback&&sync.mode!=='join'&&!sync.conflicts?.length&&<div>
     {tab==='members'&&!DEFAULT_ALLIANCES.every(tag=>players.some(p=>p.allianceTag===tag))&&<AllianceSetup players={players} onLoad={importRoster}/>}
     {returnToPlanner&&tab==='members'&&<div style={{position:'sticky',top:0,zIndex:10,padding:'10px 16px',background:'#142438',borderBottom:'1px solid #40546a'}}><button type="button" style={button} onClick={backToPlanner}>← Back to {EVENT_NAMES[returnToPlanner]||'Events'}</button></div>}
     {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking membershipReviewRequest={membershipReview} onVisiblePlayers={rows=>{filteredRoster.current=rows;}} transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));setMessage('TAL teamwork preferences saved.');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
