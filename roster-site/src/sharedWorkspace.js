@@ -198,6 +198,18 @@ export async function workspaceRequest(method,input){
 
  // Only server-owned attribution may differ from the submitted save.
  function sameSavedContent(actual,submitted){
+  function confirmed(plan,saved){
+   const request=plan?.organiserAssignment;
+   if(!request)return true;
+   if(saved?.organiserAssignment||saved?.attribution?.primaryOrganiser?.playerId!==request.primaryPlayerId)return false;
+   const expected=[...new Set(request.supportingPlayerIds)].filter(id=>id!==request.primaryPlayerId).sort();
+   const received=(saved.attribution.supportingOrganisers||[]).map(p=>p.playerId).sort();
+   return equal(expected,received);
+  }
+  if(!confirmed(submitted?.talPlan,actual?.talPlan))return false;
+  for(const [key,plan] of Object.entries(submitted?.foundry?.eventPlans||{})){
+   if(!confirmed(plan,actual?.foundry?.eventPlans?.[key]))return false;
+  }
   function withoutAttribution(workspace){
    if(workspace?.talPlan){
     const {attribution,organiserAssignment,...talPlan}=workspace.talPlan;
