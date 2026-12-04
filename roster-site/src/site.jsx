@@ -167,7 +167,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
     }).catch(()=>{if(active)setDraftNotice('Device draft saving is unavailable.');});
     return()=>{active=false;};
   },[]);
-  function editTemporaryPlan(action){
+  async function editTemporaryPlan(action){
     if(recoveryBusy.current)return;
     if(!draftScope){setDraftNotice('Checking access to your saved event plans. Try again shortly.');return;}
     if(storedDraft&&!draftRef.current){setDraftNotice('Recover or discard your existing event plan before starting another.');return;}
@@ -178,7 +178,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
     const draft={id:previous?.id||crypto.randomUUID(),revision:previous?.revision??sync.revision,base:previous?.base||{foundry:structuredClone(sync.base?.foundry||data.foundry||{})},plan:{foundry:next.foundry}};
     draftRef.current=draft;
     setTemporaryPlan(draft.plan);
-    let saved=false;try{saved=writeEventDraft(window.localStorage,draftScope,draft,storedDraft||null);}catch{}
+    let saved=false;try{const write=()=>writeEventDraft(window.localStorage,draftScope,draft,storedDraft||null);saved=navigator.locks?await navigator.locks.request('3573:event-draft:'+JSON.stringify(draftScope),write):write();}catch{}
     if(saved)setStoredDraft(draft);
     setDraftNotice(saved?'Your event plan is saved on this device.':'Your event plan could not be saved on this device. Another tab may have changed it. Keep this tab open.');
   }
