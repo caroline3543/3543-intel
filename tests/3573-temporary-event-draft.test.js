@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readEventDraft,writeEventDraft,discardEventDraft} from '../roster-site/src/temporaryEventDraft.js';
+import {readEventDraft,writeEventDraft,discardEventDraft,prepareDraftRecovery} from '../roster-site/src/temporaryEventDraft.js';
 function storage(){const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};}
 const scope={workspace:'3573',principal:'organiser-a'};
 const draft={id:'draft-1',revision:12,base:{foundry:{}},plan:{foundry:{HOT:{}}}};
@@ -26,4 +26,25 @@ test('discard does not delete a newer draft',()=>{
  assert.deepEqual(readEventDraft(s,scope).draft,newer);
  assert.equal(discardEventDraft(s,scope,newer),true);
  assert.equal(readEventDraft(s,scope).status,'empty');
+});
+
+const shared={players:[{id:'p1',languages:['English']}],events:[],customRoles:[],settings:{stateId:'3573'},foundry:{eventPlans:{}}};
+const recoveryDraft={id:'recover',revision:12,base:{foundry:{eventPlans:{}}},plan:{foundry:{eventPlans:{'foundry:HOT:1':{registrations:{p1:'combatant'}}}}}};
+test('recovery preserves confirmed player fields and recognises already shared changes',()=>{
+ const result=prepareDraftRecovery(recoveryDraft,shared,13);
+ assert.equal(result.status,'ready');
+ assert.deepEqual(result.data.players,shared.players);
+ assert.equal(prepareDraftRecovery(recoveryDraft,result.data,14).status,'already-shared');
+});
+test('recovery rejects older revisions and unconfirmed players',()=>{
+ assert.equal(prepareDraftRecovery(recoveryDraft,shared,11).status,'blocked');
+ const missing={...shared,players:[]};
+ assert.equal(prepareDraftRecovery(recoveryDraft,missing,13).status,'blocked');
+});
+test('recovery detects conflicting changes to the same event field',()=>{
+ const key='foundry:HOT:1';
+ const original={eventPlans:{[key]:{registrations:{p1:'combatant'}}}};
+ const draft={...recoveryDraft,base:{foundry:original},plan:{foundry:{eventPlans:{[key]:{registrations:{p1:'substitute'}}}}}};
+ const remote={...shared,foundry:{eventPlans:{[key]:{registrations:{p1:'not_participating'}}}}};
+ assert.equal(prepareDraftRecovery(draft,remote,13).status,'conflict');
 });
