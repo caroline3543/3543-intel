@@ -36,7 +36,7 @@ export function linkedPlayerId(value){
  return typeof value==='string'&&value.length<=128&&value.length>0&&!/[\p{Cc}\p{Cf}]/u.test(value)?value:null;
 }
 export function accessContext(req,env=process.env,now=Date.now()){
- const value=sessionClaims(req,env,now);if(!value)return null;
+ const value=sessionClaims(req,env,now);if(!value)return value;
  return {role:'leader',workspaceId:'3573-leaders',organiser:organiserName(value.organiser),playerId:linkedPlayerId(value.playerId),actor:createHmac('sha256',env.SESSION_SECRET).update(value.nonce).digest('hex').slice(0,24)};
 }
 // Preserve the original expiry and draft principal when changing self-declared attribution.
