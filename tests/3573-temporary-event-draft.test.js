@@ -48,3 +48,21 @@ test('recovery detects conflicting changes to the same event field',()=>{
  const remote={...shared,foundry:{eventPlans:{[key]:{registrations:{p1:'not_participating'}}}}};
  assert.equal(prepareDraftRecovery(draft,remote,13).status,'conflict');
 });
+
+test('queued draft saves preserve successive edits and reject a stale competing tab',()=>{
+ const s=storage();
+ const second={...draft,plan:{foundry:{HOT:{a:1}}}};
+ const third={...draft,plan:{foundry:{HOT:{a:1,b:2}}}};
+ assert.equal(writeEventDraft(s,scope,draft,null),true);
+ assert.equal(writeEventDraft(s,scope,second,draft),true);
+ assert.equal(writeEventDraft(s,scope,third,second),true);
+ assert.equal(writeEventDraft(s,scope,{...draft,id:'other-tab'},draft),false);
+ assert.equal(discardEventDraft(s,scope,second),false);
+ assert.deepEqual(readEventDraft(s,scope).draft,third);
+});
+test('new draft cannot overwrite an existing draft without reviewing it',()=>{
+ const s=storage();
+ assert.equal(writeEventDraft(s,scope,draft,null),true);
+ assert.equal(writeEventDraft(s,scope,{...draft,id:'new'},null),false);
+ assert.deepEqual(readEventDraft(s,scope).draft,draft);
+});
