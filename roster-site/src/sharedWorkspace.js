@@ -69,7 +69,7 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
    await persist();
    const result=await request('POST',{revision,data:snapshot});
    if(result.conflict){integrate(result);await persist();emit();if(!state.conflicts.length)schedule();return;}
-   if(!Number.isSafeInteger(result.revision)||result.revision<revision||!sameSavedContent(result.data,snapshot))throw Error('Save could not be verified. Your edits are waiting on this device.');
+   if(!Number.isSafeInteger(result.revision)||result.revision<=revision||!sameSavedContent(result.data,snapshot))throw Error('Save could not be verified. Your edits are waiting on this device.');
    const merged=mergeEventWorkspace(snapshot,state.local,result.data);
    state.base=structuredClone(result.data);state.local=merged.data;state.revision=result.revision;state.updatedAt=result.updatedAt;state.conflicts=merged.conflicts;state.issue=null;
    state.status=state.conflicts.length?'Conflicting edits · review below':equal(state.local,state.base)?'Shared · all changes saved':'Syncing changes…';await persist();emit();
