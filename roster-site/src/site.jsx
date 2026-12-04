@@ -194,7 +194,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
     recoveryBusy.current=true;
     try{await draftWriteQueue.current;
     const storedDraft=savedDraftRef.current;
-    if(storedDraft){let removed=false;try{removed=discardEventDraft(window.localStorage,draftScope,storedDraft);}catch{}if(!removed){setDraftNotice('Your saved plan could not be discarded.');return;}}
+    if(storedDraft){let removed=false;try{const discard=()=>discardEventDraft(window.localStorage,draftScope,storedDraft);removed=navigator.locks?await navigator.locks.request('3573:event-draft:'+JSON.stringify(draftScope),discard):discard();}catch{}if(!removed){setDraftNotice('Your saved plan could not be discarded.');return;}}
     draftRef.current=null;setStoredDraft(null);setTemporaryPlan(null);setDraftNotice('');savedDraftRef.current=null;
     }finally{recoveryBusy.current=false;}
   }
@@ -212,7 +212,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
         return;
       }
       if(storedDraft){
-        let removed=false;try{removed=discardEventDraft(window.localStorage,draftScope,storedDraft);}catch{}
+        let removed=false;try{const discard=()=>discardEventDraft(window.localStorage,draftScope,storedDraft);removed=navigator.locks?await navigator.locks.request('3573:event-draft:'+JSON.stringify(draftScope),discard):discard();}catch{}
         if(!removed){setDraftNotice('Shared saving was confirmed, but the device draft could not be removed. Check it before trying again.');return;}
       }
       draftRef.current=null;setStoredDraft(null);setTemporaryPlan(null);
