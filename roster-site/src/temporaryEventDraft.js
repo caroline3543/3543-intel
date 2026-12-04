@@ -17,10 +17,11 @@ export function readEventDraft(storage,scope){
   return valid(draft)?{status:'available',draft}:{status:'invalid'};
  }catch{return {status:'unavailable'};}
 }
-export function writeEventDraft(storage,scope,draft){
+export function writeEventDraft(storage,scope,draft,expected){
  try{
   if(!valid(draft))return false;
   const k=key(scope),raw=JSON.stringify(draft);
+  if(expected!==undefined&&storage.getItem(k)!==(expected===null?null:JSON.stringify(expected)))return false;
   storage.setItem(k,raw);
   return storage.getItem(k)===raw;
  }catch{return false;}
