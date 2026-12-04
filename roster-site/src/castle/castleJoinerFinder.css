@@ -188,3 +188,6 @@
 .castle-dialog .rally-checkbox {display:flex;align-items:center;min-height:38px}
 .rally-picker {display:grid;gap:4px;margin-top:8px}
 .rally-picker button {text-align:left;overflow-wrap:anywhere}
+.rally-reserves>summary {justify-content:space-between}
+.rally-reserves>summary::after {content:'⌄';color:var(--castle-muted)}
+.rally-reserves[open]>summary::after {content:'⌃'}
