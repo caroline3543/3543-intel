@@ -524,6 +524,8 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
       workspace={sync.base||data} eventCards={eventCards} onPlanner={navigate} onProfile={id=>openPlannerProfile('events',id)}/>
     </div>}
     {['foundry','castle','canyon','tal'].includes(tab)&&<button type="button" onClick={()=>navigate('events')} style={{...button,margin:'6px 16px 2px',minHeight:44,padding:'5px 10px',background:'transparent',border:0}}>‹ Back to Events</button>}
+    {tab==='tal'&&<PlanOrganisers attribution={data.talPlan?.attribution}/>}
+    {['foundry','canyon'].includes(tab)&&<details style={{margin:'8px 16px'}}><summary>Event organisers</summary>{Object.entries(data.foundry?.eventPlans||{}).filter(([key])=>{try{return JSON.parse(key)[0]===tab;}catch{return false;}}).map(([key,plan])=>{const [,alliance,legion]=JSON.parse(key);return <PlanOrganisers key={key} label={alliance+' · Legion '+legion} attribution={plan.attribution}/>;})}</details>}
     {tab==='svs'&&<SvsComparison players={players} lastLabSummary={data.settings?.compareLabTop100||null} onLabSummary={summary=>setData(prev=>({...prev,settings:{...prev.settings,compareLabTop100:summary}}))}/>}
     {tab==='castle'&&<CastleJoinerFinder players={players} board={castleBoard(sync.base||data)} revision={sync.revision}
       initialAlliance={attendanceTarget?.alliance} canEdit={sync.joined&&!sync.conflicts?.length} haptic={()=>tapFeedback(preferences.haptics)}/>}
@@ -595,4 +597,15 @@ function OrganiserProfile({initialName,players}){
  <button type="button" disabled={busy||!name.trim()} onClick={()=>save(null)}>{linked?'Unlink profile':'Save name only'}</button>
  <button type="button" disabled={busy} onClick={()=>{sessionStorage.setItem('3573:profile-skipped','1');setOpen(false);}}>Skip for now</button>
  </div>}{notice&&<p role="status">{notice}</p>}</section>;
+}
+
+function PlanOrganisers({attribution,label}){
+ const name=person=>person?.username||person?.name||'Not recorded';
+ return <section aria-label={label?label+' organisers':'Plan organisers'} style={{margin:'8px 16px',padding:12,borderRadius:10,background:C.section,color:C.icy,fontSize:12}}>
+ {label&&<strong>{label}</strong>}
+ <div>Primary organiser: {name(attribution?.primaryOrganiser)}</div>
+ <div>Created by: {name(attribution?.createdBy)}</div>
+ <div>Last edited by: {name(attribution?.lastEditedBy)}</div>
+ {!!attribution?.supportingOrganisers?.length&&<div>Supporting organisers: {attribution.supportingOrganisers.map(name).join(', ')}</div>}
+ </section>;
 }
