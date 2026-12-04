@@ -20,3 +20,20 @@ test('rejects unsupported snapshot fields',()=>{
  const current=plan();current.attribution.versions[0].plan.attendance={};
  assert.throws(()=>preparePlanRestoration(current,current,0),/unsupported/);
 });
+
+import {stampEventPlans} from '../roster-site/shared/organiserAttribution.js';
+import {sameSavedContent} from '../roster-site/src/sharedWorkspace.js';
+test('server restoration consumes request and confirms saved content',()=>{
+ const key=JSON.stringify(['foundry','HOT',1]);
+ const current=plan();current.attribution.lastEditedAt='2026-12-01T00:00:00Z';current.attribution.versions[0].at='2026-11-30T00:00:00Z';
+ const previous={players:[{id:'a'},{id:'b'}],foundry:{eventPlans:{[key]:current}}};
+ const submitted=structuredClone(previous);
+ submitted.foundry.eventPlans[key].restoreVersion={index:0,at:current.attribution.versions[0].at,reviewedAt:current.attribution.lastEditedAt};
+ const saved=stampEventPlans(previous,submitted,{name:'Editor',actor:'editor'},Date.parse('2026-12-02'));
+ assert.equal(saved.foundry.eventPlans[key].restoreVersion,undefined);
+ assert.deepEqual(saved.foundry.eventPlans[key].registrations,{b:'substitute'});
+ assert.equal(sameSavedContent(saved,submitted),true);
+ assert.equal(saved.foundry.eventPlans[key].attribution.versions.length,2);
+ previous.players[1].membershipStatus='transferred_out';
+ assert.throws(()=>stampEventPlans(previous,submitted,{name:'Editor',actor:'editor'}),/no longer available/);
+});
