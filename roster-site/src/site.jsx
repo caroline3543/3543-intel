@@ -272,12 +272,9 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       setRefreshResult(result.unavailable.length?'partial':null);
       setRefreshNotice(`${result.succeeded.length} of ${result.succeeded.length+result.unavailable.length} alliance lists refreshed · ${result.found} players found. ${verification}`+
         (result.unavailable.length?` Still using saved rosters for ${result.unavailable.join(', ')}.`:''));
-      if(!temporaryPlan){
-        saveTemporaryRosters(sessionStorage,null);
-        setPendingRosterSnapshots(null);
-      }else{
-        setRefreshNotice('Fresh game data is available. Your temporary event plan is still open and has not been saved to the shared workspace.');
-      }
+      // Keep temporary observations until explicit close or expiry. A plan may
+      // have been edited while the asynchronous refresh was in flight.
+      // Never clear its supporting view based on a stale render snapshot.
       await retry();
     }catch(error){const kind=failureKind(error,'provider');setRefreshResult(kind);setRefreshNotice(kind==='busy'?systemMessage(kind).description:'');}
     finally{rosterRefreshLock.current=false;setRosterRefreshing(false);}
