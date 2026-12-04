@@ -492,6 +492,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
       {error&&<p role="alert" style={{fontSize:12,color:C.gold,margin:'8px 0 0'}}>{error}</p>}
     </header>
     {message&&<div role="status" style={{margin:'12px 20px 0',padding:10,color:C.icy,background:C.section,borderRadius:10,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>{message}<button style={button} onClick={()=>setMessage('')} aria-label="Dismiss message">✕</button></div>}
+    <OrganiserProfile initialName={organiser} players={data.players||[]} />
     {(storedDraft||temporaryPlan||draftNotice)&&<section className="ws-fallback" aria-label="Temporary event plan recovery">
       <h2>Temporary event plan</h2><p role="status">{draftNotice||'An unsaved event plan is available on this device.'}</p>
       {storedDraft&&!temporaryPlan&&<button type="button" onClick={()=>{draftRef.current=storedDraft;setTemporaryPlan(storedDraft.plan);setPendingView('foundry');}}>Recover event plan</button>}
@@ -570,4 +571,28 @@ function TemporaryAllianceSummary({players}){
  const groups=new Map();
  for(const p of players){if(p.membershipStatus==='transferred_out')continue;const tag=p.allianceTag||'No alliance';const g=groups.get(tag)||{count:0};g.count++;groups.set(tag,g);}
  return <table><thead><tr><th>Alliance</th><th>Players</th></tr></thead><tbody>{[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([tag,g])=><tr key={tag}><td>{tag}</td><td>{g.count}</td></tr>)}</tbody></table>;
+}
+
+function OrganiserProfile({initialName,players}){
+ const [name,setName]=useState(initialName||''),[query,setQuery]=useState(initialName||''),[linked,setLinked]=useState(null),[open,setOpen]=useState(false),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
+ useEffect(()=>{let active=true;fetch('/api/session',{credentials:'same-origin',cache:'no-store'}).then(r=>r.json()).then(v=>{if(!active||!v.authenticated)return;setName(v.organiser||'');setQuery(v.organiser||'');setLinked(v.playerId||null);setReady(true);setOpen(!v.playerId&&!sessionStorage.getItem('3573:profile-skipped'));}).catch(()=>{});return()=>{active=false;};},[]);
+ const normal=v=>String(v||'').normalize('NFKC').toLowerCase().trim();
+ const q=normal(query),matches=players.filter(p=>!q||[p.username,p.fid,p.id].some(v=>normal(v).includes(q))).sort((a,b)=>Number(normal(b.username)===q)-Number(normal(a.username)===q)).slice(0,12);
+ const profile=players.find(p=>p.id===linked);
+ async function save(playerId){
+  if(busy)return;setBusy(true);setNotice('');
+  try{const response=await fetch('/api/session',{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,playerId})});const result=await response.json();if(!response.ok){setNotice(result.error||'Unable to update your profile.');return;}setLinked(result.playerId);setName(result.organiser);setOpen(false);}
+  catch{setNotice('Unable to update your profile. Try again later.');}finally{setBusy(false);}
+ }
+ if(!ready)return null;
+ return <section className="ws-fallback" aria-label="Your profile">
+ <button type="button" onClick={()=>setOpen(v=>!v)} aria-expanded={open}>{profile?.username||name||'Your profile'} · Profile settings</button>
+ {open&&<div><h2>Link your player profile</h2><p>Help other organisers recognise you when you edit or share event plans. Linking is optional and does not verify account ownership.</p>
+ <label>Your name or in-game name<input value={name} maxLength={60} onChange={e=>setName(e.target.value)}/></label>
+ <label>Search username or player ID<input value={query} onChange={e=>setQuery(e.target.value)}/></label>
+ {matches.map(p=><div key={p.id} style={{display:'flex',alignItems:'center',gap:12,padding:8}}><span>{p.username||p.id} · {p.allianceTag||'No alliance'}</span><button type="button" disabled={busy||!name.trim()} onClick={()=>save(p.id)}>{linked===p.id?'Linked':'Link'}</button></div>)}
+ {!matches.length&&<p>No matching player profiles.</p>}
+ <button type="button" disabled={busy||!name.trim()} onClick={()=>save(null)}>{linked?'Unlink profile':'Save name only'}</button>
+ <button type="button" disabled={busy} onClick={()=>{sessionStorage.setItem('3573:profile-skipped','1');setOpen(false);}}>Skip for now</button>
+ </div>}{notice&&<p role="status">{notice}</p>}</section>;
 }
