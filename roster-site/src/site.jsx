@@ -243,7 +243,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
 
   async function refreshPriorityRosters(){
     if(rosterRefreshLock.current)return;
-    if(temporaryPlan&&!window.confirm('Refreshing may replace your temporary event plan if shared saving has returned. Continue? Your temporary plan is not saved to the shared workspace.'))return;
+    // Refreshing game observations must never discard an unsaved event plan.
     rosterRefreshLock.current=true;
     setRosterRefreshing(true);
     setRefreshNotice('');
@@ -272,9 +272,12 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       setRefreshResult(result.unavailable.length?'partial':null);
       setRefreshNotice(`${result.succeeded.length} of ${result.succeeded.length+result.unavailable.length} alliance lists refreshed · ${result.found} players found. ${verification}`+
         (result.unavailable.length?` Still using saved rosters for ${result.unavailable.join(', ')}.`:''));
-      saveTemporaryRosters(sessionStorage,null);
-      setPendingRosterSnapshots(null);
-      setTemporaryPlan(null);
+      if(!temporaryPlan){
+        saveTemporaryRosters(sessionStorage,null);
+        setPendingRosterSnapshots(null);
+      }else{
+        setRefreshNotice('Fresh game data is available. Your temporary event plan is still open and has not been saved to the shared workspace.');
+      }
       await retry();
     }catch(error){const kind=failureKind(error,'provider');setRefreshResult(kind);setRefreshNotice(kind==='busy'?systemMessage(kind).description:'');}
     finally{rosterRefreshLock.current=false;setRosterRefreshing(false);}
