@@ -1,3 +1,4 @@
+import {preparePlanRestoration} from '../shared/planRestoration.js';
 import {failureKind,systemMessage} from '../shared/systemMessages.js';
 import {EVENT_NAMES,eventAssignments} from '../../src/services/eventPlanner.js';
 import {sharedData,mergeWorkspace,resolveConflicts,validateWorkspace,sameWorkspaceValue} from '../shared/workspace.js';
@@ -197,7 +198,17 @@ export async function workspaceRequest(method,input){
 }
 
  // Only server-owned attribution may differ from the submitted save.
- function sameSavedContent(actual,submitted){
+ export function sameSavedContent(actual,submitted){
+  function expectedPlan(plan){
+   if(!plan?.restoreVersion)return plan;
+   const {restoreVersion,...current}=plan;
+   return preparePlanRestoration(current,current,restoreVersion.index);
+  }
+  try{
+   if(submitted?.talPlan?.restoreVersion)submitted={...submitted,talPlan:expectedPlan(submitted.talPlan)};
+   if(submitted?.foundry?.eventPlans)submitted={...submitted,foundry:{...submitted.foundry,eventPlans:Object.fromEntries(Object.entries(submitted.foundry.eventPlans).map(([key,plan])=>[key,expectedPlan(plan)]))}};
+  }catch{return false;}
+
   function confirmed(plan,saved){
    const request=plan?.organiserAssignment;
    if(!request)return true;
