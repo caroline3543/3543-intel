@@ -28,3 +28,26 @@ test('changed plan preserves creator and records current editor',()=>{
  assert.deepEqual(result.createdBy,a);
  assert.deepEqual(result.lastEditedBy,b);
 });
+
+test('organiser assignment preserves creator, deduplicates support and consumes request',()=>{
+ const old={...workspace({occurrenceId:'one',attribution:recordPlanEdit(null,a,0)}),players:[{id:'p1',username:'One'},{id:'p2',username:'Two'}]};
+ const next=workspace({occurrenceId:'one',organiserAssignment:{primaryPlayerId:'p1',supportingPlayerIds:['p1','p2','p2']}});
+ const plan=stampEventPlans(old,next,b,1000).foundry.eventPlans.slot;
+ assert.equal(plan.organiserAssignment,undefined);
+ assert.deepEqual(plan.attribution.createdBy,a);
+ assert.deepEqual(plan.attribution.lastEditedBy,b);
+ assert.equal(plan.attribution.primaryOrganiser.playerId,'p1');
+ assert.deepEqual(plan.attribution.supportingOrganisers.map(p=>p.playerId),['p2']);
+});
+test('organiser assignment rejects transferred and unknown profiles',()=>{
+ const old={...workspace({occurrenceId:'one'}),players:[{id:'p1',membershipStatus:'transferred_out'}]};
+ for(const id of ['p1','unknown'])assert.throws(()=>stampEventPlans(old,workspace({occurrenceId:'one',organiserAssignment:{primaryPlayerId:id,supportingPlayerIds:[]}}),b,1000));
+});
+test('TAL assignment preserves original creator',()=>{
+ const old={players:[{id:'p1',username:'One'}],talPlan:{teams:[],attribution:recordPlanEdit(null,a,0)}};
+ const next={talPlan:{teams:[],organiserAssignment:{primaryPlayerId:'p1',supportingPlayerIds:[]}}};
+ const result=stampEventPlans(old,next,b,1000).talPlan;
+ assert.deepEqual(result.attribution.createdBy,a);
+ assert.equal(result.attribution.primaryOrganiser.playerId,'p1');
+ assert.equal(result.organiserAssignment,undefined);
+});
