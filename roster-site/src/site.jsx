@@ -35,6 +35,7 @@ import {AllianceSetup,DEFAULT_ALLIANCES} from './components/AllianceSetup.jsx';
 import {QuickTour} from './components/QuickTour.jsx';
 import {readPreferences,savePreferences,tapFeedback} from './preferences.js';
 import {C} from '../../src/utils/constants.js';
+import {PlayerAvatar} from '../../src/components/players/PlayerAvatar.jsx';
 import {RosterTab} from '../../src/components/players/RosterTab.jsx';
 import {AllianceImportPanel} from '../../src/components/workspaces/AllianceImportPanel.jsx';
 import {DeleteConfirmModal} from '../../src/components/common/DeleteConfirmModal.jsx';
@@ -524,8 +525,8 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
       workspace={sync.base||data} eventCards={eventCards} onPlanner={navigate} onProfile={id=>openPlannerProfile('events',id)}/>
     </div>}
     {['foundry','castle','canyon','tal'].includes(tab)&&<button type="button" onClick={()=>navigate('events')} style={{...button,margin:'6px 16px 2px',minHeight:44,padding:'5px 10px',background:'transparent',border:0}}>‹ Back to Events</button>}
-    {tab==='tal'&&<PlanOrganisers attribution={data.talPlan?.attribution}/>}
-    {['foundry','canyon'].includes(tab)&&<details style={{margin:'8px 16px'}}><summary>Event organisers</summary>{Object.entries(data.foundry?.eventPlans||{}).filter(([key])=>{try{return JSON.parse(key)[0]===tab;}catch{return false;}}).map(([key,plan])=>{const [,alliance,legion]=JSON.parse(key);return <PlanOrganisers key={key} label={alliance+' · Legion '+legion} attribution={plan.attribution}/>;})}</details>}
+    {tab==='tal'&&<PlanOrganisers players={players} attribution={data.talPlan?.attribution}/>}
+    {['foundry','canyon'].includes(tab)&&<details style={{margin:'8px 16px'}}><summary>Event organisers</summary>{Object.entries(data.foundry?.eventPlans||{}).filter(([key])=>{try{return JSON.parse(key)[0]===tab;}catch{return false;}}).map(([key,plan])=>{const [,alliance,legion]=JSON.parse(key);return <PlanOrganisers players={players} key={key} label={alliance+' · Legion '+legion} attribution={plan.attribution}/>;})}</details>}
     {tab==='svs'&&<SvsComparison players={players} lastLabSummary={data.settings?.compareLabTop100||null} onLabSummary={summary=>setData(prev=>({...prev,settings:{...prev.settings,compareLabTop100:summary}}))}/>}
     {tab==='castle'&&<CastleJoinerFinder players={players} board={castleBoard(sync.base||data)} revision={sync.revision}
       initialAlliance={attendanceTarget?.alliance} canEdit={sync.joined&&!sync.conflicts?.length} haptic={()=>tapFeedback(preferences.haptics)}/>}
@@ -592,18 +593,18 @@ function OrganiserProfile({initialName,players}){
  {open&&<div><h2>Link your player profile</h2><p>Help other organisers recognise you when you edit or share event plans. Linking is optional and does not verify account ownership.</p>
  <label>Your name or in-game name<input value={name} maxLength={60} onChange={e=>setName(e.target.value)}/></label>
  <label>Search username or player ID<input value={query} onChange={e=>setQuery(e.target.value)}/></label>
- {matches.map(p=><div key={p.id} style={{display:'flex',alignItems:'center',gap:12,padding:8}}><span>{p.username||p.id} · {p.allianceTag||'No alliance'}</span><button type="button" disabled={busy||!name.trim()} onClick={()=>save(p.id)}>{linked===p.id?'Linked':'Link'}</button></div>)}
+ {matches.map(p=><div key={p.id} style={{display:'flex',alignItems:'center',gap:12,padding:8}}><PlayerAvatar player={p} size={32}/><span>{p.username||p.id} · {p.allianceTag||'No alliance'}</span><button type="button" disabled={busy||!name.trim()} onClick={()=>save(p.id)}>{linked===p.id?'Linked':'Link'}</button></div>)}
  {!matches.length&&<p>No matching player profiles.</p>}
  <button type="button" disabled={busy||!name.trim()} onClick={()=>save(null)}>{linked?'Unlink profile':'Save name only'}</button>
  <button type="button" disabled={busy} onClick={()=>{sessionStorage.setItem('3573:profile-skipped','1');setOpen(false);}}>Skip for now</button>
  </div>}{notice&&<p role="status">{notice}</p>}</section>;
 }
 
-function PlanOrganisers({attribution,label}){
+function PlanOrganisers({attribution,label,players=[]}){
  const name=person=>person?.username||person?.name||'Not recorded';
  return <section aria-label={label?label+' organisers':'Plan organisers'} style={{margin:'8px 16px',padding:12,borderRadius:10,background:C.section,color:C.icy,fontSize:12}}>
  {label&&<strong>{label}</strong>}
- <div>Primary organiser: {name(attribution?.primaryOrganiser)}</div>
+ <div style={{display:'flex',alignItems:'center',gap:10,margin:'8px 0'}}>{players.find(p=>p.id===attribution?.primaryOrganiser?.playerId)&&<PlayerAvatar player={players.find(p=>p.id===attribution.primaryOrganiser.playerId)} size={36}/>}<div><div>Primary organiser</div><strong>{name(attribution?.primaryOrganiser)}</strong></div></div>
  <div>Created by: {name(attribution?.createdBy)}</div>
  <div>Last edited by: {name(attribution?.lastEditedBy)}</div>
  {!!attribution?.supportingOrganisers?.length&&<div>Supporting organisers: {attribution.supportingOrganisers.map(name).join(', ')}</div>}
