@@ -23,6 +23,7 @@ export default async function handler(req,res){
    const data=input.encoded?JSON.parse(gunzipSync(Buffer.from(input.encoded,'base64'),{maxOutputLength:24*1024*1024}).toString('utf8')):input.data;
    if(JSON.stringify(data).length>24*1024*1024)throw Error('Workspace is too large. Export a backup.');
    body.action='commit';body.revision=input.revision;body.data=validateEventPlannerData(validateWorkspace(data));
+   body.organiserIdentity={organiser:access.organiser,playerId:access.playerId};
    if(req.query?.ack==='1')body.commitAck=1;
   }catch(e){return respond(res,400,{error:e.message||'Invalid workspace data.'});}
  }
