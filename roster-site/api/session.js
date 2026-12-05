@@ -22,7 +22,8 @@ export default async function handler(req,res){
         (expected.playerId!==null&&!linkedPlayerId(expected.playerId))){
         return respond(res,400,{error:'Check your profile settings and try again.'});
       }
-      if(expected.name!==(context.organiser??'')||expected.playerId!==context.playerId){
+      if(expected.name!==(context.organiser??'')||expected.playerId!==context.playerId||
+        (Object.hasOwn(expected,'principal')&&expected.principal!==context.actor)){
         return respond(res,409,{error:'Your profile changed. Review your current settings and try again.'});
       }
     }

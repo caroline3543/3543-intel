@@ -55,10 +55,12 @@ test('real profile endpoint checks expected identity and preserves permissions a
       status(code) {this.code = code; return this;}, json(data) {return {code: this.code, data, cookie: this.cookie};},
     });
   }
-  const change = {name: 'New name', playerId: 'r5-id', expected: {name: 'Caroline', playerId: null}};
+  const change = {name: 'New name', playerId: 'r5-id', expected: {name: 'Caroline', playerId: null, principal: initial.actor}};
   assert.equal((await patch(change, {...headers, cookie: ''})).code, 401);
   assert.equal((await patch(change, {...headers, origin: 'https://other.invalid'})).code, 403);
   assert.equal((await patch({...change, expected: {name: 'Stale', playerId: null}})).code, 409);
+  const replacementSession = cookie(sessionToken(env, Date.now(), false, 'Caroline'));
+  assert.equal((await patch(change, {...headers, cookie: replacementSession})).code, 409);
   assert.equal(upstream.mock.callCount(), 0);
   assert.equal((await patch(change)).code, 503);
   const nameOnly = await patch({name: 'Display only', playerId: null, expected: change.expected});

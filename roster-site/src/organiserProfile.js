@@ -103,7 +103,7 @@ export function useOrganiserProfile() {
         return false;
       }
       const saved = await request({method: 'PATCH', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({...draft.next, expected: draft.base})});
+        body: JSON.stringify({...draft.next, expected: {...draft.base, ...(key && {principal: session.draftScope.principal})}})});
       if (saved.status === 401) {
         if (alive.current) window.dispatchEvent(new Event('roster:locked'));
         return false;

@@ -37,7 +37,7 @@ try {
         if (route.request().method() === 'PATCH') {
           mode.patchCount++;
           const {name, playerId, expected} = route.request().postDataJSON();
-          if (expected.name !== session.organiser || expected.playerId !== session.playerId) return route.fulfill({status: 409, json: {}});
+          if (expected.name !== session.organiser || expected.playerId !== session.playerId || expected.principal !== 'profilefixture') return route.fulfill({status: 409, json: {}});
           if (mode.outage && playerId && playerId !== session.playerId) return route.fulfill({status: 503, json: {error: 'raw database error 42P01'}});
           session.organiser = name;
           session.playerId = playerId;
