@@ -1,5 +1,5 @@
 import {accessContext,respond,sameOrigin} from '../server/access.js';
-import {authorizedSheetCron,spreadsheetConfig,spreadsheetStatus,syncSpreadsheet} from '../server/playerSpreadsheet.js';
+import {authorizedSheetCron,readLeadershipChanges,spreadsheetConfig,spreadsheetStatus,syncSpreadsheet} from '../server/playerSpreadsheet.js';
 import {failureKind,systemMessage} from '../shared/systemMessages.js';
 
 export default async function handler(req,res){
@@ -13,10 +13,15 @@ export default async function handler(req,res){
   const fallback=req.query?.fallback==='1';
   try{
     if(cron&&!config?.writesEnabled)return respond(res,200,{enabled:false});
+    if(req.method==='GET'&&req.query?.leadership==='1'){
+      if(!config?.email||!config.privateKey)return respond(res,503,{error:'Google Sheets credentials are missing.'});
+      return respond(res,200,await readLeadershipChanges(config));
+    }
     if(req.method==='GET'&&!cron)return respond(res,200,await spreadsheetStatus(config,{fallback}));
     if(!config)return respond(res,503,{error:systemMessage('sheet').description});
     return respond(res,200,await syncSpreadsheet(config,access.actor));
   }catch(error){
+    if(error.status===422)return respond(res,422,{error:error.message});
     console.warn('player_spreadsheet_operation_failed',{status:error.status||null,operation:cron?'scheduled':req.method});
     // An upstream 401/403 is a connection problem, independent of the local leader session.
     const status=error.status===402?402:error.status===429?429:error.status===409?409:error.status===423?423:502;

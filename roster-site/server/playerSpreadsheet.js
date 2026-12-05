@@ -1,5 +1,7 @@
 import {createSign,randomUUID,timingSafeEqual} from 'node:crypto';
 import {gameApiConfig} from './gameApi.js';
+import {allianceTabs,directoryHeaders} from '../shared/leadershipWorkbook.js';
+import {directoryBackup} from '../shared/leadershipBackup.js';
 import {WORKSPACE_ID} from '../shared/workspace.js';
 import {fallbackPlayers,historyHeaders,planPlayerSheetSync,protectedWidth,sheetRow,sheetTabs,workspaceSheetChanges} from './playerSheetModel.js';
 
@@ -146,4 +148,22 @@ export async function syncSpreadsheet(config,actor,now=new Date()){
     await google(config,'/values:batchUpdate',{valueInputOption:'RAW',data:timestamp});
     return {lastSyncedAt:at,applied:plan.applied,conflicts:plan.conflicts,invalid:plan.invalid,updatedRanges:patches.length};
   }finally{try{await lease(config,actor,'release',id);}catch{console.warn('player_spreadsheet_lease_release_unavailable');}}
+}
+
+export async function readLeadershipChanges(config) {
+  const queries = new URLSearchParams({valueRenderOption: 'FORMULA'});
+  for (const name of allianceTabs) queries.append('ranges', range(name, 'A1', 'K' + gridLimit));
+  const data = await google(config, '/values:batchGet?' + queries);
+  const grids = allianceTabs.map((name, index) => {
+    const [header, ...rows] = data.valueRanges?.[index]?.values ?? [];
+    if (!header || !sameCells(directoryHeaders.slice(0, 11), header)) {
+      throw Object.assign(Error('Leadership directory layout changed'), {status: 422});
+    }
+    return rows;
+  });
+  try {
+    return directoryBackup(grids, randomUUID(), new Date().toISOString());
+  } catch {
+    throw Object.assign(Error('Check spreadsheet player IDs, troop tiers, and power values.'), {status: 422});
+  }
 }

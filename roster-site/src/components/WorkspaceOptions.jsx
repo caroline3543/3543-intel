@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {WorkspaceSync,downloadDeviceBackup} from './WorkspaceSync.jsx';
+import {LeadershipBackup} from './LeadershipBackup.jsx';
 import {relativeTime} from './workspaceState.js';
 import './workspace.css';
 
@@ -26,7 +27,7 @@ function Row({icon,children,onClick,disabled,expanded,href}) {
   return href?<a className="ws-row" href={href} target="_blank" rel="noopener noreferrer">{content}</a>:
     <button type="button" className="ws-row" onClick={onClick} disabled={disabled} aria-expanded={expanded}>{content}</button>;
 }
-export function WorkspaceOptions({sync,data,status,membership,schedule,action,refreshNotice,sheet,onSheetSync,onRefresh,onReview,onExport,exporting,canExportFiltered,canExportTal,onPublish,onJoin,onRetry,onResolve,onClose,onLogout,onHelp,onAlliance}) {
+export function WorkspaceOptions({sync,data,status,membership,schedule,action,refreshNotice,sheet,onSheetSync,updateWorkspace,onRefresh,onReview,onExport,exporting,canExportFiltered,canExportTal,onPublish,onJoin,onRetry,onResolve,onClose,onLogout,onHelp,onAlliance}) {
   const panel=useRef(null), close=useRef(onClose);
   close.current=onClose;
   const [section,setSection]=useState(null), [details,setDetails]=useState(false), [confirm,setConfirm]=useState(false);
@@ -40,7 +41,7 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
     function key(event){
       if(event.key==='Escape'){event.preventDefault();close.current();}
       if(event.key!=='Tab')return;
-      const controls=[...element.querySelectorAll('button:not(:disabled),a[href],summary,select:not(:disabled)')].filter(el=>el.getClientRects().length);
+      const controls=[...element.querySelectorAll('button:not(:disabled),a[href],summary,select:not(:disabled),input:not(:disabled)')].filter(el=>el.getClientRects().length);
       const first=controls[0], last=controls.at(-1);
       if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
       else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
@@ -96,6 +97,7 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
       </div>}
       <Row icon="backup" expanded={section==='backups'} onClick={()=>toggle('backups')}>Backups</Row>
       {section==='backups'&&<div className="ws-subsection">
+        <LeadershipBackup players={data.players||[]} alliances={alliances} updateWorkspace={updateWorkspace} workbookUrl={sheet.url}/>
         <button className="ws-pill" onClick={()=>downloadDeviceBackup(data)}>Download current device backup</button>
         {sync.deviceBackup&&<button className="ws-pill" onClick={()=>downloadDeviceBackup(sync.deviceBackup)}>Download previous device backup</button>}
       </div>}
