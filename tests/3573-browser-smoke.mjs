@@ -36,6 +36,10 @@ try{
   let stage='initial';
   await page.route('**/api/**',route=>{
    const request=route.request(),url=new URL(request.url());
+   if(url.pathname==='/api/presence'&&request.method()==='POST'){
+    assert.equal(request.postDataJSON().mode,'viewing');
+    return route.fulfill({status:503,json:{error:'Fixture presence unavailable'}});
+   }
    if(request.method()!=='GET'&&url.pathname!=='/api/lookup')writes.push({stage,path:url.pathname,method:request.method(),body:request.postData()?.slice(0,1200)});
    if(url.pathname==='/api/session')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({authenticated:true,role:'leader'})});
    if(url.pathname==='/api/transfers'){

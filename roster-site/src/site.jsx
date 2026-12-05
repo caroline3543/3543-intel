@@ -1,3 +1,5 @@
+import {ProfileSettings, ProfileSettingsButton, UnlinkedProfileCard} from './components/OrganiserProfile.jsx';
+import {useOrganiserProfile} from './organiserProfile.js';
 import {useCastleReadiness} from './castle/useCastleReadiness.js';
 import {sameWorkspaceValue} from '../shared/workspace.js';
 import {readEventDraft,writeEventDraft,discardEventDraft,prepareDraftRecovery,recoverStoredEventDraft} from './temporaryEventDraft.js';
@@ -93,10 +95,10 @@ export function SiteApp(){
   async function login(event){event.preventDefault();setBusy(true);setError('');try{const response=await fetch('/api/session',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password,remember,organiser})});const data=await response.json();if(!response.ok)throw Object.assign(Error('Sign in failed'),{status:response.status});setOrganiser(data.organiser||'');setPassword('');setAccess('open');}catch(e){setError(e.status===401?systemMessage('password').description:e.status===429?'Too many sign-in attempts. Try again in 15 minutes.':publicFailure(e));}finally{setBusy(false);}}
   async function logout(){try{const r=await fetch('/api/session',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json'}});if(!r.ok)throw new Error();setAccess('locked');}catch{setError('Unable to sign out. Try again.');}}
   if(access==='checking')return <>{interactionStyles}<p style={{padding:24,color:C.icy}}>Checking access…</p></>;
-  if(access==='open')return <>{interactionStyles}<Members organiser={organiser} onLogout={logout} error={error} preferences={preferences} onPreferencesChange={updatePreferences}/></>;
+  if(access==='open')return <>{interactionStyles}<Members onLogout={logout} error={error} preferences={preferences} onPreferencesChange={updatePreferences}/></>;
   return <>{interactionStyles}<main style={{maxWidth:420,margin:'12vh auto 0',padding:24}}><div style={{color:C.gold,fontSize:14,fontWeight:700}}>STATE 3573</div><h1 style={{fontSize:30,margin:'10px 0'}}>Caroline’s roster</h1><p style={{fontSize:16,color:C.icy,lineHeight:1.6}}>Enter the leader password to open the shared roster.</p><form onSubmit={login}><label htmlFor="organiser" style={{fontSize:14,color:C.icy}}>Your name or in-game name</label><input id="organiser" required maxLength={60} autoComplete="nickname" value={organiser} onChange={e=>setOrganiser(e.target.value)} style={{...button,width:'100%',margin:'8px 0 12px',fontSize:16,color:C.white}}/><label htmlFor="password" style={{fontSize:14,color:C.icy}}>Site password</label><input id="password" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} style={{...button,width:'100%',margin:'8px 0 12px',fontSize:16,color:C.white}}/><label style={{display:'flex',alignItems:'center',gap:10,margin:'4px 0 14px',fontSize:14,color:C.icy,minHeight:44,cursor:'pointer'}}><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)} style={{width:20,height:20,accentColor:C.gold,flexShrink:0}}/><span>Remember me for 30 days</span></label>{error&&<p role="alert" style={{color:C.red}}>{error}</p>}<button disabled={busy} style={{...button,width:'100%',background:C.gold,color:C.bg}}>{busy?'Opening…':'Open roster'}</button></form><p style={{fontSize:13,color:C.icy,lineHeight:1.5,marginTop:20}}>Game lookups use Caroline’s API allowance. Your browser can save your password for autofill. Remember me keeps this device signed in using a secure session. Anyone with the leader password can edit the shared roster. Organiser names are self-declared and used for coordination.</p></main></>;
 }
-function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
+function Members({onLogout,error,preferences,onPreferencesChange}){
   const [tab,setTab]=useState('members');
   const [transferEvents,setTransferEvents]=useState([]);
   useEffect(()=>{
@@ -129,6 +131,14 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
   },[]);
 
   const [workspaceOpen,setWorkspaceOpen]=useState(false);
+  const [profileOpen,setProfileOpen]=useState(false);
+  const [profileNotice,setProfileNotice]=useState('');
+  useEffect(()=>{
+    if(!profileNotice)return;
+    const timer=setTimeout(()=>setProfileNotice(''),3500);
+    return ()=>clearTimeout(timer);
+  },[profileNotice]);
+  const organiserProfile=useOrganiserProfile();
   const lastAttention=useRef(null);
   const [initialPlayerId,setInitialPlayerId]=useState(null);
   const [returnToPlanner,setReturnToPlanner]=useState(null);
@@ -506,13 +516,15 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
             <span aria-hidden="true" style={{width:7,height:7,borderRadius:'50%',background:syncColor}}/>
             <span style={{display:'grid',textAlign:'left',gap:2}}><span>{syncLabel}</span>{syncAge&&<span style={{fontSize:10,color:C.icy,whiteSpace:'nowrap'}}>{syncAge}</span>}</span>
           </button>
+          <ProfileSettingsButton profile={organiserProfile} onOpen={()=>setProfileOpen(true)}/>
           <button type="button" aria-label="More workspace actions" style={{...button,border:0,minWidth:44,padding:0,fontSize:22}} onClick={()=>setWorkspaceOpen(true)}>⋯</button>
         </div>
       </div>
       {error&&<p role="alert" style={{fontSize:12,color:C.gold,margin:'8px 0 0'}}>{error}</p>}
     </header>
     {message&&<div role="status" style={{margin:'12px 20px 0',padding:10,color:C.icy,background:C.section,borderRadius:10,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>{message}<button style={button} onClick={()=>setMessage('')} aria-label="Dismiss message">✕</button></div>}
-    <OrganiserProfile initialName={organiser} players={data.players||[]} />
+    {profileNotice&&<p role="status" className="profile-save-notice">{profileNotice}</p>}
+    {tab==='members'&&organiserProfile.status==='unlinked'&&<UnlinkedProfileCard onOpen={()=>setProfileOpen(true)}/>}
     {(storedDraft||temporaryPlan||draftNotice)&&<section className="ws-fallback" aria-label="Temporary event plan recovery">
       <h2>Temporary event plan</h2><p role="status">{draftNotice||'An unsaved event plan is available on this device.'}</p>
       {storedDraft&&!temporaryPlan&&<button type="button" onClick={()=>{draftRef.current=storedDraft;setTemporaryPlan(storedDraft.plan);setPendingView('foundry');}}>Recover event plan</button>}
@@ -570,12 +582,14 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
     {tab==='tal'&&<section aria-label="Tundra Arms League under development" style={{minHeight:'60vh',display:'flex',alignItems:'center',justifyContent:'center',padding:'32px 20px',textAlign:'center'}}><div style={{maxWidth:320}}><div style={{width:64,height:64,display:'grid',placeItems:'center',borderRadius:20,background:'#203449',margin:'0 auto 18px',color:C.icy}}><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h2 style={{fontSize:22,margin:'0 0 8px'}}>Tundra Arms League</h2><p style={{color:C.icy,fontSize:14,margin:'0 0 8px'}}>Under development</p><p style={{color:'#B8C8D5',fontSize:14,lineHeight:1.5,margin:0}}>TAL planning is temporarily unavailable while improvements are being made.</p></div></section>}
     </div>}
     </div>
+    {profileOpen&&<ProfileSettings profile={organiserProfile} players={data.players||[]} cached={!!sync.issue}
+      onClose={()=>setProfileOpen(false)} onSaved={playerId=>{setProfileOpen(false);setProfileNotice(playerId?'Your player profile is linked.':'Profile settings saved.');}}/>}
     {workspaceOpen&&<WorkspaceOptions saveTransfer={saveTransfer} updateWorkspace={setSharedData} sync={sync} data={data} status={syncStatus} membership={membership} schedule={membershipSchedule}
       action={refreshAction} refreshNotice={refreshNotice} sheet={sheet} onSheetSync={sheet.syncNow} onRefresh={refreshAction.label==='Retry failed updates'&&!failedAlliances.current.length&&!sync.issue?membership.start:refreshPriorityRosters}
       onReview={()=>{setWorkspaceOpen(false);navigate('members');setMembershipReview(n=>n+1);}} onExport={backup} exporting={exporting} canExportFiltered={tab==='members'&&!sheet.fallback} canExportTal={tab==='tal'}
       onPublish={publish} onJoin={join} onRetry={syncNow} onResolve={resolve} onClose={()=>setWorkspaceOpen(false)} onLogout={()=>{saveTemporaryRosters(sessionStorage,null);onLogout();}}
       onAlliance={()=>{setWorkspaceOpen(false);setImporting(true);}} onHelp={()=>{setWorkspaceOpen(false);setTourOpen(true);}}/>}
-    {tourOpen&&!workspaceOpen&&!sheet.fallback&&!sync.issue&&<QuickTour haptics={preferences.haptics} onHapticsChange={haptics=>onPreferencesChange({haptics})} onClose={()=>{onPreferencesChange({tutorialSeen:true});setTourOpen(false);}}/>}
+    {tourOpen&&!workspaceOpen&&!profileOpen&&!sheet.fallback&&!sync.issue&&<QuickTour haptics={preferences.haptics} onHapticsChange={haptics=>onPreferencesChange({haptics})} onClose={()=>{onPreferencesChange({tutorialSeen:true});setTourOpen(false);}}/>}
     {importing&&<AllianceImportPanel stateId="3573" players={players} onImport={(rows,assessment)=>importRoster(rows,{reconcileTag:assessment?.authoritative?rows[0]?.allianceTag:null,assessment})} onClose={()=>setImporting(false)}/>}
     {deleting&&<DeleteConfirmModal message="Remove this player from the roster? Their game account is unaffected." onCancel={()=>setDeleting(null)} onConfirm={()=>{setData(prev=>({...prev,players:prev.players.filter(p=>p.id!==deleting)}));setDeleting(null);}}/>}
   </main>;
@@ -594,30 +608,6 @@ function TemporaryAllianceSummary({players}){
  const groups=new Map();
  for(const p of players){if(p.membershipStatus==='transferred_out')continue;const tag=p.allianceTag||'No alliance';const g=groups.get(tag)||{count:0};g.count++;groups.set(tag,g);}
  return <table><thead><tr><th>Alliance</th><th>Players</th></tr></thead><tbody>{[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([tag,g])=><tr key={tag}><td>{tag}</td><td>{g.count}</td></tr>)}</tbody></table>;
-}
-
-function OrganiserProfile({initialName,players}){
- const [name,setName]=useState(initialName||''),[query,setQuery]=useState(initialName||''),[linked,setLinked]=useState(null),[open,setOpen]=useState(false),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
- useEffect(()=>{let active=true;fetch('/api/session',{credentials:'same-origin',cache:'no-store'}).then(r=>r.json()).then(v=>{if(!active||!v.authenticated)return;setName(v.organiser||'');setQuery(v.organiser||'');setLinked(v.playerId||null);setReady(true);setOpen(!v.playerId&&!sessionStorage.getItem('3573:profile-skipped'));}).catch(()=>{});return()=>{active=false;};},[]);
- const normal=v=>String(v||'').normalize('NFKC').toLowerCase().trim();
- const q=normal(query),matches=players.filter(p=>!q||[p.username,p.fid,p.id].some(v=>normal(v).includes(q))).sort((a,b)=>Number(normal(b.username)===q)-Number(normal(a.username)===q)).slice(0,12);
- const profile=players.find(p=>p.id===linked);
- async function save(playerId){
-  if(busy)return;setBusy(true);setNotice('');
-  try{const response=await fetch('/api/session',{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,playerId})});const result=await response.json();if(!response.ok){setNotice(result.error||'Unable to update your profile.');return;}setLinked(result.playerId);setName(result.organiser);setOpen(false);}
-  catch{setNotice('Unable to update your profile. Try again later.');}finally{setBusy(false);}
- }
- if(!ready)return null;
- return <section className="ws-fallback" aria-label="Your profile">
- <button type="button" onClick={()=>setOpen(v=>!v)} aria-expanded={open}>{profile?.username||name||'Your profile'} · Profile settings</button>
- {open&&<div><h2>Link your player profile</h2><p>Help other organisers recognise you when you edit or share event plans. Linking is optional and does not verify account ownership.</p>
- <label>Your name or in-game name<input value={name} maxLength={60} onChange={e=>setName(e.target.value)}/></label>
- <label>Search username or player ID<input value={query} onChange={e=>setQuery(e.target.value)}/></label>
- {matches.map(p=><div key={p.id} style={{display:'flex',alignItems:'center',gap:12,padding:8}}><PlayerAvatar player={p} size={32}/><span>{p.username||p.id} · {p.allianceTag||'No alliance'}</span><button type="button" disabled={busy||!name.trim()} onClick={()=>save(p.id)}>{linked===p.id?'Linked':'Link'}</button></div>)}
- {!matches.length&&<p>No matching player profiles.</p>}
- <button type="button" disabled={busy||!name.trim()} onClick={()=>save(null)}>{linked?'Unlink profile':'Save name only'}</button>
- <button type="button" disabled={busy} onClick={()=>{sessionStorage.setItem('3573:profile-skipped','1');setOpen(false);}}>Skip for now</button>
- </div>}{notice&&<p role="status">{notice}</p>}</section>;
 }
 
 function PlanOrganisers({attribution,label,players=[],onAssign,onRestore,attendanceActivity=[]}){
