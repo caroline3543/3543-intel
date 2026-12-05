@@ -334,7 +334,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const syncStatus=describeWorkspace(sync,{},false,sheet.fallback,dirty);
   const syncLabel=({healthy:'Synced',updating:'Updating',pending:'Waiting to sync',fallback:'Spreadsheet data'})[syncStatus.kind]||'Check sync';
   const syncColor=syncStatus.kind==='healthy'?'#9DDDC6':syncStatus.kind==='updating'?C.icy:C.gold;
-  const syncAge=relativeTime(sync.updatedAt||sync.checkedAt);
+  const syncAge=relativeTime(sync.updatedAt);
   useEffect(()=>{
     if(!['limit','storage','provider','busy'].includes(refreshResult))return;
     const timeout=setTimeout(()=>{setRefreshResult(null);setRefreshNotice('');},refreshResult==='busy'?10000:refreshResult==='provider'?60000:300000);
