@@ -52,8 +52,8 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
     element.addEventListener('keydown',key);
     return()=>{document.body.style.overflow=overflow;element.removeEventListener('keydown',key);if(previous?.isConnected)previous.focus();};
   },[]);
-  const last=relativeTime(sync.updatedAt||sync.checkedAt);
-  const risk=(sync.dirty&&Boolean(sync.issue))||!!sync.conflicts?.length;
+  const last=relativeTime(sync.updatedAt);
+  const risk=(sync.dirty&&Boolean(sync.issue||!sync.savedOnDevice))||!!sync.conflicts?.length;
   const lastRefresh=refreshLog.find(item=>item.succeeded?.length)?.at||data.settings?.lastApiRefresh?.at;
   const playerStatus=refreshing?'Checking':refreshResult==='partial'?'Partial':refreshResult==='limit'?'Paused':
     refreshResult?'Check again':lastRefresh?'Received':'Not checked';
@@ -97,7 +97,7 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
         </div>
       </details>
       <details>
-        <summary className="ws-service-summary"><Icon name="cloud"/><span>Cross-device sync<small>{last?'Last synced '+last:'Shared workspace'}</small></span>
+        <summary className="ws-service-summary"><Icon name="cloud"/><span>Cross-device sync<small>{last?'Shared data updated '+last:'Shared workspace'}</small></span>
           <span className="ws-service-value" data-warning={crossStatus==='Waiting'||undefined}>{crossStatus}</span><Icon name="down"/></summary>
         <div className="ws-details"><h4>{status.title}</h4><p>{status.description}</p>
           {sync.issue&&!sync.conflicts?.length&&<button className="ws-link" onClick={onRetry} disabled={sync.syncing}>Check shared changes</button>}
@@ -150,7 +150,7 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
       <Row icon="help" onClick={onHelp}>Help</Row>
     </div>
     {onLogout&&<div className="ws-card ws-signout">
-      <Row icon="logout" onClick={()=>sync.dirty&&sync.base||sync.conflicts?.length?setConfirm(true):onLogout()}>Sign out</Row>
+      <Row icon="logout" onClick={()=>(sync.dirty&&(sync.base||!sync.savedOnDevice))||sync.conflicts?.length?setConfirm(true):onLogout()}>Sign out</Row>
       {confirm&&<div className="ws-subsection"><p>Some changes haven’t reached the shared roster. Download a backup before signing out.</p><button className="ws-pill" onClick={()=>downloadDeviceBackup(data)}>Download device backup</button><button className="ws-link" onClick={onLogout}>Sign out anyway</button><button className="ws-link" onClick={()=>setConfirm(false)}>Stay signed in</button></div>}
     </div>}
   </section></div>;
