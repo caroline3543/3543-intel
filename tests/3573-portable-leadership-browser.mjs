@@ -60,7 +60,7 @@ try {
       if (!user) return route.fulfill({status: 401, json: {authenticated: false}});
       if (path === '/api/session') {
         actors.add(user.actor);
-        return route.fulfill({json: {authenticated: true, role: user.role, organiser: user.organiser, playerId: first.id}});
+        return route.fulfill({json: {authenticated: true, role: user.role, organiser: user.organiser, playerId: first.id, draftScope: {workspace: user.workspaceId, principal: user.actor}}});
       }
       if (path === '/api/transfers') return route.fulfill({json: {events: []}});
       if (path === '/api/membership-refresh') return route.fulfill({json: {refresh: null}});
@@ -89,7 +89,7 @@ try {
   }
 
   const sender = await leader('Sender', {player: {alias: 'Sender nickname', troops: {infantry: 'FC8', lancer: 'FC5'}, notes: 'Private fixture note'},
-    newPlayer: {id: 'fixture-2', fid: '35730002', username: 'New Transfer Player', allianceTag: 'HOT', troops: {marksman: 'FC8'}}},
+    newPlayer: {id: 'fixture-2', fid: '35730002', username: 'New Transfer Player', allianceTag: 'HOT', troops: {marksman: 'Helios FC8'}}},
   {width: 820, height: 1180});
   const receiver = await leader('Receiver', {player: {troops: {infantry: 'FC7', lancer: 'FC8'}, notes: 'Unpublished receiver note'}},
     {width: 390, height: 844});
@@ -143,6 +143,12 @@ try {
   assert.deepEqual(cached.base, base);
   assert.equal(cached.revision, 10);
   assert.ok(sender.hasOutage() && receiver.hasOutage());
+  const navigation = receiver.page.getByRole('navigation', {name: 'Main navigation'});
+  await navigation.getByRole('button', {name: 'Events', exact: true}).click();
+  await receiver.page.getByRole('button', {name: /^Castle Battle/}).click();
+  const castle = receiver.page.getByRole('region', {name: 'Castle Battle Joiner Finder'});
+  await castle.getByText('New Transfer Player', {exact: true}).waitFor();
+  await navigation.getByRole('button', {name: 'Members', exact: true}).click();
   const again = await receiver.open();
   await again.getByRole('button', {name: 'Refresh priority alliances', exact: true}).click();
   await receiver.page.getByRole('region', {name: 'Temporary game data'}).waitFor();

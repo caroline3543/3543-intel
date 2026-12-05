@@ -7,7 +7,11 @@ function readQueue(key) {
 
 export function useCastleReadiness({board,revision,canEdit,draftScope}) {
   const key = draftScope ? 'caroline3573-castle-pending:'+draftScope : null;
-  const [queue,setQueue] = useState(()=>readQueue(key));
+  const [outbox,setOutbox] = useState(()=>({key,queue:readQueue(key)}));
+  const queue = outbox.key===key ? outbox.queue : empty;
+  function setQueue(update) {
+    setOutbox(previous=>previous.key===key ? {...previous,queue:update(previous.queue)} : previous);
+  }
   const [receipt,setReceipt] = useState(null);
   const [failure,setFailure] = useState(null);
   const [storageFailed,setStorageFailed] = useState(false);
@@ -20,13 +24,21 @@ export function useCastleReadiness({board,revision,canEdit,draftScope}) {
     ? (operation.changes ?? []).map(change=>[change.player,{...change,operation:operation.operation}]) : [])),[queue,current.active]);
 
   useEffect(()=>{
-    if (!key) return;
+    if (outbox.key===key) return;
+    setOutbox({key,queue:readQueue(key)});
+    setReceipt(null);
+    setFailure(null);
+    setNotice(null);
+  },[key,outbox.key]);
+
+  useEffect(()=>{
+    if (!key || outbox.key!==key) return;
     try {
       if (queue.length) sessionStorage.setItem(key,JSON.stringify(queue));
       else sessionStorage.removeItem(key);
       setStorageFailed(false);
     } catch {setStorageFailed(true);}
-  },[key,queue]);
+  },[key,outbox]);
 
   useEffect(()=>{
     const reconnect = ()=>{setOnline(true);setFailure(null);};
@@ -40,7 +52,7 @@ export function useCastleReadiness({board,revision,canEdit,draftScope}) {
   },[]);
 
   useEffect(()=>{
-    if (!job || !canEdit || !online || failure) return;
+    if (!job || !draftScope || !canEdit || !online || failure) return;
     const controller = new AbortController();
     async function save() {
       try {
@@ -88,6 +100,7 @@ export function useCastleReadiness({board,revision,canEdit,draftScope}) {
   },[failure,online]);
 
   function enqueue(operation) {
+    if (!key) return;
     setNotice(null);
     setQueue(values=>[...values,{operation}]);
   }

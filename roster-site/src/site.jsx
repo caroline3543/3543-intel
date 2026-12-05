@@ -154,7 +154,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
   const [temporaryPlan,setTemporaryPlan]=useState(null);
   const [draftScope,setDraftScope]=useState(null);
   const [castleScope,setCastleScope]=useState(null);
-  const canEditCastle=sync.joined&&!sync.conflicts?.length;
+  const canEditCastle=Boolean(castleScope&&sync.joined&&!sync.conflicts?.length);
   const castleSync=useCastleReadiness({board:castleBoard(sync.base||data),revision:sync.revision,canEdit:canEditCastle,draftScope:castleScope});
   const [storedDraft,setStoredDraft]=useState(null);
   const [draftNotice,setDraftNotice]=useState('');
