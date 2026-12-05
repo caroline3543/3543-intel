@@ -23,6 +23,25 @@ export default async function handler(req, res) {
   const direct=process.env.VERCEL_ENV==='preview'&&process.env.INDEPENDENT_API_PREVIEW==='1';
   const config = gameApiConfig();
   if (!config&&!direct) return respond(res,503,{error:'Alliance refresh is unavailable in this environment.'});
+  const streaming=req.body?.progress===true&&typeof res.write==='function';
+  function send(event){
+    if(!res.destroyed)res.write(JSON.stringify(event)+'\n');
+  }
+  const finish=async(status,data)=>{
+    if(acquired){
+      acquired=false;
+      try{await lock('release');}catch{console.warn('priority_roster_lease_release_unavailable');}
+    }
+    if(!streaming)return respond(res,status,data);
+    send({type:'result',status,data});
+    return res.end();
+  };
+  if(streaming){
+    res.statusCode=200;
+    res.setHeader('Cache-Control','no-store, no-transform');
+    res.setHeader('Content-Type','application/x-ndjson; charset=utf-8');
+    send({type:'started'});
+  }
   const {base, key, token} = config||{};
   async function call(name, body, timeout) {
     if(!config)throw Error('Shared storage unavailable');
@@ -68,28 +87,37 @@ export default async function handler(req, res) {
     // Direct preview must never write to the live shared workspace.
     if(!direct)try {
       const claim=await lock('acquire');
-      if(claim.status===200&&claim.data?.acquired!==true)return respond(res,423,{error:'An alliance refresh is already running.'});
+      if(claim.status===200&&claim.data?.acquired!==true)return finish(423,{error:'An alliance refresh is already running.'});
       acquired=claim.status===200&&claim.data?.acquired===true;
       if(acquired)current=await workspaceResult('read',{responseCompression:'gzip',priorityMode:1});
     }catch(error){if(error.status!==402)console.warn('priority_workspace_unavailable');}
     const compact=current?.data?.priorityApply===true;
-    const rosters=await Promise.allSettled(tags.map(fetchRoster));
+    const rosters=await Promise.allSettled(tags.map(async tag=>{
+      let verified=false;
+      try{
+        const result=await fetchRoster(tag);
+        verified=result.status===200&&preparePriorityRefresh({players:[]},new Map([[tag,result.data]])).succeeded.includes(tag);
+        return result;
+      }finally{
+        if(streaming)send({type:'alliance',tag,verified});
+      }
+    }));
     snapshots=new Map(tags.flatMap((tag,i)=>{
       const result=rosters[i];
       return result.status==='fulfilled'&&result.value.status===200?[[tag,result.value.data]]:[];
     }));
     const local=localResult();
     if(!local){
-      if(rosters.some(result=>result.status==='fulfilled'&&result.value.status===402))return quotaRestricted(res);
-      if(rosters.every(result=>result.status==='fulfilled'&&result.value.status===429))return respond(res,429,{error:'Player updates are temporarily paused.'});
-      return respond(res,502,{error:'No fresh, complete alliance lists came back.'});
+      if(rosters.some(result=>result.status==='fulfilled'&&result.value.status===402))return streaming?finish(503,{code:'storage_restricted'}):quotaRestricted(res);
+      if(rosters.every(result=>result.status==='fulfilled'&&result.value.status===429))return finish(429,{error:'Player updates are temporarily paused.'});
+      return finish(502,{error:'No fresh, complete alliance lists came back.'});
     }
-    if(!acquired||current?.status!==200||(!compact&&!Array.isArray(current.data?.data?.players)))return respond(res,200,local);
+    if(!acquired||current?.status!==200||(!compact&&!Array.isArray(current.data?.data?.players)))return finish(200,local);
     snapshots=new Map(Object.entries(local.snapshots));
     if(compact){
       const applied = await workspaceResult('priority-roster-apply',{snapshots:Object.fromEntries(snapshots)},30000);
-      if(applied.status!==200)return respond(res,200,local);
-      return respond(res,applied.status,{...applied.data,...(Array.isArray(applied.data?.unavailable)&&{unavailable:applied.data.unavailable.filter(tag=>tags.includes(tag))})});
+      if(applied.status!==200)return finish(200,local);
+      return finish(applied.status,{...applied.data,...(Array.isArray(applied.data?.unavailable)&&{unavailable:applied.data.unavailable.filter(tag=>tags.includes(tag))})});
     }
     const {status,...result} = await commitPriorityRefresh(current.data,snapshots,
       async ()=>{
@@ -101,14 +129,12 @@ export default async function handler(req, res) {
         return saved.status===409?{conflict:true}:saved.status===200?saved.data:null;
       },
       tags=>console.warn(JSON.stringify({event:'priority_roster_refresh_incomplete',unavailable:tags})));
-    if(status!==200)return respond(res,200,local);
-    return respond(res,status,{...result,...(Array.isArray(result.unavailable)&&{unavailable:result.unavailable.filter(tag=>tags.includes(tag))})});
+    if(status!==200)return finish(200,local);
+    return finish(status,{...result,...(Array.isArray(result.unavailable)&&{unavailable:result.unavailable.filter(tag=>tags.includes(tag))})});
   } catch(error) {
     const local=localResult();
-    if(local)return respond(res,200,local);
-    if(error.status===402)return quotaRestricted(res);
-  } finally {
-    if(acquired)try{await lock('release');}catch{console.warn('priority_roster_lease_release_unavailable');}
+    if(local)return finish(200,local);
+    if(error.status===402)return streaming?finish(503,{code:'storage_restricted'}):quotaRestricted(res);
   }
-  return respond(res,502,{error:'The alliance lists could not be saved. Please try again.'});
+  return finish(502,{error:'The alliance lists could not be saved. Please try again.'});
 }

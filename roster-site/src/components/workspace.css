@@ -57,3 +57,36 @@
 .ws-transfer-history{margin-top:12px;border-top:1px solid #405168}
 .ws-transfer-history summary{padding:12px 0;min-height:44px;box-sizing:border-box;cursor:pointer;font-size:14px}
 .ws-transfer button:disabled{opacity:.55;cursor:default}
+
+.ws-refresh,.ws-services,.ws-risk{padding:14px}
+.ws-card-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.ws-card-heading h3,.ws-risk h3{display:flex;align-items:center;gap:8px}
+.ws-card-heading h3 .ws-icon,.ws-risk h3,.ws-service-value[data-warning]{color:#e6bf7b}
+.ws-card-heading>span{color:#afbed0;font-size:12px;text-align:right}
+.ws-pill.ws-refresh-primary{background:#f5ad36;color:#191207;border-radius:12px;font-size:15px;min-height:48px}
+.ws-refresh-primary:disabled{opacity:.65}
+.ws-services>details+details,.ws-transfer-history{border-top:1px solid #354658}
+.ws-services h3{margin-bottom:4px}
+.ws-service-summary{list-style:none;display:flex;align-items:center;gap:9px;min-height:49px;cursor:pointer;color:#f6f8fc;font-size:14px}
+.ws-service-summary::-webkit-details-marker{display:none}
+.ws-service-summary small{display:block;font-weight:400;color:#afbed0;font-size:12px}
+.ws-service-summary>span:first-of-type{flex:1;min-width:0}
+.ws-service-summary>.ws-icon{color:#bdd7ee}
+.ws-service-summary>.ws-icon:last-child{width:15px}
+details[open]>.ws-service-summary>.ws-icon:last-child{transform:rotate(180deg)}
+.ws-service-value{flex:none!important;color:#afbed0;font-size:12px;text-align:right}
+.ws-refresh h4,.ws-services h4{font-size:13px;margin:6px 0}
+.ws-refresh-progress ul{display:flex;flex-wrap:wrap;gap:5px;padding:0;list-style:none;margin:8px 0}
+.ws-refresh-progress li{padding:4px 7px;border-radius:6px;background:#233244;color:#afbed0;font-size:11px}
+.ws-refresh-progress li[data-state=Received]{color:#9dddc6}
+.ws-refresh-progress li[data-state=Unavailable]{color:#efa19f}
+.ws-refresh-history{list-style:none;padding:0;margin:0}
+.ws-refresh-history li{padding:7px 0;border-top:1px solid #354658}
+.ws-refresh-history time{font-size:12px;color:#bdd7ee}
+.ws-risk button{display:flex;align-items:center;gap:8px}
+.ws-transfer-actions .ws-pill{flex:1;background:#203448;color:#bdd7ee;border-radius:11px}
+.ws-transfer-actions .ws-transfer-primary{background:#393529;color:#ffc36c}
+.ws-card .ws-sharing-reminder{margin-top:12px}
+.ws-members-refresh{border:0;border-radius:10px;min-width:44px;min-height:44px;background:#393529;color:#ffc36c;font-size:22px}
+.ws-members-refresh:disabled{opacity:.55}
+.ws-members-receipt{margin:4px 16px 8px;color:#bdd7ee;font-size:13px}

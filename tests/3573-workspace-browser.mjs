@@ -22,11 +22,11 @@ try{
     await new Promise(resolve=>setTimeout(resolve,250));
   }
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
-  for(const width of [390,430]){
-    const height=width===390?844:932;
+  for(const width of [390,430,768]){
+    const height=width===390?844:width===768?1024:932;
     const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,acceptDownloads:true});
     page.on('pageerror',error=>errors.push(error.message));
-    let fails=false,empty=false,refreshes=0,workspaceReads=0;
+    let fails=false,empty=false,refreshes=0,workspaceReads=0,revision=1,sheetSyncs=0;
     await page.route('**/api/**',route=>{
       const request=route.request(),{pathname,searchParams}=new URL(request.url());
       if(pathname==='/api/session')return route.fulfill({json:{authenticated:true,role:'leader'}});
@@ -35,7 +35,11 @@ try{
       if(pathname==='/api/workspace'){
         workspaceReads++;
         return fails?route.fulfill({status:503,json:{code:'storage_restricted',error:'database raw failure 42P01'}}):
-          route.fulfill({json:{data:fixture,revision:1,updatedAt:new Date(Date.now()-12*60000).toISOString()}});
+          route.fulfill({json:{data:fixture,revision,updatedAt:new Date(Date.now()-12*60000).toISOString()}});
+      }
+      if(pathname==='/api/player-spreadsheet'&&request.method()==='POST'){
+        sheetSyncs++;
+        return route.fulfill({json:{connected:true,canSync:true,preview:true,url}});
       }
       if(pathname==='/api/player-spreadsheet')return route.fulfill({json:{
         connected:true,canSync:true,url,lastSyncedAt:new Date().toISOString(),
@@ -55,16 +59,71 @@ try{
     const open=page.getByRole('button',{name:'More workspace actions'});
     await open.click();
     const panel=page.getByRole('dialog',{name:'Workspace'});
-    await panel.getByText('Up to date',{exact:true}).waitFor();
+    await panel.getByRole('button',{name:'Refresh player data',exact:true}).waitFor();
+    const regions=await panel.locator(':scope > .ws-card').count();
+    assert.ok(regions>=5);
+    assert.deepEqual(await panel.locator('.ws-refresh,.ws-services,.ws-transfer,.ws-actions,.ws-signout')
+      .evaluateAll(cards=>cards.map(card=>card.className.split(' ').at(-1))),
+      ['ws-refresh','ws-services','ws-transfer','ws-actions','ws-signout']);
+    const spreadsheet=panel.locator('summary').filter({hasText:'Player spreadsheet'});
+    await spreadsheet.getByText('Connected',{exact:true}).waitFor();
+    await spreadsheet.click();
     await panel.getByRole('link',{name:'Open player spreadsheet'}).waitFor();
+    await panel.getByRole('button',{name:'Sync spreadsheet changes'}).click();
+    await panel.getByText(/Connection checked/).waitFor();
+    assert.equal(sheetSyncs,1);
+    const refreshButton=panel.getByRole('button',{name:'Refresh player data',exact:true});
+    assert.equal(await refreshButton.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(245, 173, 54)');
+    assert.ok((await refreshButton.boundingBox()).height>=44);
+    await panel.getByRole('button',{name:'Close Workspace'}).click();
+    await page.evaluate(()=>{
+      const original=window.fetch.bind(window);
+      const events=[];
+      window.fixtureTags=[];
+      window.finishFixtureRefresh=()=>events.shift()?.();
+      window.fetch=(url, options)=>{
+        if(url!=='/api/priority-roster-refresh'||window.fixtureTags.length>=2)return original(url,options);
+        const {tags}=JSON.parse(options.body);
+        window.fixtureTags.push(tags);
+        const encoder=new TextEncoder();
+        return Promise.resolve(new Response(new ReadableStream({start(controller){
+          const send=event=>controller.enqueue(encoder.encode(JSON.stringify(event)+'\n'));
+          const first=window.fixtureTags.length===1;
+          send({type:'alliance',tag:tags[0],verified:true});
+          events.push(()=>{
+            const succeeded=first?tags.slice(0,-1):tags;
+            const unavailable=first?tags.slice(-1):[];
+            send({type:'result',status:200,data:{succeeded,unavailable,found:5,missing:0,queued:0}});
+            controller.close();
+          });
+        }}),{headers:{'Content-Type':'application/x-ndjson'}}));
+      };
+    });
+    await page.getByRole('button',{name:'Refresh player data from Members'}).click();
+    await open.click();
+    await panel.getByText('1 of 5 alliances responded',{exact:true}).waitFor();
+    await panel.getByText('ARC · Received',{exact:true}).waitFor();
+    await panel.getByText('HOT · Checking',{exact:true}).waitFor();
+    await page.screenshot({path:output+'/workspace-'+width+'-progress.png'});
+    await page.evaluate(()=>window.finishFixtureRefresh());
+    await panel.getByRole('button',{name:'Retry failed alliances'}).click();
+    assert.deepEqual(await page.evaluate(()=>window.fixtureTags[1]),['LUN']);
+    revision++;
+    await page.evaluate(()=>window.finishFixtureRefresh());
+    await panel.getByRole('status').filter({hasText:/1 of 1 alliance lists refreshed.*No changes to player names/}).waitFor();
+    await panel.locator('summary').filter({hasText:'Refresh history'}).click();
+    await panel.getByText(/4 of 5 alliance lists refreshed/).waitFor();
+    await panel.locator('summary').filter({hasText:'Refresh history'}).click();
+    await spreadsheet.click();
     await panel.getByRole('button',{name:'Sync spreadsheet changes'}).waitFor();
     assert.equal(await panel.getByText('Refresh usernames',{exact:true}).count(),0);
     assert.equal(await panel.getByText('Planning spreadsheet',{exact:true}).count(),0);
     assert.equal(await panel.getByRole('link',{name:'Open player spreadsheet'}).getAttribute('href'),url);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
     await page.screenshot({path:output+'/workspace-'+width+'-healthy.png'});
-    await panel.getByRole('button',{name:'Sync details'}).click();
-    await panel.getByText('Player spreadsheet · Connected',{exact:true}).waitFor();
+    await spreadsheet.click();
+    await panel.locator('summary').filter({hasText:'Cross-device sync'}).click();
+    await panel.getByText('Up to date',{exact:true}).waitFor();
     await panel.getByRole('button',{name:'Backups',exact:true}).click();
     const download=page.waitForEvent('download');
     await panel.getByRole('button',{name:'Download current device backup'}).click();
@@ -76,19 +135,22 @@ try{
     assert.equal(await panel.getByRole('button',{name:'Export alliance'}).isEnabled(),true);
     await panel.getByRole('button',{name:'Export roster',exact:true}).click();
     await panel.getByRole('button',{name:'Backups',exact:true}).click();
-    await panel.getByRole('button',{name:'Refresh priority alliances'}).click();
-    await panel.getByRole('heading',{name:'Player updates temporarily paused'}).waitFor();
+    await panel.getByRole('button',{name:'Refresh player data'}).click();
+    await panel.getByRole('status').filter({hasText:/reached the current update limit/}).waitFor();
     assert.equal(await panel.getByRole('button',{name:'Refresh temporarily paused'}).isDisabled(),true);
     assert.equal(refreshes,1);
     assert.doesNotMatch(await panel.innerText(),/internal provider|429/);
-    await panel.getByRole('button',{name:'Sync details'}).click();
+    await panel.locator('summary').filter({hasText:'Cross-device sync'}).click();
     await panel.getByRole('button',{name:'Backups',exact:true}).click();
     await page.screenshot({path:output+'/workspace-'+width+'-paused.png'});
     await panel.getByRole('button',{name:'Close Workspace'}).click();
     fails=true;
     await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
     await open.click();
+    await panel.locator('summary').filter({hasText:'Cross-device sync'}).click();
     await panel.getByRole('heading',{name:'Saving changes is temporarily limited'}).waitFor();
+    await spreadsheet.getByText('Connected',{exact:true}).waitFor();
+    assert.equal(await panel.getByRole('button',{name:'Refresh temporarily paused'}).count(),1);
     assert.doesNotMatch(await panel.innerText(),/42P01|raw failure/);
     assert.ok(workspaceReads>=2);
     await page.evaluate(()=>new Promise((resolve,reject)=>{
@@ -109,8 +171,13 @@ try{
     await page.reload();
     await open.click();
     await panel.getByRole('heading',{name:'Changes waiting to sync'}).waitFor();
+    assert.deepEqual(await panel.locator('.ws-services,.ws-risk,.ws-transfer').evaluateAll(cards=>cards.map(card=>card.className.split(' ').at(-1))),
+      ['ws-services','ws-risk','ws-transfer']);
     await panel.getByRole('button',{name:'Download device backup',exact:true}).waitFor();
+    await panel.evaluate(element=>{element.scrollTop=0;});
     await page.screenshot({path:output+'/workspace-'+width+'-waiting.png'});
+    await panel.getByRole('button',{name:'Sign out',exact:true}).scrollIntoViewIfNeeded();
+    await page.screenshot({path:output+'/workspace-'+width+'-sharing.png'});
     await panel.getByRole('button',{name:'Sign out',exact:true}).click();
     await panel.getByRole('button',{name:'Stay signed in'}).waitFor();
     await page.close();

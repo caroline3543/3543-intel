@@ -42,6 +42,18 @@ function download(file) {
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
+const transferPaths={
+  share:'M4 7h16m-4-4 4 4-4 4m4 6H4m4-4-4 4 4 4',
+  export:'M12 16V3m-4 4 4-4 4 4M4 15v5h16v-5',
+  import:'M12 3v13m-4-4 4 4 4-4M4 15v5h16v-5',
+  history:'M3 12a9 9 0 1 1 3 7M3 5v7h7m2-5v5l3 2',
+  down:'m6 9 6 6 6-6',
+};
+function TransferIcon({name}){
+  return <svg className="ws-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={transferPaths[name]}/></svg>;
+}
+
 export function PortableLeadership({data, sync, alliances, saveTransfer}) {
   const input = useRef(null);
   const busy = useRef(false);
@@ -153,15 +165,17 @@ export function PortableLeadership({data, sync, alliances, saveTransfer}) {
   }
 
   return <section className="ws-card ws-transfer" aria-labelledby="portable-heading">
-    <h3 id="portable-heading">Share data with leaders</h3>
-    <p>Exchange saved information through Discord or another file-sharing service while automatic sync is unavailable. Share files only in authorised private leadership channels.</p>
+    <details open>
+    <summary className="ws-service-summary"><TransferIcon name="share"/><span><strong id="portable-heading">Share data with leaders</strong><small>Manual data sharing</small></span><TransferIcon name="down"/></summary>
+    <p>Exchange saved information with other leaders when automatic sync is unavailable.</p>
     <div className="ws-transfer-actions">
       <button type="button" className="ws-pill ws-transfer-primary" aria-expanded={section === 'export'}
         disabled={!sync.ready || !data.players.length || working}
-        onClick={() => {setSection(section === 'export' ? null : 'export'); setMessage('');}}>Export data</button>
-      <button type="button" className="ws-pill" disabled={!sync.ready || working} onClick={() => input.current.click()}>Import data</button>
+        onClick={() => {setSection(section === 'export' ? null : 'export'); setMessage('');}}><TransferIcon name="export"/>Export data</button>
+      <button type="button" className="ws-pill" disabled={!sync.ready || working} onClick={() => input.current.click()}><TransferIcon name="import"/>Import data</button>
       <input ref={input} hidden type="file" aria-label="Choose leadership data file" accept=".json,application/json" onChange={openFile}/>
     </div>
+    <p className="ws-sharing-reminder">Only share files in authorised private leadership channels.</p>
     {section === 'export' && <fieldset className="ws-transfer-form" disabled={working}>
       <legend>Choose player information</legend>
       <label htmlFor="transfer-alliance">Alliance</label>
@@ -206,7 +220,7 @@ export function PortableLeadership({data, sync, alliances, saveTransfer}) {
       </fieldset>}
     </div>}
     <details className="ws-transfer-history">
-      <summary>Transfer history</summary>
+      <summary className="ws-service-summary"><TransferIcon name="history"/><span>Transfer history</span><TransferIcon name="down"/></summary>
       {!history.length && <p>No transfers on this device yet.</p>}
       {history.map((item, index) => <p key={item.at + index}><strong>{receiptLabel[item.kind]}</strong> · {new Date(item.at).toLocaleString()}<br/>
         {item.name}{item.categories?.length ? ' · ' + item.categories.map(categoryLabel).join(', ') : ''}
@@ -214,6 +228,7 @@ export function PortableLeadership({data, sync, alliances, saveTransfer}) {
         {item.conflicts != null ? ' · ' + item.conflicts + ' conflicts · ' + item.deferred + ' deferred' : ''}
         {item.detail ? ' · ' + item.detail : ''}</p>)}
       {recovery && <button type="button" className="ws-pill" onClick={() => downloadDeviceBackup(recovery.data)}>Download pre-import recovery snapshot</button>}
+    </details>
     </details>
   </section>;
 }

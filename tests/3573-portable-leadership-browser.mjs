@@ -82,7 +82,7 @@ try {
     async function open() {
       await page.getByRole('button', {name: 'More workspace actions'}).click();
       const panel = page.getByRole('dialog', {name: 'Workspace'});
-      await panel.getByText('Spreadsheet connection unavailable', {exact: true}).waitFor();
+      await panel.locator('summary').filter({hasText:'Player spreadsheet'}).getByText('Unavailable', {exact: true}).waitFor();
       return panel;
     }
     return {page, open, hasOutage: () => requests > 0, refreshes: () => refreshes};
@@ -150,7 +150,9 @@ try {
   await castle.getByText('New Transfer Player', {exact: true}).waitFor();
   await navigation.getByRole('button', {name: 'Members', exact: true}).click();
   const again = await receiver.open();
-  await again.getByRole('button', {name: 'Refresh priority alliances', exact: true}).click();
+  await again.getByRole('button', {name: 'Refresh player data', exact: true}).click();
+  await again.getByText(/Fresh game data is available in a temporary read-only view/).waitFor();
+  await again.getByRole('button', {name: 'Close Workspace'}).click();
   await receiver.page.getByRole('region', {name: 'Temporary game data'}).waitFor();
   await receiver.page.getByText('Fresh provider name', {exact: true}).first().waitFor();
   assert.equal(receiver.refreshes(), 1);

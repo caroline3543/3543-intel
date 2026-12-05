@@ -1,3 +1,5 @@
+import {PRIORITY_ALLIANCES} from '../../src/services/state3573Alliances.js';
+import {refreshHistory,saveRefreshHistory,readRefreshReceipt,samePlayerUpdates} from './playerRefreshReceipt.js';
 import {ProfileSettings, ProfileSettingsButton, UnlinkedProfileCard} from './components/OrganiserProfile.jsx';
 import {useOrganiserProfile} from './organiserProfile.js';
 import {useCastleReadiness} from './castle/useCastleReadiness.js';
@@ -318,9 +320,18 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const [refreshResult,setRefreshResult]=useState(null);
   const failedAlliances=useRef([]);
   const [refreshNotice,setRefreshNotice]=useState('');
+  const [refreshProgress,setRefreshProgress]=useState({});
+  const [refreshLog,setRefreshLog]=useState(refreshHistory);
+  function recordRefresh(entry){
+    setRefreshLog(previous=>{
+      const next=[entry,...previous].slice(0,12);
+      saveRefreshHistory(next);
+      return next;
+    });
+  }
   const sheet=usePlayerSpreadsheet(workspaceOpen,sync,retry);
   const {dirty}=sync;
-  const syncStatus=describeWorkspace(sync,membership,rosterRefreshing,sheet.fallback,dirty,refreshResult);
+  const syncStatus=describeWorkspace(sync,{},false,sheet.fallback,dirty);
   const syncLabel=({healthy:'Synced',updating:'Updating',pending:'Waiting to sync',fallback:'Spreadsheet data'})[syncStatus.kind]||'Check sync';
   const syncColor=syncStatus.kind==='healthy'?'#9DDDC6':syncStatus.kind==='updating'?C.icy:C.gold;
   const syncAge=relativeTime(sync.updatedAt||sync.checkedAt);
@@ -336,11 +347,22 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     rosterRefreshLock.current=true;
     setRosterRefreshing(true);
     setRefreshNotice('');
+    setRefreshResult(null);
+    const tags=failedAlliances.current.length?failedAlliances.current:[...PRIORITY_ALLIANCES];
+    setRefreshProgress(Object.fromEntries(tags.map(tag=>[tag,'Checking'])));
+    const at=()=>new Date().toISOString();
     try{
       const response=await fetch('/api/priority-roster-refresh',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({tags:failedAlliances.current}),signal:AbortSignal.timeout(125000)});
-      const result=await response.json();
-      if(!response.ok)throw Object.assign(Error('Refresh failed'),{status:response.status,code:result.code});
+        body:JSON.stringify({tags,progress:true}),signal:AbortSignal.timeout(125000)});
+      const result=await readRefreshReceipt(response,(tag,verified)=>{
+        if(tags.includes(tag))setRefreshProgress(current=>({...current,[tag]:verified?'Received':'Unavailable'}));
+      });
+      const succeeded=tags.filter(tag=>result.succeeded?.includes(tag)||Object.hasOwn(result.snapshots||{},tag));
+      if(!succeeded.length)throw Error('Missing refresh receipt');
+      const unavailable=tags.filter(tag=>!succeeded.includes(tag));
+      setRefreshProgress(Object.fromEntries(tags.map(tag=>[tag,succeeded.includes(tag)?'Received':'Unavailable'])));
+      failedAlliances.current=unavailable;
+      setRefreshResult(unavailable.length?'partial':null);
       if(result.persistence==='pending'){
         const snapshots=new Map(Object.entries(result.snapshots||{}));
         const combined=new Map([...(pendingRosterSnapshots||[]),...snapshots]);
@@ -348,27 +370,33 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
         setPendingRosterSnapshots(combined);
         setPendingView('members');
 
-        setWorkspaceOpen(false);
-        failedAlliances.current=result.unavailable;
-        setRefreshResult(result.unavailable.length?'partial':null);
-        setRefreshNotice(retained?'Fresh game data is available in a temporary read-only view. Shared verification is pending.':'Fresh game data is visible, but could not be retained on this device.');
+        const summary=retained?'Fresh game data is available in a temporary read-only view. Shared verification is pending.':'Fresh game data is visible, but could not be retained on this device.';
+        const detail=succeeded.length+' of '+tags.length+' alliance lists received. '+summary;
+        setRefreshNotice(detail);
+        recordRefresh({at:at(),summary:detail,succeeded,unavailable});
         return;
       }
-      const verification=result.missing===0?'No missing players to verify.':
-        result.queued===result.missing?`${result.queued} queued for verification.`:
-        `${result.missing} missing · ${result.queued} newly queued for verification.`;
-      failedAlliances.current=result.unavailable;
-      setRefreshResult(result.unavailable.length?'partial':null);
-      setRefreshNotice(`${result.succeeded.length} of ${result.succeeded.length+result.unavailable.length} alliance lists refreshed · ${result.found} players found. ${verification}`+
-        (result.unavailable.length?` Still using saved rosters for ${result.unavailable.join(', ')}.`:''));
-      // Keep temporary observations until explicit close or expiry. A plan may
-      // have been edited while the asynchronous refresh was in flight.
-      // Never clear its supporting view based on a stale render snapshot.
-      await retry();
-    }catch(error){const kind=failureKind(error,'provider');setRefreshResult(kind);setRefreshNotice(kind==='busy'?systemMessage(kind).description:'');}
+      const after=await retry();
+      const unchanged=after?.revision>sync.revision&&sync.base&&after.base&&
+        samePlayerUpdates(sync.base.players,after.base.players,succeeded);
+      const detail=succeeded.length+' of '+tags.length+' alliance lists refreshed · '+result.found+' players found.'+
+        (unchanged?' No changes to player names, alliances, ranks, furnace levels or city power.':'')+
+        (result.missing===0?'':Number.isInteger(result.queued)?' '+result.queued+' missing players newly queued for verification.':'')+
+        (unavailable.length?' Retry '+unavailable.join(', ')+' to check the remaining alliances.':'');
+      setRefreshNotice(detail);
+      recordRefresh({at:at(),summary:detail,succeeded,unavailable});
+    }catch(error){
+      const kind=failureKind(error,'provider');
+      setRefreshResult(kind);
+      if(kind==='expired')window.dispatchEvent(new Event('roster:locked'));
+      setRefreshProgress(current=>Object.fromEntries(Object.entries(current).map(([tag,state])=>[tag,state==='Checking'?'Unconfirmed':state])));
+      const summary=systemMessage(kind).description+' Your existing roster is still available if it was previously saved.';
+      setRefreshNotice(summary);
+      recordRefresh({at:at(),summary,succeeded:[],unavailable:[]});
+    }
     finally{rosterRefreshLock.current=false;setRosterRefreshing(false);}
   }
-  const refreshAction=membershipAction({membership,refreshing:rosterRefreshing,blocked:!!legionRefresh||!sync.ready||!sync.joined||!!sync.conflicts?.length,result:refreshResult});
+  const refreshAction=membershipAction({membership:{},refreshing:rosterRefreshing,blocked:!!legionRefresh||!sync.ready,result:refreshResult});
   const latest=useRef(data);latest.current=data;
   const pendingTalSync=useRef({active:false,sawDirty:false});
   useEffect(()=>{
@@ -516,6 +544,8 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
             <span aria-hidden="true" style={{width:7,height:7,borderRadius:'50%',background:syncColor}}/>
             <span style={{display:'grid',textAlign:'left',gap:2}}><span>{syncLabel}</span>{syncAge&&<span style={{fontSize:10,color:C.icy,whiteSpace:'nowrap'}}>{syncAge}</span>}</span>
           </button>
+          {tab==='members'&&<button type="button" className="ws-members-refresh" aria-label="Refresh player data from Members"
+            disabled={refreshAction.disabled} onClick={refreshPriorityRosters}>↻</button>}
           <ProfileSettingsButton profile={organiserProfile} onOpen={()=>setProfileOpen(true)}/>
           <button type="button" aria-label="More workspace actions" style={{...button,border:0,minWidth:44,padding:0,fontSize:22}} onClick={()=>setWorkspaceOpen(true)}>⋯</button>
         </div>
@@ -523,6 +553,8 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       {error&&<p role="alert" style={{fontSize:12,color:C.gold,margin:'8px 0 0'}}>{error}</p>}
     </header>
     {message&&<div role="status" style={{margin:'12px 20px 0',padding:10,color:C.icy,background:C.section,borderRadius:10,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>{message}<button style={button} onClick={()=>setMessage('')} aria-label="Dismiss message">✕</button></div>}
+    {tab==='members'&&(rosterRefreshing||refreshNotice)&&!workspaceOpen&&<p className="ws-members-receipt" role="status">
+      {rosterRefreshing?'Checking player data · '+Object.values(refreshProgress).filter(state=>state!=='Checking').length+' of '+Object.keys(refreshProgress).length+' alliances responded':refreshNotice}</p>}
     {profileNotice&&<p role="status" className="profile-save-notice">{profileNotice}</p>}
     {tab==='members'&&organiserProfile.status==='unlinked'&&<UnlinkedProfileCard onOpen={()=>setProfileOpen(true)}/>}
     {(storedDraft||temporaryPlan||draftNotice)&&<section className="ws-fallback" aria-label="Temporary event plan recovery">
@@ -584,8 +616,9 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     </div>
     {profileOpen&&<ProfileSettings profile={organiserProfile} players={data.players||[]} cached={!!sync.issue}
       onClose={()=>setProfileOpen(false)} onSaved={playerId=>{setProfileOpen(false);setProfileNotice(playerId?'Your player profile is linked.':'Profile settings saved.');}}/>}
-    {workspaceOpen&&<WorkspaceOptions saveTransfer={saveTransfer} updateWorkspace={setSharedData} sync={sync} data={data} status={syncStatus} membership={membership} schedule={membershipSchedule}
-      action={refreshAction} refreshNotice={refreshNotice} sheet={sheet} onSheetSync={sheet.syncNow} onRefresh={refreshAction.label==='Retry failed updates'&&!failedAlliances.current.length&&!sync.issue?membership.start:refreshPriorityRosters}
+    {workspaceOpen&&<WorkspaceOptions saveTransfer={saveTransfer} updateWorkspace={setSharedData} sync={sync} data={data} status={describeWorkspace(sync,{},false,false,dirty)} membership={membership} schedule={membershipSchedule}
+      action={refreshAction} refreshNotice={refreshNotice} progress={refreshProgress} refreshResult={refreshResult} refreshLog={refreshLog}
+      refreshing={rosterRefreshing} sheet={sheet} onSheetSync={sheet.syncNow} onRefresh={refreshPriorityRosters}
       onReview={()=>{setWorkspaceOpen(false);navigate('members');setMembershipReview(n=>n+1);}} onExport={backup} exporting={exporting} canExportFiltered={tab==='members'&&!sheet.fallback} canExportTal={tab==='tal'}
       onPublish={publish} onJoin={join} onRetry={syncNow} onResolve={resolve} onClose={()=>setWorkspaceOpen(false)} onLogout={()=>{saveTemporaryRosters(sessionStorage,null);onLogout();}}
       onAlliance={()=>{setWorkspaceOpen(false);setImporting(true);}} onHelp={()=>{setWorkspaceOpen(false);setTourOpen(true);}}/>}
