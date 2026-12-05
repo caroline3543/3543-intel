@@ -151,7 +151,7 @@ try {
   await navigation.getByRole('button', {name: 'Members', exact: true}).click();
   const again = await receiver.open();
   await again.getByRole('button', {name: 'Refresh player data', exact: true}).click();
-  await again.getByText(/Fresh game data is available in a temporary read-only view/).waitFor();
+  await again.getByRole('status').filter({hasText:/Fresh game data is available in a temporary read-only view/}).waitFor();
   await again.getByRole('button', {name: 'Close Workspace'}).click();
   await receiver.page.getByRole('region', {name: 'Temporary game data'}).waitFor();
   await receiver.page.getByText('Fresh provider name', {exact: true}).first().waitFor();
