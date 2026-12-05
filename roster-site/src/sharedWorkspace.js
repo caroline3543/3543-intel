@@ -19,9 +19,10 @@ export function mergeEventWorkspace(base,mine,shared) {
 export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onStatus=()=>{}}){
  let state={local:sharedData(initial),base:null,revision:0,joined:false,updatedAt:null,conflicts:[],mode:'connecting',issue:null,status:'Opening shared workspace…',ready:false,deviceBackup:null,syncing:false,checkedAt:null};
  let cachedLocal=null;
+ let transferRunning=false, transferSettled=Promise.resolve(), normalSync=false;
  let running=false,disposed=false,timer=null,persisting=Promise.resolve(),retryTimer=null,retryDelay=2000,retryAt=0;
  function emit(){if(!disposed){onChange(state.local);onStatus({...state,dirty:!equal(state.local,state.base),savedOnDevice:state.local===cachedLocal});}}
- function persist(){const local=state.local,value=structuredClone(state);persisting=persisting.catch(()=>{}).then(async()=>{await cache.write(value);cachedLocal=local;});return persisting;}
+ function persist(){const local=state.local,value=structuredClone(state);persisting=persisting.catch(()=>{}).then(async()=>{await cache.write(value,value.transfers?.generation);cachedLocal=local;});return persisting;}
  function schedule(){clearTimeout(timer);if(!disposed)timer=setTimeout(()=>{sync({manual:false});},600);}
  function scheduleRetry(wait){
   clearTimeout(retryTimer);
@@ -54,20 +55,23 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
   state.ready=true;emit();await sync();
  }
  async function sync({manual=true}={}){
-  if(disposed||running||state.conflicts.length||(!manual&&Date.now()<retryAt))return;
-  clearTimeout(retryTimer);retryTimer=null;running=true;state.syncing=true;state.status='Syncing…';emit();
+  if(disposed||running||transferRunning||state.conflicts.length||(!manual&&Date.now()<retryAt))return;
+  clearTimeout(retryTimer);retryTimer=null;running=true;normalSync=true;state.syncing=true;state.status='Syncing…';emit();
   try{
    let remote=await request('GET',state.joined&&state.base?{revision:state.revision}:undefined);
    if(Object.hasOwn(remote,'deltas')){
     try{remote={...remote,data:applyWorkspaceDeltas(state.base,state.revision,remote)};}
     catch{remote=await request('GET');}
    }
+   await transferSettled;
    if(!remote.unchanged){integrate(remote);await persist();}else{state.status=equal(state.local,state.base)?'Shared · all changes saved':'Syncing changes…';if(equal(state.local,state.base))state.issue=null;}emit();
    if(!state.joined||state.conflicts.length||equal(state.local,state.base))return;
    validateWorkspace(state.local);state.status='Syncing changes…';emit();
    const snapshot=structuredClone(state.local),revision=state.revision;
    await persist();
+   await transferSettled;
    const result=await request('POST',{revision,data:snapshot});
+   await transferSettled;
    if(result.conflict){integrate(result);await persist();emit();if(!state.conflicts.length)schedule();return;}
    if(!Number.isSafeInteger(result.revision)||result.revision<=revision||!sameSavedContent(result.data,snapshot))throw Error('Save could not be verified. Your edits are waiting on this device.');
    const merged=mergeEventWorkspace(snapshot,state.local,result.data);
@@ -75,11 +79,11 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
    state.status=state.conflicts.length?'Conflicting edits · review below':equal(state.local,state.base)?'Shared · all changes saved':'Syncing changes…';await persist();emit();
    if(!equal(state.local,state.base)&&!state.conflicts.length)schedule();
    state.checkedAt=new Date().toISOString();recovered();
-  }catch(e){error(e);}
-  finally{running=false;state.syncing=false;if(!state.issue){state.checkedAt=new Date().toISOString();recovered();}emit();}
+  }catch(e){await transferSettled;error(e);}
+  finally{await transferSettled;normalSync=false;running=false;state.syncing=false;if(!state.issue){state.checkedAt=new Date().toISOString();recovered();}emit();}
  }
  function receiveAttendance({revision,patch}){
-  if(!state.joined||!state.base||state.conflicts.length)return false;
+  if(!state.joined||!state.base||state.conflicts.length||transferRunning)return false;
   if(revision<=state.revision)return true;
   if(running||revision!==state.revision+1||!patch){schedule();return false;}
   const {occurrenceId,operationId,records,receipt}=patch;
@@ -97,6 +101,7 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
   return true;
  }
  function update(value){
+  if(transferRunning)return Promise.resolve({changed:false,error:"A leadership transfer is saving. Try again shortly."});
   const next=typeof value==='function'?value(state.local):value;
   if(next===state.local)return Promise.resolve({changed:false});
   state.local=sharedData(next);
@@ -117,10 +122,10 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
   });
  }
  async function publish(){
-  if(running||state.joined||state.mode!=='unpublished')return;
-  state.joined=true;state.base=null;state.revision=0;state.mode='active';state.status='Starting shared workspace…';
+  if(running||transferRunning||state.joined||state.mode!=='unpublished')return;
+  running=true;state.joined=true;state.base=null;state.revision=0;state.mode='active';state.status='Starting shared workspace…';
   try{
-   validateWorkspace(state.local);await persist();running=true;
+   validateWorkspace(state.local);await persist();
    const snapshot=structuredClone(state.local),result=await request('POST',{revision:0,data:snapshot});
    if(result.conflict){state.joined=false;state.mode='join';state.remote=result;state.status='Another leader started sharing first. Open the shared roster below.';}
    else{if(!Number.isSafeInteger(result.revision)||result.revision<1||!sameSavedContent(result.data,snapshot))throw Error('Shared save could not be verified. Your device copy is kept.');const merged=mergeEventWorkspace(snapshot,state.local,result.data);state.base=result.data;state.local=merged.data;state.revision=result.revision;state.updatedAt=result.updatedAt;state.issue=null;state.status='Shared · all changes saved';}
@@ -129,13 +134,14 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
   finally{running=false;}
  }
  async function join(){
-  if(!state.remote?.data||running)return;const previous=structuredClone(state);
+  if(!state.remote?.data||running||transferRunning)return;const previous=structuredClone(state);
   try{
-   state.deviceBackup=structuredClone(state.local);state.local=structuredClone(state.remote.data);state.base=structuredClone(state.remote.data);state.revision=state.remote.revision;state.updatedAt=state.remote.updatedAt;state.joined=true;state.conflicts=[];delete state.remote;state.mode='active';state.issue=null;state.status='Shared · all changes saved';await persist();emit();schedule();
+   const merged=state.transfers?.recovery?mergeEventWorkspace(null,state.local,state.remote.data):{data:structuredClone(state.remote.data),conflicts:[]};
+   state.deviceBackup=structuredClone(state.local);state.local=merged.data;state.base=structuredClone(state.remote.data);state.revision=state.remote.revision;state.updatedAt=state.remote.updatedAt;state.joined=true;state.conflicts=merged.conflicts;delete state.remote;state.mode='active';state.issue=null;state.status=state.conflicts.length?'Conflicting edits · review below':'Workspace opened';await persist();emit();schedule();
   }catch(e){state=previous;error(Error('Device backup could not be saved. Download your copy before trying again.'));}
  }
  async function resolve(side){
-  if(!['mine','shared'].includes(side)||!state.conflicts.length)return;const previous=structuredClone(state);
+  if(transferRunning||!['mine','shared'].includes(side)||!state.conflicts.length)return;const previous=structuredClone(state);
   try{state.local=resolveConflicts(state.local,state.conflicts,side);state.conflicts=[];state.status='Syncing resolved changes…';await persist();emit();schedule();}
   catch(e){state=previous;error(e);}
  }
@@ -143,7 +149,7 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
  // Exclusive recovery uses the same revision-checked request and verified receipt
  // as ordinary workspace saves. It never queues an unreviewed draft.
  async function recoverDraft(prepare){
-  if(disposed||running||!state.joined||state.conflicts.length||!equal(state.local,state.base))return {status:'busy'};
+  if(disposed||running||transferRunning||!state.joined||state.conflicts.length||!equal(state.local,state.base))return {status:'busy'};
   running=true;state.syncing=true;emit();
   try{
    const remote=await request('GET');
@@ -163,13 +169,53 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
   }catch(e){error(e);return {status:'unconfirmed'};}
   finally{running=false;state.syncing=false;emit();if(!equal(state.local,state.base)&&!state.conflicts.length)schedule();}
  }
- return {initialize,sync,update,receiveAttendance,publish,join,resolve,recoverDraft,getState:()=>structuredClone(state),dispose(){disposed=true;clearTimeout(timer);clearTimeout(retryTimer);}};
+ async function saveTransfer(prepare){
+  if(!state.ready||disposed||(running&&!normalSync)||transferRunning)throw Error('The workspace is busy. Try again shortly.');
+  transferRunning=true;
+  let settled;
+  transferSettled=new Promise(resolve=>{settled=resolve;});
+  try{
+   await persisting.catch(()=>{});
+   const {data,receipt}=prepare(state);
+   const local=data===state.local?state.local:validateWorkspace(sharedData(data));
+   const history=[receipt,...(state.transfers?.history||[])].slice(0,40);
+   const applied=Object.assign(Object.create(null),state.transfers?.applied);
+   if(receipt.imported)applied[receipt.id]=receipt.imported;
+   const recovery=local===state.local?state.transfers?.recovery:{at:receipt.at,data:state.local};
+   const next={...state,local,transfers:{history,applied,recovery,generation:globalThis.crypto.randomUUID()}};
+   if(local!==state.local)next.status='Leadership changes saved on this device · waiting to sync';
+   await cache.write(next,state.transfers?.generation,cachedLocal);
+   if(disposed)return receipt;
+   state=next;
+   cachedLocal=local;
+   emit();
+   if(state.joined&&!equal(state.local,state.base))schedule();
+   return receipt;
+  }finally{transferRunning=false;settled();}
+ }
+ return {initialize,sync,update,saveTransfer,receiveAttendance,publish,join,resolve,recoverDraft,getState:()=>structuredClone(state),dispose(){disposed=true;clearTimeout(timer);clearTimeout(retryTimer);}};
 }
 export function workspaceCache(){
  const db=new Promise((resolve,reject)=>{const request=indexedDB.open('caroline-shared-workspace',1);request.onupgradeneeded=()=>request.result.createObjectStore('workspace');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
  return {
   async read(){const database=await db;return new Promise((resolve,reject)=>{const tx=database.transaction('workspace'),r=tx.objectStore('workspace').get('3573-leaders');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});},
-  async write(value){const database=await db;return new Promise((resolve,reject)=>{const tx=database.transaction('workspace','readwrite');tx.objectStore('workspace').put(value,'3573-leaders');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Device save interrupted'));});},
+  async write(value,expectedTransferGeneration,expectedLocal){
+   const database=await db;
+   return new Promise((resolve,reject)=>{
+    const tx=database.transaction('workspace','readwrite'),table=tx.objectStore('workspace');
+    const cached=table.get('3573-leaders');
+    let stale=false;
+    cached.onsuccess=()=>{
+     stale=cached.result?.transfers?.generation!==expectedTransferGeneration ||
+       (expectedLocal !== undefined && !equal(cached.result?.local ?? null,expectedLocal));
+     if(stale)tx.abort();
+     else table.put(value,'3573-leaders');
+    };
+    tx.oncomplete=()=>resolve();
+    tx.onerror=()=>reject(tx.error);
+    tx.onabort=()=>reject(stale?Error('Leadership data changed in another tab. Reload before saving.'):tx.error||Error('Device save interrupted'));
+   });
+  },
  };
 }
 export async function workspaceRequest(method,input){

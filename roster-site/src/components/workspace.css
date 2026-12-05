@@ -41,3 +41,19 @@
 .ws-export-alliance{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .ws-export select{font:inherit;font-size:14px;color:#f6f8fc;background:#233244;border:1px solid #405168;border-radius:8px;min-height:44px;padding:0 8px}
 .ws-link:disabled{opacity:.6;cursor:default}
+
+.ws-transfer{padding:14px}
+.ws-transfer-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ws-transfer-actions .ws-pill{width:auto;padding:0 16px;margin:0}
+.ws-transfer-primary{background:#d9b776;color:#201809}
+.ws-transfer-form{min-width:0;margin:14px 0 0;padding:10px;border:1px solid #405168;border-radius:12px}
+.ws-transfer-form legend{font-size:14px;padding:0 5px}
+.ws-transfer-form select{min-height:44px;max-width:100%;margin:4px 0;color:#f6f8fc;background:#233244;border:1px solid #405168;border-radius:8px;padding:0 8px;font:inherit;font-size:13px}
+.ws-transfer-form>select{margin-left:8px}
+.ws-transfer-check,.ws-transfer-change{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px}
+.ws-transfer-change{flex-direction:column;align-items:start;gap:3px;padding:8px 0;border-bottom:1px solid #2a3747;overflow-wrap:anywhere}
+.ws-transfer-change small{color:#afbed0}
+.ws-transfer-form>.ws-pill{margin-top:8px}
+.ws-transfer-history{margin-top:12px;border-top:1px solid #405168}
+.ws-transfer-history summary{padding:12px 0;min-height:44px;box-sizing:border-box;cursor:pointer;font-size:14px}
+.ws-transfer button:disabled{opacity:.55;cursor:default}

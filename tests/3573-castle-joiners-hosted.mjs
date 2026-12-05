@@ -46,7 +46,11 @@ async function open(page) {
   await nav.getByRole('button',{name:'Events',exact:true}).click();
   await page.getByRole('button',{name:/^Castle Battle/}).click();
   const finder=page.getByRole('region',{name:'Castle Battle Joiner Finder'});
-  await finder.getByRole('combobox',{name:'Alliance'}).selectOption('HOT');
+  await finder.getByRole('button',{name:/^Alliance:/}).click();
+  const alliances=finder.getByRole('dialog',{name:'Alliances'});
+  for(const checkbox of await alliances.getByRole('checkbox').all())
+    await checkbox.setChecked((await checkbox.evaluate(el=>el.parentElement.textContent.trim()))==='HOT');
+  await alliances.getByRole('button',{name:'Done',exact:true}).click();
   return finder;
 }
 const mark=(finder,name,status)=>finder.getByRole('button',{name:name+' availability: '+status,exact:true});
@@ -71,7 +75,8 @@ try{
   const [af,bf]=await Promise.all([open(a),open(b)]);
   await af.getByText('Battle availability',{exact:true}).click();
   await af.getByRole('button',{name:'Start new battle'}).click();
-  await af.getByText('New Castle Battle started.').waitFor();
+  await af.getByRole('dialog',{name:'Start new Castle Battle?'}).getByRole('button',{name:'Start battle',exact:true}).click();
+  await af.getByText('Synced',{exact:true}).waitFor();
   const [first]=fixturePlayers;
   await mark(af,first.username,'Unknown').evaluate(button=>{
     button.addEventListener('click',()=>{

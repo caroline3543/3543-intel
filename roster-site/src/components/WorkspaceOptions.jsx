@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {WorkspaceSync,downloadDeviceBackup} from './WorkspaceSync.jsx';
+import {PortableLeadership} from './PortableLeadership.jsx';
 import {LeadershipBackup} from './LeadershipBackup.jsx';
 import {relativeTime} from './workspaceState.js';
 import './workspace.css';
@@ -27,7 +28,7 @@ function Row({icon,children,onClick,disabled,expanded,href}) {
   return href?<a className="ws-row" href={href} target="_blank" rel="noopener noreferrer">{content}</a>:
     <button type="button" className="ws-row" onClick={onClick} disabled={disabled} aria-expanded={expanded}>{content}</button>;
 }
-export function WorkspaceOptions({sync,data,status,membership,schedule,action,refreshNotice,sheet,onSheetSync,updateWorkspace,onRefresh,onReview,onExport,exporting,canExportFiltered,canExportTal,onPublish,onJoin,onRetry,onResolve,onClose,onLogout,onHelp,onAlliance}) {
+export function WorkspaceOptions({sync,data,status,membership,schedule,action,refreshNotice,sheet,onSheetSync,updateWorkspace,saveTransfer,onRefresh,onReview,onExport,exporting,canExportFiltered,canExportTal,onPublish,onJoin,onRetry,onResolve,onClose,onLogout,onHelp,onAlliance}) {
   const panel=useRef(null), close=useRef(onClose);
   close.current=onClose;
   const [section,setSection]=useState(null), [details,setDetails]=useState(false), [confirm,setConfirm]=useState(false);
@@ -72,6 +73,7 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
         {sync.issue&&!sync.conflicts?.length&&<button className="ws-link" onClick={onRetry} disabled={sync.syncing}>Check shared changes</button>}
       </div>}
     </section>
+    <PortableLeadership {...{data,sync,alliances,saveTransfer}}/>
     <section className="ws-card ws-database" aria-label="Player database">
       <div className="ws-database-heading"><Icon name="sheet"/><div><h3>Player database</h3><span>Google Sheets</span></div></div>
       <p>View player information and bulk edit approved fields.</p>

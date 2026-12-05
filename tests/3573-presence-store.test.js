@@ -11,7 +11,7 @@ test('all planners share a bounded daily presence allowance',async()=>{
  assert.equal(calls[0][1][1],calls[1][1][1]);
  assert.equal(calls[0][1][1],'3573:presence:daily:2026-12-04');
  assert.notEqual(calls[0][1][0],calls[1][1][0]);
- assert.equal(calls[0][2][4],'1000');
+ assert.equal(calls[0][2][4],'3000');
  assert.equal(calls[0][0],PRESENCE_SCRIPT);
  await exchangePresence(evaluate,record,now+86400000);
  assert.notEqual(calls[0][1][1],calls[2][1][1]);
@@ -39,10 +39,10 @@ test('real Redis serializes concurrent presence and rejects exhausted daily allo
   for(let i=0;i<100;i++){try{if(await cli('PING')==='PONG'){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,30));}
   assert.ok(ready);
   const keys=['presence:test','presence:budget'];
-  const send=async actor=>cli('EVAL',PRESENCE_SCRIPT,'2',...keys,String(now),actor,JSON.stringify({...record,actor}),'120','2');
+  const send=async actor=>cli('EVAL',PRESENCE_SCRIPT,'2',...keys,String(now),actor,JSON.stringify({...record,actor}),'120','21');
   await Promise.all([send('a'),send('b')]);
   assert.equal(await cli('HLEN',keys[0]),'2');
-  assert.equal(await cli('GET',keys[1]),'2');
+  assert.equal(await cli('GET',keys[1]),'21');
   assert.match(await send('c'),/allowance reached/);
   assert.equal(await cli('HEXISTS',keys[0],'c'),'0');
  }finally{try{await cli('SHUTDOWN','NOSAVE');}catch{}server.kill();rmSync(dir,{recursive:true,force:true});}

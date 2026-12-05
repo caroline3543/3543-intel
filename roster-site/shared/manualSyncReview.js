@@ -1,7 +1,8 @@
+import {sameWorkspaceValue as equal} from "./workspace.js";
+
 // Values passed here are validated, canonical field values. A missing field
 // means it was not supplied by that source. An explicit null means it was cleared.
 const hasField = (record, field) => Object.hasOwn(record, field);
-const equal = (first, second) => JSON.stringify(first) === JSON.stringify(second);
 
 function direction(previous, local, shared, known) {
   if (equal(local, shared)) return null;

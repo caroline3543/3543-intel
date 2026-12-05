@@ -9,6 +9,9 @@ export default async function handler(req,res) {
   if (access.role !== 'leader' || access.workspaceId !== '3573-leaders' || !sameOrigin(req))
     return respond(res,403,{error:'Organiser access is required.'});
   if (req.method !== 'POST') return respond(res,405,{error:'Method not allowed'});
+  const draftScope = req.headers['x-caroline-draft-scope'];
+  if ((draftScope !== undefined || ['batch','rally'].includes(req.body?.type)) && draftScope !== access.actor)
+    return respond(res,403,{code:'draft_session_changed',error:'Sign in again to open Castle Battle.'});
   if (!validCastleOperation(req.body)) return respond(res,400,{error:'Invalid availability change.'});
   const isPreview = isAttendancePreview();
   const config = isPreview ? attendancePreviewConfig() : gameApiConfig();
@@ -32,7 +35,7 @@ export default async function handler(req,res) {
       const response=await bridgeResponse({action:'castle-availability',operation:req.body});
       if(response.status===402)return quotaRestricted(res);
       const result=await response.json();
-      const legacy=response.status===400&&result.error==='Invalid save request';
+      const legacy=response.status===400&&['Invalid save request','Invalid availability change.'].includes(result.error);
       const missingPatch=response.status===501&&result.code==='castle_patch_unavailable';
       if(!legacy&&!missingPatch){
         if(![200,400,409,503].includes(response.status))throw Error('Shared availability unavailable.');

@@ -1,3 +1,4 @@
+import {useCastleReadiness} from './castle/useCastleReadiness.js';
 import {sameWorkspaceValue} from '../shared/workspace.js';
 import {readEventDraft,writeEventDraft,discardEventDraft,prepareDraftRecovery,recoverStoredEventDraft} from './temporaryEventDraft.js';
 import {loadTemporaryRosters,saveTemporaryRosters} from './temporaryRosters.js';
@@ -145,13 +146,16 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
   const [exporting,setExporting]=useState(false);
   const filteredRoster=useRef(null);
   const localInitial=useRef(null);if(!localInitial.current)localInitial.current=loadFromStorage(empty);
-  const {data,setData:setSharedData,sync,receiveAttendance,publish,join,retry,resolve,recoverDraft}=useSharedWorkspace(localInitial.current);
+  const {data,saveTransfer,setData:setSharedData,sync,receiveAttendance,publish,join,retry,resolve,recoverDraft}=useSharedWorkspace(localInitial.current);
   const [pendingRosterSnapshots,setPendingRosterSnapshots]=useState(()=>loadTemporaryRosters(sessionStorage));
   const pendingCandidate=pendingRosterSnapshots?preparePriorityRefresh(data,pendingRosterSnapshots):null;
   const pendingRoster=pendingCandidate?.succeeded?.length?pendingCandidate:null;
   const [pendingView,setPendingView]=useState('members');
   const [temporaryPlan,setTemporaryPlan]=useState(null);
   const [draftScope,setDraftScope]=useState(null);
+  const [castleScope,setCastleScope]=useState(null);
+  const canEditCastle=sync.joined&&!sync.conflicts?.length;
+  const castleSync=useCastleReadiness({board:castleBoard(sync.base||data),revision:sync.revision,canEdit:canEditCastle,draftScope:castleScope});
   const [storedDraft,setStoredDraft]=useState(null);
   const [draftNotice,setDraftNotice]=useState('');
   const draftRef=useRef(null);
@@ -163,6 +167,8 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
     let active=true;
     fetch('/api/session',{credentials:'same-origin',cache:'no-store'}).then(r=>r.json()).then(result=>{
       if(!active||!result.authenticated||!result.draftScope)return;
+      setCastleScope(typeof result.draftScope==='string'?result.draftScope:result.draftScope.principal);
+      if(typeof result.draftScope==='string')return;
       let saved;try{saved=readEventDraft(window.localStorage,result.draftScope);}catch{saved={status:'unavailable'};}
       if(saved.status==='available'){savedDraftRef.current=saved.draft;setStoredDraft(saved.draft);}
       else if(saved.status!=='empty'){setDraftNotice('Your saved event plan could not be opened on this device.');return;}
@@ -542,8 +548,8 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
     {tab==='tal'&&<PlanOrganisers players={players} attribution={data.talPlan?.attribution} onRestore={sync.joined&&!sync.dirty&&!sync.syncing?async request=>{const result=await recoverDraft(shared=>!sameWorkspaceValue(shared.talPlan,data.talPlan)?{status:'conflict'}:{status:'ready',data:{...shared,talPlan:{...shared.talPlan,restoreVersion:request}}});window.alert(result.status==='saved'?'Previous version restored.':'Restoration not confirmed. Review the latest shared plan before trying again.');}:null} onAssign={data.talPlan&&sync.joined?request=>{window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:'tal',section:'organisers'}}));return setSharedData(prev=>({...prev,talPlan:{...prev.talPlan,organiserAssignment:request}}));}:null}/>}
     {['foundry','canyon'].includes(tab)&&<details style={{margin:'8px 16px'}}><summary>Event organisers</summary>{Object.entries(data.foundry?.eventPlans||{}).filter(([key])=>{try{return JSON.parse(key)[0]===tab;}catch{return false;}}).map(([key,plan])=>{const [,alliance,legion]=JSON.parse(key);return <PlanOrganisers players={players} key={key} label={alliance+' · Legion '+legion} attribution={plan.attribution} attendanceActivity={Object.entries(data.foundry?.attendanceOperations||{}).filter(([,receipt])=>receipt.occurrenceId===plan.occurrenceId&&receipt.organiser?.name).map(([id,receipt])=>({...receipt,id}))} onRestore={sync.joined&&!sync.dirty&&!sync.syncing?async request=>{const result=await recoverDraft(shared=>{const current=shared.foundry?.eventPlans?.[key];if(!sameWorkspaceValue(current,plan))return {status:'conflict'};return {status:'ready',data:{...shared,foundry:{...shared.foundry,eventPlans:{...shared.foundry.eventPlans,[key]:{...current,restoreVersion:request}}}}};});window.alert(result.status==='saved'?'Previous version restored.':'Restoration not confirmed. Review the latest shared plan before trying again.');}:null} onAssign={sync.joined?request=>{window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:tab,section:'organisers'}}));return setSharedData(prev=>{const current=prev.foundry?.eventPlans?.[key];if(!current||current.occurrenceId!==plan.occurrenceId)return prev;return {...prev,foundry:{...prev.foundry,eventPlans:{...prev.foundry.eventPlans,[key]:{...current,organiserAssignment:request}}}};});}:null}/>;})}</details>}
     {tab==='svs'&&<SvsComparison players={players} lastLabSummary={data.settings?.compareLabTop100||null} onLabSummary={summary=>setData(prev=>({...prev,settings:{...prev.settings,compareLabTop100:summary}}))}/>}
-    {tab==='castle'&&<CastleJoinerFinder players={players} board={castleBoard(sync.base||data)} revision={sync.revision}
-      initialAlliance={attendanceTarget?.alliance} canEdit={sync.joined&&!sync.conflicts?.length} haptic={()=>tapFeedback(preferences.haptics)}/>}
+    {tab==='castle'&&<CastleJoinerFinder players={players} sync={castleSync} workspace={sync.base||data}
+      initialAlliance={attendanceTarget?.alliance} canEdit={canEditCastle} haptic={()=>tapFeedback(preferences.haptics)}/>}
     {['foundry','canyon'].filter(kind=>tab===kind||returnToPlanner===kind).map(kind=><div key={kind} style={{display:tab===kind?'block':'none'}}>
       <EventPlanner attendanceRevision={sync.revision} attendanceTarget={attendanceTarget} onAttendanceUpdate={saveAttendance} extractionInstructions={data.settings?.rosterExtractionInstructions} onSaveExtractionInstructions={value=>setSharedData(prev=>({...prev,settings:{...prev.settings,rosterExtractionInstructions:value}}))} kind={kind} players={activePlayers} attendancePlayers={players} storage={data.foundry}
         onUpdate={action=>{window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:tab,section:action.roleChanges?'registration':action.assignments?'assignments':action.teams?'teams':'overview'}}));return setData(prev=>updateEventPlanner(prev,action));}} onScreenshotUpdate={saveScreenshotImport} onRememberOcrAlias={rememberOcrAlias} teamworkPreferences={data.talTeamPreferences||{}}
@@ -564,7 +570,7 @@ function Members({organiser,onLogout,error,preferences,onPreferencesChange}){
     {tab==='tal'&&<section aria-label="Tundra Arms League under development" style={{minHeight:'60vh',display:'flex',alignItems:'center',justifyContent:'center',padding:'32px 20px',textAlign:'center'}}><div style={{maxWidth:320}}><div style={{width:64,height:64,display:'grid',placeItems:'center',borderRadius:20,background:'#203449',margin:'0 auto 18px',color:C.icy}}><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h2 style={{fontSize:22,margin:'0 0 8px'}}>Tundra Arms League</h2><p style={{color:C.icy,fontSize:14,margin:'0 0 8px'}}>Under development</p><p style={{color:'#B8C8D5',fontSize:14,lineHeight:1.5,margin:0}}>TAL planning is temporarily unavailable while improvements are being made.</p></div></section>}
     </div>}
     </div>
-    {workspaceOpen&&<WorkspaceOptions updateWorkspace={setSharedData} sync={sync} data={data} status={syncStatus} membership={membership} schedule={membershipSchedule}
+    {workspaceOpen&&<WorkspaceOptions saveTransfer={saveTransfer} updateWorkspace={setSharedData} sync={sync} data={data} status={syncStatus} membership={membership} schedule={membershipSchedule}
       action={refreshAction} refreshNotice={refreshNotice} sheet={sheet} onSheetSync={sheet.syncNow} onRefresh={refreshAction.label==='Retry failed updates'&&!failedAlliances.current.length&&!sync.issue?membership.start:refreshPriorityRosters}
       onReview={()=>{setWorkspaceOpen(false);navigate('members');setMembershipReview(n=>n+1);}} onExport={backup} exporting={exporting} canExportFiltered={tab==='members'&&!sheet.fallback} canExportTal={tab==='tal'}
       onPublish={publish} onJoin={join} onRetry={syncNow} onResolve={resolve} onClose={()=>setWorkspaceOpen(false)} onLogout={()=>{saveTemporaryRosters(sessionStorage,null);onLogout();}}
