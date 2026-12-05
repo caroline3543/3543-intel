@@ -1,3 +1,4 @@
+import {leadershipAppsScriptConfig} from '../server/leadershipAppsScript.js';
 import {accessContext,respond,sameOrigin} from '../server/access.js';
 import {authorizedSheetCron,readLeadershipChanges,spreadsheetConfig,spreadsheetStatus,syncSpreadsheet} from '../server/playerSpreadsheet.js';
 import {failureKind,systemMessage} from '../shared/systemMessages.js';
@@ -14,8 +15,9 @@ export default async function handler(req,res){
   try{
     if(cron&&!config?.writesEnabled)return respond(res,200,{enabled:false});
     if(req.method==='GET'&&req.query?.leadership==='1'){
-      if(!config?.email||!config.privateKey)return respond(res,503,{error:'Google Sheets credentials are missing.'});
-      return respond(res,200,await readLeadershipChanges(config));
+      const appsScript=leadershipAppsScriptConfig();
+      if(!appsScript&&(!config?.email||!config.privateKey))return respond(res,503,{error:'Google Sheets credentials are missing.'});
+      return respond(res,200,await readLeadershipChanges(config,appsScript));
     }
     if(req.method==='GET'&&!cron)return respond(res,200,await spreadsheetStatus(config,{fallback}));
     if(!config)return respond(res,503,{error:systemMessage('sheet').description});

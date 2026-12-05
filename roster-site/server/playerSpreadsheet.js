@@ -1,3 +1,4 @@
+import {readAppsScriptDirectories} from './leadershipAppsScript.js';
 import {createSign,randomUUID,timingSafeEqual} from 'node:crypto';
 import {gameApiConfig} from './gameApi.js';
 import {allianceTabs,directoryHeaders} from '../shared/leadershipWorkbook.js';
@@ -150,12 +151,13 @@ export async function syncSpreadsheet(config,actor,now=new Date()){
   }finally{try{await lease(config,actor,'release',id);}catch{console.warn('player_spreadsheet_lease_release_unavailable');}}
 }
 
-export async function readLeadershipChanges(config) {
+export async function readLeadershipChanges(config, appsScript) {
   const queries = new URLSearchParams({valueRenderOption: 'FORMULA'});
   for (const name of allianceTabs) queries.append('ranges', range(name, 'A1', 'K' + gridLimit));
-  const data = await google(config, '/values:batchGet?' + queries);
+  const data = appsScript ? null : await google(config, '/values:batchGet?' + queries);
+  const directoryRows = appsScript ? await readAppsScriptDirectories(appsScript) : null;
   const grids = allianceTabs.map((name, index) => {
-    const [header, ...rows] = data.valueRanges?.[index]?.values ?? [];
+    const [header, ...rows] = directoryRows?.[index] ?? data?.valueRanges?.[index]?.values ?? [];
     if (!header || !sameCells(directoryHeaders.slice(0, 11), header)) {
       throw Object.assign(Error('Leadership directory layout changed'), {status: 422});
     }
