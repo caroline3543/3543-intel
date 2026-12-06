@@ -73,7 +73,7 @@ function compareRosterPlayers(a,b,field,direction) {
   return (av-bv)*order || fallback();
 }
 
-export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,roles,onSaveCustomRoles,onSavePlayer,onRememberOcrAlias,onUpdatePlayers,onDeletePlayer,onGoToIntel,showToast,onLoadAlliance,legionPlan,onRefreshLegion,legionRefresh,teamworkPreferences,onSaveTeamworkPreferences,enable3573Tracking=false,transferEvents=[],membershipReviewRequest=0,onVisiblePlayers,browseState}) {
+export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,roles,onSaveCustomRoles,onSavePlayer,onRememberOcrAlias,onUpdatePlayers,onDeletePlayer,onGoToIntel,showToast,onLoadAlliance,legionPlan,onRefreshLegion,legionRefresh,teamworkPreferences,onSaveTeamworkPreferences,enable3573Tracking=false,transferEvents=[],membershipReviewRequest=0,onVisiblePlayers,browseState,adaptiveLayout=false}) {
   const [search,setSearch]=useState(()=>browseState?.current?.search??'');
   const [filters,setFilters]=useState(()=>browseState?.current?.filters??{...EMPTY_FILTERS});
   const [filtersOpen,setFiltersOpen]=useState(false);
@@ -89,6 +89,7 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
   const [sortDirection,setSortDirection]=useState(()=>browseState?.current?.sortDirection??'asc');
   const [viewingPlayer,setViewingPlayer]=useState(null);
   const [profileOpen,setProfileOpen]=useState(false);
+  const profileOpener=useRef(null);
   const [playerLookup,setPlayerLookup]=useState({status:'idle'});
   async function checkPlayerName(player){
     const fid=String(player?.fid||'').trim();
@@ -155,7 +156,7 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
   useEffect(()=>{
     if(!initialPlayerId)return;
     const player=players.find(p=>p.id===initialPlayerId);
-    if(player){setViewingPlayer(player);setProfileOpen(true);}
+    if(player){profileOpener.current=null;setViewingPlayer(player);setProfileOpen(true);}
     onInitialPlayerOpened?.();
   },[initialPlayerId,players,onInitialPlayerOpened]);
   // Keep open profiles current after API refreshes and manual edits.
@@ -226,7 +227,7 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
     showToast?.(chosen.length+' player(s) reassigned; API warnings remain active');
     stopSelection();
   }
-  function openProfile(player){setViewingPlayer(player);setPlayerLookup({status:'idle'});setProfileOpen(true);}
+  function openProfile(player,opener=document.activeElement){profileOpener.current=opener;setViewingPlayer(player);setPlayerLookup({status:'idle'});setProfileOpen(true);}
   function savePlayer(player){onSavePlayer(player);setViewingPlayer(player);}
   async function copyRoster(){
     try{
@@ -234,13 +235,18 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
       showToast?.(`Copied ${visible.length} players`);
     }catch{showToast?.('Unable to copy. Try again.','error');}
   }
-  function card(player){return <PlayerCard showMembershipFreshness={enable3573Tracking} key={player.id} player={player} sortDetail={sortDetail(player,sort)} sortField={sort} showId={showIds} roles={roles} onClick={()=>selecting?toggle(player.id):openProfile(player)} onDelete={onDeletePlayer} missingCount={(filters.review||sort==='review')?troopGaps(player).length+!player.fid+!player.allianceTag:0} onOpenFields={()=>openProfile(player)} bulkMode={selecting} isSelected={selected.has(player.id)} onToggleRallyLead={()=>onSavePlayer({...player,roles:player.roles?.includes('Rally Lead')?(player.roles||[]).filter(r=>r!=='Rally Lead'):[...(player.roles||[]),'Rally Lead']})}/>;}
+  function renderCards(list){
+    const cards=list.map(card);
+    return adaptiveLayout?<div className="caroline-roster-cards">{cards}</div>:cards;
+  }
+  function card(player){return <PlayerCard showMembershipFreshness={enable3573Tracking} key={player.id} player={player} sortDetail={sortDetail(player,sort)} sortField={sort} showId={showIds} roles={roles} onClick={event=>selecting?toggle(player.id):openProfile(player,event.currentTarget)} onDelete={onDeletePlayer} missingCount={(filters.review||sort==='review')?troopGaps(player).length+!player.fid+!player.allianceTag:0} onOpenFields={()=>openProfile(player)} bulkMode={selecting} isSelected={selected.has(player.id)} onToggleRallyLead={()=>onSavePlayer({...player,roles:player.roles?.includes('Rally Lead')?(player.roles||[]).filter(r=>r!=='Rally Lead'):[...(player.roles||[]),'Rally Lead']})}/>;}
   const groups=[
     {name:'Rally leaders',members:displayed.filter(p=>p.roles?.includes('Rally Lead')&&!p.blacklisted)},
     {name:'Joiners',members:displayed.filter(p=>!p.roles?.includes('Rally Lead')&&!p.blacklisted)},
     {name:'Excluded from battle plans',members:displayed.filter(p=>p.blacklisted)},
   ];
-  return <div style={{padding:'5px 16px 0'}}>
+  return <div className={adaptiveLayout?'caroline-roster-layout':undefined} data-player-open={adaptiveLayout&&profileOpen&&currentPlayer?'':undefined}>
+    <div className={adaptiveLayout?'caroline-roster-column':undefined} style={{padding:'5px 16px 0'}}>
     {players.length>0 && <>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',margin:'3px 0 8px'}}><h2 style={{fontSize:20,letterSpacing:'-.03em',margin:0}}>Members</h2><button style={{background:'transparent',border:0,color:C.gold,fontSize:12,fontWeight:650,minHeight:38,padding:'5px 0 5px 10px'}} aria-expanded={optionsOpen} onClick={()=>setOptionsOpen(v=>!v)}>☷ Options</button></div>
       <PlayerSearch label="Search roster" players={players} value={search} onChange={setSearch} onSelect={p=>{setSearch(p.fid||p.username||p.alias);openProfile(p);}}/>
@@ -312,10 +318,11 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
     {!players.length && <section style={{textAlign:'center',padding:'32px 0'}}><h2 style={{fontSize:20}}>Load your alliance roster</h2><p style={{fontSize:16,color:C.icy,lineHeight:1.5}}>Choose an alliance to retrieve its players and available game data.</p><button style={{...button,background:C.gold,color:C.bg}} onClick={onLoadAlliance}>Load alliance</button></section>}
     {players.length>0&&!visible.length && <p style={{textAlign:'center',padding:24,color:C.icy}}>No players match. Clear filters or try another search.</p>}
     {trackingView!=='current'&&displayed.map(p=><div key={p.id} style={{background:C.card,borderRadius:12,padding:12,marginBottom:9}}><div style={{fontWeight:700,overflowWrap:'anywhere'}}>{p.username||p.alias||p.fid||'Unknown player'}</div><div style={{fontSize:12,color:C.icy,margin:'5px 0 10px'}}>ID {p.fid||p.id} · Last known alliance: {p.lastKnownAlliance||p.allianceTag||'Unknown'}{trackingView==='transferred'&&p.transferDestinationState?' · State '+p.transferDestinationState+(p.transferDestinationAlliance?' · '+p.transferDestinationAlliance:''):''}{trackingView==='review'&&reviewReasons.get(p.id)?' · '+reviewReasons.get(p.id):''}</div>{trackingView==='review'&&<div style={{fontSize:12,color:C.icy,marginBottom:8}}>Last online: {onlineLabel(p)} · Membership verified: {verifiedMembershipTime(p)?new Date(verifiedMembershipTime(p)).toLocaleString():'No verified timestamp'}</div>}{(trackingView==='review'||trackingView==='transferred')&&<div style={{marginBottom:10}}><button type="button" style={button} disabled={locationChecks[p.id]?.status==='loading'} onClick={()=>checkLocation(p)}>{locationChecks[p.id]?.status==='loading'?'Checking…':'Find current location'}</button>{locationChecks[p.id]?.status==='verified'&&<p role="status" style={{fontSize:13,color:C.icy}}>Confirmed: State {locationChecks[p.id].state} · {locationChecks[p.id].tag||'No alliance'} · {new Date(locationChecks[p.id].at).toLocaleString()}</p>}{locationChecks[p.id]?.status==='error'&&<p role="alert" style={{fontSize:12,color:C.red}}>{locationChecks[p.id].message}</p>}{locationChecks[p.id]?.status==='verified'&&<button type="button" style={{...button,marginLeft:7}} onClick={()=>applyLocation(p)}>{locationChecks[p.id].state==='3573'?(locationChecks[p.id].tag?'Confirm current alliance':'Confirm no alliance'):'Confirm transfer to state '+locationChecks[p.id].state}</button>}</div>}<div style={{display:'flex',gap:7,flexWrap:'wrap'}}>{trackingView==='review'&&<button style={button} onClick={()=>openProfile(p)}>Open profile</button>}{trackingView==='review'&&p.membershipStatus==='transfer_review'&&<button style={button} onClick={()=>{onSavePlayer(moveReviewedPlayerToNoAlliance(p));showToast?.('Moved to No alliance; previous alliance preserved');}}>Move to No alliance</button>}{trackingView==='review'&&<button style={button} disabled={!(locationChecks[p.id]?.status==='verified'&&locationChecks[p.id]?.state!=='3573')} onClick={()=>applyLocation(p)}>Confirm transferred out</button>}<button style={button} onClick={()=>{if(trackingView==='transferred'){const found=locationChecks[p.id];if(found?.status==='verified'&&found.state==='3573')applyLocation(p);else showToast?.('Verify the player has returned to 3573 before restoring.');}else markMembership(p,'active');}}>{trackingView==='transferred'?'Restore after verification':'Keep in 3573'}</button></div></div>)}
-    {(!enable3573Tracking||trackingView==='current')&&(grouped?groups.filter(g=>g.members.length).map(group=><section key={group.name}><h3 style={{fontSize:16,color:C.icy}}>{group.name} · {group.members.length}</h3>{group.members.map(card)}</section>):displayed.map(card))}
+    {(!enable3573Tracking||trackingView==='current')&&(grouped?groups.filter(g=>g.members.length).map(group=><section key={group.name}><h3 style={{fontSize:16,color:C.icy}}>{group.name} · {group.members.length}</h3>{renderCards(group.members)}</section>):renderCards(displayed))}
     {(!enable3573Tracking||trackingView==='current')&&visibleCount<visible.length&&<div ref={loadRef} role="status" style={{textAlign:'center',padding:18,color:C.icy,fontSize:13}}>Showing {displayed.length} of {visible.length} · More players load as you scroll <button style={{...button,marginLeft:8}} onClick={()=>setVisibleCount(n=>Math.min(n+20,visible.length))}>Load more</button></div>}
     {filtersOpen && <RosterFilters allianceTags={enable3573Tracking?allStateAllianceTags:undefined} players={players} roles={roles} filters={filters} onChange={next=>setFilters(next)} onClose={()=>setFiltersOpen(false)} count={visible.length}/>}
-    {enable3573Tracking ? profileOpen&&currentPlayer&&<SoftDarkProfile key={currentPlayer.id} player={currentPlayer} players={players} events={events} talRecord={legionPlan?.records?.[currentPlayer.id]} onClose={()=>setProfileOpen(false)} onSave={savePlayer} onRememberOcrAlias={onRememberOcrAlias} teamworkPreferences={teamworkPreferences} onSaveTeamworkPreferences={onSaveTeamworkPreferences}/> : <ProfileView player={currentPlayer} playerLookup={playerLookup} onCheckPlayerName={checkPlayerName} onApplyCheckedName={applyCheckedName} players={players} teamworkPreferences={teamworkPreferences} onSaveTeamworkPreferences={onSaveTeamworkPreferences} roles={roles} open={profileOpen} onClose={()=>setProfileOpen(false)} onEdit={()=>{setProfileOpen(false);setEditingPlayer(currentPlayer);}} events={events} onOpenLeaderProfile={()=>setLeaderOpen(true)} onSave={savePlayer}/>}
+    </div>
+    {enable3573Tracking ? profileOpen&&currentPlayer&&<SoftDarkProfile adaptiveLayout={adaptiveLayout} returnFocus={profileOpener.current} key={currentPlayer.id} player={currentPlayer} players={players} events={events} talRecord={legionPlan?.records?.[currentPlayer.id]} onClose={()=>setProfileOpen(false)} onSave={savePlayer} onRememberOcrAlias={onRememberOcrAlias} teamworkPreferences={teamworkPreferences} onSaveTeamworkPreferences={onSaveTeamworkPreferences}/> : <ProfileView player={currentPlayer} playerLookup={playerLookup} onCheckPlayerName={checkPlayerName} onApplyCheckedName={applyCheckedName} players={players} teamworkPreferences={teamworkPreferences} onSaveTeamworkPreferences={onSaveTeamworkPreferences} roles={roles} open={profileOpen} onClose={()=>setProfileOpen(false)} onEdit={()=>{setProfileOpen(false);setEditingPlayer(currentPlayer);}} events={events} onOpenLeaderProfile={()=>setLeaderOpen(true)} onSave={savePlayer}/>}
     <RallyLeaderProfileSheet player={currentPlayer} open={leaderOpen} onClose={()=>setLeaderOpen(false)} onSave={savePlayer}/>
     <PlayerSheet open={!!editingPlayer} player={editingPlayer} roles={roles} onClose={()=>setEditingPlayer(null)} onSave={savePlayer} existingTags={[...new Set(players.map(p=>p.allianceTag).filter(Boolean))]} existingPlayers={players} onOpenExisting={openProfile} onGoToIntel={onGoToIntel}/>
     <RoleManagerSheet open={rolesOpen} onClose={()=>setRolesOpen(false)} roles={roles} onSaveCustomRoles={onSaveCustomRoles} players={players} onUpdatePlayers={onUpdatePlayers}/>

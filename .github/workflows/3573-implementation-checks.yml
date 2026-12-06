@@ -15,6 +15,7 @@ on:
       - release/3573-membership-integration
       - work/3573-compare-live-data-redesign
       - work/3573-workspace-player-sheets
+      - work/3573-frontend-consolidation-3
 
 permissions:
   contents: read
@@ -53,6 +54,19 @@ jobs:
 
       - name: Workspace redesign and mobile captures
         run: node tests/3573-workspace-browser.mjs
+
+      - name: Adaptive navigation and player profile acceptance
+        run: |
+          ADAPTIVE_CAPTURE_DIR=adaptive-layout-captures node tests/3573-adaptive-layout-browser.mjs
+          node tests/3573-adaptive-layout-browser.mjs --webkit
+
+      - name: Upload adaptive layout browser captures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: 3573-adaptive-layout-captures
+          path: adaptive-layout-captures/
+          if-no-files-found: ignore
 
       - name: Bulk import mobile and desktop interaction test
         run: node tests/3573-bulk-import-browser.mjs

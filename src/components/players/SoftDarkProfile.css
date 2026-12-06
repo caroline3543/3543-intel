@@ -97,3 +97,23 @@
 .soft-profile .soft-profile-data-row > span {color: var(--profile-text) !important;}
 .soft-profile .soft-profile-data-row + .soft-profile-data-row {border-top: 1px solid var(--profile-line);}
 .soft-profile-row .soft-profile-edit {margin-left: 6px;}
+
+.soft-profile-backdrop > .soft-profile {
+  height:min(94dvh,calc(var(--profile-visual-height,100dvh) * .94));
+  margin-bottom:var(--profile-visual-offset,0px);
+}
+.soft-profile-inspector {
+  position:sticky;
+  top:max(12px,env(safe-area-inset-top));
+  min-width:0;
+}
+.soft-profile-inspector > .soft-profile {
+  max-width:none;
+  height:auto;
+  max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - 12px);
+  border-radius:16px;
+}
+.soft-profile-inspector > .soft-profile:focus-visible {
+  outline:2px solid var(--profile-accent);
+  outline-offset:2px;
+}

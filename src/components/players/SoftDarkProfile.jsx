@@ -1,5 +1,5 @@
 import {EVENT_NAMES,formatPlannerPower} from '../../services/eventPlanner.js';
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {ALLIANCE_RANKS} from '../../utils/constants.js';
 import {verifiedMembershipTime} from '../../services/rosterViewService.js';
 import {providerField} from '../../services/gameLanguageService.js';
@@ -132,7 +132,9 @@ function More({player,onSave,canFetchEquipment}) {
   </ProfileSection>;
 }
 
-export function SoftDarkProfile({player,onClose,events = [],onSave,players,teamworkPreferences,onSaveTeamworkPreferences,canFetchEquipment=true,talRecord,onRememberOcrAlias}) {
+const inspectorQuery='(min-width:1024px)';
+
+export function SoftDarkProfile({player,onClose,adaptiveLayout=false,returnFocus,events = [],onSave,players,teamworkPreferences,onSaveTeamworkPreferences,canFetchEquipment=true,talRecord,onRememberOcrAlias}) {
   const [aliasDraft,setAliasDraft]=useState('');
   const [aliasBusy,setAliasBusy]=useState(false);
   const [editingAlias,setEditingAlias]=useState(null);
@@ -153,34 +155,67 @@ export function SoftDarkProfile({player,onClose,events = [],onSave,players,teamw
   const panel = useRef(null);
   const close = useRef(onClose);
   close.current = onClose;
+  const [docked,setDocked] = useState(()=>adaptiveLayout&&window.matchMedia(inspectorQuery).matches);
+  useLayoutEffect(()=>{
+    if(!adaptiveLayout)return;
+    const query=window.matchMedia(inspectorQuery);
+    const update=()=>setDocked(query.matches);
+    query.addEventListener('change',update);
+    update();
+    return ()=>query.removeEventListener('change',update);
+  },[adaptiveLayout]);
+  useLayoutEffect(()=>{
+    const previous=returnFocus??document.activeElement;
+    panel.current.focus({preventScroll:true});
+    return ()=>{if(previous?.isConnected)previous.focus({preventScroll:true});};
+  },[returnFocus]);
   useEffect(() => {
-    const previous = document.activeElement;
-    const sheet = panel.current;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    sheet.focus({preventScroll:true});
-    function handleKey(event) {
-      if (event.defaultPrevented) return;
-      if (event.key === 'Escape') {event.preventDefault();close.current();}
-      if (event.key !== 'Tab') return;
-      const controls = [...sheet.querySelectorAll('button,input,select,textarea,summary,a[href]')]
-        .filter(el => !el.matches(':disabled') && el.getClientRects().length && !el.closest('details:not([open]) :not(summary)'));
-      const first = controls[0], last = controls.at(-1);
-      if (event.shiftKey && [first,sheet].includes(document.activeElement)) {event.preventDefault();last?.focus();}
-      else if (!event.shiftKey && document.activeElement === last) {event.preventDefault();first?.focus();}
+    const sheet=panel.current;
+    const previousOverflow=document.body.style.overflow;
+    const viewport=window.visualViewport;
+    function resizeSheet(){
+      if(!viewport||viewport.scale!==1){
+        sheet.style.removeProperty('--profile-visual-height');
+        sheet.style.removeProperty('--profile-visual-offset');
+        return;
+      }
+      sheet.style.setProperty('--profile-visual-height',viewport.height+'px');
+      sheet.style.setProperty('--profile-visual-offset',Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop)+'px');
     }
-    sheet.addEventListener('keydown',handleKey);
-    return () => {
-      document.body.style.overflow = overflow;
-      sheet.removeEventListener('keydown',handleKey);
-      previous?.focus();
+    if(!docked){
+      document.body.style.overflow='hidden';
+      resizeSheet();
+      viewport?.addEventListener('resize',resizeSheet);
+      viewport?.addEventListener('scroll',resizeSheet);
+    }
+    function handleKey(event) {
+      if(event.defaultPrevented)return;
+      if(event.key==='Escape'){event.preventDefault();close.current();return;}
+      if(docked||event.key!=='Tab')return;
+      const controls=[...sheet.querySelectorAll('button,input,select,textarea,summary,a[href]')]
+        .filter(el=>!el.matches(':disabled')&&el.getClientRects().length&&!el.closest('details:not([open]) :not(summary)'));
+      const first=controls[0],last=controls.at(-1);
+      if(event.shiftKey&&[first,sheet].includes(document.activeElement)){event.preventDefault();last?.focus();}
+      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
+    }
+    const keyboardTarget=sheet;
+    keyboardTarget.addEventListener('keydown',handleKey);
+    return ()=>{
+      keyboardTarget.removeEventListener('keydown',handleKey);
+      if(!docked){
+        document.body.style.overflow=previousOverflow;
+        viewport?.removeEventListener('resize',resizeSheet);
+        viewport?.removeEventListener('scroll',resizeSheet);
+        sheet.style.removeProperty('--profile-visual-height');
+        sheet.style.removeProperty('--profile-visual-offset');
+      }
     };
-  },[]);
+  },[docked]);
   const name = player.username || player.alias || 'Unknown';
   const verified = profileAge(verifiedMembershipTime(player));
   const lab = player.providerRankings?.labyrinth;
-  return <div className="soft-profile-backdrop" onClick={onClose}>
-    <section className="soft-profile" role="dialog" aria-modal="true" aria-label={`Player profile: ${name}`} ref={panel} tabIndex={-1} onClick={event => event.stopPropagation()}>
+  return <div className={docked?'soft-profile-inspector':'soft-profile-backdrop'} onClick={docked?undefined:onClose}>
+    <section className="soft-profile" role={docked?'region':'dialog'} aria-modal={docked?undefined:true} aria-label={`Player profile: ${name}`} ref={panel} tabIndex={-1} onClick={event => event.stopPropagation()}>
       <header className="soft-profile-header">
         <PlayerAvatar player={player} size={37} color="#a7cdfa"/>
         <div className="soft-profile-name"><h2>{name}</h2><span>{[player.allianceTag || (verified ? 'No Alliance' : ''),player.furnaceLevel].filter(Boolean).join(' · ')}</span></div>

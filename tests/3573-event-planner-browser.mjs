@@ -189,8 +189,8 @@ try {
     await verifySwap(page,'Blue','Purple');
     const purple=page.getByRole('heading',{name:/^Purple team/});
     await purple.waitFor();
-    await page.getByRole('button',{name:/Move Northvale to another team/}).click();
-    await page.getByRole('group',{name:'Move Northvale to',exact:true}).getByRole('button',{name:'Purple',exact:true}).click();
+    await page.getByRole('button',{name:/Move Northvale to another team/}).press('Enter');
+    await page.getByRole('group',{name:'Move Northvale to',exact:true}).getByRole('button',{name:'Purple',exact:true}).press('Enter');
     await page.locator('[data-team-card="Purple"]').getByText('Northvale',{exact:true}).waitFor();
     await count.getByRole('button',{name:'3',exact:true}).click();
     await page.getByRole('button',{name:'Auto-Balance 3 Teams'}).click();
