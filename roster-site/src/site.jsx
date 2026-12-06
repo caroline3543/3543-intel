@@ -1,5 +1,4 @@
-import {PRIORITY_ALLIANCES} from '../../src/services/state3573Alliances.js';
-import {refreshHistory,saveRefreshHistory,readRefreshReceipt,samePlayerUpdates} from './playerRefreshReceipt.js';
+import {usePriorityPlayerRefresh} from './usePriorityPlayerRefresh.js';
 import {ProfileSettings, ProfileSettingsButton, UnlinkedProfileCard} from './components/OrganiserProfile.jsx';
 import {useOrganiserProfile} from './organiserProfile.js';
 import {useCastleReadiness} from './castle/useCastleReadiness.js';
@@ -24,8 +23,8 @@ import {applyBattleAction} from './battle/model.js';
 import {withAutomaticRoles} from './tal/autoRoles.js';
 import {fetchMightpulsePlayer} from '../../src/services/mightpulseService.js';
 import {WorkspaceOptions} from './components/WorkspaceOptions.jsx';
-import {describeWorkspace,membershipAction,relativeTime} from './components/workspaceState.js';
-import {failureKind,publicFailure,systemMessage} from '../shared/systemMessages.js';
+import {describeWorkspace,relativeTime} from './components/workspaceState.js';
+import {publicFailure,systemMessage} from '../shared/systemMessages.js';
 import {usePlayerSpreadsheet} from './usePlayerSpreadsheet.js';
 import {plannedMemberIds} from '../../src/services/talRosterService.js';
 import {useSharedWorkspace} from './useSharedWorkspace.js';
@@ -34,7 +33,7 @@ import {BottomNav} from './components/BottomNav.jsx';
 import {NameChanges} from './components/NameChanges.jsx';
 import {mightpulseRequest} from '../../src/services/mightpulseService.js';
 import {applyPlayerDetails} from '../../src/services/playerDetailsService.js';
-import {useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {TalTab} from './tal/TalTab.jsx';
 import {newPlan} from './tal/planner.js';
 import {AllianceSetup,DEFAULT_ALLIANCES} from './components/AllianceSetup.jsx';
@@ -155,17 +154,40 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const labBusy=useRef(false);
   const refreshing=useRef(false),stopRefresh=useRef(false);
   const [attendanceTarget,setAttendanceTarget]=useState(null);
-  function navigate(id,target=null){setAttendanceTarget(target);setReturnToPlanner(null);setTab(id==='teams'?'tal':id);window.scrollTo?.({top:0,behavior:'instant'});}
+  const memberBrowsing=useRef(null);
+  const tabScroll=useRef({});
+  const scrollOnNextTab=useRef(null);
+  function navigate(id,target=null){
+    const next=id==='teams'?'tal':id;
+    setAttendanceTarget(target);
+    setReturnToPlanner(null);
+    if(next===tab){window.scrollTo?.({top:0,behavior:'instant'});return;}
+    tabScroll.current[tab]=window.scrollY||0;
+    scrollOnNextTab.current=target?0:(tabScroll.current[next]||0);
+    setTab(next);
+  }
+  useLayoutEffect(()=>{
+    if(scrollOnNextTab.current===null)return;
+    const top=scrollOnNextTab.current;
+    scrollOnNextTab.current=null;
+    window.scrollTo?.({top,behavior:'instant'});
+  },[tab]);
   function openPlannerProfile(kind,id){foundryScroll.current=window.scrollY||0;setReturnToPlanner(kind);setInitialPlayerId(id);setTab('members');window.scrollTo?.({top:0,behavior:'instant'});}
   function backToPlanner(){setTab(returnToPlanner);setReturnToPlanner(null);requestAnimationFrame(()=>window.scrollTo?.({top:foundryScroll.current,behavior:'instant'}));}
   useEffect(()=>()=>{stopRefresh.current=true;},[]);
   const [tourOpen,setTourOpen]=useState(!preferences.tutorialSeen);
   const [exporting,setExporting]=useState(false);
   const filteredRoster=useRef(null);
+  const receiveVisiblePlayers=useCallback(rows=>{filteredRoster.current=rows;},[]);
   const localInitial=useRef(null);if(!localInitial.current)localInitial.current=loadFromStorage(empty);
   const {data,saveTransfer,setData:setSharedData,sync,receiveAttendance,publish,join,retry,resolve,recoverDraft}=useSharedWorkspace(localInitial.current);
-  const [pendingRosterSnapshots,setPendingRosterSnapshots]=useState(()=>loadTemporaryRosters(sessionStorage));
-  const pendingCandidate=pendingRosterSnapshots?preparePriorityRefresh(data,pendingRosterSnapshots):null;
+  const [pendingRosterSnapshots,updatePendingRosterSnapshots]=useState(()=>loadTemporaryRosters(sessionStorage));
+  const pendingSnapshots=useRef(pendingRosterSnapshots);
+  function setPendingRosterSnapshots(value){
+    pendingSnapshots.current=value;
+    updatePendingRosterSnapshots(value);
+  }
+  const pendingCandidate=useMemo(()=>pendingRosterSnapshots?preparePriorityRefresh(data,pendingRosterSnapshots):null,[data,pendingRosterSnapshots]);
   const pendingRoster=pendingCandidate?.succeeded?.length?pendingCandidate:null;
   const [pendingView,setPendingView]=useState('members');
   const [temporaryPlan,setTemporaryPlan]=useState(null);
@@ -320,88 +342,20 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const membership=useMembershipRefresh(sync.ready&&sync.joined);
   const [membershipReview,setMembershipReview]=useState(0);
   const [importing,setImporting]=useState(false),[deleting,setDeleting]=useState(null),[message,setMessage]=useState('');
-  const [rosterRefreshing,setRosterRefreshing]=useState(false);
-  const rosterRefreshLock=useRef(false);
-  const [refreshResult,setRefreshResult]=useState(null);
-  const failedAlliances=useRef([]);
-  const [refreshNotice,setRefreshNotice]=useState('');
-  const [refreshProgress,setRefreshProgress]=useState({});
-  const [refreshLog,setRefreshLog]=useState(refreshHistory);
-  function recordRefresh(entry){
-    setRefreshLog(previous=>{
-      const next=[entry,...previous].slice(0,12);
-      saveRefreshHistory(next);
-      return next;
-    });
-  }
+  const {rosterRefreshing,refreshResult,refreshNotice,refreshProgress,refreshLog,refreshAction,refreshPriorityRosters}=
+    usePriorityPlayerRefresh({sync,retry,blocked:!!legionRefresh||!sync.ready,retainSnapshots(snapshots){
+      const combined=new Map([...(pendingSnapshots.current||[]),...snapshots]);
+      const retained=saveTemporaryRosters(sessionStorage,combined);
+      setPendingRosterSnapshots(combined);
+      setPendingView('members');
+      return retained;
+    }});
   const sheet=usePlayerSpreadsheet(workspaceOpen,sync,retry);
   const {dirty}=sync;
   const syncStatus=describeWorkspace(sync,{},false,sheet.fallback,dirty);
   const syncLabel=({healthy:'Synced',updating:'Updating',pending:'Waiting to sync',fallback:'Spreadsheet data'})[syncStatus.kind]||'Check sync';
   const syncColor=syncStatus.kind==='healthy'?'#9DDDC6':syncStatus.kind==='updating'?C.icy:C.gold;
   const syncAge=relativeTime(sync.updatedAt);
-  useEffect(()=>{
-    if(!['limit','storage','provider','busy'].includes(refreshResult))return;
-    const timeout=setTimeout(()=>{setRefreshResult(null);setRefreshNotice('');},refreshResult==='busy'?10000:refreshResult==='provider'?60000:300000);
-    return ()=>clearTimeout(timeout);
-  },[refreshResult]);
-
-  async function refreshPriorityRosters(){
-    if(rosterRefreshLock.current)return;
-    // Refreshing game observations must never discard an unsaved event plan.
-    rosterRefreshLock.current=true;
-    setRosterRefreshing(true);
-    setRefreshNotice('');
-    setRefreshResult(null);
-    const tags=failedAlliances.current.length?failedAlliances.current:[...PRIORITY_ALLIANCES];
-    setRefreshProgress(Object.fromEntries(tags.map(tag=>[tag,'Checking'])));
-    const at=()=>new Date().toISOString();
-    try{
-      const response=await fetch('/api/priority-roster-refresh',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({tags,progress:true}),signal:AbortSignal.timeout(125000)});
-      const result=await readRefreshReceipt(response,(tag,verified)=>{
-        if(tags.includes(tag))setRefreshProgress(current=>({...current,[tag]:verified?'Received':'Unavailable'}));
-      });
-      const succeeded=tags.filter(tag=>result.succeeded?.includes(tag)||Object.hasOwn(result.snapshots||{},tag));
-      if(!succeeded.length)throw Error('Missing refresh receipt');
-      const unavailable=tags.filter(tag=>!succeeded.includes(tag));
-      setRefreshProgress(Object.fromEntries(tags.map(tag=>[tag,succeeded.includes(tag)?'Received':'Unavailable'])));
-      failedAlliances.current=unavailable;
-      setRefreshResult(unavailable.length?'partial':null);
-      if(result.persistence==='pending'){
-        const snapshots=new Map(Object.entries(result.snapshots||{}));
-        const combined=new Map([...(pendingRosterSnapshots||[]),...snapshots]);
-        const retained=saveTemporaryRosters(sessionStorage,combined);
-        setPendingRosterSnapshots(combined);
-        setPendingView('members');
-
-        const summary=retained?'Fresh game data is available in a temporary read-only view. Shared verification is pending.':'Fresh game data is visible, but could not be retained on this device.';
-        const detail=succeeded.length+' of '+tags.length+' alliance lists received. '+summary;
-        setRefreshNotice(detail);
-        recordRefresh({at:at(),summary:detail,succeeded,unavailable});
-        return;
-      }
-      const after=await retry();
-      const unchanged=after?.revision>sync.revision&&sync.base&&after.base&&
-        samePlayerUpdates(sync.base.players,after.base.players,succeeded);
-      const detail=succeeded.length+' of '+tags.length+' alliance lists refreshed · '+result.found+' players found.'+
-        (unchanged?' No changes to player names, alliances, ranks, furnace levels or city power.':'')+
-        (result.missing===0?'':Number.isInteger(result.queued)?' '+result.queued+' missing players newly queued for verification.':'')+
-        (unavailable.length?' Retry '+unavailable.join(', ')+' to check the remaining alliances.':'');
-      setRefreshNotice(detail);
-      recordRefresh({at:at(),summary:detail,succeeded,unavailable});
-    }catch(error){
-      const kind=failureKind(error,'provider');
-      setRefreshResult(kind);
-      if(kind==='expired')window.dispatchEvent(new Event('roster:locked'));
-      setRefreshProgress(current=>Object.fromEntries(Object.entries(current).map(([tag,state])=>[tag,state==='Checking'?'Unconfirmed':state])));
-      const summary=systemMessage(kind).description+' Your existing roster is still available if it was previously saved.';
-      setRefreshNotice(summary);
-      recordRefresh({at:at(),summary,succeeded:[],unavailable:[]});
-    }
-    finally{rosterRefreshLock.current=false;setRosterRefreshing(false);}
-  }
-  const refreshAction=membershipAction({membership:{},refreshing:rosterRefreshing,blocked:!!legionRefresh||!sync.ready,result:refreshResult});
   const latest=useRef(data);latest.current=data;
   const pendingTalSync=useRef({active:false,sawDirty:false});
   useEffect(()=>{
@@ -470,8 +424,9 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const requiredAction=sync.conflicts?.length?'conflict':['join','unpublished'].includes(sync.mode)?sync.mode:null;
   useEffect(()=>{if(requiredAction&&requiredAction!==lastAttention.current)setWorkspaceOpen(true);else if(!requiredAction&&lastAttention.current)setWorkspaceOpen(false);lastAttention.current=requiredAction;},[requiredAction]);
   const players=data.players||[];
-  const activePlayers=players.filter(p=>p.membershipStatus!=='transferred_out');
-  const membershipSchedule=membershipScheduleSummary(players);
+  const activePlayers=useMemo(()=>players.filter(p=>p.membershipStatus!=='transferred_out'),[players]);
+  const membershipMinute=Math.floor(Date.now()/60000);
+  const membershipSchedule=useMemo(()=>membershipScheduleSummary(players),[players,membershipMinute]);
   useEffect(()=>{saveToStorage(data);},[data]);
   useEffect(()=>{const fail=()=>setMessage('Unable to save. Export a backup before closing this page.');window.addEventListener('app:storage-full',fail);return()=>window.removeEventListener('app:storage-full',fail);},[]);
   async function save(player){
@@ -588,7 +543,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     {!pendingRoster&&!temporaryPlan&&!sheet.fallback&&sync.mode!=='join'&&!sync.conflicts?.length&&<div>
     {tab==='members'&&!DEFAULT_ALLIANCES.every(tag=>players.some(p=>p.allianceTag===tag))&&<AllianceSetup players={players} onLoad={importRoster}/>}
     {returnToPlanner&&tab==='members'&&<div style={{position:'sticky',top:0,zIndex:10,padding:'10px 16px',background:'#142438',borderBottom:'1px solid #40546a'}}><button type="button" style={button} onClick={backToPlanner}>← Back to {EVENT_NAMES[returnToPlanner]||'Events'}</button></div>}
-    {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking membershipReviewRequest={membershipReview} onVisiblePlayers={rows=>{filteredRoster.current=rows;}} transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));setMessage('TAL teamwork preferences saved.');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
+    {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking membershipReviewRequest={membershipReview} browseState={memberBrowsing} onVisiblePlayers={receiveVisiblePlayers} transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));setMessage('TAL teamwork preferences saved.');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
     {(tab==='events'||returnToPlanner==='events')&&<div hidden={tab!=='events'}><EventCommandCentre
       workspace={sync.base||data} eventCards={eventCards} onPlanner={navigate} onProfile={id=>openPlannerProfile('events',id)}/>
     </div>}

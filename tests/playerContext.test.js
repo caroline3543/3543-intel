@@ -108,7 +108,7 @@ test('verified transfers are archived without deleting player data and returns r
 test('3573 active-player allocation and TAL under-development access are preserved',async()=>{
  const {readFileSync}=await import('node:fs');
  const source=readFileSync(new URL('../roster-site/src/site.jsx',import.meta.url),'utf8');
- assert.ok(source.includes("const activePlayers=players.filter(p=>p.membershipStatus!=='transferred_out')"));
+ assert.match(source,/activePlayers=useMemo\(\(\)=>players\.filter\(p=>p\.membershipStatus!=='transferred_out'\)/);
  assert.ok(source.includes('kind={kind} players={activePlayers}'));
  assert.ok(source.includes('Tundra Arms League under development'));
  assert.ok(!source.includes('<TalTab workspace='),'TAL editor is intentionally hidden');
@@ -122,7 +122,7 @@ test('transferred-out archive is nested under More and confirmation requires ver
  const {readFileSync}=await import('node:fs');
  const source=readFileSync(new URL('../src/components/players/RosterTab.jsx',import.meta.url),'utf8');
  assert.ok(source.includes('Transferred out · {players.filter(isTransferred).length}'));
- assert.ok(source.includes("trackingView==='transferred'?isTransferred(p)&&matchesSearch(p)"));
+ assert.match(source,/trackingView==='transferred'\)return isTransferred\(p\)&&matchesSearch\(p\)/);
  assert.ok(source.includes("disabled={!(locationChecks[p.id]?.status==='verified'&&locationChecks[p.id]?.state!=='3573')}"));
  assert.ok(source.includes("trackingView==='transferred'&&p.transferDestinationState"));
  assert.ok(source.includes("archiveStateTransfer(player,found)"));

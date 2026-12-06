@@ -233,3 +233,11 @@ test('readiness batches use the existing revision-checked workspace when the pro
   assert.deepEqual(actions,['castle-availability','read','commit']);
   assert.equal(castleRecords(result.data.board).a.fullBattle,true);
 });
+
+test('guarded undo refuses a stale batch and retains server-side operation expectations', async()=>{
+  const {guardedUndoChanges}=await import('../roster-site/src/guardedUndo.js');
+  const receipt={battle:'active',changes:[{player:'a',expected:'first'},{player:'b',expected:'first'}]};
+  assert.equal(guardedUndoChanges(receipt,'active',()=> 'first'),receipt.changes);
+  assert.equal(guardedUndoChanges(receipt,'different',()=> 'first'),null);
+  assert.equal(guardedUndoChanges(receipt,'active',player=>player==='a'?'first':'newer'),null);
+});

@@ -4,7 +4,7 @@ import { transferNavigation,filterTransferPlayers,normalizeTransferEvents } from
 import { mightpulseRequest } from '../../services/mightpulseService.js';
 import { verifiedPlayerLocation } from '../../services/verifiedPlayerLocation.js';
 import {PlayerSearch} from './PlayerSearch.jsx';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { C } from '../../utils/constants.js';
 import { PlayerCard } from './PlayerCard.jsx';
 import { SoftDarkProfile } from './SoftDarkProfile.jsx';
@@ -62,7 +62,7 @@ function sortDetail(player,field) {
   if(!label)return null;
   return {label,value:value===null?'Not recorded':field==='labyrinth'?('#'+value.toLocaleString('en-US')):value.toLocaleString('en-US')};
 }
-function compareRosterPlayers(a,b,field,direction,events) {
+function compareRosterPlayers(a,b,field,direction) {
   const order=direction==='asc'?1:-1;
   const fallback=()=>playerName(a).localeCompare(playerName(b),undefined,{numeric:true,sensitivity:'base'}) || String(a.fid||a.id).localeCompare(String(b.fid||b.id));
   if(field==='name')return fallback()*order;
@@ -73,20 +73,20 @@ function compareRosterPlayers(a,b,field,direction,events) {
   return (av-bv)*order || fallback();
 }
 
-export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,roles,onSaveCustomRoles,onSavePlayer,onRememberOcrAlias,onUpdatePlayers,onDeletePlayer,onGoToIntel,showToast,onLoadAlliance,legionPlan,onRefreshLegion,legionRefresh,teamworkPreferences,onSaveTeamworkPreferences,enable3573Tracking=false,transferEvents=[],membershipReviewRequest=0,onVisiblePlayers}) {
-  const [search,setSearch]=useState('');
-  const [filters,setFilters]=useState({...EMPTY_FILTERS});
+export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,roles,onSaveCustomRoles,onSavePlayer,onRememberOcrAlias,onUpdatePlayers,onDeletePlayer,onGoToIntel,showToast,onLoadAlliance,legionPlan,onRefreshLegion,legionRefresh,teamworkPreferences,onSaveTeamworkPreferences,enable3573Tracking=false,transferEvents=[],membershipReviewRequest=0,onVisiblePlayers,browseState}) {
+  const [search,setSearch]=useState(()=>browseState?.current?.search??'');
+  const [filters,setFilters]=useState(()=>browseState?.current?.filters??{...EMPTY_FILTERS});
   const [filtersOpen,setFiltersOpen]=useState(false);
   const [optionsOpen,setOptionsOpen]=useState(false);
   const [allianceMoreOpen,setAllianceMoreOpen]=useState(false);
-  const [trackingView,setTrackingView]=useState('current');
+  const [trackingView,setTrackingView]=useState(()=>browseState?.current?.trackingView??'current');
   const [moreSorts,setMoreSorts]=useState(false);
-  const [showIds,setShowIds]=useState(false);
-  const [visibleCount,setVisibleCount]=useState(20);
+  const [showIds,setShowIds]=useState(()=>browseState?.current?.showIds??false);
+  const [visibleCount,setVisibleCount]=useState(()=>browseState?.current?.visibleCount??20);
   const loadRef=useRef(null);
-  const [grouped,setGrouped]=useState(false);
-  const [sort,setSort]=useState('name');
-  const [sortDirection,setSortDirection]=useState('asc');
+  const [grouped,setGrouped]=useState(()=>browseState?.current?.grouped??false);
+  const [sort,setSort]=useState(()=>browseState?.current?.sort??'name');
+  const [sortDirection,setSortDirection]=useState(()=>browseState?.current?.sortDirection??'asc');
   const [viewingPlayer,setViewingPlayer]=useState(null);
   const [profileOpen,setProfileOpen]=useState(false);
   const [playerLookup,setPlayerLookup]=useState({status:'idle'});
@@ -160,23 +160,42 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
   },[initialPlayerId,players,onInitialPlayerOpened]);
   // Keep open profiles current after API refreshes and manual edits.
   const currentPlayer=players.find(p=>p.id===viewingPlayer?.id)||viewingPlayer;
-  const matchesSearch=p=>!search||[p.username,p.alias,p.fid,...(p.pastUsernames||[])].some(v=>String(v||'').toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   const isTransferred=p=>p.membershipStatus==='transferred_out';
+  const appliedReview=useRef(browseState?.current?.appliedReview);
   useEffect(()=>{
-    if(!membershipReviewRequest)return;
+    if(!membershipReviewRequest||appliedReview.current===membershipReviewRequest)return;
+    appliedReview.current=membershipReviewRequest;
     setTrackingView('review');
     setVisibleCount(20);
   },[membershipReviewRequest]);
-  const reviewReasons=enable3573Tracking?membershipExceptions(players):new Map();
+  const reviewReasons=useMemo(()=>enable3573Tracking?membershipExceptions(players):new Map(),[enable3573Tracking,players]);
   const isReview=p=>reviewReasons.has(p.id);
-  const transferView=transferNavigation(transferEvents,membershipNow);
-  const transferMonths=monthlyTransferHistory(normalizeTransferEvents(transferEvents));
-  const transferredInIds=new Set(filterTransferPlayers(players,transferEvents,'in').map(p=>String(p.fid)));
-  const visible=players.filter(p=>!enable3573Tracking?matchesRosterFilters(p,search,filters)&&(filters.alliance?p.membershipStatus!=='unverified':true):trackingView==='transferred_in'?transferredInIds.has(String(p.fid))&&!isTransferred(p)&&matchesSearch(p):trackingView==='transferred'?isTransferred(p)&&matchesSearch(p):trackingView==='review'?isReview(p)&&matchesSearch(p):!isTransferred(p)&&matchesRosterFilters(p,search,filters)).sort((a,b)=>compareRosterPlayers(a,b,sort,sortDirection,events));
+  const transferView=useMemo(()=>transferNavigation(transferEvents,membershipNow),[transferEvents,membershipNow]);
+  const transferMonths=useMemo(()=>monthlyTransferHistory(normalizeTransferEvents(transferEvents)),[transferEvents]);
+  const transferredInIds=useMemo(()=>new Set(filterTransferPlayers(players,transferEvents,'in').map(p=>String(p.fid))),[players,transferEvents]);
+  const visible=useMemo(()=>{
+    const query=search.toLocaleLowerCase();
+    const matchesSearch=p=>!query||[p.username,p.alias,p.fid,...(p.pastUsernames||[])].some(v=>String(v||'').toLocaleLowerCase().includes(query));
+    return players.filter(p=>{
+      if(!enable3573Tracking)return matchesRosterFilters(p,search,filters)&&(!filters.alliance||p.membershipStatus!=='unverified');
+      if(trackingView==='transferred_in')return transferredInIds.has(String(p.fid))&&!isTransferred(p)&&matchesSearch(p);
+      if(trackingView==='transferred')return isTransferred(p)&&matchesSearch(p);
+      if(trackingView==='review')return isReview(p)&&matchesSearch(p);
+      return !isTransferred(p)&&matchesRosterFilters(p,search,filters);
+    }).sort((a,b)=>compareRosterPlayers(a,b,sort,sortDirection));
+  },[players,enable3573Tracking,search,filters,trackingView,sort,sortDirection,reviewReasons,transferredInIds]);
   useEffect(()=>{onVisiblePlayers?.(visible);},[onVisiblePlayers,visible]);
   const key=JSON.stringify([search,filters,sort,sortDirection,grouped,trackingView]);
+  const previousKey=useRef(key);
   const displayed=visible.slice(0,visibleCount);
-  useEffect(()=>{setVisibleCount(20);},[key]);
+  useEffect(()=>{
+    if(previousKey.current===key)return;
+    previousKey.current=key;
+    setVisibleCount(20);
+  },[key]);
+  useLayoutEffect(()=>{
+    if(browseState)browseState.current={search,filters,sort,sortDirection,grouped,trackingView,showIds,visibleCount,appliedReview:appliedReview.current};
+  },[browseState,search,filters,sort,sortDirection,grouped,trackingView,showIds,visibleCount]);
   useEffect(()=>{if(!loadRef.current||visibleCount>=visible.length||typeof IntersectionObserver==='undefined')return;
     const ob=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))setVisibleCount(n=>Math.min(n+20,visible.length));},{rootMargin:'350px 0px'});
     ob.observe(loadRef.current);return()=>ob.disconnect();
@@ -185,9 +204,14 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
   const extraSelected=EXTRA_SORTS.some(([id])=>id===sort);
   const filterCount=rosterFilterCount(filters);
   const mainAllianceTags=PRIORITY_ALLIANCES;
-  const allStateAllianceTags=state3573AllianceTags(players);
+  const allStateAllianceTags=useMemo(()=>state3573AllianceTags(players),[players]);
   const allianceTags=allStateAllianceTags.slice(mainAllianceTags.length);
-  const reviewCount=players.filter(p=>isReview(p)).length;
+  const reviewCount=reviewReasons.size;
+  const allianceCounts=useMemo(()=>{
+    const counts=new Map();
+    for(const player of players)if(!isTransferred(player))counts.set(player.allianceTag,(counts.get(player.allianceTag)||0)+1);
+    return counts;
+  },[players]);
   const onlineLabel=p=>{const value=onlineChecks[p.id]??p.providerStats?.lastOnline??p.providerStats?.last_online_at??p.providerStats?.last_online; if(value===null||value===undefined||value==='')return 'Not provided by API';const n=Number(value);const d=typeof value==='number'||(/^\d{10,13}$/.test(String(value)))?new Date(n<1e12?n*1000:n):new Date(value);return Number.isFinite(d.getTime())?d.toLocaleString():'Not provided by API';};
   function markMembership(player,status){onSavePlayer({...player,membershipStatus:status,membershipReviewedAt:new Date().toISOString(),...(status==='transferred_out'?{lastKnownAlliance:player.allianceTag}:{} )});showToast?.(status==='transferred_out'?'Transfer confirmed':status==='transfer_review'?'Added to transfer review':'Player restored to current roster');}
   function toggle(id){setSelected(prev=>{const next=new Set(prev);next.has(id)?next.delete(id):next.add(id);return next;});}
@@ -222,11 +246,11 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
       <PlayerSearch label="Search roster" players={players} value={search} onChange={setSearch} onSelect={p=>{setSearch(p.fid||p.username||p.alias);openProfile(p);}}/>
       {enable3573Tracking&&trackingView==='current'&&<div role="group" aria-label="Filter by alliance" style={{display:'flex',gap:6,overflowX:'auto',flexWrap:'nowrap',paddingBottom:4,marginBottom:6,alignItems:'center',scrollbarWidth:'none',WebkitOverflowScrolling:'touch'}}>
         <span style={{fontSize:11,color:C.icy,minWidth:48,flexShrink:0}}>Alliance</span>
-        {[['','All'],...mainAllianceTags.map(tag=>[tag,tag]),['__no_alliance','No alliance'],['__more','More']].map(([tag,label])=><button key={tag||'all'} aria-pressed={tag==='__more'?allianceMoreOpen:filters.alliance===tag} onClick={()=>{if(tag==='__more'){setAllianceMoreOpen(v=>!v);return;}setFilters({...filters,alliance:tag});setAllianceMoreOpen(false);}} style={{background:(tag==='__more'?allianceMoreOpen:filters.alliance===tag)?'#45351F':'#182A3F',color:(tag==='__more'?allianceMoreOpen:filters.alliance===tag)?'#F2C47A':C.icy,border:'1px solid transparent',borderRadius:22,padding:'7px 11px',fontSize:12,minHeight:35,whiteSpace:'nowrap',flexShrink:0,cursor:'pointer'}}>{label}{mainAllianceTags.includes(tag)?` · ${players.filter(p=>p.allianceTag===tag&&!isTransferred(p)).length}`:''}{tag==='__more'?' ⌄':''}</button>)}
+        {[['','All'],...mainAllianceTags.map(tag=>[tag,tag]),['__no_alliance','No alliance'],['__more','More']].map(([tag,label])=><button key={tag||'all'} aria-pressed={tag==='__more'?allianceMoreOpen:filters.alliance===tag} onClick={()=>{if(tag==='__more'){setAllianceMoreOpen(v=>!v);return;}setFilters({...filters,alliance:tag});setAllianceMoreOpen(false);}} style={{background:(tag==='__more'?allianceMoreOpen:filters.alliance===tag)?'#45351F':'#182A3F',color:(tag==='__more'?allianceMoreOpen:filters.alliance===tag)?'#F2C47A':C.icy,border:'1px solid transparent',borderRadius:22,padding:'7px 11px',fontSize:12,minHeight:35,whiteSpace:'nowrap',flexShrink:0,cursor:'pointer'}}>{label}{mainAllianceTags.includes(tag)?` · ${allianceCounts.get(tag)||0}`:''}{tag==='__more'?' ⌄':''}</button>)}
       </div>}
       {!enable3573Tracking&&<div role="group" aria-label="Filter by alliance" style={{display:'flex',gap:6,overflowX:'auto',paddingBottom:4,marginBottom:6,alignItems:'center'}}>{[['','All'],...[...new Set(players.map(p=>p.allianceTag).filter(Boolean))].sort().map(tag=>[tag,tag]),['__no_alliance','No alliance'],['__review','Needs review']].map(([tag,label])=><button key={tag||'all'} onClick={()=>setFilters({...filters,alliance:tag})} style={{...button,fontSize:12,whiteSpace:'nowrap',flexShrink:0}}>{label}</button>)}</div>}
       {enable3573Tracking&&trackingView==='current'&&allianceMoreOpen&&<div role="group" aria-label="Other alliances" style={{display:'flex',gap:6,flexWrap:'wrap',background:C.card,borderRadius:12,padding:10,marginBottom:9}}>
-        {allianceTags.map(tag=><button key={tag} style={{...button,fontSize:12,background:filters.alliance===tag?C.gold:C.section,color:filters.alliance===tag?C.bg:C.icy}} onClick={()=>{setFilters({...filters,alliance:tag});setAllianceMoreOpen(false);}}>{tag} · {players.filter(p=>p.allianceTag===tag&&!isTransferred(p)).length}</button>)}
+        {allianceTags.map(tag=><button key={tag} style={{...button,fontSize:12,background:filters.alliance===tag?C.gold:C.section,color:filters.alliance===tag?C.bg:C.icy}} onClick={()=>{setFilters({...filters,alliance:tag});setAllianceMoreOpen(false);}}>{tag} · {allianceCounts.get(tag)||0}</button>)}
         {!allianceTags.length&&<span style={{fontSize:12,color:C.icy}}>No other alliances recorded</span>}
         <div style={{width:'100%',borderTop:'1px solid '+C.border,marginTop:4,paddingTop:8}}>{transferView.transferredIn.length>0&&<button type="button" style={{...button,width:'100%',textAlign:'left',color:C.icy,marginBottom:6}} onClick={()=>{setTrackingView('transferred_in');setAllianceMoreOpen(false);setVisibleCount(20);}}>Transferred in · {transferView.transferredIn.length}</button>}<button type="button" style={{...button,width:'100%',textAlign:'left',color:C.icy}} onClick={()=>{setTrackingView('transferred');setAllianceMoreOpen(false);setFilters({...filters,alliance:''});setVisibleCount(20);}}>Transferred out · {players.filter(isTransferred).length}</button></div>
         <details style={{width:'100%',marginBottom:0,padding:'8px 10px',background:C.card,borderRadius:12}}>

@@ -1,3 +1,4 @@
+import {guardedUndoChanges} from '../guardedUndo.js';
 import {CastleRallyTeams} from './CastleRallyTeams.jsx';
 import {indexLeadershipEvents} from '../../../src/services/eventLeadership.js';
 import {memo,useEffect,useMemo,useRef,useState} from 'react';
@@ -205,10 +206,15 @@ export function CastleJoinerFinder({players,sync,initialAlliance,canEdit,haptic,
 
   function undoChange() {
     if (!editable || undo?.battle!==battle) return;
-    haptic();
-    sync.enqueue({type:'batch',battle,operation:crypto.randomUUID(),changes:undo.changes});
+    const changes=guardedUndoChanges(undo,battle,player=>(sync.optimistic[player]??castleMark(records,player))?.operation??null);
     setUndo(null);
-    setMessage('Readiness change undone.');
+    if(!changes){
+      setMessage('Readiness changed since your edit. Check the latest list before trying again.');
+      return;
+    }
+    haptic();
+    sync.enqueue({type:'batch',battle,operation:crypto.randomUUID(),changes});
+    setMessage('Undo requested.');
   }
 
   const latest = useRef(null);
