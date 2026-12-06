@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {spawn} from 'node:child_process';
 import {mkdir} from 'node:fs/promises';
-import {chromium} from 'playwright';
+import {chromium,webkit} from 'playwright';
 
 const axePath = process.env.PROFILE_AXE ? createRequire(import.meta.url).resolve('axe-core/axe.min.js') : null;
 const origin = 'http://127.0.0.1:4218';
@@ -20,7 +20,9 @@ try {
     if (await fetch(origin).then(r => r.ok).catch(() => false)) break;
     await new Promise(resolve => setTimeout(resolve, 250));
   }
-  browser = await chromium.launch({executablePath: process.env.CHROMIUM_EXECUTABLE_PATH});
+  browser = await (process.argv.includes('--webkit') ? webkit : chromium).launch({
+    executablePath: process.argv.includes('--webkit') ? undefined : process.env.CHROMIUM_EXECUTABLE_PATH,
+  });
   async function setup(width, height, empty = false) {
     const context = await browser.newContext({viewport: {width, height}, hasTouch: width < 1100, isMobile: width < 600, reducedMotion: 'reduce'});
     const page = await context.newPage();

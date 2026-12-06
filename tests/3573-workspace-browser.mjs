@@ -1,7 +1,7 @@
 import {spawn} from 'node:child_process';
 import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import {chromium} from 'playwright';
+import {chromium,webkit} from 'playwright';
 
 const origin='http://127.0.0.1:4192';
 const output=process.env.WORKSPACE_CAPTURE_DIR||'workspace-captures';
@@ -21,7 +21,9 @@ try{
     if(i===79)throw Error('Preview server unavailable');
     await new Promise(resolve=>setTimeout(resolve,250));
   }
-  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
+  browser=await (process.argv.includes('--webkit')?webkit:chromium).launch({
+    executablePath:process.argv.includes('--webkit')?undefined:process.env.CHROMIUM_EXECUTABLE_PATH
+  });
   for(const [width,height] of [[375,812],[390,844],[430,932],[768,1024],[1024,768],[1440,900]]){
     const page=await browser.newPage({viewport:{width,height},isMobile:width<600,hasTouch:width<1100,acceptDownloads:true});
     page.on('pageerror',error=>errors.push(error.message));
