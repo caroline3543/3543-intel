@@ -102,7 +102,8 @@ try{
     assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/1 no-show: Northvale/);
     await capture('expanded');
     await profile.click();
-    await page.getByRole('dialog',{name:/Player profile: Northvale/}).getByRole('button',{name:'Close profile'}).click();
+    const playerProfile=page.getByRole(width>=1024?'region':'dialog',{name:/Player profile: Northvale/});
+    await playerProfile.getByRole('button',{name:'Close profile'}).click();
     await page.getByRole('button',{name:'← Back to Events'}).click();
     await foundry.getByRole('list',{name:'Absent players'}).waitFor();
     await canyon.getByRole('button',{name:/ARC · Legion 2/}).click();
