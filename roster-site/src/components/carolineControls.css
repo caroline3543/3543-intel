@@ -1,0 +1,32 @@
+[data-caroline-app] {
+  --caroline-touch:44px;
+  --caroline-control-radius:10px;
+  --caroline-control:#203448;
+  --caroline-text:#e8eff7;
+  --caroline-muted:#adc2d6;
+  --caroline-accent:#f5ad36;
+  --caroline-success:#9ce0c3;
+  --caroline-progress:#bdd7ee;
+  --caroline-pending:#e3b568;
+  --caroline-action:#f29a9a;
+}
+.caroline-button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:var(--caroline-touch);
+  border:0;
+  border-radius:var(--caroline-control-radius);
+  color:var(--caroline-text);
+  background:var(--caroline-control);
+  font:inherit;
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+}
+.caroline-button:disabled {opacity:.6;cursor:default}
+[data-caroline-app] [data-tone=success] {color:var(--caroline-success)}
+[data-caroline-app] [data-tone=progress] {color:var(--caroline-progress)}
+[data-caroline-app] [data-tone=pending] {color:var(--caroline-pending)}
+[data-caroline-app] [data-tone=action] {color:var(--caroline-action)}

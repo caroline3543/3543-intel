@@ -22,9 +22,8 @@ try{
     await new Promise(resolve=>setTimeout(resolve,250));
   }
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
-  for(const width of [390,430,768]){
-    const height=width===390?844:width===768?1024:932;
-    const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,acceptDownloads:true});
+  for(const [width,height] of [[375,812],[390,844],[430,932],[768,1024],[1024,768],[1440,900]]){
+    const page=await browser.newPage({viewport:{width,height},isMobile:width<600,hasTouch:width<1100,acceptDownloads:true});
     page.on('pageerror',error=>errors.push(error.message));
     let fails=false,empty=false,refreshes=0,workspaceReads=0,revision=1,sheetSyncs=0;
     await page.route('**/api/**',route=>{
@@ -75,6 +74,18 @@ try{
     const refreshButton=panel.getByRole('button',{name:'Refresh player data',exact:true});
     assert.equal(await refreshButton.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(245, 173, 54)');
     assert.ok((await refreshButton.boundingBox()).height>=44);
+    if(width===1440){
+      await page.keyboard.press('Escape');
+      await panel.waitFor({state:'detached'});
+      assert.equal(await open.evaluate(element=>document.activeElement===element),true);
+      await page.evaluate(()=>{document.documentElement.style.zoom='200%';});
+      await open.click();
+      await refreshButton.waitFor();
+      const fit=await panel.evaluate(element=>element.scrollWidth<=element.clientWidth+1);
+      assert.ok(fit,'Workspace must stay within its panel at 200% zoom');
+      await page.screenshot({path:output+'/workspace-1440-zoom.png'});
+      await page.evaluate(()=>{document.documentElement.style.zoom='';});
+    }
     await panel.getByRole('button',{name:'Close Workspace'}).click();
     await page.evaluate(()=>{
       const original=window.fetch.bind(window);

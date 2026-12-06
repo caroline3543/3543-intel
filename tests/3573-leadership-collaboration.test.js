@@ -109,7 +109,12 @@ test('an interrupted device write leaves the live workspace and transfer receipt
   fail = true;
   const prepare = state => ({data: {...state.local, players: [{...player, alias: 'Imported alias'}]},
     receipt: {id: 'id', at, kind: 'imported', imported: {digest: 'test', handled: ['alias']}}});
-  await assert.rejects(client.saveTransfer(prepare), /Interrupted/);
+  await assert.rejects(client.saveTransfer(prepare), error=>{
+    assert.match(error.message,/could not be saved on this device/);
+    assert.doesNotMatch(error.message,/Interrupted/);
+    assert.equal(error.cause.message,'Interrupted');
+    return true;
+  });
   assert.deepEqual(client.getState().local, original);
   assert.equal(client.getState().transfers, undefined);
   fail = false;

@@ -135,3 +135,19 @@ test('a scheduled, verified profile carries the game name exactly',()=>{
   assert.equal(inferred.username,'北 ✦  Ƶ');
   assert.throws(()=>verifiedPlayerLocation({fresh:true,cached_at:at,player:{chief_id:'11101',kid:3573,alliance:null,nick_name:'Wrong'}},'10001',Date.parse(at)));
 });
+
+test('Workspace service tones follow independent evidence and backup warnings require real local data', async()=>{
+  const {workspaceServices,workspaceBackupRisk}=await import('../roster-site/src/components/workspaceState.js');
+  const cloud={joined:true,dirty:true,issue:'Storage unavailable'};
+  assert.deepEqual(workspaceServices({sync:cloud,sheet:{connected:true},lastRefresh:'2026-12-06'}),{
+    player:{label:'Received',tone:'success'},cloud:{label:'Waiting',tone:'pending'},sheet:{label:'Connected',tone:'success'}
+  });
+  const fresh=workspaceServices({sync:{mode:'connecting',dirty:true},sheet:{}});
+  assert.equal(fresh.player.label,'Not checked');
+  assert.equal(fresh.sheet.label,'Not checked');
+  assert.equal(fresh.cloud.label,'Not connected');
+  assert.equal(workspaceBackupRisk({dirty:true,issue:'Storage unavailable'}, {players:[]}),false);
+  assert.equal(workspaceBackupRisk({dirty:true,issue:'Storage unavailable'}, {players:[{id:'1'}]}),true);
+  assert.equal(workspaceBackupRisk({joined:true,dirty:true,savedOnDevice:false}, {}),true);
+  assert.equal(workspaceBackupRisk({joined:true,dirty:true,savedOnDevice:true}, {}),false);
+});

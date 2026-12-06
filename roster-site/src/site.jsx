@@ -133,6 +133,11 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   },[]);
 
   const [workspaceOpen,setWorkspaceOpen]=useState(false);
+  const workspaceOpener=useRef(null);
+  function openWorkspace(event){
+    workspaceOpener.current=event.currentTarget;
+    setWorkspaceOpen(true);
+  }
   const [profileOpen,setProfileOpen]=useState(false);
   const [profileNotice,setProfileNotice]=useState('');
   useEffect(()=>{
@@ -534,20 +539,20 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     finally{setExporting(false);}
   }
   if(!sync.ready)return <p role="status" style={{padding:24,color:C.icy}}>Opening shared workspace…</p>;
-  return <main className={['foundry','canyon'].includes(tab)?'caroline-event-main':['events','castle'].includes(tab)?'caroline-command-main':'caroline-main'} style={{margin:'0 auto',paddingBottom:'calc(140px + env(safe-area-inset-bottom, 0px))'}}>
+  return <main data-caroline-app="" className={['foundry','canyon'].includes(tab)?'caroline-event-main':['events','castle'].includes(tab)?'caroline-command-main':'caroline-main'} style={{margin:'0 auto',paddingBottom:'calc(140px + env(safe-area-inset-bottom, 0px))'}}>
     <div data-workspace-content="" inert={workspaceOpen?'':undefined} aria-hidden={workspaceOpen?'true':undefined}>
     <header style={{padding:'13px 16px 8px'}}>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
         <div style={{minWidth:0}}><h1 style={{margin:0,fontSize:19,letterSpacing:'-.025em',fontWeight:750}}>3573 · Caroline</h1><p style={{margin:'3px 0 0',fontSize:12,color:C.icy}}>{tab==='members'?activePlayers.length+' active players':({tal:'TAL',changes:'Name Changes',battle:'Battle planner',canyon:'Canyon Clash',foundry:'Foundry',castle:'Castle Battle',events:'Events'})[tab]||'SvS comparison'}</p></div>
         <div style={{display:'flex',alignItems:'center',gap:7}}>
-          <button type="button" aria-label="Workspace sync status and details" onClick={()=>setWorkspaceOpen(true)} style={{background:'transparent',border:0,color:syncColor,minHeight:44,padding:'5px 2px',fontSize:12,display:'flex',alignItems:'center',gap:5}}>
+          <button type="button" aria-label="Workspace sync status and details" onClick={openWorkspace} style={{background:'transparent',border:0,color:syncColor,minHeight:44,padding:'5px 2px',fontSize:12,display:'flex',alignItems:'center',gap:5}}>
             <span aria-hidden="true" style={{width:7,height:7,borderRadius:'50%',background:syncColor}}/>
             <span style={{display:'grid',textAlign:'left',gap:2}}><span>{syncLabel}</span>{syncAge&&<span style={{fontSize:10,color:C.icy,whiteSpace:'nowrap'}}>{syncAge}</span>}</span>
           </button>
           {tab==='members'&&<button type="button" className="ws-members-refresh" aria-label="Refresh player data from Members"
             disabled={refreshAction.disabled} onClick={refreshPriorityRosters}>↻</button>}
           <ProfileSettingsButton profile={organiserProfile} onOpen={()=>setProfileOpen(true)}/>
-          <button type="button" aria-label="More workspace actions" style={{...button,border:0,minWidth:44,padding:0,fontSize:22}} onClick={()=>setWorkspaceOpen(true)}>⋯</button>
+          <button type="button" aria-label="More workspace actions" style={{...button,border:0,minWidth:44,padding:0,fontSize:22}} onClick={openWorkspace}>⋯</button>
         </div>
       </div>
       {error&&<p role="alert" style={{fontSize:12,color:C.gold,margin:'8px 0 0'}}>{error}</p>}
@@ -620,7 +625,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       action={refreshAction} refreshNotice={refreshNotice} progress={refreshProgress} refreshResult={refreshResult} refreshLog={refreshLog}
       refreshing={rosterRefreshing} sheet={sheet} onSheetSync={sheet.syncNow} onRefresh={refreshPriorityRosters}
       onReview={()=>{setWorkspaceOpen(false);navigate('members');setMembershipReview(n=>n+1);}} onExport={backup} exporting={exporting} canExportFiltered={tab==='members'&&!sheet.fallback} canExportTal={tab==='tal'}
-      onPublish={publish} onJoin={join} onRetry={syncNow} onResolve={resolve} onClose={()=>setWorkspaceOpen(false)} onLogout={()=>{saveTemporaryRosters(sessionStorage,null);onLogout();}}
+      onPublish={publish} onJoin={join} onRetry={syncNow} onResolve={resolve} returnFocus={workspaceOpener.current} onClose={()=>setWorkspaceOpen(false)} onLogout={()=>{saveTemporaryRosters(sessionStorage,null);onLogout();}}
       onAlliance={()=>{setWorkspaceOpen(false);setImporting(true);}} onHelp={()=>{setWorkspaceOpen(false);setTourOpen(true);}}/>}
     {tourOpen&&!workspaceOpen&&!profileOpen&&!sheet.fallback&&!sync.issue&&<QuickTour haptics={preferences.haptics} onHapticsChange={haptics=>onPreferencesChange({haptics})} onClose={()=>{onPreferencesChange({tutorialSeen:true});setTourOpen(false);}}/>}
     {importing&&<AllianceImportPanel stateId="3573" players={players} onImport={(rows,assessment)=>importRoster(rows,{reconcileTag:assessment?.authoritative?rows[0]?.allianceTag:null,assessment})} onClose={()=>setImporting(false)}/>}

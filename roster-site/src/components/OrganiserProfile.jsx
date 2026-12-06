@@ -1,3 +1,4 @@
+import {CarolineButton,CarolineIcon,CarolineNotice} from './CarolineControls.jsx';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
 import {findProfilePlayers} from '../organiserProfile.js';
@@ -8,22 +9,17 @@ const label = {
   unlinked: 'Player profile not linked', pending: 'Profile link waiting to sync', linked: 'Player profile linked',
 };
 
-function ProfileIcon({path = 'M20 21v-2a6 6 0 0 0-6-6h-4a6 6 0 0 0-6 6v2 M16 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0'}) {
-  return <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
-    strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={path}/></svg>;
-}
-
 export function ProfileSettingsButton({profile, onOpen}) {
   return <button type="button" className="profile-settings-button" data-state={profile.status}
-    aria-label={'Profile settings, ' + label[profile.status]} aria-haspopup="dialog" onClick={onOpen}><ProfileIcon/></button>;
+    aria-label={'Profile settings, ' + label[profile.status]} aria-haspopup="dialog" onClick={onOpen}><CarolineIcon name="profile"/></button>;
 }
 
 export function UnlinkedProfileCard({onOpen}) {
   return <section className="profile-attention" aria-labelledby="profile-attention-title">
-    <h2 id="profile-attention-title"><ProfileIcon path="M12 8v4m0 4h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0"/>Player profile not linked</h2>
+    <h2 id="profile-attention-title"><CarolineIcon name="alert"/>Player profile not linked</h2>
     <p>Link your in-game profile to prepare for collaborative event planning, so other leaders can see who creates, edits and updates shared plans.</p>
     <button type="button" className="profile-attention-link" onClick={onOpen}>
-      <ProfileIcon path="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/>Link my profile
+      <CarolineIcon name="link"/>Link my profile
     </button>
     <p className="profile-support">Recommended for all leaders and event organisers.</p>
   </section>;
@@ -80,13 +76,15 @@ export function ProfileSettings({profile, players, cached, onClose, onSaved}) {
       <header><h2 id="organiser-profile-title">Your player profile</h2>
         <button type="button" className="profile-close" aria-label="Close profile settings" ref={closeButton}
           disabled={profile.busy} onClick={onClose}>×</button></header>
-      {profile.status === 'loading' && <p role="status">Checking your profile…</p>}
-      {profile.busy && <p role="status">Saving profile settings…</p>}
-      {!!profile.message && <p role="status" className="profile-message" data-state={profile.status}>{profile.message}</p>}
+      {profile.status === 'loading' && <CarolineNotice tone="progress">Checking your profile…</CarolineNotice>}
+      {profile.busy && <CarolineNotice tone="progress">Saving profile settings…</CarolineNotice>}
+      {!!profile.message && <CarolineNotice className="profile-message" tone={
+        profile.status === 'linked' ? 'success' : ['pending', 'conflict'].includes(profile.status) ? 'pending' : 'neutral'
+      }>{profile.message}</CarolineNotice>}
       {['unknown', 'conflict', 'pending'].includes(profile.status) && <div className="profile-actions">
-        <button type="button" className="ws-pill" disabled={profile.busy} onClick={profile.retry}>
-          {profile.status === 'pending' ? 'Retry sync' : 'Check profile status'}</button>
-        {profile.draft && <button type="button" className="ws-pill" disabled={profile.busy} onClick={profile.discard}>Discard saved selection</button>}
+        <CarolineButton disabled={profile.busy} onClick={profile.retry}>
+          {profile.status === 'pending' ? 'Retry sync' : 'Check profile status'}</CarolineButton>
+        {profile.draft && <CarolineButton disabled={profile.busy} onClick={profile.discard}>Discard saved selection</CarolineButton>}
       </div>}
       {!!linked && <div className="profile-identity"><small>Current linked profile</small><div><Identity player={current} fallback={linked}/></div></div>}
       <fieldset disabled={profile.busy} className="profile-fields">
@@ -103,11 +101,11 @@ export function ProfileSettings({profile, players, cached, onClose, onSaved}) {
         {!!selected && <div className="profile-identity"><small>{linked && linked !== selected ? 'Proposed replacement' : 'Selected profile'}</small>
           <div><Identity player={candidate} fallback={selected}/></div></div>}
         <div className="profile-actions">
-          <button type="button" className="ws-pill profile-confirm" disabled={!editable || !validName || !selected || selected === linked}
-            onClick={() => save(selected)}>Confirm profile link</button>
-          <button type="button" className="ws-pill" disabled={!editable || !validName || proposedName === profile.current?.name}
-            onClick={() => save(linked ?? null)}>{linked ? 'Save display name' : 'Save name only'}</button>
-          {linked && <button type="button" className="ws-pill" onClick={() => save(null)} disabled={!editable || !validName}>Unlink profile</button>}
+          <CarolineButton className="profile-confirm" disabled={!editable || !validName || !selected || selected === linked}
+            onClick={() => save(selected)}>Confirm profile link</CarolineButton>
+          <CarolineButton disabled={!editable || !validName || proposedName === profile.current?.name}
+            onClick={() => save(linked ?? null)}>{linked ? 'Save display name' : 'Save name only'}</CarolineButton>
+          {linked && <CarolineButton onClick={() => save(null)} disabled={!editable || !validName}>Unlink profile</CarolineButton>}
         </div>
       </fieldset>
       <aside className="profile-why" aria-labelledby="profile-why-title">

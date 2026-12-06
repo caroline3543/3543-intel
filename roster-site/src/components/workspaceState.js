@@ -31,3 +31,28 @@ export function membershipAction({membership,refreshing,blocked,result}) {
   if(result==='partial'||membership.refresh?.failed) return {label:'Retry failed updates',disabled:false};
   return {label:'Refresh priority alliances',disabled:false};
 }
+
+const service=(label,tone='neutral')=>({label,tone});
+
+export function workspaceBackupRisk(sync,data){
+  const hasData=Boolean(data.players?.length||data.events?.length||data.customRoles?.length||data.talPlan||Object.keys(data.foundry?.eventPlans||{}).length);
+  return Boolean(sync.conflicts?.length||sync.dirty&&(sync.joined||hasData)&&(sync.issue||!sync.savedOnDevice));
+}
+
+export function workspaceServices({sync,sheet,refreshing,refreshResult,lastRefresh}){
+  const player=refreshing?service('Checking','progress'):
+    refreshResult==='partial'?service('Partial','pending'):
+    refreshResult==='limit'?service('Paused','pending'):
+    refreshResult?service('Check again','action'):
+    lastRefresh?service('Received','success'):service('Not checked');
+  const cloud=sync.conflicts?.length?service('Review needed','action'):
+    sync.issue||sync.joined&&sync.dirty?service('Waiting','pending'):
+    sync.syncing?service('Checking','progress'):
+    sync.joined&&sync.checkedAt?service('Synced','success'):
+    sync.mode==='unpublished'?service('On this device'):service('Not connected');
+  const spreadsheet=sheet.running?service('Syncing','progress'):
+    sheet.checking?service('Checking','progress'):
+    sheet.connected?service('Connected','success'):
+    sheet.message||sheet.connected===false?service('Unavailable','action'):service('Not checked');
+  return {player,cloud,sheet:spreadsheet};
+}

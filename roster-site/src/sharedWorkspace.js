@@ -184,7 +184,11 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
    const recovery=local===state.local?state.transfers?.recovery:{at:receipt.at,data:state.local};
    const next={...state,local,transfers:{history,applied,recovery,generation:globalThis.crypto.randomUUID()}};
    if(local!==state.local)next.status='Leadership changes saved on this device · waiting to sync';
-   await cache.write(next,state.transfers?.generation,cachedLocal);
+   try{await cache.write(next,state.transfers?.generation,cachedLocal);}
+   catch(error){
+    if(error?.code==='stale-device-data')throw error;
+    throw Error('This transfer could not be saved on this device. Your previous data is still open.',{cause:error});
+   }
    if(disposed)return receipt;
    state=next;
    cachedLocal=local;
@@ -213,7 +217,7 @@ export function workspaceCache(){
     };
     tx.oncomplete=()=>resolve();
     tx.onerror=()=>reject(tx.error);
-    tx.onabort=()=>reject(stale?Error('Leadership data changed in another tab. Reload before saving.'):tx.error||Error('Device save interrupted'));
+    tx.onabort=()=>reject(stale?Object.assign(Error('Leadership data changed in another tab. Reload before saving.'),{code:'stale-device-data'}):tx.error||Error('Device save interrupted'));
    });
   },
  };
