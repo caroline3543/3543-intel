@@ -50,12 +50,12 @@ export function ProfileSettings({profile, players, cached, onClose, onSaved}) {
     const previous = document.activeElement;
     const overflow = document.body.style.overflow;
     dialog.showModal();
-    closeButton.current.focus();
+    closeButton.current.focus({preventScroll: true});
     document.body.style.overflow = 'hidden';
     return () => {
       dialog.close();
       document.body.style.overflow = overflow;
-      (previous?.isConnected ? previous : document.querySelector('.profile-settings-button'))?.focus();
+      (previous?.isConnected ? previous : document.querySelector('.profile-settings-button'))?.focus({preventScroll: true});
     };
   }, []);
 
@@ -70,6 +70,11 @@ export function ProfileSettings({profile, players, cached, onClose, onSaved}) {
   }
 
   return <dialog className="organiser-profile-dialog" ref={ref} aria-labelledby="organiser-profile-title"
+    onKeyDown={event => {
+      if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
+      event.preventDefault();
+      if (!profile.busy) onClose();
+    }}
     onCancel={event => {event.preventDefault(); if (!profile.busy) onClose();}}
     onClick={event => {if (event.target === event.currentTarget && !profile.busy) onClose();}}>
     <section className="organiser-profile-sheet">

@@ -90,6 +90,12 @@ try {
     await focusCheck(page);
     await search(sheet).fill('not a player');
     await sheet.getByText('No matching players found. Try another username or player ID.').waitFor();
+    const scrollBeforeClose = await page.evaluate(() => window.scrollY);
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({state: 'detached'});
+    assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Link my profile');
+    assert.equal(await page.evaluate(() => window.scrollY), scrollBeforeClose);
+    await card(page).getByRole('button', {name: 'Link my profile'}).click();
     await search(sheet).fill('35730002');
     await sheet.getByRole('button', {name: /Golden Moon/}).click();
     assert.equal(await sheet.getByRole('button', {name: /Golden Moon/}).getAttribute('aria-pressed'), 'true');

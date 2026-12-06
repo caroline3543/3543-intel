@@ -20,6 +20,7 @@ on:
       - work/3573-frontend-consolidation-5
       - work/3573-frontend-consolidation-6
       - work/3573-frontend-consolidation-6-visual
+      - work/3573-frontend-consolidation-7
 
 permissions:
   contents: read
@@ -78,6 +79,16 @@ jobs:
           path: adaptive-layout-captures/
           if-no-files-found: ignore
 
+      - name: Profile settings keyboard, accessibility and persistence
+        env:
+          PROFILE_AXE: '1'
+        run: |
+          node tests/3573-organiser-profile-browser.mjs
+          node tests/3573-organiser-profile-browser.mjs --webkit
+
+      - name: Portable sharing in independent browser sessions
+        run: node tests/3573-portable-leadership-browser.mjs
+
       - name: Verify that player refresh preserves roster performance
         run: node tests/3573-frontend-performance-browser.mjs
 
@@ -126,13 +137,13 @@ jobs:
           if-no-files-found: ignore
 
       - name: Foundry and Canyon Clash paste and squad interactions
-        if: github.ref_name == 'work/3573-frontend-consolidation-5' || github.ref_name == 'fix/3573-planner-layout' || (github.ref_name == 'fix/3573-attendance-preview' || github.ref_name == 'fix/3573-event-reliability-preview')
+        if: github.ref_name == 'work/3573-frontend-consolidation-7' || github.ref_name == 'work/3573-frontend-consolidation-5' || github.ref_name == 'fix/3573-planner-layout' || (github.ref_name == 'fix/3573-attendance-preview' || github.ref_name == 'fix/3573-event-reliability-preview')
         run: node tests/3573-paste-squads-browser.mjs
       - name: Foundry and Canyon Clash responsive layout and visual captures
-        if: github.ref_name == 'work/3573-frontend-consolidation-5' || github.ref_name == 'fix/3573-planner-layout' || (github.ref_name == 'fix/3573-attendance-preview' || github.ref_name == 'fix/3573-event-reliability-preview')
+        if: github.ref_name == 'work/3573-frontend-consolidation-7' || github.ref_name == 'work/3573-frontend-consolidation-5' || github.ref_name == 'fix/3573-planner-layout' || (github.ref_name == 'fix/3573-attendance-preview' || github.ref_name == 'fix/3573-event-reliability-preview')
         run: node tests/3573-planner-layout-browser.mjs
       - name: Upload planner layout screenshots
-        if: always() && (github.ref_name == 'work/3573-frontend-consolidation-5' || github.ref_name == 'fix/3573-planner-layout' || (github.ref_name == 'fix/3573-attendance-preview' || github.ref_name == 'fix/3573-event-reliability-preview'))
+        if: always() && (github.ref_name == 'work/3573-frontend-consolidation-7' || github.ref_name == 'work/3573-frontend-consolidation-5' || github.ref_name == 'fix/3573-planner-layout' || (github.ref_name == 'fix/3573-attendance-preview' || github.ref_name == 'fix/3573-event-reliability-preview'))
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: 3573-planner-layout-captures

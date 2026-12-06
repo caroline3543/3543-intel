@@ -45,6 +45,16 @@ try{
     const nav=page.getByRole('navigation',{name:'Main navigation'});
     assert.equal(await nav.evaluate(el=>getComputedStyle(el).position),width<768?'fixed':'sticky');
     assert.equal(await nav.getByRole('button',{name:'Members'}).getAttribute('aria-current'),'page');
+    const navigationMetrics=await nav.getByRole('button').evaluateAll(buttons=>buttons.map(button=>{
+      const bounds=button.getBoundingClientRect();
+      const label=button.querySelector('span');
+      const textBox=label.getBoundingClientRect();
+      return {fontSize:parseFloat(getComputedStyle(label).fontSize),width:bounds.width,height:bounds.height,
+        fits:textBox.left>=bounds.left&&textBox.right<=bounds.right&&textBox.top>=bounds.top&&textBox.bottom<=bounds.bottom};
+    }));
+    assert.ok(navigationMetrics.every(button=>button.width>=44&&button.height>=44&&button.fits));
+    if(!process.env.NAV_TYPE_BASELINE)assert.ok(navigationMetrics.every(button=>button.fontSize>=(width<768?12:14)));
+    if(output)console.log('Navigation metrics at '+width+'×'+height+': '+JSON.stringify(navigationMetrics));
     const cards=page.locator('.caroline-roster-cards > article');
     await cards.nth(1).waitFor();
     const first=await cards.first().boundingBox(),second=await cards.nth(1).boundingBox();

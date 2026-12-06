@@ -80,6 +80,18 @@ try{
     const results=search.getByRole('option');
     assert.equal(await results.count(),2);
     await results.filter({hasText:'ID 35730001'}).waitFor();
+    if(width===320){
+      // A short visual viewport leaves room for only one result, as with an on-screen keyboard.
+      await page.setViewportSize({width,height:240});
+      await input.press('ArrowDown');
+      await input.press('ArrowDown');
+      await input.press('ArrowUp');
+      const selected=results.filter({hasText:'ID 35730001'});
+      const selectedBox=await selected.boundingBox();
+      const headerBox=await search.locator('header').boundingBox();
+      assert.ok(selectedBox.y>=headerBox.y+headerBox.height,'Keyboard selection must clear the sticky heading');
+      await page.setViewportSize({width,height});
+    }
     if(width===390)await capture(page,'3573-iteration4-iphone-search');
     if(width===768)await capture(page,'3573-iteration4-ipad-search');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
