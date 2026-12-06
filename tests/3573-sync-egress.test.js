@@ -94,3 +94,47 @@ test('a compact save acknowledgment keeps the submitted snapshot for merge verif
  const result=await workspaceRequest('POST',{revision:8,data:initial});
  assert.deepEqual(result,{revision:9,confirmed:true,data:initial});
 });
+
+test('only unchanged idle background checks are throttled, and pending edits still save immediately',async t=>{
+ const initial={players:[],events:[],customRoles:[],settings:{stateId:'3573'}};
+ let now=1000000,revision=5;
+ const methods=[];
+ t.mock.method(Date,'now',()=>now);
+ const client=createSharedWorkspace({
+  initial,cache:{read:async()=>({local:initial,base:initial,joined:true,revision}),write:async()=>{}},
+  request:async(method,input)=>{
+   methods.push(method);
+   if(method==='GET')return {unchanged:true,revision};
+   return {data:input.data,revision:++revision};
+  },
+ });
+ t.after(()=>client.dispose());
+ await client.initialize();
+ for(let i=1;i<=12;i++){
+  now+=5000;
+  await client.sync({manual:false,periodic:true});
+ }
+ assert.deepEqual(methods,['GET','GET','GET']);
+ await client.sync({manual:false});
+ assert.equal(methods.length,4,'focus or reconnect can still check immediately');
+ await client.sync();
+ assert.equal(methods.length,5,'manual check can still run immediately');
+ await client.update(data=>({...data,settings:{...data.settings,offlineEdit:true}}));
+ await client.sync({manual:false,periodic:true});
+ assert.deepEqual(methods.slice(-2),['GET','POST']);
+ assert.equal(client.getState().base.settings.offlineEdit,true);
+});
+
+test('an unchanged response must match the local baseline revision',async t=>{
+ const initial={players:[],events:[],customRoles:[],settings:{stateId:'3573'}};
+ const client=createSharedWorkspace({
+  initial,
+  cache:{read:async()=>({local:initial,base:initial,joined:true,revision:5}),write:async()=>{}},
+  request:async()=>({unchanged:true,revision:6}),
+ });
+ t.after(()=>client.dispose());
+ await client.initialize();
+ assert.equal(client.getState().revision,5);
+ assert.ok(client.getState().issue);
+ assert.equal(client.getState().checkedAt,null);
+});

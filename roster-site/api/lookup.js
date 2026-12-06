@@ -1,4 +1,4 @@
-import {independentLookup} from '../server/independentLookup.js';
+import {independentLookup,independentLookupEnabled} from '../server/independentLookup.js';
 import {gameApiConfig} from '../server/gameApi.js';
 import {authorized,sameOrigin,respond} from '../server/access.js';
 const actions=new Set(['alliance','player_details','rankings','player']);
@@ -15,8 +15,8 @@ export default async function handler(req,res){
   if(input.action==='player'){if(!/^[1-9]\d{3,14}$/.test(String(input.fid||'')))return respond(res,400,{error:'Enter a valid player ID.'});body.fid=String(input.fid);}
   if(input.action==='player_details'){if(!/^[1-9]\d{3,14}$/.test(String(input.fid||'')))return respond(res,400,{error:'Enter a valid player ID.'});body.fid=String(input.fid);}
   if(input.action==='rankings'){if(!['personal_power','kills','furnace','state_transfer','labyrinth','chief_gear','chief_charm','pet_power','troop_power','hero_total','single_hero','research_power','building_power','island_prosperity','alliance_power','alliance_kills'].includes(input.board))return respond(res,400,{error:'Unsupported ranking.'});body.board=input.board;body.limit=Math.max(1,Math.min(100,Number(input.limit)||100));}
-  // Preview only, explicit opt-in. Never fall back after a provider request.
-  if(process.env.VERCEL_ENV==='preview'&&process.env.INDEPENDENT_API_PREVIEW==='1'){
+  // Select a single provider transport before any upstream request.
+  if(independentLookupEnabled()){
     const result=await independentLookup(body);
     return respond(res,result.status,result.data);
   }

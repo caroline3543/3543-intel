@@ -3,6 +3,11 @@ import {reserveIndependentCredit,reserveUsageProbe} from './independentApiBudget
 import {playerDetailsPath} from '../../supabase/functions/caroline3573/playerDetails.js';
 import {rankingsPath} from '../../supabase/functions/caroline3573/rankings.js';
 const ROOT='https://api.whiteoutstats.com/v1';
+
+export function independentLookupEnabled(env=process.env){
+ return (env.VERCEL_ENV==='preview'&&env.INDEPENDENT_API_PREVIEW==='1')||
+  (env.VERCEL_ENV==='production'&&env.STATE_3573_DIRECT_LOOKUP_ENABLED==='1');
+}
 export function independentLookupPath(input){
  const state=Number(input?.state??(input?.action==='player'?3573:NaN)),fid=String(input?.fid??'');
  if(!Number.isSafeInteger(state)||state<1||state>99999)return null;
@@ -34,7 +39,7 @@ export async function independentLookup(input,{env=process.env,fetcher=fetch,res
  }catch{return fail(503,'Game data protection is unavailable. Try again later.');}
  try{
   const upstream=await fetcher(ROOT+path,{headers,redirect:'error',signal:AbortSignal.timeout(timeout)});
-  if(!upstream.ok)return fail([400,401,403,404,429].includes(upstream.status)?upstream.status:502,'Game data provider request failed.');
+  if(!upstream.ok)return fail([400,404,429].includes(upstream.status)?upstream.status:502,'Game data provider request failed.');
   const payload=await upstream.json();
   if(!payload||typeof payload!=='object'||Array.isArray(payload))return fail(502,'Game data response was unreadable.');
   if(input.action==='player_details'&&(!payload.player||Number(payload.player.kid)!==Number(input.state)||String(payload.chief_id??payload.player.chief_id??payload.player.fid??'')!==String(input.fid)))return fail(502,'Game data returned a different player.');

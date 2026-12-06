@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {quotaRestricted} from '../server/supabaseQuota.js';
 import {accessContext, respond, sameOrigin} from '../server/access.js';
-import {independentLookup} from '../server/independentLookup.js';
+import {independentLookup,independentLookupEnabled} from '../server/independentLookup.js';
 import {gameApiConfig} from '../server/gameApi.js';
 import {preparePriorityRefresh, commitPriorityRefresh} from '../server/priorityRosterRefresh.js';
 import {WORKSPACE_ID} from '../shared/workspace.js';
@@ -20,7 +20,8 @@ export default async function handler(req, res) {
     return respond(res,400,{error:'Choose one of the priority alliances.'});
   }
   const tags=requested?.length?[...new Set(requested)]:PRIORITY_ALLIANCES;
-  const direct=process.env.VERCEL_ENV==='preview'&&process.env.INDEPENDENT_API_PREVIEW==='1';
+  const direct=independentLookupEnabled();
+  const previewDirect=direct&&process.env.VERCEL_ENV==='preview';
   const config = gameApiConfig();
   if (!config&&!direct) return respond(res,503,{error:'Alliance refresh is unavailable in this environment.'});
   const streaming=req.body?.progress===true&&typeof res.write==='function';
@@ -63,6 +64,7 @@ export default async function handler(req, res) {
   async function fetchRoster(tag) {
     const lookup = wait => direct?independentLookup({action:'alliance',state:3573,tag,wait},{timeout:(wait+15)*1000}):call('caroline3573', {action:'alliance', state:3573, tag, wait}, (wait + 15) * 1000);
     const initial = await lookup(25);
+    if(direct)return initial;
     const payload = initial.data?.data;
     const retryAfter = Number(payload?.retry_after);
     if (initial.status === 200 && payload?.fresh === false &&
@@ -74,7 +76,8 @@ export default async function handler(req, res) {
     return initial;
   }
   const leaseId=randomUUID();
-  const lock=operation=>workspaceResult('workspace-operation-lease',{operation,leaseId,scope:'priority-rosters'});
+  const optionalStorageTimeout=direct?2000:12000;
+  const lock=operation=>workspaceResult('workspace-operation-lease',{operation,leaseId,scope:'priority-rosters'},optionalStorageTimeout);
   let acquired=false;
   let snapshots=new Map();
   function localResult(){
@@ -85,11 +88,11 @@ export default async function handler(req, res) {
   try {
     let current;
     // Direct preview must never write to the live shared workspace.
-    if(!direct)try {
+    if(config&&!previewDirect)try {
       const claim=await lock('acquire');
       if(claim.status===200&&claim.data?.acquired!==true)return finish(423,{error:'An alliance refresh is already running.'});
       acquired=claim.status===200&&claim.data?.acquired===true;
-      if(acquired)current=await workspaceResult('read',{responseCompression:'gzip',priorityMode:1});
+      if(acquired)current=await workspaceResult('read',{responseCompression:'gzip',priorityMode:1},optionalStorageTimeout);
     }catch(error){if(error.status!==402)console.warn('priority_workspace_unavailable');}
     const compact=current?.data?.priorityApply===true;
     const rosters=await Promise.allSettled(tags.map(async tag=>{

@@ -4,6 +4,7 @@ import {EVENT_NAMES,eventAssignments} from '../../src/services/eventPlanner.js';
 import {sharedData,mergeWorkspace,resolveConflicts,validateWorkspace,sameWorkspaceValue} from '../shared/workspace.js';
 import {applyWorkspaceDeltas} from './workspaceDeltas.js';
 const equal=sameWorkspaceValue;
+const IDLE_POLL_INTERVAL_MS=30000;
 const meaningful=data=>Boolean(data?.players?.length||data?.events?.length||data?.customRoles?.length||data?.talPlan);
 export function mergeEventWorkspace(base,mine,shared) {
  const merged=mergeWorkspace(base,mine,shared);
@@ -19,6 +20,7 @@ export function mergeEventWorkspace(base,mine,shared) {
 export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onStatus=()=>{}}){
  let state={local:sharedData(initial),base:null,revision:0,joined:false,updatedAt:null,conflicts:[],mode:'connecting',issue:null,status:'Opening shared workspace…',ready:false,deviceBackup:null,syncing:false,checkedAt:null};
  let cachedLocal=null;
+ let lastIdleCheck=null;
  let transferRunning=false, transferSettled=Promise.resolve(), normalSync=false;
  let running=false,disposed=false,timer=null,persisting=Promise.resolve(),retryTimer=null,retryDelay=2000,retryAt=0;
  function emit(){if(!disposed){onChange(state.local);onStatus({...state,dirty:!equal(state.local,state.base),savedOnDevice:state.local===cachedLocal});}}
@@ -54,8 +56,11 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
   catch{state.status='Device backup could not be opened. Shared data will be checked.';}
   state.ready=true;emit();await sync();
  }
- async function sync({manual=true}={}){
+ async function sync({manual=true,periodic=false}={}){
   if(disposed||running||transferRunning||state.conflicts.length||(!manual&&Date.now()<retryAt))return;
+  if(periodic&&!manual&&lastIdleCheck!==null&&Date.now()-lastIdleCheck.at<IDLE_POLL_INTERVAL_MS&&
+   !state.issue&&state.local===lastIdleCheck.local&&state.base===lastIdleCheck.base)return;
+  lastIdleCheck=null;
   clearTimeout(retryTimer);retryTimer=null;running=true;normalSync=true;state.syncing=true;state.status='Syncing…';emit();
   try{
    let remote=await request('GET',state.joined&&state.base?{revision:state.revision}:undefined);
@@ -64,7 +69,16 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
     catch{remote=await request('GET');}
    }
    await transferSettled;
-   if(!remote.unchanged){integrate(remote);await persist();}else{state.status=equal(state.local,state.base)?'Shared · all changes saved':'Syncing changes…';if(equal(state.local,state.base))state.issue=null;}emit();
+   if(!remote.unchanged){
+    integrate(remote);
+    await persist();
+   }else{
+    if(!state.base||remote.revision!==state.revision)throw Error('Unable to verify shared data. Retry sync.');
+    const idle=equal(state.local,state.base);
+    state.status=idle?'Shared · all changes saved':'Syncing changes…';
+    if(idle){state.issue=null;lastIdleCheck={at:Date.now(),local:state.local,base:state.base};}
+   }
+   emit();
    if(!state.joined||state.conflicts.length||equal(state.local,state.base))return;
    validateWorkspace(state.local);state.status='Syncing changes…';emit();
    const snapshot=structuredClone(state.local),revision=state.revision;

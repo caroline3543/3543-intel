@@ -34,3 +34,17 @@ test('shared account denial prevents provider calls',async()=>{
  const result=await independentLookup(input,{env,probe:async()=>true,shared:async()=>false,fetcher:()=>assert.fail('provider contacted')});
  assert.equal(result.status,429);
 });
+
+test('provider timeout consumes the booked request and returns no fresh data',async()=>{
+ const calls=[];
+ const fetcher=async(url,options)=>{
+  calls.push(url);
+  assert.ok(options.signal instanceof AbortSignal);
+  if(url.endsWith('/usage'))return Response.json({ok:true});
+  throw new DOMException('Timed out','TimeoutError');
+ };
+ const result=await independentLookup(input,{env,shared:async()=>true,probe:async()=>true,fetcher,reserve:async()=>true});
+ assert.equal(result.status,502);
+ assert.equal('data' in result.data,false);
+ assert.equal(calls.length,2,'the timed-out roster call is not retried');
+});

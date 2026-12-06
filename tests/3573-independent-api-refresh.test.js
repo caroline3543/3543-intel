@@ -60,3 +60,74 @@ test('storage error does not disable manual refresh; rate limits and conflicts s
  assert.equal(membershipAction({membership,refreshing:false,blocked:false,result:'limit'}).disabled,true);
  assert.equal(membershipAction({membership,refreshing:false,blocked:true,result:'storage'}).disabled,true);
 });
+
+test('opted-in production retrieves directly under Supabase 402 and never retries a stale provider roster',async t=>{
+ const {default:lookup}=await import('../roster-site/api/lookup.js');
+ const [freshTag,staleTag]=PRIORITY_ALLIANCES;
+ const settings={
+  SESSION_SECRET:'s'.repeat(40),ACCESS_PASSWORD_HASH:'salt:hash',VERCEL_ENV:'production',
+  STATE_3573_DIRECT_LOOKUP_ENABLED:'1',WHITEOUTSTATS_API_KEY:'wos_fixture',
+  KV_REST_API_URL:'https://example.upstash.io',KV_REST_API_TOKEN:'fixture',
+  GAME_API_URL:'https://example.supabase.co',GAME_API_PUBLIC_KEY:'fixture',GAME_SITE_TOKEN:'fixture',
+ };
+ const previous=Object.fromEntries(Object.keys(settings).map(key=>[key,process.env[key]]));
+ Object.assign(process.env,settings);
+ t.after(()=>{
+  for(const [key,value] of Object.entries(previous)){
+   if(value===undefined)delete process.env[key];else process.env[key]=value;
+  }
+ });
+
+ const calls=[];
+ let reservation=1, providerStatus=200;
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  const address=new URL(url);calls.push(address.pathname);
+  if(address.hostname==='example.supabase.co'){
+   assert.equal(address.pathname,'/functions/v1/caroline3573-workspace','unexpected provider bridge fallback');
+   assert.equal(JSON.parse(options.body).operation,'acquire','unexpected shared write');
+   return Response.json({}, {status:402});
+  }
+  if(address.hostname==='example.upstash.io')return Response.json({result:reservation});
+  assert.equal(address.hostname,'api.whiteoutstats.com');
+  if(address.pathname==='/v1/usage')return Response.json({ok:true,daily:{limit:5000,used:20,remaining:4980},minute:{limit:60,used:2,remaining:58}});
+  const tag=address.pathname.split('/').at(-1);
+  return Response.json({ok:true,fresh:tag!==staleTag,refresh:'queued',retry_after:0,kid:3573,tag,cached_at:new Date().toISOString(),alliance:{kid:3573,abbr:tag,count:0},members:[]},{status:providerStatus});
+ });
+ const req={method:'POST',headers:{host:'example.test',origin:'https://example.test',cookie:'__Host-caroline_access='+sessionToken()}};
+ async function invoke(route,body,headers=req.headers){
+  let status,payload;
+  await route({...req,headers,body},{setHeader(){},status(n){status=n;return this;},json(v){payload=v;return this;}});
+  return {status,body:payload};
+ }
+ const after=await invoke(handler,{tags:[freshTag,staleTag,freshTag]});
+ assert.equal(after.status,200);
+ assert.equal(after.body.persistence,'pending');
+ assert.deepEqual(after.body.succeeded,[freshTag]);
+ assert.deepEqual(after.body.unavailable,[staleTag]);
+ assert.deepEqual(Object.keys(after.body.snapshots),[freshTag]);
+ for(const tag of [freshTag,staleTag])assert.equal(calls.filter(path=>path.endsWith('/'+tag)).length,1);
+
+ const search={action:'alliance',state:3573,tag:freshTag};
+ calls.length=0;
+ providerStatus=429;
+ assert.equal((await invoke(lookup,search)).status,429);
+ assert.equal(calls.filter(path=>path.endsWith('/'+freshTag)).length,1);
+ assert.ok(calls.every(path=>!path.startsWith('/functions/')));
+ providerStatus=401;
+ assert.equal((await invoke(lookup,search)).status,502,'a provider credential failure must not sign the leader out');
+ calls.length=0;
+ reservation=0;
+ assert.equal((await invoke(lookup,search)).status,429);
+ assert.deepEqual(calls,['/']);
+ assert.equal((await invoke(lookup,search,{...req.headers,origin:'https://other.test'})).status,403);
+ assert.equal((await invoke(lookup,search,{...req.headers,cookie:''})).status,401);
+ assert.deepEqual(calls,['/']);
+});
+
+test('preview and production require separate direct-retrieval opt-ins',async()=>{
+ const {independentLookupEnabled}=await import('../roster-site/server/independentLookup.js');
+ assert.equal(independentLookupEnabled({VERCEL_ENV:'production',INDEPENDENT_API_PREVIEW:'1'}),false);
+ assert.equal(independentLookupEnabled({VERCEL_ENV:'preview',STATE_3573_DIRECT_LOOKUP_ENABLED:'1'}),false);
+ assert.equal(independentLookupEnabled({VERCEL_ENV:'preview',INDEPENDENT_API_PREVIEW:'1'}),true);
+ assert.equal(independentLookupEnabled({VERCEL_ENV:'production',STATE_3573_DIRECT_LOOKUP_ENABLED:'1'}),true);
+});
