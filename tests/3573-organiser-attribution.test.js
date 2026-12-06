@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {recordPlanEdit,stampEventPlans} from '../roster-site/shared/organiserAttribution.js';
+import {attributionIdentity,recordPlanEdit,stampEventPlans} from '../roster-site/shared/organiserAttribution.js';
+import {confirmedPlanAttribution} from '../roster-site/src/confirmedPlanAttribution.js';
 const a={name:'Alice',actor:'a'},b={name:'Bob',actor:'b'};
 const workspace=plan=>({foundry:{eventPlans:{slot:plan}}});
 test('historical plan retains unknown creator across edits',()=>{
@@ -69,4 +70,28 @@ test('legacy session cannot submit organiser assignment or restoration requests'
   const next=workspace({occurrenceId:'one',...request});
   assert.throws(()=>stampEventPlans(old,next,null,1000));
  }
+});
+
+test('historic identity snapshots survive a renamed and transferred linked player',()=>{
+ const actor={organiser:'Leader name',playerId:'p1',actor:'session-fixture'};
+ const original=attributionIdentity(actor,[{id:'p1',username:'Original name',allianceTag:'ARC'}]);
+ const current=attributionIdentity(actor,[{id:'p1',username:'New name',allianceTag:'HOT'}]);
+ const first=stampEventPlans(null,workspace({occurrenceId:'one',teams:{p:'Blue'}}),original,0);
+ const second=stampEventPlans(first,workspace({occurrenceId:'one',teams:{p:'Green'}}),current,1000);
+ const result=second.foundry.eventPlans.slot.attribution;
+ assert.equal(result.createdBy.username,'Original name');
+ assert.equal(result.createdBy.alliance,'ARC');
+ assert.equal(result.lastEditedBy.username,'New name');
+ assert.equal(result.lastEditedBy.alliance,'HOT');
+ assert.equal(result.createdAt,'1970-01-01T00:00:00.000Z');
+ assert.equal(result.lastEditedAt,'1970-01-01T00:00:01.000Z');
+});
+
+test('display attribution comes from the confirmed copy for the same occurrence',()=>{
+ const confirmed={occurrenceId:'old',attribution:{createdBy:a}};
+ const submitted={occurrenceId:'old',attribution:{createdBy:b}};
+ assert.equal(confirmedPlanAttribution(submitted,confirmed).createdBy,a);
+ assert.equal(confirmedPlanAttribution({...submitted,occurrenceId:'new'},confirmed),undefined);
+ assert.equal(confirmedPlanAttribution(submitted,undefined),undefined);
+ assert.equal(confirmedPlanAttribution({attribution:{createdBy:b}},{attribution:{createdBy:a}}).createdBy,a);
 });

@@ -24,6 +24,15 @@ for(const [kind,alliance,legion,stamp] of [['foundry','ARC',1,before],['canyon',
     powers:[{id:'1',value:200000000},{id:'2',value:150000000},{id:'4',value:90000000}]},now-10*86400000);
 }
 const occurrenceId=plannerKey('foundry','ARC',1);
+data.foundry.eventPlans[occurrenceId].attribution={
+  createdBy:null,createdAt:null,
+  lastEditedBy:{name:'Fixture organiser',playerId:'1',username:'Former Northvale',alliance:'LUN'},
+  lastEditedAt:'2026-12-03T10:00:00.000Z',
+};
+data.foundry.eventPlans[plannerKey('foundry','HOT',2)].attribution={
+  createdBy:{name:'Plan founder',playerId:'1',username:'Historic name',alliance:'ARC'},
+  createdAt:'2026-12-02T08:00:00.000Z',
+};
 for(const [index,result] of ['no-show','attended','excused','attended'].entries()){
   Object.assign(data.players[index].plannerAttendance[occurrenceId],{result,calledUp:index===3});
 }
@@ -197,6 +206,19 @@ try{
     await tabs.getByRole('button',{name:'Events',exact:true}).click();
     await foundry.getByRole('button',{name:'Foundry',exact:true}).click();
     await page.getByRole('heading',{name:'Foundry',exact:true}).waitFor();
+    await page.getByText('Event organisers',{exact:true}).click();
+    const attribution=page.getByRole('region',{name:'ARC · Legion 1 organisers'});
+    await attribution.getByText('Organiser names are self-reported through shared leader access.').waitFor();
+    await attribution.getByText('Fixture organiser',{exact:true}).waitFor();
+    await attribution.getByText('Former Northvale · LUN',{exact:true}).waitFor();
+    assert.equal(await attribution.getByText('Not recorded',{exact:true}).count(),2);
+    assert.equal(await attribution.locator('time').getAttribute('datetime'),'2026-12-03T10:00:00.000Z');
+    const created=page.getByRole('region',{name:'HOT · Legion 2 organisers'});
+    await created.getByText('Plan founder',{exact:true}).waitFor();
+    await created.getByText('Historic name · ARC',{exact:true}).waitFor();
+    assert.equal(await created.locator('time').getAttribute('datetime'),'2026-12-02T08:00:00.000Z');
+    await capture('organiser-attribution');
+    if(width===428)await attribution.screenshot({path:captures+'/mobile-plan-attribution.png'});
     await page.reload();
     await navigation.getByRole('button',{name:'Events'}).click();
     assert.equal(await section.getByLabel('Alliance',{exact:true}).inputValue(),'ARC');

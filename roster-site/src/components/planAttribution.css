@@ -1,0 +1,7 @@
+.plan-attribution {margin-block:10px; min-width:0}
+.plan-attribution p {margin:6px 0; color:var(--caroline-muted); line-height:1.5}
+.plan-attribution dl {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 0}
+.plan-attribution dl > div {min-width:0; padding:9px; border-radius:var(--caroline-control-radius); background:#17273a}
+.plan-attribution dt {margin-bottom:4px; color:var(--caroline-muted)}
+.plan-attribution dd {display:grid; gap:3px; margin:0; overflow-wrap:anywhere}
+.plan-attribution strong {color:var(--caroline-text); font-size:13px}

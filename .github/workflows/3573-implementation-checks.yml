@@ -18,6 +18,7 @@ on:
       - work/3573-frontend-consolidation-3
       - work/3573-frontend-consolidation-4
       - work/3573-frontend-consolidation-5
+      - work/3573-frontend-consolidation-6
 
 permissions:
   contents: read
