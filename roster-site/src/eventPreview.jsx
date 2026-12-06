@@ -1,10 +1,13 @@
 import {applyAttendanceOperation} from '../../src/services/eventAttendance.js';
-import {useState,useEffect} from 'react';
+import {lazy,Suspense,useState,useEffect} from 'react';
 import {createRoot} from 'react-dom/client';
 import {addRecordedLanguage} from '../../src/services/gameLanguageService.js';
 import {NameChanges} from './components/NameChanges.jsx';
 import {readPreferences,tapFeedback} from './preferences.js';
 import {EventPlanner} from './foundry/EventPlanner.jsx';
+import {newPlan} from './tal/planner.js';
+import {applyTalBulk} from './tal/bulkActions.js';
+const TalTab=lazy(()=>import('./tal/TalTab.jsx').then(module=>({default:module.TalTab})));
 import {SoftDarkProfile} from '../../src/components/players/SoftDarkProfile.jsx';
 import {plannerKey,plannerSlot,updateEventPlanner} from '../../src/services/eventPlanner.js';
 
@@ -29,8 +32,15 @@ const foundry={
     [plannerKey('canyon','WAR',2)]:{...plannerSlot(null,'canyon','WAR',2),
       registrations:{'sample-9':'sub'},registeredUnder:{'sample-9':'WAR'}}},
 };
-const pilotMode = new URLSearchParams(location.search).get('pilot') === 'rkg';
-const previewStorageKey = '3573-event-preview-fixture-v1' + (pilotMode ? '-rkg' : '');
+const params=new URLSearchParams(location.search);
+const pilotMode=params.get('pilot')==='rkg';
+const talMode=params.get('event')==='tal';
+const sampleTal={
+  ...newPlan(),teams:[{id:'ARC:1',host:'ARC',number:1,slots:['12:00','14:00','19:00'],members:[
+    {id:'sample-0',role:'combatant',registered:true},{id:'sample-6',role:'substitute',registered:false},
+  ]}],
+};
+const previewStorageKey = '3573-event-preview-fixture-v1' + (pilotMode?'-rkg':talMode?'-tal':'');
 
 function readPilotRoster(data) {
   if (data.version !== 1 || !Array.isArray(data.players) || !data.players.length || data.players.length > 1000
@@ -54,13 +64,14 @@ function readPilotRoster(data) {
   return {pilot:true,players,foundry:{eventPlans:{[key]:legion}}};
 }
 function previewWorkspace() {
-  try { return JSON.parse(sessionStorage.getItem(previewStorageKey)) || { players, foundry }; }
-  catch { return { players, foundry }; }
+  try { return JSON.parse(sessionStorage.getItem(previewStorageKey)) || {players,foundry,...(talMode?{talPlan:sampleTal}:{})}; }
+  catch { return {players,foundry,...(talMode?{talPlan:sampleTal}:{})}; }
 }
 
 function Preview(){
   const [kind,setKind]=useState(pilotMode?'canyon':'foundry');
   const [pilotError,setPilotError]=useState('');
+  const [talNotice,setTalNotice]=useState('');
   const [opened,open]=useState(null);
   const [teamwork,setTeamwork]=useState({pairs:[['sample-7','sample-9']]});
   const [workspace,save]=useState(previewWorkspace);
@@ -110,6 +121,14 @@ function Preview(){
     <p>Load the roster file to test Canyon Clash. The roster and changes stay in this browser tab.</p>
     <label style={{display:'grid',gap:8}}>Load RKG pilot roster<input type="file" accept=".json,application/json" onChange={loadPilot}/></label>
     {pilotError&&<p role="alert">{pilotError}</p>}
+  </main>;
+  if(talMode)return <main style={{maxWidth:720,margin:'0 auto',paddingTop:10}}>
+    <p style={{padding:'0 16px'}}>Sample TAL plan · Changes stay in this browser tab</p>
+    {talNotice&&<p role="status" style={{padding:'0 16px'}}>{talNotice}</p>}
+    <Suspense fallback={<p role="status">Opening sample planner…</p>}><TalTab value={workspace.talPlan} players={workspace.players} workspace={workspace}
+      onMessage={setTalNotice} onChange={talPlan=>save(previous=>({...previous,talPlan}))}
+      onBulkApply={(ids,action)=>save(previous=>applyTalBulk(previous,ids,action))}
+      sync={{joined:true,mode:'active',conflicts:[]}}/></Suspense>
   </main>;
   const profile=workspace.players.find(p=>p.id===opened);
   return <main>

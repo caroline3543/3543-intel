@@ -1,3 +1,4 @@
+import {PlannerChoice} from '../planner/PlannerControls.jsx';
 import {useEffect,useRef,useState} from 'react';
 import {AttendanceIcon} from '../../../src/components/players/AttendanceIcon.jsx';
 import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
@@ -253,7 +254,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
         {rate!==null&&<small className="attendance-secondary attendance-rate">Attendance rate {rate}%</small>}
       </div>
       <input type="search" aria-label="Search attendance usernames" placeholder="Search usernames" value={query} onChange={e=>setQuery(e.target.value)}/>
-      <div className="attendance-filters" aria-label="Attendance filters">{[['all','All'],...statuses].map(([id,label])=><button type="button" key={id} aria-pressed={filter===id} onClick={()=>{setFilter(id);setMenu(null);}}>{label}</button>)}</div>
+      <div className="attendance-filters" role="group" aria-label="Attendance filters">{[['all','All'],...statuses].map(([id,label])=><PlannerChoice key={id} selected={filter===id} onClick={()=>{setFilter(id);setMenu(null);}}>{label}</PlannerChoice>)}</div>
       <div className="attendance-rosters">
         {[['join','Combatants'],['sub','Substitutes']].map(([role,label])=><section key={role} aria-label={label}>
           <h3>{label}</h3>

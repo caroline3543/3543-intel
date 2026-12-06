@@ -1,3 +1,5 @@
+import {PlannerChoice,PlannerSelectionCount} from '../planner/PlannerControls.jsx';
+import {copyPlannerText} from '../planner/copyPlannerText.js';
 import {LANGUAGES} from '../../../src/utils/constants.js';
 import {TalTeamsTab} from './TalTeamsTab.jsx';
 import {useEffect,useRef,useState} from 'react';
@@ -424,9 +426,9 @@ export function TalTab({value,players,onChange,onOpenPlayer,onRefreshLegion,legi
  async function copyMovePreview(text,label){
   if(!text)return;
   setCopying(true);
-  try{await navigator.clipboard.writeText(text);onMessage?.(label+' copied.');}
-  catch{onMessage?.('Copy failed. Try again.');}
-  finally{setCopying(false);}
+  const copied=await copyPlannerText(text);
+  onMessage?.(copied?label+' copied.':'Copy failed. Try again.');
+  setCopying(false);
  }
  const selectedBulkIds=bulkSelected.filter(id=>entries.some(e=>String(e.player.id)===id));
  const selectedBulkCount=selectedBulkIds.length;
@@ -610,7 +612,7 @@ export function TalTab({value,players,onChange,onOpenPlayer,onRefreshLegion,legi
      })}
     </div>:<div role="group" aria-label="Filter TAL roles" style={{display:'flex',gap:6,overflowX:'auto',paddingBottom:5,marginBottom:4,alignItems:'center',scrollbarWidth:'none'}}>
      <span style={{fontSize:11,color:C.icy,minWidth:48,flexShrink:0}}>Status</span>
-     {[['all','All'],['combatant','Combatants'],['substitute','Substitutes'],['unallocated','Unallocated'],['matchmaking','Matchmaking only']].map(([id,label])=><button key={id} type="button" aria-pressed={roleFilter===id} onClick={()=>{setRoleFilter(id);setListLimit(40)}} style={{background:roleFilter===id?'#45351F':'#182A3F',color:roleFilter===id?'#F2C47A':C.icy,border:'1px solid transparent',borderRadius:22,padding:'7px 11px',fontSize:12,minHeight:35,whiteSpace:'nowrap',flexShrink:0,cursor:'pointer'}}>{label}</button>)}
+     {[['all','All'],['combatant','Combatants'],['substitute','Substitutes'],['unallocated','Unallocated'],['matchmaking','Matchmaking only']].map(([id,label])=><PlannerChoice key={id} selected={roleFilter===id} onClick={()=>{setRoleFilter(id);setListLimit(40)}} style={{background:roleFilter===id?'#45351F':'#182A3F',color:roleFilter===id?'#F2C47A':C.icy,border:'1px solid transparent',borderRadius:22,padding:'7px 11px',fontSize:12,minHeight:35,whiteSpace:'nowrap',flexShrink:0,cursor:'pointer'}}>{label}</PlannerChoice>)}
     </div>}
     <div role="group" aria-label="Sort TAL players" style={{display:'flex',gap:6,overflowX:'auto',paddingBottom:8,alignItems:'center',scrollbarWidth:'none'}}>
      <span style={{fontSize:11,color:C.icy,minWidth:48,flexShrink:0}}>Sort</span>
@@ -757,7 +759,7 @@ export function TalTab({value,players,onChange,onOpenPlayer,onRefreshLegion,legi
     {roster.length>listLimit&&<button style={{...button,width:'100%',marginTop:8}} onClick={()=>setListLimit(n=>n+40)}>Show 40 more players</button>}
     {selecting&&<div aria-hidden="true" style={{height:195}}/>}
     {selecting&&<div role="region" aria-label="Bulk player actions" style={{position:'fixed',bottom:'calc(76px + env(safe-area-inset-bottom, 0px))',left:'50%',transform:'translateX(-50%)',width:'min(calc(100vw - 24px), 420px)',boxSizing:'border-box',zIndex:150,background:C.card,border:'1px solid '+C.border,borderRadius:14,padding:12,maxHeight:'min(65dvh, 580px)',overflowY:'auto',boxShadow:'0 -9px 28px '+C.bg+'bb'}}>
-     <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:9}}><strong style={{fontSize:14}}>{selectedBulkCount} selected</strong><button type="button" style={{...button,minHeight:34,padding:'5px 9px',fontSize:12}} onClick={()=>{setSelecting(false);setBulkSelected([]);setBulkPanel('')}}>Done</button></div>
+     <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:9}}><PlannerSelectionCount as="strong" count={selectedBulkCount} style={{fontSize:14}}/><button type="button" style={{...button,minHeight:34,padding:'5px 9px',fontSize:12}} onClick={()=>{setSelecting(false);setBulkSelected([]);setBulkPanel('')}}>Done</button></div>
      <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:7}}>
       {[['times','◷','Times'],['status','✓','TAL status'],['more','•••','More']].map(([id,icon,label])=><button type="button" key={id} disabled={!selectedBulkCount} aria-pressed={bulkPanel===id} style={{...button,minWidth:0,padding:'9px 4px',borderColor:bulkPanel===id?C.gold:C.border,color:bulkPanel===id?C.gold:C.icy,background:bulkPanel===id?C.gold+'17':C.section,display:'grid',justifyItems:'center',gap:4}} onClick={()=>id==='status'?openBulkStatusEditor():bulkPanel===id?setBulkPanel(''):beginBulkPanel(id)}><span style={{fontSize:18,lineHeight:1}}>{icon}</span><span style={{fontSize:12}}>{label}</span></button>)}
      </div>

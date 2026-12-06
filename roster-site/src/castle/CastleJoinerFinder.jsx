@@ -1,3 +1,5 @@
+import {PlannerChoice,PlannerCopyText,PlannerSelectionCount} from '../planner/PlannerControls.jsx';
+import {copyPlannerText} from '../planner/copyPlannerText.js';
 import {guardedUndoChanges} from '../guardedUndo.js';
 import {CastleRallyTeams} from './CastleRallyTeams.jsx';
 import {indexLeadershipEvents} from '../../../src/services/eventLeadership.js';
@@ -232,14 +234,9 @@ export function CastleJoinerFinder({players,sync,initialAlliance,canEdit,haptic,
     haptic();
     setDismissed(false);
     const output = castleCopy(matches,scope.length===1?scope[0]:'');
-    try {
-      await navigator.clipboard.writeText(output);
-      setMessage(matches.length+' usernames copied.');
-      setCopyFallback('');
-    } catch {
-      setCopyFallback(output);
-      setMessage('Select the usernames to copy.');
-    }
+    const copied=await copyPlannerText(output);
+    setCopyFallback(copied?'':output);
+    setMessage(copied?matches.length+' usernames copied.':'Select the usernames to copy.');
   }
 
   return <section className="castle-finder" aria-label="Castle Battle Joiner Finder">
@@ -248,9 +245,9 @@ export function CastleJoinerFinder({players,sync,initialAlliance,canEdit,haptic,
       <span>{settings.alliance===''?'All alliances':scope.join(', ')}</span><Icon type="down" size={15}/>
     </button>
     <div className="castle-segments rally-navigation" role="group" aria-label="Castle Battle view">
-      {['Joiners','Rally teams'].map(tab=><button type="button" key={tab} aria-pressed={tab===view} onClick={()=>{
+      {['Joiners','Rally teams'].map(tab=><PlannerChoice key={tab} selected={tab===view} onClick={()=>{
         haptic();setPanel(null);setView(tab);
-      }}>{tab}</button>)}
+      }}>{tab}</PlannerChoice>)}
     </div>
     {view==='Rally teams' && <CastleRallyTeams key={battle} players={players} alliances={alliances} sync={sync} canEdit={canEdit}
       haptic={haptic} attendance={attendance} Dialog={ContextDialog}/>}
@@ -291,7 +288,7 @@ export function CastleJoinerFinder({players,sync,initialAlliance,canEdit,haptic,
       {canEdit && <button type="button" onClick={()=>setSelection(selection ? null : new Set())}>{selection?'Exit selection':'Select'}</button>}
     </div>
     {selection && <div className="castle-selection">
-      <span role="status">{selected.size} selected</span>
+      <PlannerSelectionCount count={selected.size}/>
       <button type="button" onClick={()=>setSelection(new Set(matches.map(({player})=>player.id)))}>Select all visible</button>
       <button type="button" onClick={()=>setSelection(new Set())}>Deselect all</button>
     </div>}
@@ -302,7 +299,7 @@ export function CastleJoinerFinder({players,sync,initialAlliance,canEdit,haptic,
         onChange={onChange} onSelect={onSelect} onDetail={onDetail}/>)}
     </ul> : <p className="castle-card castle-empty">No joiners match these filters.</p>}
     <button type="button" className="castle-copy" disabled={!matches.length} onClick={copy}><Icon type="copy" size={17}/> Copy {matches.length} {matches.length===1?'username':'usernames'}</button>
-    {copyFallback && <textarea aria-label="Matching usernames to copy" readOnly value={copyFallback} onFocus={event=>event.target.select()}/>}
+    <PlannerCopyText label="Matching usernames to copy" value={copyFallback}/>
     <small className="castle-note">Based on recorded troop tiers</small>
     <details className="castle-session"><summary>Battle availability</summary>
       <p>Starting a new battle keeps previous records and clears readiness for the new battle.</p>

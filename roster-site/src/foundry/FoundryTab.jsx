@@ -1,3 +1,6 @@
+import {PlannerChoice,PlannerHeading,PlannerSelectionCount} from '../planner/PlannerControls.jsx';
+import {copyPlannerText} from '../planner/copyPlannerText.js';
+import {createPlannerUndo,undoPlannerChange} from '../planner/plannerUndo.js';
 import './legionRoster.css';
 import {RegistrationWorkspace,readRegistrationDraft,registrationDraftKey} from './RegistrationWorkspace.jsx';
 import {balanceEventSquads} from './balanceEventSquads.js';
@@ -71,7 +74,7 @@ function InlinePower({player,onSave,metric,onClose}){
  </div>;
 }
 export function FoundryTab({players=[],attendancePlayers=players,attendanceRevision,kind='foundry',chosen,legion,changeSelection,sharedFoundry={},
-  otherPlan,otherLegion,eventRegistrations,onChangeRoles,onValidateRegistration,onSaveRegistration,onRoleFeedback,onSaveScreenshotPowers,onRememberOcrAlias,screenshotStorage,onSaveFoundry,onSaveTroopPower,onAttendance,attendanceView,initialView,onAttendanceView,onNewEvent,onResetPlanner,teamworkPreferences={},onSaveTeamworkPreferences,onUpdatePlayerLanguage,onOpenPlayerProfile,extractionInstructions,onSaveExtractionInstructions}){
+  otherPlan,otherLegion,eventRegistrations,onChangeRoles,onValidateRegistration,onSaveRegistration,onRoleFeedback,onSaveScreenshotPowers,onRememberOcrAlias,screenshotStorage,onSaveFoundry,onUndo,onSaveTroopPower,onAttendance,attendanceView,initialView,onAttendanceView,onNewEvent,onResetPlanner,teamworkPreferences={},onSaveTeamworkPreferences,onUpdatePlayerLanguage,onOpenPlayerProfile,extractionInstructions,onSaveExtractionInstructions}){
  const title=EVENT_NAMES[kind],isFoundry=kind==='foundry',metric=isFoundry?'Troop power':'Canyon Clash power';
  const limits=EVENT_LIMITS[kind];
  const colours=TEAM_NAMES.slice(0,sharedFoundry.teamCount||4);
@@ -131,14 +134,29 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  };
 
  const validAssignments=isFoundry?Object.fromEntries(active.map(p=>[p.id,buildings[teams[p.id]].includes(assignments[p.id])?assignments[p.id]:buildings[teams[p.id]][0]])):{};
- const update=(patch,msg,powers)=>{setUndo(saved);onSaveFoundry?.({...saved,...patch},powers);setNotice(msg||'Updated · syncing across devices');};
+ const update=(patch,msg,powers)=>{
+  const next={...saved,...patch};
+  setUndo(!powers?.length&&onUndo?createPlannerUndo(saved,next):null);
+  onSaveFoundry?.(next,powers);setNotice(msg||'Updated · syncing across devices');
+ };
+ const undoChange=async()=>{
+  const previous=undo;
+  setUndo(null);
+  if(!undoPlannerChange(saved,previous)){setNotice('This plan has changed. Review the current plan before editing.');return;}
+  try{
+   const result=await onUndo(previous);
+   if(result?.error)throw Error('Undo could not be saved');
+   if(result?.changed===false){setNotice('This plan has changed. Review the current plan before editing.');return;}
+   setNotice(result?.deviceOnly?'Undo saved on this device.':result?.changed?'Undo saved on this device · waiting to sync':'Last change undone');
+  }catch{setNotice('Undo could not be saved. Check workspace sync.');}
+ };
  const commitRoles=changes=>{
   if(changes.some(change=>!entries.some(p=>p.id===change.id&&p.matched))){setNotice('Select a valid player profile.');return false;}
   const result=onChangeRoles(changes);
   if(result.error){setNotice(result.error);return false;}
   onRoleFeedback?.();
   const moved=changes.filter(change=>change.moveFrom).length;
-  setUndo(moved?null:saved);
+  setUndo(onUndo?result.undo:null);
   setNotice(moved?moved+' '+(moved===1?'player moved':'players moved'):'Registration updated');
   setConfirmMove(null);
   setManaging(null);
@@ -280,11 +298,11 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   setSelected(null);
  };
  const generatedTeamMessage=()=>colours.map(c=>c.toUpperCase()+' TEAM\n'+joined.filter(p=>teams[p.id]===c).sort((a,b)=>b.power-a.power||a.name.localeCompare(b.name)).map(p=>p.name).join(', ')).join('\n\n');
- const copyTeamMessage=async()=>{const message=teamMessage===null?generatedTeamMessage():teamMessage;try{await navigator.clipboard.writeText(message);setNotice('Team message copied')}catch{setNotice('Copy failed. Select the text and copy manually.')}};
+ const copyTeamMessage=async()=>{const message=teamMessage===null?generatedTeamMessage():teamMessage;setNotice(await copyPlannerText(message)?'Team message copied':'Copy failed. Select the text and copy manually.');};
  const teamTitle=c=>(teamNames[c]||c).trim()||c;
  const shareMessages=foundryShareMessages({teamNames,buildings,active,teams,assignments:validAssignments,instructions,colours});
  const messageStats=foundryMessageStats;
- const copyShare=async message=>{try{await navigator.clipboard.writeText(message);setNotice('Message copied')}catch{setNotice('Copy failed. Select the preview and copy manually.')}};
+ const copyShare=async message=>{setNotice(await copyPlannerText(message)?'Message copied':'Copy failed. Select the preview and copy manually.');};
  const saveTeamName=(c,value)=>{const next={...teamNames,[c]:value};setTeamNames(next);update({teamNames:next},'Team name updated')};
  const saveInstructions=value=>{setInstructions(value);update({shareInstructions:value},'Instructions updated')};
  const total=arr=>arr.reduce((n,p)=>n+p.power,0);
@@ -332,12 +350,12 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   </div>;
  };
  return <section style={{padding:'10px 16px 110px',background:'#0c1625',color:'#eef5fc'}}>
-  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:9}}><div><h1 style={{fontSize:25,margin:'0 0 2px'}}>{title}</h1></div><div style={{display:'flex',gap:6}}>{undo&&<button style={btn} onClick={()=>{onSaveFoundry?.(undo);setUndo(null);setNotice('Last change undone')}}>Undo</button>}{onResetPlanner&&<button type="button" aria-label="Planner options" aria-expanded={plannerMenu} style={{...btn,minWidth:44,minHeight:44}} onClick={()=>{setPlannerMenu(v=>!v);setResetScope('')}}>•••</button>}</div></div>
+  <PlannerHeading as="h1" title={title} headingStyle={{fontSize:25,margin:'0 0 2px'}} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:9}}><div style={{display:'flex',gap:6}}>{undo&&<button type="button" style={btn} onClick={undoChange}>Undo</button>}{onResetPlanner&&<button type="button" aria-label="Planner options" aria-expanded={plannerMenu} style={{...btn,minWidth:44,minHeight:44}} onClick={()=>{setPlannerMenu(v=>!v);setResetScope('')}}>•••</button>}</div></PlannerHeading>
   <div className="legion-context">
     <label>Registration alliance<select aria-label={title+' registration alliance'} value={chosen} onChange={e=>selectPlannerContext(e.target.value,1)} style={{...btn,width:'100%',marginTop:4}}>{alliances.map(a=><option key={a}>{a}</option>)}</select></label>
     <fieldset><legend>Legion</legend><div className="legion-switch">{[1,2].map(number=><button key={number} type="button" aria-pressed={legion===number} onClick={()=>selectPlannerContext(chosen,number)} style={{...btn,padding:'6px 3px',borderColor:legion===number?'#a3cbef':'#40546a',background:legion===number?'#2b4660':'#21354b'}}>Legion {number}</button>)}</div></fieldset>
   </div>
-  <div className="planner-segments planner-view-switch" aria-label="Planner views">{[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[]),['attendance','Attendance']].map(([id,label])=><button key={id} onClick={()=>{setView(id);onAttendanceView?.(id==='attendance');}} aria-pressed={view===id}>{label}</button>)}</div>
+  <div className="planner-segments planner-view-switch" role="group" aria-label="Planner views">{[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[]),['attendance','Attendance']].map(([id,label])=><PlannerChoice key={id} selected={view===id} onClick={()=>{setView(id);onAttendanceView?.(id==='attendance');}}>{label}</PlannerChoice>)}</div>
   {notice&&<div role="status" style={{...style,fontSize:13,color:'#f5bd5b'}}>{notice}</div>}
    {onResetPlanner&&plannerMenu&&<div style={style}>
      {!resetScope?<button type="button" style={btn} onClick={()=>setResetScope('both')}>Reset planner</button>:<div role="group" aria-label="Reset planner confirmation" style={{display:'grid',gap:8}}>
@@ -425,7 +443,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
        {roleFilter!=='all'&&<button type="button" style={btn} onClick={()=>{setRoleFilter('all')}}>Clear role filter</button>}
      </div>}
      {bulkMode&&<div className="legion-bulk-actions" aria-label="Bulk player actions">
-       <strong role="status">{bulkSelected.length} selected</strong>
+       <PlannerSelectionCount as="strong" count={bulkSelected.length}/>
        <button type="button" style={btn} onClick={()=>setBulkSelected(ids=>[...new Set([...ids,...sortedRoster.filter(p=>p.matched).map(p=>p.id)])])}>Select all matching</button>
        <button type="button" style={btn} disabled={!bulkSelected.length} onClick={()=>{setBulkSelected([]);closeEditor()}}>Clear selection</button>
        {!!bulkSelected.length&&<div className="legion-bulk-buttons">

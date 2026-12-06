@@ -1,3 +1,4 @@
+import {undoPlannerChange} from '../../roster-site/src/planner/plannerUndo.js';
 import {attendanceHistory, attendanceStatus} from './attendanceHistory.js';
 
 export const EVENT_NAMES = {foundry:'Foundry', canyon:'Canyon Clash'};
@@ -184,7 +185,7 @@ export function suspiciousPowerChange(previous,next){
   return Number.isFinite(previous)&&previous>0&&Number.isFinite(next)&&next>=0&&(next>=previous*10||next<=previous/10);
 }
 
-export function updateEventPlanner(workspace,{kind,alliance,legion,plan,powers=[],attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,protectStartedRoster,expectedRegistrations},now=Date.now()) {
+export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,powers=[],attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,protectStartedRoster,expectedRegistrations},now=Date.now()) {
   if(!Object.hasOwn(EVENT_NAMES,kind)||![1,2].includes(legion))return workspace;
   if(resetPlanner){
     const storage=workspace.foundry||{}, slots=resetPlanner.slots;
@@ -235,8 +236,12 @@ export function updateEventPlanner(workspace,{kind,alliance,legion,plan,powers=[
   const storage = workspace.foundry||{};
   const key = plannerKey(kind,alliance,legion);
   const current = plannerSlot(storage,kind,alliance,legion);
-  const fresh = plan||current;
   if(expectedOccurrenceId && current.occurrenceId!==expectedOccurrenceId)return workspace;
+  if(undo){
+    plan=undoPlannerChange(current,undo);
+    if(!plan)return workspace;
+  }
+  const fresh = plan||current;
   if(plan){
     const assignments=eventAssignments(storage,kind);
     if(Object.entries(plan.registrations).some(([id,role])=>isParticipant(role)&&

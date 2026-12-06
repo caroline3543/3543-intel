@@ -1,3 +1,5 @@
+import {PlannerCopyText,PlannerHeading} from '../planner/PlannerControls.jsx';
+import {copyPlannerText} from '../planner/copyPlannerText.js';
 import {useMemo,useState} from 'react';
 import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
 import {CASTLE_TROOPS,castleMatches,castleMember,castleName,castleNorah,castleReadiness,castleRecords,castleTroops} from '../../../src/services/castleJoiners.js';
@@ -59,8 +61,9 @@ export function CastleRallyTeams({players,alliances,sync,canEdit,haptic,attendan
   }
   async function copy(value){
     haptic();
-    try{await navigator.clipboard.writeText(value);setClipboard('');setMessage('Copied.');}
-    catch{setClipboard(value);setMessage('Select the text below to copy.');}
+    const copied=await copyPlannerText(value);
+    setClipboard(copied?'':value);
+    setMessage(copied?'Copied.':'Select the text below to copy.');
   }
   function choose(team,id,role){
     if(role==='backup'){update({...team,backup:id});setPanel(null);return;}
@@ -93,9 +96,9 @@ export function CastleRallyTeams({players,alliances,sync,canEdit,haptic,attendan
   }
 
   return <section className="rally-workspace" aria-label="Rally Team Builder">
-    <div className="rally-heading"><div><h2>Rally teams</h2><small>{plan.teams.length} teams · {reserves.length} available reserves</small></div>
+    <PlannerHeading className="rally-heading" title="Rally teams" subtitle={plan.teams.length+' teams · '+reserves.length+' available reserves'}>
       <button type="button" disabled={!editable||plan.teams.length>=40} onClick={()=>setPanel({kind:'settings'})}>New team</button>
-    </div>
+    </PlannerHeading>
     <div className="rally-actions">
       <button type="button" disabled={!plan.teams.length} onClick={()=>copy(plan.teams.map(team=>copyRallyTeam(team,roster)).join('\n\n'))}>Copy all teams</button>
       <button type="button" disabled={!plan.teams.length} aria-haspopup="dialog" onClick={()=>setPanel({kind:'actions'})}>More rally actions</button>
@@ -148,7 +151,7 @@ export function CastleRallyTeams({players,alliances,sync,canEdit,haptic,attendan
     </details>
     <p role="status">{[sync.notice||sync.status,message].filter(Boolean).join(' · ')}</p>
     {sync.pending&&sync.waiting&&<button type="button" onClick={sync.retry}>Retry</button>}
-    {clipboard&&<textarea aria-label="Rally text to copy" readOnly value={clipboard} onFocus={event=>event.target.select()}/>}
+    <PlannerCopyText label="Rally text to copy" value={clipboard}/>
     {panel?.kind==='settings'&&<Dialog title={current?'Team settings':'New team'} onClose={()=>setPanel(null)}>
       <TeamSettings team={current??defaults()} alliances={alliances} onSave={draft=>{if(current){update(draft);setPanel(null);}else create(draft);}}/>
       {current&&<div className="rally-actions">

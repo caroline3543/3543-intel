@@ -1,4 +1,5 @@
 import {useMemo,useState} from 'react';
+import {createPlannerUndo} from '../planner/plannerUndo.js';
 import {FoundryTab} from './FoundryTab.jsx';
 import {eventAssignments,plannerKey,plannerSlot,prepareEventRoles,sameRegistrationRoles} from '../../../src/services/eventPlanner.js';
 
@@ -43,11 +44,13 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
     })}
     eventRegistrations={assignments} onValidateRegistration={validateRegistration} onSaveRegistration={saveRegistration}
     onChangeRoles={(roleChanges,powers=[])=>{
-      const {error}=roleChanges.length?prepareEventRoles(storage,context,roleChanges):{};
+      const {error,slots}=roleChanges.length?prepareEventRoles(storage,context,roleChanges):{};
       if(error)return {error};
       update({...(roleChanges.length?{roleChanges}:{}),powers});
-      return {};
+      const undo=!powers.length&&slots?.length===1?createPlannerUndo(plan,slots[0].plan):null;
+      return {undo};
     }}
+    onUndo={undo=>update({undo,expectedOccurrenceId:undo.expected.occurrenceId})}
     sharedFoundry={plan} onSaveFoundry={(next,powers)=>update({plan:next,powers})}
     onSaveTroopPower={(id,value)=>update({powers:[{id,value}]})}
     onAttendance={action=>onAttendanceUpdate({...action,kind,alliance,legion})}

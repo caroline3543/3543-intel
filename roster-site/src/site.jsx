@@ -223,14 +223,15 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     return()=>{active=false;};
   },[]);
   async function editTemporaryPlan(action){
-    if(recoveryBusy.current){setDraftNotice('Please wait for shared recovery to finish before editing.');return;}
-    if(!draftScope){setDraftNotice('Checking access to your saved event plans. Try again shortly.');return;}
-    if(!navigator.locks){setDraftNotice('This browser cannot safely save temporary event plans. Use an updated browser before editing offline.');return;}
-    if(storedDraft&&!draftRef.current){setDraftNotice('Recover or discard your existing event plan before starting another.');return;}
+    if(recoveryBusy.current){setDraftNotice('Please wait for shared recovery to finish before editing.');return {error:true};}
+    if(!draftScope){setDraftNotice('Checking access to your saved event plans. Try again shortly.');return {error:true};}
+    if(!navigator.locks){setDraftNotice('This browser cannot safely save temporary event plans. Use an updated browser before editing offline.');return {error:true};}
+    if(storedDraft&&!draftRef.current){setDraftNotice('Recover or discard your existing event plan before starting another.');return {error:true};}
     const previous=draftRef.current;
     const source=pendingRoster?.workspace||data;
-    const next=updateEventPlanner({...source,foundry:previous?.plan?.foundry||source.foundry},action);
-    if(!next.foundry)return;
+    const input={...source,foundry:previous?.plan?.foundry||source.foundry};
+    const next=updateEventPlanner(input,action);
+    if(next===input||!next.foundry)return {changed:false};
     const draft={id:previous?.id||crypto.randomUUID(),revision:previous?.revision??sync.revision,base:previous?.base||{foundry:structuredClone(sync.base?.foundry||data.foundry||{})},plan:{foundry:next.foundry}};
     draftRef.current=draft;
     setTemporaryPlan(draft.plan);
@@ -239,8 +240,9 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
      let saved=false;try{const write=()=>writeEventDraft(window.localStorage,draftScope,draft,savedDraftRef.current);saved=navigator.locks?await navigator.locks.request('3573:event-draft:'+JSON.stringify(draftScope),write):false;}catch{}
      if(saved){savedDraftRef.current=draft;setStoredDraft(draft);}
      if(draftRef.current===draft)setDraftNotice(saved?'Your event plan is saved on this device.':'Your event plan could not be saved on this device. Another tab may have changed it. Keep this tab open.');
+     return saved?{changed:true,deviceOnly:true}:{error:true};
     });
-    await draftWriteQueue.current;
+    return draftWriteQueue.current;
   }
   async function discardTemporaryPlan(){
     if(recoveryBusy.current)return;

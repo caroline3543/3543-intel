@@ -143,6 +143,17 @@ try{
     await report.getByText('Absent combatants',{exact:false}).first().click();
     await report.getByRole('button',{name:'Copy leadership report'}).click();
     assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Combatant attendance: 50%/);
+    if(width===428){
+      await page.evaluate(()=>Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,
+        value:async()=>{throw new DOMException('Permission denied','NotAllowedError');}}));
+      await report.getByRole('button',{name:'Copy leadership report'}).click();
+      await report.getByText('Select the report text to copy',{exact:true}).waitFor();
+      const manual=report.getByRole('textbox',{name:'Copy leadership report text'});
+      assert.match(await manual.inputValue(),/Combatant attendance: 50%/);
+      await page.evaluate(()=>delete navigator.clipboard.writeText);
+      await report.getByRole('button',{name:'Copy leadership report'}).click();
+      await manual.waitFor({state:'detached'});
+    }
     await report.getByText('View breakdown',{exact:true}).click();
     await report.getByText('350M · 2/3 readings',{exact:true}).waitFor();
     await capture('power-breakdown');
