@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
+import {createRequire} from 'node:module';
 import {spawn} from 'node:child_process';
 import {chromium} from 'playwright';
 import {applyAttendanceOperation} from '../src/services/eventAttendance.js';
@@ -8,6 +9,13 @@ import {plannerKey,updateEventPlanner} from '../src/services/eventPlanner.js';
 const origin=process.env.EVENT_PREVIEW_ORIGIN||'http://127.0.0.1:4197';
 const server=process.env.EVENT_PREVIEW_ORIGIN?null:spawn('./node_modules/.bin/vite',['preview','roster-site','--host','127.0.0.1','--port','4197','--strictPort'],{stdio:'inherit'});
 const captures=process.env.COMMAND_CAPTURES||'command-centre-captures';
+const axeScript=process.env.PLAN_ORGANISERS_AXE?createRequire(import.meta.url).resolve('axe-core/axe.min.js'):null;
+async function checkOrganisersA11y(page,selector){
+  if(!axeScript)return;
+  if(!await page.evaluate(()=>Boolean(window.axe)))await page.addScriptTag({path:axeScript});
+  const issues=await page.evaluate(async scope=>(await window.axe.run(scope,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>({id:v.id,targets:v.nodes.map(node=>node.target)})),selector);
+  assert.deepEqual(issues,[]);
+}
 const now=Date.now();
 const before=new Date(now-8*86400000);
 const after=new Date(now+3*86400000);
@@ -32,6 +40,11 @@ data.foundry.eventPlans[occurrenceId].attribution={
 data.foundry.eventPlans[plannerKey('foundry','HOT',2)].attribution={
   createdBy:{name:'Plan founder',playerId:'1',username:'Historic name',alliance:'ARC'},
   createdAt:'2026-12-02T08:00:00.000Z',
+  primaryOrganiser:{name:names[0],playerId:'1',alliance:'HOT'},
+  supportingOrganisers:[{name:'Juniper',playerId:'2'},{name:'Ember',playerId:'3'}],
+  lastEditedBy:{name:'Second organiser'},lastEditedAt:'2026-12-03T13:00:00.000Z',
+  activity:[{at:'2026-12-03T13:00:00.000Z',editor:{name:'Second organiser'},fields:['teams']}],
+  versions:[{at:'2026-12-03T13:00:00.000Z',editor:{name:'Second organiser'},plan:{teams:{}}}],
 };
 for(const [index,result] of ['no-show','attended','excused','attended'].entries()){
   Object.assign(data.players[index].plannerAttendance[occurrenceId],{result,calledUp:index===3});
@@ -46,13 +59,14 @@ for(const [index,result] of ['no-show','attended','attended',''].entries()){
 }
 let revision=1;
 let browser;
-const attach=async page=>{
+const attach=async (page,storage)=>{
   await page.route('https://command-fixture.invalid/avatar.svg',route=>route.fulfill({contentType:'image/svg+xml',
     body:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#39536b"/><circle cx="20" cy="15" r="7" fill="#9ce0c3"/><path d="M8 35a12 12 0 0 1 24 0" fill="#9ce0c3"/></svg>'}));
   await page.route('**/api/**',async route=>{
     const request=route.request(), path=new URL(request.url()).pathname;
     if(path==='/api/session')return route.fulfill({json:{authenticated:true,role:'leader'}});
     if(path==='/api/transfers')return route.fulfill({json:{events:[]}});
+    if(path==='/api/workspace'&&storage.offline)return route.fulfill({status:503,json:{code:'storage_restricted'}});
     if(path==='/api/workspace'&&request.method()==='GET')
       return route.fulfill({json:{data,revision,updatedAt:new Date().toISOString()}});
     const action=request.method()==='POST'&&request.postDataJSON()?.attendance;
@@ -76,7 +90,8 @@ try{
     const page=await context.newPage();
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
-    await attach(page);
+    const storage={offline:false};
+    await attach(page,storage);
     await page.goto(origin);
     const tour=page.getByRole('dialog',{name:/Load your alliances/i});
     const navigation=page.getByRole('navigation',{name:'Main navigation'});
@@ -204,21 +219,102 @@ try{
     await section.getByRole('progressbar',{name:'ARC · Legion 1 combatant attendance'}).waitFor();
     await section.getByLabel('Alliance',{exact:true}).selectOption('ARC');
     await tabs.getByRole('button',{name:'Events',exact:true}).click();
+    await page.getByRole('button',{name:'Canyon Clash',exact:true}).click();
+    await page.getByRole('combobox',{name:'Canyon Clash registration alliance'}).selectOption('HOT');
+    await page.getByRole('button',{name:'Legion 2',exact:true}).click();
+    const canyonOrganisers=page.getByRole('region',{name:'HOT · Legion 2 organisers'});
+    await canyonOrganisers.getByRole('button',{name:'Plan organisers'}).click();
+    await canyonOrganisers.getByText('No edit recorded',{exact:true}).waitFor();
+    await page.getByRole('button',{name:/Back to Events/}).click();
     await foundry.getByRole('button',{name:'Foundry',exact:true}).click();
     await page.getByRole('heading',{name:'Foundry',exact:true}).waitFor();
-    await page.getByText('Event organisers',{exact:true}).click();
+    await page.getByRole('combobox',{name:'Foundry registration alliance'}).selectOption('ARC');
     const attribution=page.getByRole('region',{name:'ARC · Legion 1 organisers'});
-    await attribution.getByText('Organiser names are self-reported through shared leader access.').waitFor();
-    await attribution.getByText('Fixture organiser',{exact:true}).waitFor();
+    const toggle=attribution.getByRole('button',{name:'Plan organisers'});
+    const manage=attribution.getByRole('button',{name:'Manage',exact:true});
+    await attribution.getByText('No organiser assigned',{exact:true}).filter({visible:true}).waitFor();
+    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+    assert.equal(await attribution.getByText('Activity history',{exact:true}).isVisible(),false);
+    assert.ok((await manage.boundingBox()).height>=44);
+    if(width===428)await attribution.screenshot({path:captures+'/organisers-iphone-collapsed.png'});
+    const teamsTab=page.getByRole('group',{name:'Planner views'}).getByRole('button',{name:'Teams',exact:true});
+    await teamsTab.click();
+    await page.getByRole('button',{name:'Show editable message'}).click();
+    const teamDraft=page.getByRole('textbox',{name:'Editable team message'});
+    await teamDraft.fill('Unsaved team note');
+    await toggle.press('Enter');
+    assert.equal(await toggle.getAttribute('aria-expanded'),'true');
     await attribution.getByText('Former Northvale · LUN',{exact:true}).waitFor();
-    assert.equal(await attribution.getByText('Not recorded',{exact:true}).count(),2);
-    assert.equal(await attribution.locator('time').getAttribute('datetime'),'2026-12-03T10:00:00.000Z');
+    assert.equal(await attribution.getByText('Created by',{exact:true}).isVisible(),false);
+    assert.equal(await attribution.locator('time:visible').getAttribute('datetime'),'2026-12-03T10:00:00.000Z');
+    assert.equal(await attribution.getByRole('heading',{name:'Plan organisers'}).isVisible(),true);
+    const device=({428:'iphone',820:'ipad',1280:'desktop'})[width];
+    if(device){
+      await toggle.click();
+      await toggle.click();
+      await attribution.screenshot({path:captures+'/organisers-'+device+'-expanded.png'});
+      await page.screenshot({path:captures+'/organisers-'+device+'-context.png'});
+    }
+    if(width===428)await checkOrganisersA11y(page,'.plan-organisers');
+    const assign=attribution.getByRole('button',{name:/Assign primary organiser/});
+    await assign.scrollIntoViewIfNeeded();
+    await assign.evaluate(el=>el.focus({preventScroll:true}));
+    const beforeScroll=await page.evaluate(()=>scrollY);
+    await assign.press('Enter');
+    const dialog=page.getByRole('dialog',{name:'Manage plan organisers'});
+    await dialog.getByRole('searchbox',{name:'Search organisers'}).fill('Juniper');
+    await dialog.getByText('Juniper',{exact:true}).waitFor();
+    if(width===428){
+      await dialog.screenshot({path:captures+'/organisers-iphone-manage.png'});
+      await checkOrganisersA11y(page,'.plan-management-dialog');
+    }
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+    assert.ok(await assign.evaluate(el=>el===document.activeElement));
+    assert.equal(await page.evaluate(()=>scrollY),beforeScroll);
+    assert.equal(await teamsTab.getAttribute('aria-pressed'),'true');
+    assert.equal(await teamDraft.inputValue(),'Unsaved team note');
+
+    await attribution.getByText('Activity history',{exact:true}).click();
+    await attribution.getByText('Not recorded',{exact:true}).waitFor();
+    await attribution.getByText('No recorded activity yet.').waitFor();
+    await attribution.getByText('Previous versions',{exact:true}).click();
+    await attribution.getByText('No previous versions available.').waitFor();
+    await attribution.getByText('Organiser identities are self-reported.',{exact:true}).click();
+    await attribution.getByText(/shared leader access/).waitFor();
+
+    await page.getByRole('combobox',{name:'Foundry registration alliance'}).selectOption('HOT');
+    await page.getByRole('button',{name:'Legion 2',exact:true}).click();
     const created=page.getByRole('region',{name:'HOT · Legion 2 organisers'});
+    await created.getByRole('button',{name:'Plan organisers'}).click();
+    await created.getByText('Supporting organisers · Juniper, Ember',{exact:true}).waitFor();
+    await created.getByText(names[0],{exact:true}).waitFor();
+    assert.equal(await created.getByRole('region',{name:'Last edited by'}).getByText('Second organiser',{exact:true}).isVisible(),true);
+    await created.getByText('Activity history',{exact:true}).click();
     await created.getByText('Plan founder',{exact:true}).waitFor();
     await created.getByText('Historic name · ARC',{exact:true}).waitFor();
-    assert.equal(await created.locator('time').getAttribute('datetime'),'2026-12-02T08:00:00.000Z');
+    assert.equal(await created.locator('time[datetime="2026-12-02T08:00:00.000Z"]').isVisible(),true);
+    await created.getByText('Previous versions',{exact:true}).click();
+    await created.getByRole('button',{name:'Review version'}).click();
+    assert.equal(await created.getByRole('button',{name:'Confirm restoration'}).isEnabled(),true);
+    await created.getByRole('button',{name:'Cancel',exact:true}).click();
+    if(width===820)await created.screenshot({path:captures+'/organisers-ipad-history.png'});
+    if(width===1280){
+      storage.offline=true;
+      await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+      await created.getByText('Showing attribution from the last confirmed shared copy.').waitFor();
+      await created.getByRole('button',{name:'Manage',exact:true}).click();
+      await dialog.getByRole('searchbox',{name:'Search organisers'}).fill('Juniper');
+      await dialog.getByRole('button',{name:'Make primary'}).click();
+      await dialog.getByRole('button',{name:'Save organiser assignments'}).click();
+      await created.getByText('Plan changes are waiting for shared confirmation.').waitFor();
+      await created.getByRole('button',{name:'Plan organisers'}).waitFor();
+      assert.equal(await created.getByText(names[0],{exact:true}).isVisible(),true);
+      assert.equal(data.foundry.eventPlans[plannerKey('foundry','HOT',2)].attribution.primaryOrganiser.playerId,'1');
+      await created.screenshot({path:captures+'/organisers-desktop-pending.png'});
+      storage.offline=false;
+    }
     await capture('organiser-attribution');
-    if(width===428)await attribution.screenshot({path:captures+'/mobile-plan-attribution.png'});
     await page.reload();
     await navigation.getByRole('button',{name:'Events'}).click();
     assert.equal(await section.getByLabel('Alliance',{exact:true}).inputValue(),'ARC');

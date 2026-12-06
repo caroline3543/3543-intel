@@ -35,6 +35,7 @@ Development examples are exercised in `tests/3573-workspace-browser.mjs` and `te
 | Sheets | Existing open/sync/preview paths, read-only fallback, authorised writes, conflicting spreadsheet edits and idempotent recovery exercised through fixtures and server tests. No live spreadsheet writes in this verification. |
 | Service outages and data integrity | Pass with controlled provider and shared-storage simulations. Coverage includes rate limit, partial retrieval, fresh-but-local data, concurrent leaders, signed workspace requests, stale revisions and sync/transfer errors. A full production provider outage was not induced. |
 | Automated suite | Pass, 725 tests with no skips, including the real Redis concurrency and allowance test over isolated loopback TCP. |
+| Plan organisers, Iteration 6 follow-up | Browser checks cover the shared Foundry and Canyon panel, retained drafts, historical identities, saved versions, keyboard management and pending assignments. [Verification and scope](3573-frontend-consolidation-iteration-6.md#functional-verification). |
 | Build | Repository build, roster-site release build and fixture build completed. Main release JavaScript measured 259.85 kB gzip on the production baseline and 260.32 kB on Iteration 1 using the same build command. No runtime performance gain claimed. |
 
 WebKit 27.2 also passed Workspace and organiser profile at all six widths and Castle at 320, 390, 820 and 1440. The primary browser matrix uses emulated viewports. Physical iOS and iPad hardware were unavailable. The pinned Linux packages for the WebKit and Redis checks were extracted into temporary directories. No hosted service or production infrastructure was changed for these tests.
@@ -42,6 +43,8 @@ WebKit 27.2 also passed Workspace and organiser profile at all six widths and Ca
 Browser fixtures and API unit tests use synthetic data. Browser profiles do not access the live database. The initial candidate's combined GitHub status reported successful Vercel builds. The listed browser and unit tests were run directly against the matching application source. Before deployment, verify the final preview Git SHA and anonymous authentication response against the branch.
 
 ## Visual comparison
+
+- **V09 Plan organisers, Iteration 6 follow-up.** The [approved organiser reference](https://chatgpt.com/library?file_id=libfile_4da47ea2bd888191baebe7615d57c55c&account_id=personal) governs the expanded panel. The [Iteration 6 engineering record](3573-frontend-consolidation-iteration-6.md#visual-regression-correction) records the compact default, platform captures and review results.
 
 - **V01 Workspace** follows the [approved upper and lower panels](design-baselines/3573-workspace.md). The gold button, three services, contextual warning and sharing retain their order. Service sublabels wrap below their titles on phones. Confirmed, pending and action states show text as well as colour.
 - **V02 Members and V03 profile** retain the registered header, profile shortcut, red card copy, and compact green or gold header state after linking. The red card reference is [IMG_1600.jpeg](https://chatgpt.com/library?file_id=libfile_a9deae1b0f7081918715fbae87491b49&account_id=personal). The exercise uses synthetic names and counts.

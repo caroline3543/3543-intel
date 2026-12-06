@@ -3,7 +3,7 @@ import {createPlannerUndo} from '../planner/plannerUndo.js';
 import {FoundryTab} from './FoundryTab.jsx';
 import {eventAssignments,plannerKey,plannerSlot,prepareEventRoles,sameRegistrationRoles} from '../../../src/services/eventPlanner.js';
 
-export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,onAttendanceUpdate,attendanceTarget,...props}) {
+export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,onAttendanceUpdate,attendanceTarget,renderOrganisers,...props}) {
   const storageKey='caroline3573_'+kind+'_alliance';
   const [alliance,setAlliance]=useState(()=>attendanceTarget?.alliance||localStorage.getItem(storageKey)||'ARC');
   const [attendanceView,setAttendanceView]=useState(Boolean(attendanceTarget)&&(!attendanceTarget.view||attendanceTarget.view==='attendance'));
@@ -29,7 +29,10 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
     if(!verifyOnly)onUpdate(action);
     return {};
   }
-  return <FoundryTab key={plan.occurrenceId} {...props} attendanceView={attendanceView} initialView={attendanceTarget?.view} onAttendanceView={setAttendanceView} kind={kind} chosen={alliance} legion={legion} players={players}
+  const storedAlliances=Object.keys(storage?.eventPlans||{}).flatMap(key=>{
+    try{const [event,tag]=JSON.parse(key);return event===kind&&typeof tag==='string'?[tag]:[];}catch{return [];}
+  });
+  return <FoundryTab key={plan.occurrenceId} {...props} storedAlliances={storedAlliances} organisers={renderOrganisers?.(alliance,legion)} attendanceView={attendanceView} initialView={attendanceTarget?.view} onAttendanceView={setAttendanceView} kind={kind} chosen={alliance} legion={legion} players={players}
     changeSelection={(tag,number)=>{setAlliance(tag);setLegion(number);localStorage.setItem(storageKey,tag);}}
     otherLegion={otherLegion} otherPlan={otherPlan}
     screenshotStorage={storage}

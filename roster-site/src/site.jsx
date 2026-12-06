@@ -1,4 +1,4 @@
-import {PlanAttribution} from './components/PlanAttribution.jsx';
+import {PlanOrganisers} from './components/PlanOrganisers.jsx';
 import {confirmedPlanAttribution} from './confirmedPlanAttribution.js';
 import {SoftDarkProfile} from '../../src/components/players/SoftDarkProfile.jsx';
 import {GlobalSearchButton} from './components/GlobalSearchButton.jsx';
@@ -22,7 +22,7 @@ import {applyTalBulk} from './tal/bulkActions.js';
 import {applyTalSheetSnapshot} from './tal/sheetSync.js';
 import {BattlePlanner} from './battle/BattlePlanner.jsx';
 import {EventPlanner} from './foundry/EventPlanner.jsx';
-import {EVENT_NAMES,updateEventPlanner,plannerSlot} from '../../src/services/eventPlanner.js';
+import {EVENT_NAMES,updateEventPlanner,plannerKey,plannerSlot} from '../../src/services/eventPlanner.js';
 import {SvsComparison} from './svs/SvsComparison.jsx';
 import {applyBattleAction} from './battle/model.js';
 import {withAutomaticRoles} from './tal/autoRoles.js';
@@ -583,8 +583,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     </div>}
     {['foundry','castle','canyon','tal'].includes(tab)&&<button type="button" onClick={()=>navigate('events')} style={{...button,margin:'6px 16px 2px',minHeight:44,padding:'5px 10px',background:'transparent',border:0}}>‹ Back to Events</button>}
     {['tal','foundry','canyon'].includes(tab)&&sync.joined&&<LiveOrganisers key={tab} kind={tab} players={players}/>}
-    {tab==='tal'&&<PlanOrganisers players={players} attribution={confirmedPlanAttribution(data.talPlan,sync.base?.talPlan)} cached={Boolean(sync.issue)} pending={!sameWorkspaceValue(data.talPlan,sync.base?.talPlan)} onRestore={sync.joined&&!sync.dirty&&!sync.syncing?async request=>{const result=await recoverDraft(shared=>!sameWorkspaceValue(shared.talPlan,data.talPlan)?{status:'conflict'}:{status:'ready',data:{...shared,talPlan:{...shared.talPlan,restoreVersion:request}}});window.alert(result.status==='saved'?'Previous version restored.':'Restoration not confirmed. Review the latest shared plan before trying again.');}:null} onAssign={data.talPlan&&sync.joined?request=>{window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:'tal',section:'organisers'}}));return setSharedData(prev=>({...prev,talPlan:{...prev.talPlan,organiserAssignment:request}}));}:null}/>}
-    {['foundry','canyon'].includes(tab)&&<details style={{margin:'8px 16px'}}><summary>Event organisers</summary>{Object.entries(data.foundry?.eventPlans||{}).filter(([key])=>{try{return JSON.parse(key)[0]===tab;}catch{return false;}}).map(([key,plan])=>{const [,alliance,legion]=JSON.parse(key);const confirmed=sync.base?.foundry?.eventPlans?.[key];return <PlanOrganisers players={players} key={key} label={alliance+' · Legion '+legion} attribution={confirmedPlanAttribution(plan,confirmed)} cached={Boolean(sync.issue)} pending={!sameWorkspaceValue(plan,confirmed)} attendanceActivity={Object.entries(sync.base?.foundry?.attendanceOperations||{}).filter(([,receipt])=>receipt.occurrenceId===plan.occurrenceId&&receipt.organiser?.name).map(([id,receipt])=>({...receipt,id}))} onRestore={sync.joined&&!sync.dirty&&!sync.syncing?async request=>{const result=await recoverDraft(shared=>{const current=shared.foundry?.eventPlans?.[key];if(!sameWorkspaceValue(current,plan))return {status:'conflict'};return {status:'ready',data:{...shared,foundry:{...shared.foundry,eventPlans:{...shared.foundry.eventPlans,[key]:{...current,restoreVersion:request}}}}};});window.alert(result.status==='saved'?'Previous version restored.':'Restoration not confirmed. Review the latest shared plan before trying again.');}:null} onAssign={sync.joined?request=>{window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:tab,section:'organisers'}}));return setSharedData(prev=>{const current=prev.foundry?.eventPlans?.[key];if(!current||current.occurrenceId!==plan.occurrenceId)return prev;return {...prev,foundry:{...prev.foundry,eventPlans:{...prev.foundry.eventPlans,[key]:{...current,organiserAssignment:request}}}};});}:null}/>;})}</details>}
+    {tab==='tal'&&<div className="tal-plan-organisers"><PlanOrganisers onFeedback={()=>tapFeedback(preferences.haptics)} players={players} attribution={confirmedPlanAttribution(data.talPlan,sync.base?.talPlan)} cached={Boolean(sync.issue)} pending={!sameWorkspaceValue(data.talPlan,sync.base?.talPlan)} onRestore={sync.joined&&!sync.dirty&&!sync.syncing?async request=>{const result=await recoverDraft(shared=>!sameWorkspaceValue(shared.talPlan,data.talPlan)?{status:'conflict'}:{status:'ready',data:{...shared,talPlan:{...shared.talPlan,restoreVersion:request}}});window.alert(result.status==='saved'?'Previous version restored.':'Restoration not confirmed. Review the latest shared plan before trying again.');}:null} onAssign={data.talPlan&&sync.joined?request=>{window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:'tal',section:'organisers'}}));return setSharedData(prev=>({...prev,talPlan:{...prev.talPlan,organiserAssignment:request}}));}:null}/></div>}
     {tab==='svs'&&<SvsComparison players={players} lastLabSummary={data.settings?.compareLabTop100||null} onLabSummary={summary=>setData(prev=>({...prev,settings:{...prev.settings,compareLabTop100:summary}}))}/>}
     {tab==='castle'&&<CastleJoinerFinder players={players} sync={castleSync} workspace={sync.base||data}
       initialAlliance={attendanceTarget?.alliance} canEdit={canEditCastle} haptic={()=>tapFeedback(preferences.haptics)}/>}
@@ -600,6 +599,13 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
             const next=addRecordedLanguage(p,language);
             return next===p?p:{...next,profileLastUpdated:at};
           })}));
+        }}
+        renderOrganisers={(alliance,legion)=>{
+          const key=plannerKey(kind,alliance,legion);
+          const plan=data.foundry?.eventPlans?.[key];
+          if(!plan)return null;
+          const confirmed=sync.base?.foundry?.eventPlans?.[key];
+          return <PlanOrganisers players={players} key={key+':'+plan.occurrenceId} onFeedback={()=>tapFeedback(preferences.haptics)} label={alliance+' · Legion '+legion} attribution={confirmedPlanAttribution(plan,confirmed)} cached={Boolean(sync.issue)} pending={!sameWorkspaceValue(plan,confirmed)} attendanceActivity={Object.entries(sync.base?.foundry?.attendanceOperations||{}).filter(([,receipt])=>receipt.occurrenceId===plan.occurrenceId&&receipt.organiser?.name).map(([id,receipt])=>({...receipt,id}))} onRestore={sync.joined&&!sync.dirty&&!sync.syncing?async request=>{const result=await recoverDraft(shared=>{const current=shared.foundry?.eventPlans?.[key];if(!sameWorkspaceValue(current,plan))return {status:'conflict'};return {status:'ready',data:{...shared,foundry:{...shared.foundry,eventPlans:{...shared.foundry.eventPlans,[key]:{...current,restoreVersion:request}}}}};});window.alert(result.status==='saved'?'Previous version restored.':'Restoration not confirmed. Review the latest shared plan before trying again.');}:null} onAssign={sync.joined?request=>{window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:tab,section:'organisers'}}));return setSharedData(prev=>{const current=prev.foundry?.eventPlans?.[key];if(!current||current.occurrenceId!==plan.occurrenceId)return prev;return {...prev,foundry:{...prev.foundry,eventPlans:{...prev.foundry.eventPlans,[key]:{...current,organiserAssignment:request}}}};});}:null}/>;
         }}
         onOpenPlayerProfile={id=>openPlannerProfile(kind,id)}/>
     </div>)}
@@ -645,36 +651,6 @@ function TemporaryAllianceSummary({players}){
  return <table><thead><tr><th>Alliance</th><th>Players</th></tr></thead><tbody>{[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([tag,g])=><tr key={tag}><td>{tag}</td><td>{g.count}</td></tr>)}</tbody></table>;
 }
 
-function PlanOrganisers({attribution,label,players=[],onAssign,onRestore,attendanceActivity=[],cached,pending}){
- const [editing,setEditing]=useState(false),[query,setQuery]=useState(''),[primary,setPrimary]=useState(''),[supporting,setSupporting]=useState([]);
- const [review,setReview]=useState(null);
- const eligible=players.filter(p=>p.membershipStatus!=='transferred_out');
- const matches=eligible.filter(p=>[p.username,p.id,p.fid].some(v=>String(v||'').toLowerCase().includes(query.toLowerCase()))).slice(0,15);
- function begin(){setPrimary(attribution?.primaryOrganiser?.playerId||'');setSupporting((attribution?.supportingOrganisers||[]).map(p=>p.playerId).filter(Boolean));setEditing(true);}
-
- const name=person=>person?.username||person?.name||'Not recorded';
- return <section aria-label={label?label+' organisers':'Plan organisers'} style={{margin:'8px 16px',padding:12,borderRadius:10,background:C.section,color:C.icy,fontSize:12}}>
- {label&&<strong>{label}</strong>}
- <div style={{display:'flex',alignItems:'center',gap:10,margin:'8px 0'}}>{players.find(p=>p.id===attribution?.primaryOrganiser?.playerId)&&<PlayerAvatar player={players.find(p=>p.id===attribution.primaryOrganiser.playerId)} size={36}/>}<div><div>Primary organiser</div><strong>{name(attribution?.primaryOrganiser)}</strong></div></div>
- <PlanAttribution attribution={attribution} cached={cached} pending={pending}/>
- {!!attribution?.supportingOrganisers?.length&&<div>Supporting organisers: {attribution.supportingOrganisers.map(name).join(', ')}</div>}
- <details style={{marginTop:12}}><summary>Activity history</summary>
- {!(attribution?.activity||[]).length?<p>No recorded activity yet.</p>:<ol style={{paddingLeft:20}}>{[...attribution.activity].reverse().map((entry,index)=><li key={entry.at+':'+index} style={{margin:'8px 0'}}><strong>{name(entry.editor)}</strong> {entry.fields.includes('restoration')?'restored a previous version':'updated '+entry.fields.map(activityFieldLabel).join(', ')}<div><time dateTime={entry.at}>{new Date(entry.at).toLocaleString('en-GB',{timeZone:'UTC',dateStyle:'medium',timeStyle:'short'})} UTC</time></div></li>)}</ol>}
- {!!attendanceActivity.length&&<><strong>Attendance activity</strong><ul>{attendanceActivity.slice(-30).reverse().map(receipt=><li key={receipt.id}>{receipt.organiser.name} updated attendance ({receipt.changed} changes)</li>)}</ul></>}
- </details>
- {onRestore&&<details style={{marginTop:12}}><summary>Previous versions</summary>{!(attribution?.versions||[]).length?<p>No previous versions available.</p>:[...attribution.versions].map((v,index)=>({v,index})).reverse().map(({v,index})=><div key={v.at+index}><span>{new Date(v.at).toLocaleString('en-GB',{timeZone:'UTC'})} UTC · Replaced by {name(v.editor)}</span> <button onClick={()=>setReview({index,at:v.at,reviewedAt:attribution.lastEditedAt,fields:Object.keys(v.plan||{})})}>Review version</button></div>)}{review&&<div><p>Restore {review.fields.map(activityFieldLabel).join(', ')}? Attendance and player profiles will not be restored.</p><button disabled={review.reviewedAt!==attribution.lastEditedAt} onClick={()=>{if(window.confirm('Restore this previous plan?')){onRestore({index:review.index,at:review.at,reviewedAt:review.reviewedAt});setReview(null);}}}>Confirm restoration</button> <button onClick={()=>setReview(null)}>Cancel</button></div>}</details>}
- {onAssign&&!editing&&<button style={button} onClick={begin}>Manage organisers</button>}
- {editing&&onAssign&&<div>
- <label>Search organisers <input value={query} onChange={e=>setQuery(e.target.value)}/></label>
- <p>Primary: {eligible.find(p=>p.id===primary)?.username||'Choose a player'}</p>
- <p>Supporting: {supporting.map(id=>eligible.find(p=>p.id===id)?.username||id).join(', ')||'None'}</p>
- {matches.map(p=><div key={p.id} style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}><PlayerAvatar player={p} size={28}/><span>{p.username} · {p.allianceTag||'No alliance'}</span><button style={button} onClick={()=>{setPrimary(p.id);setSupporting(v=>v.filter(id=>id!==p.id));}}>{primary===p.id?'Primary':'Make primary'}</button><button style={button} disabled={primary===p.id||(!supporting.includes(p.id)&&supporting.length>=20)} onClick={()=>setSupporting(v=>v.includes(p.id)?v.filter(id=>id!==p.id):[...v,p.id])}>{supporting.includes(p.id)?'Remove support':'Add support'}</button></div>)}
- <button style={button} disabled={!eligible.some(p=>p.id===primary)||supporting.some(id=>!eligible.some(p=>p.id===id))} onClick={()=>{onAssign({primaryPlayerId:primary,supportingPlayerIds:supporting});setEditing(false);}}>Save organiser assignments</button>
- <button style={button} onClick={()=>setEditing(false)}>Cancel</button>
- </div>}
- </section>;
-}
-
 function LiveOrganisers({kind,players}){
  const [people,setPeople]=useState([]),[unavailable,setUnavailable]=useState(false);
  useEffect(()=>{
@@ -700,8 +676,4 @@ function LiveOrganisers({kind,players}){
  <strong>Organisers active</strong>
  {unavailable?<p>Live activity unavailable. You can still edit your plan.</p>:!people.length?<p>No other organisers currently visible.</p>:people.map(person=><div key={person.actor} style={{display:'flex',alignItems:'center',gap:8}}>{players.find(p=>p.id===person.playerId)&&<PlayerAvatar player={players.find(p=>p.id===person.playerId)} size={28}/>}<span>{person.name} · {person.mode==='editing'?'Editing':'Viewing'} {person.section}</span></div>)}
  </section>;
-}
-
-function activityFieldLabel(field){
- return ({registrations:'registration',registeredUnder:'registration details',teams:'teams',assignments:'building assignments',powerByPlayer:'troop power',attendance:'attendance',organisers:'organisers',occurrenceId:'event occurrence',records:'player selections'})[field]||'plan details';
 }
