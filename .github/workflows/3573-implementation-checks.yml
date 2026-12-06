@@ -75,6 +75,9 @@ jobs:
           path: adaptive-layout-captures/
           if-no-files-found: ignore
 
+      - name: Verify that player refresh preserves roster performance
+        run: node tests/3573-frontend-performance-browser.mjs
+
       - name: Player management and saved views acceptance
         run: |
           PLAYER_MANAGEMENT_CAPTURE_DIR=player-management-captures node tests/3573-player-management-browser.mjs

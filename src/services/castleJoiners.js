@@ -12,8 +12,10 @@ export const castleTroops = player => CASTLE_TROOPS.map(([key]) => isHelios(play
 export const castleNorah = player => (player.joinerHeroes || []).some(record =>
   typeof record?.hero === 'string' && record.hero.trim().toLowerCase() === 'norah' && Number(record.skillLevel) >= 5);
 export const nextCastleStatus = status => CASTLE_STATUSES[(CASTLE_STATUSES.indexOf(status) + 1) % CASTLE_STATUSES.length];
-export const castleBoard = workspace => workspace?.settings?.castleAvailability ?? {active:'initial', battles:{}};
-export const castleRecords = board => board.battles[board.active]?.records ?? {};
+const emptyRecords = Object.freeze({});
+const emptyBoard = Object.freeze({active:'initial', battles:emptyRecords});
+export const castleBoard = workspace => workspace?.settings?.castleAvailability ?? emptyBoard;
+export const castleRecords = board => board.battles[board.active]?.records ?? emptyRecords;
 export const castleMark = (records,id) => Object.hasOwn(records,id) ? records[id] : null;
 
 export function castlePool(players, alliance) {

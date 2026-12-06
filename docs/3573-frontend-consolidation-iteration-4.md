@@ -18,4 +18,4 @@ The browser captures use synthetic data. I compared the search sheet and rows wi
 - [3573-iteration4-iphone-search.png](https://chatgpt.com/library?file_id=libfile_6a5eee239e388191bf2b0d8b5bec92af&account_id=personal)
 - [3573-iteration4-iphone-views.png](https://chatgpt.com/library?file_id=libfile_defb04c50b0c8191a87dfab55d218d70&account_id=personal)
 
-Run `node tests/3573-player-management-browser.mjs` and repeat with `--webkit`. The implementation workflow runs both and publishes browser captures. It also runs the repository suite, both production builds and the existing 3573 browser checks. Production promotion requires owner approval.
+Run `node tests/3573-player-management-browser.mjs` and repeat with `--webkit`. The implementation workflow runs both and publishes browser captures. It measures that streamed refresh progress does not re-sort the roster while Castle Battle availability is empty. It also runs the repository suite, both production builds and the existing 3573 browser checks. Production promotion requires owner approval.
