@@ -2,7 +2,7 @@ import {guardedUndoChanges} from '../guardedUndo.js';
 import {CastleRallyTeams} from './CastleRallyTeams.jsx';
 import {indexLeadershipEvents} from '../../../src/services/eventLeadership.js';
 import {memo,useEffect,useMemo,useRef,useState} from 'react';
-import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
+import {PlayerIdentityAvatar,PlayerIdentityName} from '../../../src/components/players/PlayerIdentity.jsx';
 import {state3573AllianceTags} from '../../../src/services/state3573Alliances.js';
 import {CASTLE_TROOPS,CASTLE_STATUS_LABELS,castleReadiness,changeCastleReadiness,validCastleWindow,castleCopy,castleMark,castleMatches,castleMember,castleName,castlePool,castleRecords,nextCastleStatus} from '../../../src/services/castleJoiners.js';
 import './castleJoinerFinder.css';
@@ -95,9 +95,9 @@ const JoinerRow = memo(function JoinerRow({entry,record,canEdit,selecting,select
     {selecting && <label className="castle-select-player">
       <input type="checkbox" aria-label={'Select '+name} checked={selected} onChange={()=>onSelect(player.id)}/>
     </label>}
-    <div className="castle-avatar" aria-hidden="true"><PlayerAvatar player={player} size={34}/></div>
+    <div className="castle-avatar" aria-hidden="true"><PlayerIdentityAvatar player={player} variant="battle"/></div>
     <button type="button" className="castle-identity" aria-label={name+' readiness details'} aria-haspopup="dialog" onClick={()=>onDetail(player.id)}>
-      <strong>{name}</strong>{' '}<span>{player.allianceTag}</span>
+      <PlayerIdentityName player={player} name={name}/>{' '}<span>{player.allianceTag}</span>
       {norah && <small data-norah="true">Norah joiner</small>}
       {window && <small>Partial · {window.start}–{window.end} UTC</small>}
     </button>

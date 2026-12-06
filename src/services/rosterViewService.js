@@ -1,8 +1,9 @@
+import {castleMark,castleMember,castleNorah,castleReadiness,castleTroops} from './castleJoiners.js';
 import { allianceIdentityFields } from './allianceRankService.js';
 import { playerSearchFields } from './playerNames.js';
 import { normalizeName } from '../utils/normalize.js';
 import { gameLanguageName } from './gameLanguageService.js';
-export const EMPTY_FILTERS = { alliance:'', role:'', tier:'', infantry:'', lancer:'', marksman:'', hero:'', verified:false, language:'', review:false };
+export const EMPTY_FILTERS = { alliance:'', role:'', tier:'', infantry:'', lancer:'', marksman:'', hero:'', verified:false, language:'', review:false, norah:false, heliosAny:false, castleJoiners:false, castleAvailability:'' };
 export const TIER_FILTERS = [
   ['helios-infantry','Helios infantry'], ['helios-lancer','Helios lancer'], ['helios-marksman','Helios marksman'],
   ['full-fc5','Full FC5'], ['full-fc6','Full FC6'], ['full-fc7','Full FC7'], ['full-fc8','Full FC8'],
@@ -11,9 +12,9 @@ export const TROOP_TYPE_FILTERS = [['T9','T9 or higher'],['T10','T10 or higher']
 function troopRank(value){
  const v=String(value||'').toUpperCase();
  if(!v)return -1;
- const fc=v.match(/FC\\s*([0-9]+)/);if(fc)return 20+Number(fc[1]);
- const t=v.match(/T\\s*([0-9]+)/);if(t)return Number(t[1]);
- if(v.includes('HELIOS'))return 25;
+ if(v.includes('HELIOS'))return 29;
+ const fc=v.match(/FC\s*([0-9]+)/);if(fc)return 20+Number(fc[1]);
+ const t=v.match(/T\s*([0-9]+)/);if(t)return Number(t[1]);
  return -1;
 }
 function matchesTroopThreshold(value,required){
@@ -24,7 +25,11 @@ function matchesTroopThreshold(value,required){
 export function troopGaps(player) {
   return ['infantry','lancer','marksman'].filter(key => !player.troops?.[key]);
 }
-export function matchesRosterFilters(player, search, filters) {
+export function matchesRosterFilters(player, search, filters, castleRecords={}) {
+  if((filters.heliosAny||filters.castleJoiners)&&!castleTroops(player).some(Boolean))return false;
+  if(filters.castleJoiners&&(!castleMember(player)||player.blacklisted||player.roles?.includes('Rally Lead')))return false;
+  if(filters.norah&&!castleNorah(player))return false;
+  if(filters.castleAvailability&&castleReadiness(castleMark(castleRecords,player.id)).status!==filters.castleAvailability)return false;
   const query=normalizeName(search);
   if (query && !playerSearchFields(player).some(value => normalizeName(String(value??'')).includes(query))) return false;
   if (filters.alliance==='__no_alliance' ? Boolean(String(player.allianceTag||'').trim()) : filters.alliance && player.allianceTag!==filters.alliance) return false;

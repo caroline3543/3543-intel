@@ -25,8 +25,8 @@ function dayGroup(value,now){
  today.setHours(0,0,0,0);yesterday.setHours(0,0,0,0);yesterday.setDate(yesterday.getDate()-1);
  return date>=today?'Today':date>=yesterday?'Yesterday':'Earlier';
 }
-export function NameChanges({players,plan,onOpen}){
- const [query,setQuery]=useState(''),[limit,setLimit]=useState(40),[assignedOnly,setAssignedOnly]=useState(false),[changeType,setChangeType]=useState('name'),[now,setNow]=useState(()=>Date.now()),[copied,setCopied]=useState('');
+export function NameChanges({players,plan,onOpen,defaultChangeType='name'}){
+ const [query,setQuery]=useState(''),[limit,setLimit]=useState(40),[assignedOnly,setAssignedOnly]=useState(false),[changeType,setChangeType]=useState(defaultChangeType),[now,setNow]=useState(()=>Date.now()),[copied,setCopied]=useState('');
  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),30000);return ()=>clearInterval(timer);},[]);
  const q=query.trim().toLocaleLowerCase();
  const playerById=new Map(players.map(p=>[p.id,p]));

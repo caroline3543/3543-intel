@@ -134,7 +134,7 @@ function More({player,onSave,canFetchEquipment}) {
 
 const inspectorQuery='(min-width:1024px)';
 
-export function SoftDarkProfile({player,onClose,adaptiveLayout=false,returnFocus,events = [],onSave,players,teamworkPreferences,onSaveTeamworkPreferences,canFetchEquipment=true,talRecord,onRememberOcrAlias}) {
+export function SoftDarkProfile({player,onClose,adaptiveLayout=false,returnFocus,editIdentity=false,events = [],onSave,players,teamworkPreferences,onSaveTeamworkPreferences,canFetchEquipment=true,talRecord,onRememberOcrAlias}) {
   const [aliasDraft,setAliasDraft]=useState('');
   const [aliasBusy,setAliasBusy]=useState(false);
   const [editingAlias,setEditingAlias]=useState(null);
@@ -166,7 +166,7 @@ export function SoftDarkProfile({player,onClose,adaptiveLayout=false,returnFocus
   },[adaptiveLayout]);
   useLayoutEffect(()=>{
     const previous=returnFocus??document.activeElement;
-    panel.current.focus({preventScroll:true});
+    if(!panel.current.contains(document.activeElement))panel.current.focus({preventScroll:true});
     return ()=>{if(previous?.isConnected)previous.focus({preventScroll:true});};
   },[returnFocus]);
   useEffect(() => {
@@ -236,7 +236,7 @@ export function SoftDarkProfile({player,onClose,adaptiveLayout=false,returnFocus
           <div className="soft-profile-ranks">{ALLIANCE_RANKS.map(rank => <button key={rank} type="button" className="soft-profile-button" aria-pressed={player.allianceRank === rank} disabled={!onSave} onClick={() => onSave({...player,allianceRank:player.allianceRank === rank ? null : rank})}>{rank}</button>)}</div>
         </ProfileSection>
         <Movements history={player.allianceHistory}/>
-        <ProfileIdentity player={player} onSave={onSave} softDark/>
+        <ProfileIdentity player={player} onSave={onSave} softDark initiallyEditing={editIdentity}/>
         <details className="soft-profile-section">
           <summary>Remembered OCR spellings ({Array.isArray(player.ocrAliases)?player.ocrAliases.length:0})</summary>
           {onRememberOcrAlias && onSave && <>

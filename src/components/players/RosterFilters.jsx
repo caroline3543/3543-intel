@@ -3,7 +3,7 @@ import { C } from '../../utils/constants.js';
 import { gameLanguageName } from '../../services/gameLanguageService.js';
 import { EMPTY_FILTERS, TIER_FILTERS, TROOP_TYPE_FILTERS } from '../../services/rosterViewService.js';
 const control={minHeight:44,width:'100%',boxSizing:'border-box',borderRadius:10,padding:10,fontSize:16,background:C.section,color:C.white,border:`1px solid ${C.border}`};
-export function RosterFilters({players,allianceTags,roles,filters,onChange,onClose,count}) {
+export function RosterFilters({players,allianceTags,roles,filters,onChange,onClose,count,eventFilters=false}) {
   const dialog=useRef(null);
   useEffect(()=>{
     const previous=document.activeElement;
@@ -34,6 +34,18 @@ export function RosterFilters({players,allianceTags,roles,filters,onChange,onClo
         <div style={{display:'grid',gap:10}}><strong style={{fontSize:14,color:C.icy}}>Find specific troop combinations</strong><span style={{fontSize:13,color:C.icy}}>Choose a minimum for each troop type. Selected requirements are combined.</span>{select('infantry','Infantry',TROOP_TYPE_FILTERS)}{select('lancer','Lancer',TROOP_TYPE_FILTERS)}{select('marksman','Marksman',TROOP_TYPE_FILTERS)}</div>
         {select('hero','Joiner hero · Skill 5',unique(players.flatMap(p=>(p.joinerHeroes||[]).filter(h=>h.skillLevel>=5).map(h=>h.hero))).map(v=>[v,v]))}
         
+        {eventFilters&&<>
+          <label style={{minHeight:44,display:'flex',gap:10,alignItems:'center',color:C.icy}}>
+            <input type="checkbox" checked={filters.heliosAny} onChange={e=>onChange({...filters,heliosAny:e.target.checked})}/>At least one Helios troop type
+          </label>
+          <label style={{minHeight:44,display:'flex',gap:10,alignItems:'center',color:C.icy}}>
+            <input type="checkbox" checked={filters.castleJoiners} onChange={e=>onChange({...filters,castleJoiners:e.target.checked})}/>Castle joiners
+          </label>
+          <label style={{minHeight:44,display:'flex',gap:10,alignItems:'center',color:C.icy}}>
+            <input type="checkbox" checked={filters.norah} onChange={e=>onChange({...filters,norah:e.target.checked})}/>Norah · Skill 5 or higher
+          </label>
+          {select('castleAvailability','Current Castle Battle availability',[['available','Available'],['unknown','Unknown'],['unavailable','Unavailable']])}
+        </>}
         {select('language','Game language',unique(players.map(p=>gameLanguageName(p.gameLanguage))).map(v=>[v,v]))}
         <label style={{minHeight:44,display:'flex',gap:10,alignItems:'center',color:C.icy}}><input type="checkbox" checked={filters.review} onChange={e=>onChange({...filters,review:e.target.checked})}/>Missing troop tiers, alliance or player ID</label>
       </div>

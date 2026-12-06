@@ -16,6 +16,7 @@ on:
       - work/3573-compare-live-data-redesign
       - work/3573-workspace-player-sheets
       - work/3573-frontend-consolidation-3
+      - work/3573-frontend-consolidation-4
 
 permissions:
   contents: read
@@ -72,6 +73,19 @@ jobs:
         with:
           name: 3573-adaptive-layout-captures
           path: adaptive-layout-captures/
+          if-no-files-found: ignore
+
+      - name: Player management and saved views acceptance
+        run: |
+          PLAYER_MANAGEMENT_CAPTURE_DIR=player-management-captures node tests/3573-player-management-browser.mjs
+          node tests/3573-player-management-browser.mjs --webkit
+
+      - name: Upload player management browser captures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: 3573-player-management-captures
+          path: player-management-captures/
           if-no-files-found: ignore
 
       - name: Bulk import mobile and desktop interaction test

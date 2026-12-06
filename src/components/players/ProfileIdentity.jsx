@@ -4,12 +4,14 @@ import { useState } from 'react';
 import { C, LANGUAGES } from '../../utils/constants.js';
 import { gameLanguageName, providerField } from '../../services/gameLanguageService.js';
 import { PencilIcon, ProfileSection, ProfileRow, profileButton, profileCard } from './ProfileParts.jsx';
-export function ProfileIdentity({player,onSave,softDark=false}) {
-  const [draft,setDraft]=useState(null);
+function identityDraft(player){return {username:player.username||'',alias:player.alias||'',country:player.country||'',languages:[...(player.languages||[])]};}
+
+export function ProfileIdentity({player,onSave,softDark=false,initiallyEditing=false}) {
+  const [draft,setDraft]=useState(()=>initiallyEditing&&onSave?identityDraft(player):null);
   const [message,setMessage]=useState('');
   const [languageSearch,setLanguageSearch]=useState('');
   const gameLanguage=gameLanguageName(providerField(player,'language')||player.gameLanguage);
-  function start(){setMessage('');setDraft({username:player.username||'',alias:player.alias||'',country:player.country||'',languages:[...(player.languages||[])]});}
+  function start(){setMessage('');setDraft(identityDraft(player));}
   function save(event){
     event.preventDefault();
     const username=draft.username.trim();

@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
+import {PlayerIdentityAvatar,PlayerIdentityName} from '../../../src/components/players/PlayerIdentity.jsx';
 import {isParticipant,formatPlannerPower} from '../../../src/services/eventPlanner.js';
 import {parsePastedRoster} from './rosterScreenshotModel.js';
 import './registrationWorkspace.css';
@@ -195,8 +195,8 @@ export function RegistrationWorkspace({kind,title,alliance,legion,draftKey,entri
     finally {inFlight.current=false;setSaving(false);}
   }
   function identity(p,showNoShow=false) {
-    return <><span aria-hidden="true"><PlayerAvatar player={avatarFor(p)} size={38}/></span><span className="registration-identity">
-      <strong>{p.name}</strong>{showNoShow&&p.recentNoShow&&renderNoShow()}
+    return <><span aria-hidden="true"><PlayerIdentityAvatar player={avatarFor(p)} variant="compact"/></span><span className="registration-identity">
+      <PlayerIdentityName player={p} name={p.name}/>{showNoShow&&p.recentNoShow&&renderNoShow()}
     </span></>;
   }
   function summary() {

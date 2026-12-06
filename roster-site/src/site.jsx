@@ -1,3 +1,6 @@
+import {SoftDarkProfile} from '../../src/components/players/SoftDarkProfile.jsx';
+import {GlobalSearchButton} from './components/GlobalSearchButton.jsx';
+import {prepareQuickRegistration} from './components/globalPlayerSearch.js';
 import {usePriorityPlayerRefresh} from './usePriorityPlayerRefresh.js';
 import {ProfileSettings, ProfileSettingsButton, UnlinkedProfileCard} from './components/OrganiserProfile.jsx';
 import {useOrganiserProfile} from './organiserProfile.js';
@@ -7,7 +10,7 @@ import {readEventDraft,writeEventDraft,discardEventDraft,prepareDraftRecovery,re
 import {loadTemporaryRosters,saveTemporaryRosters} from './temporaryRosters.js';
 import {preparePriorityRefresh} from '../server/priorityRosterRefresh.js';
 import {CastleJoinerFinder} from './castle/CastleJoinerFinder.jsx';
-import {castleBoard} from '../../src/services/castleJoiners.js';
+import {castleBoard,castleRecords} from '../../src/services/castleJoiners.js';
 import {EventCommandCentre} from './events/EventCommandCentre.jsx';
 import {workspaceRequest} from './sharedWorkspace.js';
 import {playerSearchFields} from '../../src/services/playerNames.js';
@@ -33,7 +36,7 @@ import {BottomNav} from './components/BottomNav.jsx';
 import {NameChanges} from './components/NameChanges.jsx';
 import {mightpulseRequest} from '../../src/services/mightpulseService.js';
 import {applyPlayerDetails} from '../../src/services/playerDetailsService.js';
-import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {lazy,Suspense,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {TalTab} from './tal/TalTab.jsx';
 import {newPlan} from './tal/planner.js';
 import {AllianceSetup,DEFAULT_ALLIANCES} from './components/AllianceSetup.jsx';
@@ -48,6 +51,7 @@ import {loadFromStorage,saveToStorage} from '../../src/services/exportImportServ
 import {mergeAllianceProfiles,reconcileAllianceMembership} from '../../src/services/allianceImportService.js';
 import {withBuiltinRole} from '../../src/utils/roles.js';
 import {addRecordedLanguage,withGameLanguage} from '../../src/services/gameLanguageService.js';
+const GlobalPlayerSearch=lazy(()=>import('./components/GlobalPlayerSearch.jsx').then(module=>({default:module.GlobalPlayerSearch})));
 const button={minHeight:44,padding:'10px 14px',fontSize:14,fontWeight:600,borderRadius:10,border:`1px solid ${C.border}`,background:C.section,color:C.icy,cursor:'pointer'};
 const eventCards=[
   {id:'canyon',label:'Canyon Clash',description:'Team planning and attendance',available:true,
@@ -131,6 +135,9 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     return ()=>{active=false;clearInterval(timer);};
   },[]);
 
+  const [playerSearchOpen,setPlayerSearchOpen]=useState(false);
+  const [searchProfile,setSearchProfile]=useState(null);
+  const searchOpener=useRef(null);
   const [workspaceOpen,setWorkspaceOpen]=useState(false);
   const workspaceOpener=useRef(null);
   function openWorkspace(event){
@@ -312,12 +319,21 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     }
     return {error:'Spelling save not verified. Check workspace sync.'};
   }
-  async function saveScreenshotImport(action,{verifyOnly=false,purpose='import'}={}){
-    if(!verifyOnly)window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:tab,section:'registration'}}));
+  async function saveScreenshotImport(action,{verifyOnly=false,purpose='import',prepare}={}){
+    if(!verifyOnly)window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:action.kind,section:'registration'}}));
     if(!sync.ready||!sync.joined||sync.conflicts?.length)return {error:purpose==='registration'?'Connect to the shared workspace and resolve sync conflicts before saving registration.':'Connect to the shared workspace and resolve sync conflicts before importing.'};
     if(!verifyOnly){
-    const result=await setSharedData(prev=>updateEventPlanner(prev,action));
-    if(result?.error)return {error:result.error};
+    let blocked;
+    const result=await setSharedData(prev=>{
+      if(prepare){
+        const checked=prepare(prev);
+        if(checked.error){blocked=checked.error;return prev;}
+        action=checked.action;
+      }
+      return updateEventPlanner(prev,action);
+    });
+    if(blocked)return {error:blocked};
+    if(result?.error)return {error:purpose==='registration'?'We couldn’t save registration on this device. Try again.':result.error};
     if(!result?.changed)return {error:purpose==='registration'?'The roster or event changed. Review registration again.':'The roster or event changed. Review the import again.'};
     }
     const deadline=Date.now()+35000;
@@ -424,6 +440,18 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const requiredAction=sync.conflicts?.length?'conflict':['join','unpublished'].includes(sync.mode)?sync.mode:null;
   useEffect(()=>{if(requiredAction&&requiredAction!==lastAttention.current)setWorkspaceOpen(true);else if(!requiredAction&&lastAttention.current)setWorkspaceOpen(false);lastAttention.current=requiredAction;},[requiredAction]);
   const players=data.players||[];
+  const searchReadOnly=Boolean(pendingRoster||temporaryPlan||sheet.fallback||!sync.joined||sync.conflicts?.length);
+  const searchablePlayers=pendingRoster?.workspace?.players||(sheet.fallback?sheet.players:players);
+  const rosterCastleRecords=useMemo(()=>castleRecords(castleSync.current),[castleSync.current]);
+  const viewsKey=castleScope?'caroline3573-roster-views:'+castleScope:null;
+  const searchedPlayer=searchProfile&&searchablePlayers.find(p=>p.id===searchProfile.id);
+  async function addSearchedPlayer(playerId,destination,role){
+    if(searchReadOnly||sync.issue)return {error:'Shared saving is unavailable. Reopen search after sync recovers.'};
+    const prepare=workspace=>prepareQuickRegistration(workspace,playerId,destination,role);
+    const result=prepare(latest.current);
+    if(result.error)return result;
+    return saveScreenshotImport(result.action,{purpose:'registration',prepare});
+  }
   const activePlayers=useMemo(()=>players.filter(p=>p.membershipStatus!=='transferred_out'),[players]);
   const membershipMinute=Math.floor(Date.now()/60000);
   const membershipSchedule=useMemo(()=>membershipScheduleSummary(players),[players,membershipMinute]);
@@ -501,10 +529,11 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     <header style={{padding:'13px 16px 8px'}}>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
         <div style={{minWidth:0}}><h1 style={{margin:0,fontSize:19,letterSpacing:'-.025em',fontWeight:750}}>3573 · Caroline</h1><p style={{margin:'3px 0 0',fontSize:12,color:C.icy}}>{tab==='members'?activePlayers.length+' active players':({tal:'TAL',changes:'Name Changes',battle:'Battle planner',canyon:'Canyon Clash',foundry:'Foundry',castle:'Castle Battle',events:'Events'})[tab]||'SvS comparison'}</p></div>
-        <div style={{display:'flex',alignItems:'center',gap:7}}>
+        <div className="caroline-header-controls">
+          <GlobalSearchButton onClick={event=>{searchOpener.current=event.currentTarget;setPlayerSearchOpen(true);}}/>
           <button type="button" aria-label="Workspace sync status and details" onClick={openWorkspace} style={{background:'transparent',border:0,color:syncColor,minHeight:44,padding:'5px 2px',fontSize:12,display:'flex',alignItems:'center',gap:5}}>
             <span aria-hidden="true" style={{width:7,height:7,borderRadius:'50%',background:syncColor}}/>
-            <span style={{display:'grid',textAlign:'left',gap:2}}><span>{syncLabel}</span>{syncAge&&<span style={{fontSize:10,color:C.icy,whiteSpace:'nowrap'}}>{syncAge}</span>}</span>
+            <span style={{display:'grid',textAlign:'left',gap:2}}><span>{syncLabel}</span>{syncAge&&<span className="caroline-header-sync-age" style={{fontSize:10,color:C.icy,whiteSpace:'nowrap'}}>{syncAge}</span>}</span>
           </button>
           {tab==='members'&&<button type="button" className="ws-members-refresh" aria-label="Refresh player data from Members"
             disabled={refreshAction.disabled} onClick={refreshPriorityRosters}>↻</button>}
@@ -544,7 +573,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     {!pendingRoster&&!temporaryPlan&&!sheet.fallback&&sync.mode!=='join'&&!sync.conflicts?.length&&<div>
     {tab==='members'&&!DEFAULT_ALLIANCES.every(tag=>players.some(p=>p.allianceTag===tag))&&<AllianceSetup players={players} onLoad={importRoster}/>}
     {returnToPlanner&&tab==='members'&&<div style={{position:'sticky',top:0,zIndex:10,padding:'10px 16px',background:'#142438',borderBottom:'1px solid #40546a'}}><button type="button" style={button} onClick={backToPlanner}>← Back to {EVENT_NAMES[returnToPlanner]||'Events'}</button></div>}
-    {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking adaptiveLayout membershipReviewRequest={membershipReview} browseState={memberBrowsing} onVisiblePlayers={receiveVisiblePlayers} transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));setMessage('TAL teamwork preferences saved.');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
+    {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking adaptiveLayout viewsKey={viewsKey} castleRecords={rosterCastleRecords} membershipReviewRequest={membershipReview} browseState={memberBrowsing} onVisiblePlayers={receiveVisiblePlayers} transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));setMessage('TAL teamwork preferences saved.');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
     {(tab==='events'||returnToPlanner==='events')&&<div hidden={tab!=='events'}><EventCommandCentre
       workspace={sync.base||data} eventCards={eventCards} onPlanner={navigate} onProfile={id=>openPlannerProfile('events',id)}/>
     </div>}
@@ -576,6 +605,13 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     </div>}
     </div>
     </div>
+    {playerSearchOpen&&!workspaceOpen&&<Suspense fallback={<p role="status">Opening player search…</p>}><GlobalPlayerSearch players={searchablePlayers} plan={data.talPlan||newPlan()} storage={data.foundry}
+      cached={Boolean(sync.issue||sheet.fallback)} canEdit={!searchReadOnly} canRegister={!searchReadOnly&&!sync.issue}
+      onClose={()=>setPlayerSearchOpen(false)} onAdd={addSearchedPlayer}
+      onProfile={(id,edit)=>{setPlayerSearchOpen(false);setSearchProfile({id,edit});}}/></Suspense>}
+    {searchedPlayer&&!workspaceOpen&&<SoftDarkProfile key={searchedPlayer.id} player={searchedPlayer} players={players}
+      events={data.events||[]} editIdentity={searchProfile.edit&&!searchReadOnly} onSave={searchReadOnly?undefined:save}
+      canFetchEquipment={false} returnFocus={searchOpener.current} onClose={()=>setSearchProfile(null)}/>}
     {profileOpen&&<ProfileSettings profile={organiserProfile} players={data.players||[]} cached={!!sync.issue}
       onClose={()=>setProfileOpen(false)} onSaved={playerId=>{setProfileOpen(false);setProfileNotice(playerId?'Your player profile is linked.':'Profile settings saved.');}}/>}
     {workspaceOpen&&<WorkspaceOptions saveTransfer={saveTransfer} updateWorkspace={setSharedData} sync={sync} data={data} status={describeWorkspace(sync,{},false,false,dirty)} membership={membership} schedule={membershipSchedule}
@@ -584,7 +620,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       onReview={()=>{setWorkspaceOpen(false);navigate('members');setMembershipReview(n=>n+1);}} onExport={backup} exporting={exporting} canExportFiltered={tab==='members'&&!sheet.fallback} canExportTal={tab==='tal'}
       onPublish={publish} onJoin={join} onRetry={syncNow} onResolve={resolve} returnFocus={workspaceOpener.current} onClose={()=>setWorkspaceOpen(false)} onLogout={()=>{saveTemporaryRosters(sessionStorage,null);onLogout();}}
       onAlliance={()=>{setWorkspaceOpen(false);setImporting(true);}} onHelp={()=>{setWorkspaceOpen(false);setTourOpen(true);}}/>}
-    {tourOpen&&!workspaceOpen&&!profileOpen&&!sheet.fallback&&!sync.issue&&<QuickTour haptics={preferences.haptics} onHapticsChange={haptics=>onPreferencesChange({haptics})} onClose={()=>{onPreferencesChange({tutorialSeen:true});setTourOpen(false);}}/>}
+    {tourOpen&&!workspaceOpen&&!profileOpen&&!playerSearchOpen&&!searchProfile&&!sheet.fallback&&!sync.issue&&<QuickTour haptics={preferences.haptics} onHapticsChange={haptics=>onPreferencesChange({haptics})} onClose={()=>{onPreferencesChange({tutorialSeen:true});setTourOpen(false);}}/>}
     {importing&&<AllianceImportPanel stateId="3573" players={players} onImport={(rows,assessment)=>importRoster(rows,{reconcileTag:assessment?.authoritative?rows[0]?.allianceTag:null,assessment})} onClose={()=>setImporting(false)}/>}
     {deleting&&<DeleteConfirmModal message="Remove this player from the roster? Their game account is unaffected." onCancel={()=>setDeleting(null)} onConfirm={()=>{setData(prev=>({...prev,players:prev.players.filter(p=>p.id!==deleting)}));setDeleting(null);}}/>}
   </main>;

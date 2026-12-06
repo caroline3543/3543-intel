@@ -1,3 +1,5 @@
+import {SavedRosterViews} from './SavedRosterViews.jsx';
+import {readRosterViews,writeRosterViews} from '../../services/rosterViews.js';
 import {PRIORITY_ALLIANCES,state3573AllianceTags} from '../../services/state3573Alliances.js';
 import { monthlyTransferHistory } from '../../services/automaticMembershipPolicy.js';
 import { transferNavigation,filterTransferPlayers,normalizeTransferEvents } from '../../services/automaticMembershipTransferView.js';
@@ -73,20 +75,43 @@ function compareRosterPlayers(a,b,field,direction) {
   return (av-bv)*order || fallback();
 }
 
-export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,roles,onSaveCustomRoles,onSavePlayer,onRememberOcrAlias,onUpdatePlayers,onDeletePlayer,onGoToIntel,showToast,onLoadAlliance,legionPlan,onRefreshLegion,legionRefresh,teamworkPreferences,onSaveTeamworkPreferences,enable3573Tracking=false,transferEvents=[],membershipReviewRequest=0,onVisiblePlayers,browseState,adaptiveLayout=false}) {
+export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,roles,onSaveCustomRoles,onSavePlayer,onRememberOcrAlias,onUpdatePlayers,onDeletePlayer,onGoToIntel,showToast,onLoadAlliance,legionPlan,onRefreshLegion,legionRefresh,teamworkPreferences,onSaveTeamworkPreferences,enable3573Tracking=false,transferEvents=[],membershipReviewRequest=0,onVisiblePlayers,browseState,adaptiveLayout=false,viewsKey,castleRecords}) {
+  const [stored,setStored]=useState(()=>readRosterViews(viewsKey));
+  const loadedViewsKey=useRef(viewsKey);
   const [search,setSearch]=useState(()=>browseState?.current?.search??'');
-  const [filters,setFilters]=useState(()=>browseState?.current?.filters??{...EMPTY_FILTERS});
+  const [filters,setFilters]=useState(()=>browseState?.current?.filters??stored.last?.filters??{...EMPTY_FILTERS});
   const [filtersOpen,setFiltersOpen]=useState(false);
   const [optionsOpen,setOptionsOpen]=useState(false);
   const [allianceMoreOpen,setAllianceMoreOpen]=useState(false);
-  const [trackingView,setTrackingView]=useState(()=>browseState?.current?.trackingView??'current');
+  const [trackingView,setTrackingView]=useState(()=>browseState?.current?.trackingView??stored.last?.trackingView??'current');
   const [moreSorts,setMoreSorts]=useState(false);
   const [showIds,setShowIds]=useState(()=>browseState?.current?.showIds??false);
   const [visibleCount,setVisibleCount]=useState(()=>browseState?.current?.visibleCount??20);
   const loadRef=useRef(null);
   const [grouped,setGrouped]=useState(()=>browseState?.current?.grouped??false);
-  const [sort,setSort]=useState(()=>browseState?.current?.sort??'name');
-  const [sortDirection,setSortDirection]=useState(()=>browseState?.current?.sortDirection??'asc');
+  const [sort,setSort]=useState(()=>browseState?.current?.sort??stored.last?.sort??'name');
+  const [sortDirection,setSortDirection]=useState(()=>browseState?.current?.sortDirection??stored.last?.sortDirection??'asc');
+  function applyView(view){
+    setFilters(view.filters);setSort(view.sort);setSortDirection(view.sortDirection);
+    setTrackingView(view.trackingView);setSearch('');
+  }
+  useEffect(()=>{
+    if(loadedViewsKey.current===viewsKey)return;
+    loadedViewsKey.current=viewsKey;
+    const next=readRosterViews(viewsKey);
+    setStored(next);
+    if(next.last)applyView(next.last);
+  },[viewsKey]);
+  const storedKey=useRef(viewsKey);
+  useEffect(()=>{
+    if(storedKey.current!==viewsKey){storedKey.current=viewsKey;return;}
+    if(viewsKey)writeRosterViews(viewsKey,stored.views,{filters,sort,sortDirection,trackingView});
+  },[viewsKey,stored,filters,sort,sortDirection,trackingView]);
+  function updateViews(views){
+    const last={filters,sort,sortDirection,trackingView};
+    if(!writeRosterViews(viewsKey,views,last))return false;
+    setStored({views,last});return true;
+  }
   const [viewingPlayer,setViewingPlayer]=useState(null);
   const [profileOpen,setProfileOpen]=useState(false);
   const profileOpener=useRef(null);
@@ -179,12 +204,12 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
     const matchesSearch=p=>!query||[p.username,p.alias,p.fid,...(p.pastUsernames||[])].some(v=>String(v||'').toLocaleLowerCase().includes(query));
     return players.filter(p=>{
       if(!enable3573Tracking)return matchesRosterFilters(p,search,filters)&&(!filters.alliance||p.membershipStatus!=='unverified');
-      if(trackingView==='transferred_in')return transferredInIds.has(String(p.fid))&&!isTransferred(p)&&matchesSearch(p);
-      if(trackingView==='transferred')return isTransferred(p)&&matchesSearch(p);
-      if(trackingView==='review')return isReview(p)&&matchesSearch(p);
-      return !isTransferred(p)&&matchesRosterFilters(p,search,filters);
+      if(trackingView==='transferred_in')return transferredInIds.has(String(p.fid))&&!isTransferred(p)&&matchesSearch(p)&&matchesRosterFilters(p,'',filters,castleRecords);
+      if(trackingView==='transferred')return isTransferred(p)&&matchesSearch(p)&&matchesRosterFilters(p,'',filters,castleRecords);
+      if(trackingView==='review')return isReview(p)&&matchesSearch(p)&&matchesRosterFilters(p,'',filters,castleRecords);
+      return !isTransferred(p)&&matchesRosterFilters(p,search,filters,castleRecords);
     }).sort((a,b)=>compareRosterPlayers(a,b,sort,sortDirection));
-  },[players,enable3573Tracking,search,filters,trackingView,sort,sortDirection,reviewReasons,transferredInIds]);
+  },[players,enable3573Tracking,search,filters,trackingView,sort,sortDirection,reviewReasons,transferredInIds,castleRecords]);
   useEffect(()=>{onVisiblePlayers?.(visible);},[onVisiblePlayers,visible]);
   const key=JSON.stringify([search,filters,sort,sortDirection,grouped,trackingView]);
   const previousKey=useRef(key);
@@ -285,6 +310,8 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
         {PRIMARY_SORTS.map(([id,label])=><button key={id} aria-pressed={sort===id} onClick={()=>changeSort(id)} style={{background:sort===id?'#45351F':'#182A3F',color:sort===id?'#F2C47A':C.icy,border:'1px solid transparent',borderRadius:22,padding:'7px 11px',minHeight:35,fontSize:12,whiteSpace:'nowrap',flexShrink:0,cursor:'pointer'}}>{label}{sort===id?(sortDirection==='asc'?' ↑':' ↓'):''}</button>)}
         <button onClick={()=>setMoreSorts(v=>!v)} style={{background:extraSelected?'#45351F':'#182A3F',color:extraSelected?'#F2C47A':C.icy,border:'1px solid transparent',borderRadius:22,padding:'7px 11px',minHeight:35,fontSize:12,whiteSpace:'nowrap',flexShrink:0,cursor:'pointer'}}>{extraSelected?EXTRA_SORTS.find(([id])=>id===sort)?.[1]:'More'} {extraSelected?(sortDirection==='asc'?'↑':'↓'):'⌄'}</button>
       </div>
+      {viewsKey&&<SavedRosterViews views={stored.views} onUpdate={updateViews} onApply={applyView}
+        definition={{filters,sort,sortDirection,trackingView}} search={search} control={button}/>}
       {moreSorts&&<div role="group" aria-label="More sorting options" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:7,marginBottom:10,padding:10,borderRadius:12,background:C.card}}>
         {EXTRA_SORTS.map(([id,label])=><button key={id} style={{...button,background:sort===id?C.gold:C.section,color:sort===id?C.bg:C.icy,fontSize:12}} onClick={()=>changeSort(id)}>{label}{sort===id?(sortDirection==='asc'?' ↑':' ↓'):''}</button>)}
       </div>}
@@ -297,7 +324,7 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
       </div>}
       {sort==='progression' && <p style={{fontSize:12,color:C.icy}}>Highest troop tiers first compares recorded Infantry, Lancer and Marksman tiers, including Helios. Missing tiers sort last. Troop counts and combat buffs are excluded.</p>}
       {(sort==='labyrinth'||sort==='labyrinthScore') && <p style={{fontSize:12,color:C.icy}}>State Labyrinth {sort==='labyrinth'?'rank':'score'} from Whiteout Stats. Missing values appear last.</p>}
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:10}}><span role="status" style={{color:C.icy,fontSize:12}}>Showing {displayed.length} of {visible.length} players</span>{(filterCount>0||search) && <button style={button} onClick={()=>{setSearch('');setFilters({...EMPTY_FILTERS});}}>Clear filters</button>}</div>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:10}}><span role="status" style={{color:C.icy,fontSize:12}}>Showing {displayed.length} of {visible.length} players{filterCount>0?' · '+filterCount+' active '+(filterCount===1?'filter':'filters'):''}</span>{(filterCount>0||search) && <button style={button} onClick={()=>{setSearch('');setFilters({...EMPTY_FILTERS});}}>Clear filters</button>}</div>
       {selecting && <section style={{padding:12,background:C.card,borderRadius:12,marginBottom:12}}>
         <div role="status" style={{fontSize:14,marginBottom:8}}>{selected.size} selected across this roster</div>
         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button style={button} onClick={()=>setSelected(prev=>new Set([...prev,...visible.map(p=>p.id)]))}>Select shown</button><button style={button} onClick={()=>setSelected(new Set())}>Clear selection</button><button style={{...button,color:C.gold}} disabled={!selected.size} onClick={()=>setEditingSelection(!editingSelection)}>Update selected</button>{enable3573Tracking&&<button style={button} disabled={!selected.size} onClick={()=>{const chosen=players.filter(p=>selected.has(p.id)&&!isTransferred(p));if(!chosen.length)return;onUpdatePlayers(chosen.map(p=>({...p,membershipStatus:'transfer_review',membershipFlaggedAt:new Date().toISOString()})));showToast?.(`${chosen.length} player(s) flagged for transfer review`);stopSelection();}}>Flag possible transfer</button>}</div>
@@ -320,7 +347,7 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
     {trackingView!=='current'&&displayed.map(p=><div key={p.id} style={{background:C.card,borderRadius:12,padding:12,marginBottom:9}}><div style={{fontWeight:700,overflowWrap:'anywhere'}}>{p.username||p.alias||p.fid||'Unknown player'}</div><div style={{fontSize:12,color:C.icy,margin:'5px 0 10px'}}>ID {p.fid||p.id} · Last known alliance: {p.lastKnownAlliance||p.allianceTag||'Unknown'}{trackingView==='transferred'&&p.transferDestinationState?' · State '+p.transferDestinationState+(p.transferDestinationAlliance?' · '+p.transferDestinationAlliance:''):''}{trackingView==='review'&&reviewReasons.get(p.id)?' · '+reviewReasons.get(p.id):''}</div>{trackingView==='review'&&<div style={{fontSize:12,color:C.icy,marginBottom:8}}>Last online: {onlineLabel(p)} · Membership verified: {verifiedMembershipTime(p)?new Date(verifiedMembershipTime(p)).toLocaleString():'No verified timestamp'}</div>}{(trackingView==='review'||trackingView==='transferred')&&<div style={{marginBottom:10}}><button type="button" style={button} disabled={locationChecks[p.id]?.status==='loading'} onClick={()=>checkLocation(p)}>{locationChecks[p.id]?.status==='loading'?'Checking…':'Find current location'}</button>{locationChecks[p.id]?.status==='verified'&&<p role="status" style={{fontSize:13,color:C.icy}}>Confirmed: State {locationChecks[p.id].state} · {locationChecks[p.id].tag||'No alliance'} · {new Date(locationChecks[p.id].at).toLocaleString()}</p>}{locationChecks[p.id]?.status==='error'&&<p role="alert" style={{fontSize:12,color:C.red}}>{locationChecks[p.id].message}</p>}{locationChecks[p.id]?.status==='verified'&&<button type="button" style={{...button,marginLeft:7}} onClick={()=>applyLocation(p)}>{locationChecks[p.id].state==='3573'?(locationChecks[p.id].tag?'Confirm current alliance':'Confirm no alliance'):'Confirm transfer to state '+locationChecks[p.id].state}</button>}</div>}<div style={{display:'flex',gap:7,flexWrap:'wrap'}}>{trackingView==='review'&&<button style={button} onClick={()=>openProfile(p)}>Open profile</button>}{trackingView==='review'&&p.membershipStatus==='transfer_review'&&<button style={button} onClick={()=>{onSavePlayer(moveReviewedPlayerToNoAlliance(p));showToast?.('Moved to No alliance; previous alliance preserved');}}>Move to No alliance</button>}{trackingView==='review'&&<button style={button} disabled={!(locationChecks[p.id]?.status==='verified'&&locationChecks[p.id]?.state!=='3573')} onClick={()=>applyLocation(p)}>Confirm transferred out</button>}<button style={button} onClick={()=>{if(trackingView==='transferred'){const found=locationChecks[p.id];if(found?.status==='verified'&&found.state==='3573')applyLocation(p);else showToast?.('Verify the player has returned to 3573 before restoring.');}else markMembership(p,'active');}}>{trackingView==='transferred'?'Restore after verification':'Keep in 3573'}</button></div></div>)}
     {(!enable3573Tracking||trackingView==='current')&&(grouped?groups.filter(g=>g.members.length).map(group=><section key={group.name}><h3 style={{fontSize:16,color:C.icy}}>{group.name} · {group.members.length}</h3>{renderCards(group.members)}</section>):renderCards(displayed))}
     {(!enable3573Tracking||trackingView==='current')&&visibleCount<visible.length&&<div ref={loadRef} role="status" style={{textAlign:'center',padding:18,color:C.icy,fontSize:13}}>Showing {displayed.length} of {visible.length} · More players load as you scroll <button style={{...button,marginLeft:8}} onClick={()=>setVisibleCount(n=>Math.min(n+20,visible.length))}>Load more</button></div>}
-    {filtersOpen && <RosterFilters allianceTags={enable3573Tracking?allStateAllianceTags:undefined} players={players} roles={roles} filters={filters} onChange={next=>setFilters(next)} onClose={()=>setFiltersOpen(false)} count={visible.length}/>}
+    {filtersOpen && <RosterFilters eventFilters={Boolean(viewsKey)} allianceTags={enable3573Tracking?allStateAllianceTags:undefined} players={players} roles={roles} filters={filters} onChange={next=>setFilters(next)} onClose={()=>setFiltersOpen(false)} count={visible.length}/>}
     </div>
     {enable3573Tracking ? profileOpen&&currentPlayer&&<SoftDarkProfile adaptiveLayout={adaptiveLayout} returnFocus={profileOpener.current} key={currentPlayer.id} player={currentPlayer} players={players} events={events} talRecord={legionPlan?.records?.[currentPlayer.id]} onClose={()=>setProfileOpen(false)} onSave={savePlayer} onRememberOcrAlias={onRememberOcrAlias} teamworkPreferences={teamworkPreferences} onSaveTeamworkPreferences={onSaveTeamworkPreferences}/> : <ProfileView player={currentPlayer} playerLookup={playerLookup} onCheckPlayerName={checkPlayerName} onApplyCheckedName={applyCheckedName} players={players} teamworkPreferences={teamworkPreferences} onSaveTeamworkPreferences={onSaveTeamworkPreferences} roles={roles} open={profileOpen} onClose={()=>setProfileOpen(false)} onEdit={()=>{setProfileOpen(false);setEditingPlayer(currentPlayer);}} events={events} onOpenLeaderProfile={()=>setLeaderOpen(true)} onSave={savePlayer}/>}
     <RallyLeaderProfileSheet player={currentPlayer} open={leaderOpen} onClose={()=>setLeaderOpen(false)} onSave={savePlayer}/>
