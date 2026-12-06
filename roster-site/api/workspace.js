@@ -5,6 +5,7 @@ import {attendancePreviewConfig,gameApiConfig,isAttendancePreview} from '../serv
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {accessContext,sameOrigin,respond} from '../server/access.js';
 import {validateWorkspace,WORKSPACE_ID} from '../shared/workspace.js';
+import {hasOrganiserCommand,ORGANISER_COMMIT_ACTION} from '../shared/organiserAttribution.js';
 function compressed(res,status,data){res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');res.setHeader('Content-Encoding','gzip');return res.status(status).send(gzipSync(Buffer.from(JSON.stringify(data))));}
 export default async function handler(req,res){
  const access=accessContext(req);
@@ -22,7 +23,10 @@ export default async function handler(req,res){
    if(!input||Object.keys(input).some(k=>!['revision','encoded','data'].includes(k))||!Number.isSafeInteger(input.revision)||input.revision<0)throw Error('Invalid save request.');
    const data=input.encoded?JSON.parse(gunzipSync(Buffer.from(input.encoded,'base64'),{maxOutputLength:24*1024*1024}).toString('utf8')):input.data;
    if(JSON.stringify(data).length>24*1024*1024)throw Error('Workspace is too large. Export a backup.');
-   body.action='commit';body.revision=input.revision;body.data=validateEventPlannerData(validateWorkspace(data));
+   body.data=validateEventPlannerData(validateWorkspace(data));
+   // Older workspace bundles reject this action before they can store a raw command.
+   body.action=hasOrganiserCommand(body.data)?ORGANISER_COMMIT_ACTION:'commit';
+   body.revision=input.revision;
    body.organiserIdentity={organiser:access.organiser,playerId:access.playerId};
    if(req.query?.ack==='1')body.commitAck=1;
   }catch(e){return respond(res,400,{error:e.message||'Invalid workspace data.'});}
@@ -56,6 +60,8 @@ export default async function handler(req,res){
   }
   const {result,status}=await bridge(body);
   if(status===402)return quotaRestricted(res);
+  if(body.action===ORGANISER_COMMIT_ACTION&&status===400&&result?.error==='Invalid save request')
+   return respond(res,503,{error:'Shared storage cannot confirm organiser changes yet. Review the shared plan before retrying.'});
   return compressed(res,status,result);
  }catch(error){if(error.status===402)return quotaRestricted(res);return respond(res,attendance?409:502,{error:attendance?(['TimeoutError','AbortError'].includes(error.name)?'Attendance storage is taking too long. Tap Retry to check or complete the same save.':error.message):'Shared storage is unavailable. Edits are saved on this device.'});}
 }

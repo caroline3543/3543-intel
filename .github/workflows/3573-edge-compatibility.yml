@@ -1,7 +1,7 @@
 name: 3573 edge compatibility
 on:
   push:
-    branches: [fix/3573-independent-api-refresh]
+    branches: [fix/3573-independent-api-refresh, work/3573-backend-phase-3]
 permissions:
   contents: read
 jobs:
@@ -25,6 +25,8 @@ jobs:
           done
           test "$(curl -s -o /tmp/edge-response -w '%{http_code}' http://127.0.0.1:8000)" = 405
           test "$(curl -s -o /tmp/edge-response -w '%{http_code}' -X POST -d '{}' http://127.0.0.1:8000)" = 401
+      - name: Exercise organiser commands against the Edge handler with a synthetic database
+        run: deno test --no-check --allow-env=CAROLINE3573_SITE_KEY_HASH,SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY --import-map=tests/3573-edge-organiser-imports.json tests/3573-edge-organiser-runtime.mjs
       - name: Inventory Vercel API entry points
         run: |
           find roster-site/api -type f | sort

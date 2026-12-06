@@ -1,5 +1,12 @@
 import {preparePlanRestoration} from './planRestoration.js';
 import {sameWorkspaceValue} from './workspace.js';
+export const ORGANISER_COMMIT_ACTION='commit-organiser';
+
+export function hasOrganiserCommand(workspace){
+ const hasCommand=plan=>Boolean(plan&&(Object.hasOwn(plan,'organiserAssignment')||Object.hasOwn(plan,'restoreVersion')));
+ return hasCommand(workspace.talPlan)||Object.values(workspace.foundry?.eventPlans||{}).some(hasCommand);
+}
+
 // Attribution is self-declared; it never grants permissions.
 export function attributionIdentity(access,players=[]){
  if(!access?.organiser)return null;

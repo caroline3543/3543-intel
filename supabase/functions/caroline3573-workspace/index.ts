@@ -2,7 +2,7 @@ import {rallyPlayerIds} from '../../../src/services/castleRally.js';
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 import {validateWorkspace} from './workspace.js';
 import {sameWorkspaceValue} from '../../../roster-site/shared/workspace.js';
-import {attributionIdentity,stampEventPlans} from '../../../roster-site/shared/organiserAttribution.js';
+import {attributionIdentity,ORGANISER_COMMIT_ACTION,stampEventPlans} from '../../../roster-site/shared/organiserAttribution.js';
 import {commitCastleOperation} from '../../../roster-site/server/castleOperation.js';
 import {commitPriorityRefresh} from '../../../roster-site/server/priorityRosterRefresh.js';
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
@@ -175,7 +175,7 @@ Deno.serve(async req=>{
    if(input.since===data.revision&&data.data!=null)return reply({unchanged:true,revision:data.revision,updatedAt:data.updated_at});
    return snapshotReply({data:data.data,revision:data.revision,updatedAt:data.updated_at,role:'leader'},200,input.responseCompression,'snapshot');
   }
-  if(input.action!=='commit'||!Number.isSafeInteger(input.revision)||input.revision<0)return reply({error:'Invalid save request'},400);
+  if(!['commit',ORGANISER_COMMIT_ACTION].includes(input.action)||!Number.isSafeInteger(input.revision)||input.revision<0)return reply({error:'Invalid save request'},400);
   validateWorkspace(input.data);
   const writer=typeof input.actor==='string'?input.actor:'leader';
   // Always preserve server-owned attribution, including legacy sessions without a name.
