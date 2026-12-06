@@ -163,7 +163,7 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
    const snapshot=structuredClone(candidate.data),revision=state.revision;
    const result=await request('POST',{revision,data:snapshot});
    if(result.conflict){integrate(result);await persist();emit();return {status:'conflict'};}
-   if(!Number.isSafeInteger(result.revision)||result.revision<revision||!sameSavedContent(result.data,snapshot))return {status:'unconfirmed'};
+   if(!Number.isSafeInteger(result.revision)||result.revision<=revision||!sameSavedContent(result.data,snapshot))return {status:'unconfirmed'};
    integrate(result);await persist();emit();
    return {status:'saved',revision:result.revision};
   }catch(e){error(e);return {status:'unconfirmed'};}

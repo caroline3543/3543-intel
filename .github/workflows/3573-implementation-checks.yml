@@ -21,6 +21,7 @@ on:
       - work/3573-frontend-consolidation-6
       - work/3573-frontend-consolidation-6-visual
       - work/3573-frontend-consolidation-7
+      - work/3573-frontend-consolidation-8
 
 permissions:
   contents: read
