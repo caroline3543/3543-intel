@@ -3,6 +3,12 @@
 set -euo pipefail
 umask 077
 
+case "${1:-}" in
+  "") test "$#" -eq 0 ;;
+  --edge) test "$#" -eq 1 ;;
+  *) echo "Usage: $0 [--edge]" >&2; exit 2 ;;
+esac
+
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 bindir="${PG_BINDIR:-$(pg_config --bindir)}"
 for binary in postgres initdb pg_ctl psql pg_dump pg_restore; do
@@ -136,3 +142,11 @@ finished="$(date +%s%N)"
 printf 'PASS: %s\n' "$("$bindir/postgres" --version)"
 printf 'PASS: restored workspace revision, two history rows, grants, stale-write protection and attendance contract\n'
 printf 'Restore and verification: %s ms (including clean target initialisation)\n' "$(( (finished-started)/1000000 ))"
+
+if [[ "${1:-}" == --edge ]]; then
+  cd "$repo"
+  CAROLINE_EDGE_FIXTURE_PSQL="$bindir/psql" deno test --no-check \
+    --allow-env=CAROLINE3573_SITE_KEY_HASH,SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,CAROLINE_EDGE_FIXTURE_PSQL,PGPASSFILE \
+    --allow-run="$bindir/psql" --import-map=tests/3573-edge-organiser-imports.json \
+    tests/3573-edge-organiser-runtime.mjs -- --postgres
+fi

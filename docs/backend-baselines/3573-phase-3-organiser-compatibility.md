@@ -21,3 +21,36 @@ The Vercel workspace route now sends those commands as commit-organiser. The kno
 2. Stage the compatible Edge bundle and database capabilities using isolated data. Verify identical signed contracts and authorised role boundaries. Exercise old/new app and Edge combinations before any change to the live workspace. Keep ordinary commits compatible throughout deployment.
 3. Approve and perform bounded production verification independently. Confirm organiser assignment and reviewed restoration consume their commands and preserve newer revisions and attendance. Keep the direct provider switch off until the live bridge and worker share the same credit guard.
 4. If the workspace candidate regresses, prefer reverting the application while keeping the compatible Edge implementation. Returning to Edge v20 makes the new app's organiser commands fail safely and still permits ordinary saves. Preserve queued edits and review before retrying. The infrastructure rollback and production-data recovery are separate operations.
+
+## Post-release recovery integration check
+
+Vercel production was promoted to `ebe7a412ae9d3308e32e5c4a4668643418f98550`
+(`dpl_9vyhRpWVuP61ejyqrruMdR6Cq8Bp`). The production Supabase workspace
+function remained on v20. The app blocks unsupported organiser operations
+from being written to the old backend. Shared organiser saves and previous
+version restores still need the compatible Edge function to be rolled out.
+
+Run `scripts/3573-rehearse-workspace-recovery.sh --edge` as a non-root
+user with PostgreSQL 17 and Deno 2. The rehearsal starts two isolated
+loopback clusters in sequence, restores a synthetic archive into the second,
+checks permissions and attendance, and then runs the candidate Edge
+handler against that restored database. Only the Supabase client transport
+is substituted. The fixture connects using the temporary password created
+by the rehearsal and executes real workspace reads and the
+`caroline_workspace_commit` RPC as the service role.
+
+The test covers denied unauthenticated writes, organiser assignment,
+continued ordinary edits by another fixture organiser, rejection of an
+outdated restore, and a successful restore after review. The live fixture
+row ends at revision 13, with the three pre-write snapshots at revisions
+10 through 12. Neither organiser command persists as a plan field.
+The recovery script also checks that the archive restores the workspace
+and historical revisions, preserves grants and RLS, and passes the existing
+attendance contract. Test data and clusters are removed on exit.
+
+This check used synthetic data and exercised the real Deno handler and
+PostgreSQL together. It did not exercise managed PostgREST, change the live
+Supabase function, export production data, or alter production service
+settings. The hosted contract check and approval of the encrypted production
+backup destination, access, key custody and retention remain rollout gates.
+This test-only change requires no production rollback.
