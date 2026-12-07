@@ -83,6 +83,7 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
 
   const say = useCallback((text, kind = 'ok', undoable = false) => setToast({ text, kind, undo: undoable, id: Date.now() }), [])
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), toast.kind === 'error' ? 7000 : 5000); return () => clearTimeout(t) }, [toast])
+  useEffect(() => { setToast(null) }, [view]) // a message about a previous screen should not follow you to the next
 
   // Every change goes through here: invalid changes explain themselves and change nothing.
   const act = useCallback((type, ...args) => {

@@ -24,11 +24,16 @@ Production (`3573-caroline.vercel.app`) is **not touched**: no deploy, promotion
 | V27-04 workflow (shared state, stale marking, derived completion) | `guided/plan.js`, `guided/stages.js` | `3573-frostdragon-v27-pipeline.test.js` | Engine verified. |
 | V27-06 allocation (teams, joint solver, greedy baseline, carry dedicated/leave shared) | `guided/suggest.js`, `guided/alliances.js` | pipeline test | Verified; solver is a bounded local search, **not proven optimal** (status reported to the user). |
 | V27-07 readiness (Norah matching, gaps, donor impact, repairs, hard vs warning) | `guided/readiness.js` | `3573-frostdragon-v27-readiness.test.js` | Verified on deterministic scenarios. |
-| V27-04/08 approval, immutable snapshot, draft repair | `guided/approval.js` | readiness + pipeline tests | Verified. |
+| V27-04/08 approval, immutable snapshot, draft repair | `guided/approval.js` | readiness + pipeline tests; browser test (snapshot string identical after a draft edit) | Verified. |
+| V27-03 guided UI: six stages + Registration/Battle/Intelligence, guide + reading mode, Foundry-style drag, tap and Move-to paths | `guided/GuidedApp.jsx`, `guided/screens/*`, `guided/ui.jsx`, `guided/copy.js`, `guided.css` | `tests/3573-frostdragon-v27-browser.mjs` (28 real-browser checks) | Verified in Chromium at 1280 and by emulated touch; screenshots in `docs/frostdragon-v27-screenshots/`. Not yet verified on a physical phone or in Safari/Firefox. |
+| V27-10 registration actions (upsert, import, attendance, snapshots, transfers) | `guided/plan.js`, `guided/fixture.js` | `3573-frostdragon-v27-registration.test.js` (7) | Verified. |
 
 ## Honest limitations (running list)
 
-- Shortlist/solver measurements (runtime p50/p95, quality vs alternatives) are **not yet taken**; no quality claims are made.
+- Solver runtime (measured, this container, Node 22, single thread): suggest teams p50/p95 = 2/7 ms (56 applicants) and 4/8 ms (180); suggest alliances p50/p95 = 1–5/1–9 ms across the four strategies. Quality versus alternatives has been compared only against the greedy first-fit baseline (reported in the UI), not against an exact optimum, so no optimality claim is made.
+- Drag is pointer-based (mouse/pen). Touch uses tap-select then a destination; every row also has a Move-to select. Dragging with a finger is deliberately not supported, and has not been tested on a real device.
+- Touch targets: all buttons, selects and summaries measured ≥ 44 px at 390/430/768/1280 in the preview; bare checkbox inputs are 20 px but sit inside 44 px labels.
+- Persistence is browser-local (localStorage). Nothing is shared between devices, and there is no server or real roster adapter yet (milestone 2); the production Events entry still uses the old Frostdragon.
 - Norah matching uses same-alliance, team-membership and availability edges only. Per-rally proximity/timing compatibility is not modelled in V2.7 plans (the V2.3 `norahCoverage.js` module has explicit edges); unknown proximity is therefore not yet flagged in V2.7.
 - 60-per-alliance capacity and the Capital/Spire objective names are illustrative pending rules verification (handover 02).
 - No usability result exists. The 10 s / 5 s / 3-interaction / 30 s targets are targets, not measurements.

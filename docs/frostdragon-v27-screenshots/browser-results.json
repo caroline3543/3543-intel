@@ -99,6 +99,46 @@
       "name": "Readiness lists problems before detail",
       "ok": true,
       "detail": "6 items"
+    },
+    {
+      "name": "Warnings can be accepted with a reason",
+      "ok": true,
+      "detail": "0 blocking · 0 to review · 6 accepted"
+    },
+    {
+      "name": "Approve is enabled only when nothing blocks",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Approval stores a snapshot",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Approved plan is read-only: Teams actions are locked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Draft repair edits never alter the approved snapshot",
+      "ok": true,
+      "detail": "draft changed, snapshot identical"
+    },
+    {
+      "name": "Reading mode shows the guide text",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Reading mode keeps the search, filtered list and selection",
+      "ok": true,
+      "detail": "34 rows, 1 selected"
+    },
+    {
+      "name": "56-applicant dataset loads through the same flow",
+      "ok": true,
+      "detail": ""
     }
   ],
   "consoleErrors": []

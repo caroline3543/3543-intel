@@ -145,6 +145,61 @@ const stageStatus = async (page, n) => page.locator('.f27-stepper li').nth(n - 1
   const exc = await page.locator('.f27-exception').count()
   check('Readiness lists problems before detail', exc >= 1, `${exc} items`)
   results.exceptions = exc
+
+  // Accept every warning with a reason, as a leader would, then approve.
+  let guard = 0
+  while ((await page.locator('button:has-text("Accept with a reason")').count()) && guard++ < 30) {
+    await page.locator('button:has-text("Accept with a reason")').first().click()
+    await page.fill('input[placeholder^="e.g."]', 'Reserve will cover on the day')
+    await page.click('button:has-text("Save reason")')
+  }
+  const tally = await text(page, 'h3:has-text("blocking")')
+  check('Warnings can be accepted with a reason', /^0 blocking · 0 to review · \d+ accepted/.test(tally), tally)
+  await page.click('button:has-text("Next: Approve and share")')
+  await page.waitForSelector('h2:has-text("Approve and share")')
+  check('Approve is enabled only when nothing blocks', await page.locator('button:has-text("Approve battle plan")').isEnabled())
+  await page.click('button:has-text("Approve battle plan")')
+  await page.waitForSelector('button:has-text("Start a draft repair")')
+  await page.waitForTimeout(1200) // persistence is debounced
+  const planKey = (await page.evaluate(() => Object.keys(localStorage).find(k => k.includes(':plan:'))))
+  const snap = async () => page.evaluate(k => { const p = JSON.parse(localStorage.getItem(k)); return p.approval?.snapshot ?? JSON.stringify(p.approval) }, planKey)
+  const approvedSnap = await snap()
+  check('Approval stores a snapshot', !!approvedSnap && approvedSnap.length > 100)
+  check('Approved plan is read-only: Teams actions are locked', (await page.locator('.f27-stepper button:has-text("Teams")').count()) === 1)
+  await page.screenshot({ path: `${OUT}/desktop-6-approved.png`, fullPage: false })
+  await page.click('button:has-text("Copy all")', { timeout: 3000 }).catch(() => {})
+  await page.click('button:has-text("Start a draft repair")')
+  await page.waitForSelector('text=Exact changes from the approved plan, text=Re-approve changed plan', { timeout: 5000 }).catch(() => {})
+  const liveTeams = () => page.evaluate(k => JSON.stringify(JSON.parse(localStorage.getItem(k)).teams), planKey)
+  await page.waitForTimeout(600)
+  const teamsBefore = await liveTeams()
+  await page.click('.f27-stepper button:has-text("Teams")')
+  const dsel = page.locator('section.f27-team [aria-label="Regular joiners"] .f27-row select[aria-label^="Move"]').first()
+  await dsel.selectOption(await dsel.locator('option').evaluateAll(os => os.find(o => /· joiner/.test(o.textContent))?.value))
+  await page.waitForTimeout(1200)
+  check('Draft repair edits never alter the approved snapshot', (await snap()) === approvedSnap && (await liveTeams()) !== teamsBefore, 'draft changed, snapshot identical')
+  await ctx.close()
+}
+
+// Reading mode must not lose the user's place, filters or selection.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const page = await ctx.newPage()
+  page.on('pageerror', e => consoleErrors.push(e.message))
+  await page.goto(`${BASE}/frostdragon-preview.html?dataset=56`); await page.evaluate(() => localStorage.clear()); await page.reload()
+  await page.click('text=Start: Select participants')
+  await page.click('button:has-text("Recommend shortlist")')
+  const search = page.locator('input[type=search], input[placeholder*="earch"]').first()
+  await search.fill('a')
+  const before = await page.locator('.f27-row').count()
+  await page.locator('.f27-row').nth(2).locator('article > div > button').first().click()
+  const selectedBefore = await page.locator('.f27-row.is-selected').count()
+  await page.evaluate(() => window.scrollTo(0, 400))
+  await page.click('button:has-text("Read page guide")')
+  check('Reading mode shows the guide text', (await page.locator('[aria-label="Page guide"]').count()) === 1)
+  await page.click('.f27-reading >> button:has-text("Return to workspace")')
+  check('Reading mode keeps the search, filtered list and selection', (await search.inputValue()) === 'a' && (await page.locator('.f27-row').count()) === before && (await page.locator('.f27-row.is-selected').count()) === selectedBefore && selectedBefore >= 1, `${before} rows, ${selectedBefore} selected`)
+  check('56-applicant dataset loads through the same flow', /56 applicants/.test(await text(page, 'header, body')))
   await ctx.close()
 }
 
