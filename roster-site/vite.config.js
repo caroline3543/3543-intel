@@ -9,7 +9,9 @@ export default defineConfig({
   define:{'import.meta.env.VITE_ROSTER_API':JSON.stringify('true')},
   build:{
     outDir:'dist',
-    ...(includeProfilePreview ? {
+    ...(process.env.BUILD_FROSTDRAGON_PREVIEW === '1' ? {
+      rollupOptions:{input:resolve('frostdragon-preview.html')},
+    } : includeProfilePreview ? {
       rollupOptions:{input:{index:resolve('index.html'),profilePreview:resolve('profile-preview.html'),eventPreview:resolve('event-preview.html')}},
     } : {}),
   },

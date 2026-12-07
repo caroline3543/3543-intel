@@ -169,7 +169,7 @@ function BattleReadiness({ draft, onSave }) {
   </section>
 }
 
-export function Frostdragon({ players, onBack }) {
+export function Frostdragon({ players, onBack, backLabel = 'Events' }) {
   const [draft, setDraft] = useState(readDraft)
   const [tab, setTab] = useState('Home')
   const [team, setTeam] = useState(null)
@@ -232,7 +232,7 @@ export function Frostdragon({ players, onBack }) {
   const options = useMemo(() => review ? coverageRecommendations(draft, review, review.alliance) : [], [draft, review])
 
   return <section className="command-centre frostdragon" aria-label="Frostdragon Tyrant">
-    <div className="command-heading"><button className="events-secondary" onClick={onBack}>‹ Events</button>
+    <div className="command-heading"><button className="events-secondary" onClick={onBack}>‹ {backLabel}</button>
       <button className="events-secondary" onClick={() => setTab('Settings')}>Settings</button></div>
     <header><h2>Frostdragon Tyrant</h2><small>State 3573 · Draft planning</small></header>
     <nav className="command-actions frost-tabs" aria-label="Frostdragon workspaces">
