@@ -1,5 +1,6 @@
 import { battleSlots, availabilityAt, mergeWindows } from './time.js'
 import { rankByScore } from './scoring.js'
+import { isHelios } from './tiers.js'
 
 // Eligibility here is only what the data can prove. Unknown availability stays eligible but
 // flagged for verification; confirmed absence for the entire battle is the only exclusion.
@@ -80,7 +81,7 @@ export function selectionSummary(players, ids, battle) {
     leaders: chosen.filter(p => p.potentialLeader).length,
     norah: chosen.filter(p => p.norahL5 === true).length,
     norahUnknown: chosen.filter(p => p.norahL5 == null).length,
-    helios: chosen.filter(p => p.heliosCount === 3).length,
+    helios: { INF: chosen.filter(p => isHelios(p.troops?.infantry)).length, LAN: chosen.filter(p => isHelios(p.troops?.lancer)).length, MM: chosen.filter(p => isHelios(p.troops?.marksman)).length },
     unknownAvailability: chosen.filter(p => p.availability == null).length,
     fullBattle: chosen.filter(p => slots.every(s => availabilityAt(mergeWindows(p.availability, battle), s) === 'full')).length,
   }

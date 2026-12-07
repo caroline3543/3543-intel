@@ -5,6 +5,75 @@ const ID = /^[1-9][0-9]{3,14}$/
 const nonNegInt = v => (v === null ? null : Number.isSafeInteger(v) && v >= 0 ? v : undefined)
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 
+
+// One applicant row -> a validated player, or a plain-language error. Shared by file import and the registration form.
+export function normalisePlayer(row, date, where = 'This applicant') {
+  const id = String(row?.id ?? '')
+  if (!ID.test(id)) return { error: `${where}: the game ID must be 4–15 digits.` }
+  if (typeof row.username !== 'string' || !row.username.trim() || row.username.length > 64) return { error: `${where}: a name is required.` }
+  let availability = null
+  if (row.availabilityUTC != null) {
+    if (!Array.isArray(row.availabilityUTC)) return { error: `${where}: availability must be a list of time windows.` }
+    availability = []
+    for (const pair of row.availabilityUTC) {
+      if (!Array.isArray(pair) || !TIME.test(pair[0]) || !TIME.test(pair[1]) || pair[1] <= pair[0]) {
+        return { error: `${where}: availability window ${JSON.stringify(pair)} is not a valid UTC start and end.` }
+      }
+      availability.push({ start: utcMs(date, pair[0]), end: utcMs(date, pair[1]) })
+    }
+  }
+  const meat = nonNegInt(row.meat)
+  const wood = nonNegInt(row.wood)
+  const city = nonNegInt(row.cityPower)
+  if (meat === undefined || wood === undefined || city === undefined) return { error: `${where}: meat, wood and City Power must be whole numbers, zero, or blank.` }
+  const troops = { infantry: normaliseTierId(row.tiers?.INF), lancer: normaliseTierId(row.tiers?.LAN), marksman: normaliseTierId(row.tiers?.MM) }
+  const score = tierScore(troops)
+  return {
+    warning: score === null ? `${where}: troop tiers are incomplete, so no Tier Troop Power is shown.` : null,
+    player: {
+      id, username: row.username.trim(), potentialLeader: row.potentialLeader === true,
+      homeAlliance: typeof row.homeAlliance === 'string' ? row.homeAlliance : '',
+      furnaceLevel: Number.isSafeInteger(row.furnace) ? `FC${row.furnace}` : undefined,
+      troops, tierScore: score, heliosCount: Object.values(troops).filter(isHelios).length,
+      labScore: Number.isSafeInteger(row.labScore) ? row.labScore : null,
+      labRank: Number.isSafeInteger(row.labRank) ? row.labRank : null,
+      cityPower: city, meat, wood,
+      norahL5: row.norahL5 === true ? true : row.norahL5 === false ? false : null,
+      voice: row.voice === true ? true : row.voice === false ? false : null,
+      availability, attendancePercent: Number.isFinite(row.attendancePercent) ? row.attendancePercent : null,
+      languages: Array.isArray(row.languages) ? row.languages.map(String) : [],
+      preferredTeammateId: row.preferredTeammateId ? String(row.preferredTeammateId) : null,
+      locked: row.locked === true,
+    },
+  }
+}
+
+const heliosId = tier => { const m = String(tier ?? '').match(/^Helios FC(\d+)$/); return m ? `H${m[1]}` : tier }
+const hhmm = ms => { const d = new Date(ms); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}` }
+
+// The same versioned JSON the importer reads, so an export always round-trips.
+export function exportApplicants(plan) {
+  return { schemaVersion: 1, synthetic: false, event: {
+    applicantId: plan.event.applicantId, date: plan.event.date, battleUTC: [hhmm(plan.event.battle.start), hhmm(plan.event.battle.end)],
+    alliances: plan.event.alliances, targetParticipants: plan.event.targetParticipants, targetLeaders: plan.event.targetLeaders, capacityPerAlliance: plan.event.capacity },
+  players: plan.players.map(p => ({ id: p.id, username: p.username, potentialLeader: p.potentialLeader, homeAlliance: p.homeAlliance,
+    furnace: p.furnaceLevel ? Number(p.furnaceLevel.slice(2)) : null, tiers: { INF: heliosId(p.troops.infantry), LAN: heliosId(p.troops.lancer), MM: heliosId(p.troops.marksman) },
+    labScore: p.labScore, labRank: p.labRank, cityPower: p.cityPower, norahL5: p.norahL5, voice: p.voice, meat: p.meat, wood: p.wood,
+    availabilityUTC: p.availability == null ? null : p.availability.map(w => [hhmm(w.start), hhmm(w.end)]),
+    attendancePercent: p.attendancePercent, languages: p.languages, preferredTeammateId: p.preferredTeammateId, locked: p.locked })) }
+}
+
+// Fields a leader must still chase. Never guessed.
+export function missingDetails(p) {
+  const out = []
+  if (p.availability == null) out.push('times')
+  if (p.norahL5 == null) out.push('Norah')
+  if (p.meat == null || p.wood == null) out.push('meat/wood')
+  if (p.tierScore == null) out.push('troop tiers')
+  if (p.labScore == null && p.labRank == null) out.push('Lab')
+  return out
+}
+
 // Versioned, validated import. Returns { ok, errors, warnings, event, players }; nothing is
 // committed until the caller applies the result, so a bad file can never half-load.
 export function parseApplicantFile(input) {
@@ -26,45 +95,12 @@ export function parseApplicantFile(input) {
   const players = []
   input.players.forEach((row, index) => {
     const where = `Applicant ${index + 1}${row?.username ? ` (${row.username})` : ''}`
-    const id = String(row?.id ?? '')
-    if (!ID.test(id)) return errors.push(`${where}: the game ID must be 4–15 digits.`)
-    if (seen.has(id)) return errors.push(`${where}: game ID ${id} appears more than once.`)
-    seen.add(id)
-    if (typeof row.username !== 'string' || !row.username.trim() || row.username.length > 64) return errors.push(`${where}: a name is required.`)
-
-    let availability = null
-    if (row.availabilityUTC != null) {
-      if (!Array.isArray(row.availabilityUTC)) return errors.push(`${where}: availability must be a list of time windows.`)
-      availability = []
-      for (const pair of row.availabilityUTC) {
-        if (!Array.isArray(pair) || !TIME.test(pair[0]) || !TIME.test(pair[1]) || pair[1] <= pair[0]) {
-          return errors.push(`${where}: availability window ${JSON.stringify(pair)} is not a valid UTC start and end.`)
-        }
-        availability.push({ start: utcMs(ev.date, pair[0]), end: utcMs(ev.date, pair[1]) })
-      }
-    }
-    const meat = nonNegInt(row.meat)
-    const wood = nonNegInt(row.wood)
-    const city = nonNegInt(row.cityPower)
-    if (meat === undefined || wood === undefined || city === undefined) return errors.push(`${where}: meat, wood and City Power must be whole numbers, zero, or blank.`)
-    const troops = { infantry: normaliseTierId(row.tiers?.INF), lancer: normaliseTierId(row.tiers?.LAN), marksman: normaliseTierId(row.tiers?.MM) }
-    const score = tierScore(troops)
-    if (score === null) warnings.push(`${where}: troop tiers are incomplete, so no Tier Troop Power is shown.`)
-    players.push({
-      id, username: row.username.trim(), potentialLeader: row.potentialLeader === true,
-      homeAlliance: typeof row.homeAlliance === 'string' ? row.homeAlliance : '',
-      furnaceLevel: Number.isSafeInteger(row.furnace) ? `FC${row.furnace}` : undefined,
-      troops, tierScore: score, heliosCount: Object.values(troops).filter(isHelios).length,
-      labScore: Number.isSafeInteger(row.labScore) ? row.labScore : null,
-      labRank: Number.isSafeInteger(row.labRank) ? row.labRank : null,
-      cityPower: city, meat, wood,
-      norahL5: row.norahL5 === true ? true : row.norahL5 === false ? false : null,
-      voice: row.voice === true ? true : row.voice === false ? false : null,
-      availability, attendancePercent: Number.isFinite(row.attendancePercent) ? row.attendancePercent : null,
-      languages: Array.isArray(row.languages) ? row.languages.map(String) : [],
-      preferredTeammateId: row.preferredTeammateId ? String(row.preferredTeammateId) : null,
-      locked: row.locked === true,
-    })
+    const result = normalisePlayer(row, ev.date, where)
+    if (result.error) return errors.push(result.error)
+    if (seen.has(result.player.id)) return errors.push(`${where}: game ID ${result.player.id} appears more than once.`)
+    seen.add(result.player.id)
+    if (result.warning) warnings.push(result.warning)
+    players.push(result.player)
   })
   for (const player of players) {
     if (player.preferredTeammateId && !seen.has(player.preferredTeammateId)) {

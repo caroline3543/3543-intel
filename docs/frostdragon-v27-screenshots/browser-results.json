@@ -1,0 +1,105 @@
+{
+  "results": [
+    {
+      "name": "Selection has one dominant primary action",
+      "ok": true,
+      "detail": "Recommend shortlist"
+    },
+    {
+      "name": "Shortlist recommends 120 participants for 180 applicants",
+      "ok": true,
+      "detail": "Participants 120 of 120 Rally leaders 15 of 9 Norah L5 65 of 27  Helios troops: INF 81 · LAN 80 · MM 79 · 31 are free fo"
+    },
+    {
+      "name": "Changing weights shows a stale banner instead of silently re-ranking",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Shortlist unchanged until re-run",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Stale banner clears after re-running",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Stage 1 derives Done from real state (not a Next click)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Leaders suggested; every objective has a primary",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Suggest teams places everyone",
+      "ok": true,
+      "detail": "120 of 120 selected players are on a team or in a pool."
+    },
+    {
+      "name": "Drag moves a player between teams",
+      "ok": true,
+      "detail": "13->12, 12->13 · 120 of 120 selected players are on a team or in a pool."
+    },
+    {
+      "name": "Undo restores the move",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Redo re-applies it",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Move-to select (keyboard equivalent) moves a player",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Selection tray appears after tapping a player",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Tap-to-move places the player in the chosen team",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Tray clears after the move",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Suggestion compares with the simple first-fit baseline and states its limits",
+      "ok": true,
+      "detail": "Suggestion: Strongest primary alliance  This moves 9 teams. No single move or swap improves this plan. It is a good plan, not proven to be the best possible.  P"
+    },
+    {
+      "name": "Every alliance is within capacity after applying",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Dragging a complete team to another alliance moves it",
+      "ok": true,
+      "detail": "HOT teams 3->4"
+    },
+    {
+      "name": "Move shows live count/capacity feedback",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Readiness lists problems before detail",
+      "ok": true,
+      "detail": "6 items"
+    }
+  ],
+  "consoleErrors": []
+}

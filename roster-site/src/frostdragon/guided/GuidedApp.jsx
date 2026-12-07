@@ -1,0 +1,137 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { PlanContext } from './context.js'
+import { applyToHistory, createHistory, createPlan, redo, undo, reduce } from './plan.js'
+import { parseApplicantFile } from './fixture.js'
+import { scoreAll } from './scoring.js'
+import { analyse } from './readiness.js'
+import { computeStages, syncBaselines } from './stages.js'
+import { StepperBar, Toast } from './ui.jsx'
+import { Home } from './screens/Home.jsx'
+import { Registration } from './screens/Registration.jsx'
+import { Selection } from './screens/Selection.jsx'
+import { Objectives } from './screens/Objectives.jsx'
+import { Teams } from './screens/Teams.jsx'
+import { Alliances } from './screens/Alliances.jsx'
+import { Readiness } from './screens/Readiness.jsx'
+import { Approval } from './screens/Approval.jsx'
+import { Battle } from './screens/Battle.jsx'
+import { Intelligence } from './screens/Intelligence.jsx'
+import './guided.css'
+
+const DATASETS = {
+  'applicants-56': { label: '56 players', load: () => import('./fixtures/applicants-56.json') },
+  'applicants-180': { label: '180 applicants', load: () => import('./fixtures/applicants-180.json') },
+}
+const KEY = 'frostdragon-v27'
+const read = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) ?? fallback } catch { return fallback } }
+
+function freshPlan(file, key) {
+  const parsed = parseApplicantFile(file)
+  if (!parsed.ok) throw new Error(parsed.errors[0])
+  return createPlan(parsed, key)
+}
+
+export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, backLabel = 'Back', allowDatasetSwitch = true, initialFile }) {
+  const [dataset, setDataset] = useState(initialDataset)
+  const [history, setHistory] = useState(null)
+  const [loadError, setLoadError] = useState('')
+  const [view, setView] = useState(() => read(`${KEY}:view`, 'home'))
+  const [mode, setMode] = useState(() => read(`${KEY}:mode`, 'guided'))
+  const [reading, setReading] = useState(false)
+  const [toast, setToast] = useState(null)
+  const [saveState, setSaveState] = useState('saved')
+  const histRef = useRef(null)
+  histRef.current = history
+
+  // Load the chosen dataset, preferring this browser's saved draft. Drafts never leave the browser.
+  useEffect(() => {
+    let live = true
+    setHistory(null)
+    ;(async () => {
+      try {
+        const saved = read(`${KEY}:plan:${dataset}`, null)
+        if (saved?.version === 1 && saved.datasetKey === dataset && Array.isArray(saved.players)) { if (live) setHistory(createHistory(saved)); return }
+        const file = initialFile ?? (await DATASETS[dataset].load()).default
+        if (live) setHistory(createHistory(freshPlan(file, dataset)))
+      } catch (error) { if (live) setLoadError(error.message) }
+    })()
+    return () => { live = false }
+  }, [dataset, initialFile])
+
+  const plan = history?.present
+  useEffect(() => { try { localStorage.setItem(`${KEY}:view`, JSON.stringify(view)) } catch { /* optional */ } }, [view])
+  useEffect(() => { try { localStorage.setItem(`${KEY}:mode`, JSON.stringify(mode)) } catch { /* optional */ } }, [mode])
+  useEffect(() => {
+    if (!plan) return
+    setSaveState('saving')
+    const t = setTimeout(() => {
+      try { localStorage.setItem(`${KEY}:plan:${dataset}`, JSON.stringify(plan)); setSaveState('saved') } catch { setSaveState('failed') }
+    }, 400)
+    return () => clearTimeout(t)
+  }, [plan, dataset])
+
+  const analysis = useMemo(() => plan ? analyse(plan) : null, [plan])
+  const scores = useMemo(() => plan ? scoreAll(plan.players, plan.event.battle, plan.weights, plan.healingTargets) : null, [plan?.players, plan?.event.battle, plan?.weights, plan?.healingTargets])
+  const stages = useMemo(() => plan ? computeStages(plan, analysis) : null, [plan, analysis])
+
+  // Record the moment a finished stage was last confirmed so later upstream edits can mark it for review (not an undo step).
+  useEffect(() => {
+    if (!plan || !stages) return
+    const synced = syncBaselines(plan, stages.rows)
+    if (synced !== plan) setHistory(h => ({ ...h, present: syncBaselines(h.present, computeStages(h.present).rows) }))
+  }, [plan, stages])
+
+  const say = useCallback((text, kind = 'ok', undoable = false) => setToast({ text, kind, undo: undoable, id: Date.now() }), [])
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), toast.kind === 'error' ? 7000 : 5000); return () => clearTimeout(t) }, [toast])
+
+  // Every change goes through here: invalid changes explain themselves and change nothing.
+  const act = useCallback((type, ...args) => {
+    try { setHistory(applyToHistory(histRef.current, { type, args })); return true } catch (e) { say(e.message, 'error'); return false }
+  }, [say])
+  const actFn = useCallback((fn, message) => {
+    try { setHistory(applyToHistory(histRef.current, { type: 'fn', args: [fn] })); if (message) say(message, 'ok', true); return true } catch (e) { say(e.message, 'error'); return false }
+  }, [say])
+
+  const open = useCallback(id => { setReading(false); setView(id); window.scrollTo(0, 0) }, [])
+  const resetDemo = useCallback(async () => {
+    try { localStorage.removeItem(`${KEY}:plan:${dataset}`) } catch { /* ignore */ }
+    const file = initialFile ?? (await DATASETS[dataset].load()).default
+    setHistory(createHistory(freshPlan(file, dataset))); say('Started again from the supplied applicants.'); setView('home')
+  }, [dataset, initialFile, say])
+  const replacePlan = useCallback(file => {
+    try { setHistory(createHistory(freshPlan(file, dataset))); return true } catch (e) { say(e.message, 'error'); return false }
+  }, [dataset, say])
+
+  if (loadError) return <div className="f27"><p role="alert" className="f27-error">{loadError}</p></div>
+  if (!plan) return <div className="f27"><p role="status">Opening Frostdragon Tyrant…</p></div>
+
+  const ctx = { plan, history, act, actFn, say, analysis, scores, stages, derived: analysis.derived, mode, open, view, reading, setReading, resetDemo, replacePlan, dataset, datasetLabel: DATASETS[dataset]?.label, saveState, reduce, setDataset, allowDatasetSwitch, datasets: Object.entries(DATASETS).map(([k, v]) => [k, v.label]) }
+  const stage = stages.rows.find(r => r.id === view)
+  const screens = { home: Home, registration: Registration, selection: Selection, objectives: Objectives, teams: Teams, alliances: Alliances, readiness: Readiness, approval: Approval, battle: Battle, intelligence: Intelligence }
+  const Screen = screens[view] ?? Home
+
+  return <PlanContext.Provider value={ctx}>
+    <div className="f27">
+      <header className="f27-header">
+        <div className="f27-brand">
+          <div>
+            <h1>Frostdragon Tyrant</h1>
+            <small><span aria-hidden="true">♛</span> {plan.players.find(p => p.id === plan.event.applicantId)?.username ?? 'Applicant'} · {plan.event.primary} · {plan.players.length} applicants · demo data</small>
+          </div>
+          <div className="f27-brand-actions">
+            {onBack && <button type="button" className="f27-btn f27-quiet" onClick={onBack}>{backLabel}</button>}
+            <button type="button" className="f27-btn" disabled={!history.past.length} onClick={() => setHistory(undo)} aria-label="Undo last change">↶ Undo</button>
+            <button type="button" className="f27-btn" disabled={!history.future.length} onClick={() => setHistory(redo)} aria-label="Redo">↷ Redo</button>
+            <button type="button" className="f27-btn" aria-pressed={mode === 'compact'} onClick={() => setMode(mode === 'guided' ? 'compact' : 'guided')}
+              title="Compact mode hides optional explanation. Every feature stays.">{mode === 'guided' ? 'Compact mode' : 'Guided mode'}</button>
+          </div>
+        </div>
+        <StepperBar rows={stages.rows} current={view} onOpen={open}/>
+      </header>
+      <main>
+        <Screen stage={stage}/>
+      </main>
+      <Toast toast={toast} onClose={() => setToast(null)} onUndo={() => { setHistory(undo); setToast(null) }}/>
+    </div>
+  </PlanContext.Provider>
+}

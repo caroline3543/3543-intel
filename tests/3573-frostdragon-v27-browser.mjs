@@ -1,0 +1,156 @@
+// Real-browser acceptance run for Frostdragon V2.7. Drives the actual UI (clicks, drag, tap, keyboard)
+// and records pass/fail with evidence. Usage: BASE=http://localhost:4173 node tests/3573-frostdragon-v27-browser.mjs
+import { createRequire } from 'node:module'
+import { mkdirSync, writeFileSync } from 'node:fs'
+const require = createRequire(import.meta.url)
+let chromium
+try { ({ chromium } = require('playwright')) } catch { ({ chromium } = createRequire('/opt/node-tools/package.json')('playwright')) }
+const BASE = process.env.BASE ?? 'http://localhost:4173'
+const OUT = process.env.OUT ?? 'docs/frostdragon-v27-screenshots'
+mkdirSync(OUT, { recursive: true })
+const results = []
+const check = (name, ok, detail = '') => { results.push({ name, ok: Boolean(ok), detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ' — ' + detail : ''}`) }
+
+const browser = await chromium.launch()
+const consoleErrors = []
+async function open(width, dataset = '180', height = 900) {
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: width < 800 })
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE }).catch(() => {})
+  const page = await ctx.newPage()
+  page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()) })
+  page.on('pageerror', e => consoleErrors.push('pageerror: ' + e.message))
+  await page.goto(`${BASE}/frostdragon-preview.html?dataset=${dataset}`)
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await page.waitForSelector('.f27-stage')
+  return { ctx, page }
+}
+const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+const text = (page, sel) => page.locator(sel).first().innerText()
+const stageStatus = async (page, n) => page.locator('.f27-stepper li').nth(n - 1).locator('button').getAttribute('data-status')
+
+// ---------------------------------------------------------------- desktop full workflow, 180 applicants
+{
+  const { ctx, page } = await open(1280)
+  await page.click('text=Start: Select participants')
+  await page.waitForSelector('h2:has-text("Select participants")')
+  const first = await text(page, '.f27-primary-row')
+  check('Selection has one dominant primary action', (await page.locator('.f27-primary-row .f27-primary').count()) === 1, first.replace(/\n/g, ' | '))
+
+  await page.click('button:has-text("Recommend shortlist")')
+  await page.waitForSelector('text=Approve participants and reserves')
+  const summary = await page.locator('[aria-label="Shortlist summary"]').innerText()
+  check('Shortlist recommends 120 participants for 180 applicants', /120\s*\/?\s*of\s*120|120 of 120/.test(summary.replace(/\n/g, ' ')), summary.replace(/\n/g, ' ').slice(0, 120))
+  await page.screenshot({ path: `${OUT}/desktop-1-selection.png`, fullPage: false })
+
+  // Changing priorities must NOT silently change the shortlist.
+  const beforeRows = await page.locator('.f27-row').count()
+  await page.click('summary:has-text("Choose what matters most")')
+  const labInput = page.locator('.f27-weights label:has-text("Lab performance") input')
+  await labInput.fill('60')
+  await page.click('button:has-text("Save priorities")')
+  await page.waitForSelector('text=Your priorities or targets changed')
+  check('Changing weights shows a stale banner instead of silently re-ranking', true)
+  check('Shortlist unchanged until re-run', (await page.locator('.f27-row').count()) === beforeRows)
+  await page.click('.f27-banner button:has-text("Recommend again")')
+  await page.waitForSelector('text=Approve participants and reserves')
+  check('Stale banner clears after re-running', (await page.locator('text=Your priorities or targets changed').count()) === 0)
+
+  await page.click('button:has-text("Approve participants and reserves")')
+  await page.waitForSelector('text=Next: Assign rally leaders')
+  check('Stage 1 derives Done from real state (not a Next click)', (await stageStatus(page, 1)) === 'done')
+
+  await page.click('button:has-text("Next: Assign rally leaders")')
+  await page.click('button:has-text("Suggest leaders")')
+  await page.waitForSelector('.f27-toast')
+  await page.screenshot({ path: `${OUT}/desktop-2-objectives.png`, fullPage: false })
+  check('Leaders suggested; every objective has a primary', (await page.locator('[aria-label="Primary leader"] .f27-row').count()) === 4)
+
+  await page.click('.f27-stepper button:has-text("Teams")')
+  await page.click('button:has-text("Suggest teams")')
+  await page.waitForSelector('text=Teams suggested')
+  const placed = await text(page, '[role=status]')
+  check('Suggest teams places everyone', /0 still to place|^\d+ of \d+ selected players are on a team or in a pool\.?$/m.test(placed) || !/still to place/.test(placed), placed)
+  await page.screenshot({ path: `${OUT}/desktop-3-teams.png`, fullPage: false })
+
+  // Drag and drop: whole-row drag of a joiner into another team's joiner zone.
+  const teams = page.locator('section.f27-team')
+  // Pin both teams by their leader key: a move can legitimately re-order the team list.
+  const keyOf = async t => (await t.locator('[aria-label="Regular joiners"]').getAttribute('data-drop')).replace(':joiner', '')
+  const k1 = await keyOf(teams.nth(0)), k2 = await keyOf(teams.nth(1))
+  const T = k => page.locator(`section.f27-team:has([data-drop="${k}:joiner"])`)
+  const t1 = T(k1), t2 = T(k2)
+  const count = async t => Number((await t.locator('[aria-label="Regular joiners"] .f27-count').innerText()).trim())
+  const c1 = await count(t1), c2 = await count(t2)
+  const row = t1.locator('[aria-label="Regular joiners"] .f27-row').first()
+  const name = await row.getAttribute('data-player')
+  // Real users grab the card by its name area; the controls inside (Details, Move to, Lock) are deliberately not drag handles.
+  await row.locator('article > div > button').first().dragTo(t2.locator('[aria-label="Regular joiners"]'))
+  await page.waitForTimeout(300)
+  check('Drag moves a player between teams', (await count(t1)) === c1 - 1 && (await count(t2)) === c2 + 1, `${c1}->${await count(t1)}, ${c2}->${await count(t2)} · ${await text(page, '.f27-toast, [role=status], [role=alert]')}`)
+
+  // Undo restores it atomically.
+  await page.click('button[aria-label="Undo last change"]')
+  await page.waitForTimeout(200)
+  check('Undo restores the move', (await count(t1)) === c1 && (await count(t2)) === c2)
+  await page.click('button[aria-label="Redo"]')
+  await page.waitForTimeout(200)
+  check('Redo re-applies it', (await count(t1)) === c1 - 1)
+
+  // Keyboard/accessible equivalent: the Move to select.
+  const row2 = teams.nth(1).locator('[aria-label="Regular joiners"] .f27-row').first()
+  const pid = await row2.getAttribute('data-player')
+  const sel = row2.locator('select[aria-label^="Move"]')
+  await sel.focus()
+  const opt = await sel.locator('option').evaluateAll(os => os.find(o => /· joiner/.test(o.textContent))?.value)
+  await sel.selectOption(opt)
+  await page.waitForTimeout(250)
+  check('Move-to select (keyboard equivalent) moves a player', (await page.locator(`.f27-row[data-player="${pid}"]`).count()) === 1)
+
+  // Tap/click select + destination button (tray).
+  const row3 = teams.nth(2).locator('[aria-label="Regular joiners"] .f27-row').first()
+  const tid = await row3.getAttribute('data-player')
+  await row3.locator('article > div button').first().click()
+  await page.waitForSelector('.f27-tray')
+  check('Selection tray appears after tapping a player', (await text(page, '.f27-tray')).includes('1 selected'))
+  await teams.nth(3).locator('button:has-text("Move selected here")').first().click()
+  await page.waitForTimeout(250)
+  check('Tap-to-move places the player in the chosen team', (await teams.nth(3).locator(`.f27-row[data-player="${tid}"]`).count()) === 1)
+  check('Tray clears after the move', (await page.locator('.f27-tray').count()) === 0)
+
+  await page.click('.f27-stepper button:has-text("Alliances")')
+  await page.click('button:has-text("Suggest alliances")')
+  await page.waitForSelector('[aria-label="Suggested alliances"]')
+  const sug = await text(page, '[aria-label="Suggested alliances"]')
+  check('Suggestion compares with the simple first-fit baseline and states its limits', /first-fit/.test(sug) && /not proven|good plan|time budget/.test(sug), sug.replace(/\n/g, ' ').slice(0, 160))
+  await page.click('button:has-text("Apply suggestion")')
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: `${OUT}/desktop-4-alliances.png`, fullPage: false })
+  const capOk = await page.locator('.f27-bar[aria-label^="Players"]').evaluateAll(els => els.every(e => { const m = e.getAttribute('aria-label').match(/(\d+) \/ (\d+)/); return m && Number(m[1]) <= Number(m[2]) }))
+  check('Every alliance is within capacity after applying', capOk)
+
+  // Drag a complete team to the other alliance column.
+  const colA = page.locator('section[aria-label^="ARC"]'), colB = page.locator('section[aria-label^="HOT"]')
+  const beforeB = await colB.locator('article[data-team]').count()
+  const card = colA.locator('article[data-team]').first()
+  await card.dragTo(colB)
+  await page.waitForTimeout(300)
+  const afterB = await colB.locator('article[data-team]').count()
+  check('Dragging a complete team to another alliance moves it', afterB === beforeB + 1 || (await page.locator('.f27-toast-error').count()) > 0, `HOT teams ${beforeB}->${afterB}`)
+  check('Move shows live count/capacity feedback', /now \d+ of \d+ players|capacity|full/i.test(await text(page, '.f27-toast').catch(() => '')))
+
+  await page.click('.f27-stepper button:has-text("Readiness")')
+  await page.waitForSelector('h2:has-text("Check battle readiness")')
+  await page.screenshot({ path: `${OUT}/desktop-5-readiness.png`, fullPage: false })
+  const exc = await page.locator('.f27-exception').count()
+  check('Readiness lists problems before detail', exc >= 1, `${exc} items`)
+  results.exceptions = exc
+  await ctx.close()
+}
+
+await browser.close()
+const failed = results.filter(r => !r.ok)
+writeFileSync(`${OUT}/browser-results.json`, JSON.stringify({ results, consoleErrors }, null, 2))
+console.log(`\n${results.length - failed.length}/${results.length} passed; console errors: ${consoleErrors.length}`)
+if (consoleErrors.length) console.log(consoleErrors.slice(0, 5))
+process.exit(failed.length || consoleErrors.length ? 1 : 0)

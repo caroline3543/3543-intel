@@ -73,7 +73,16 @@ export function computeStages(plan, analysis = analyse(plan)) {
   const rows = STAGE_INFO.map(info => {
     const list = criteria[info.id]
     const met = list.every(c => c.met)
-    const started = list.some(c => c.met) || (info.id === 'selection' && plan.selection.participants.length > 0)
+    // "In progress" only once real work exists for that stage; vacuously-true criteria must not look like progress.
+    const hasWork = {
+      selection: plan.selection.participants.length > 0,
+      objectives: d.leaderIds.size > 0,
+      teams: Object.values(plan.teams).some(t => t.joiners.length || t.dedicated.length) || Object.keys(plan.shared).length > 0,
+      alliances: Object.values(plan.teams).some(t => t.alliance) || Object.values(plan.shared).some(Boolean),
+      readiness: Object.keys(plan.teams).length > 0 && plan.acks.length > 0,
+      approval: Boolean(plan.approval),
+    }[info.id]
+    const started = hasWork
     const baseline = plan.baselines[info.id]
     let status = met ? 'done' : started ? 'progress' : 'todo'
     if (met && baseline && baseline !== fp[info.id]) status = 'review'

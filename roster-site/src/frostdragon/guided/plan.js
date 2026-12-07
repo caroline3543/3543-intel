@@ -125,7 +125,7 @@ export const actions = {
     const next = clone(plan)
     const was = new Set(next.selection.participants)
     next.selection = { ...next.selection, participants: [...shortlist.participants], reserves: [...shortlist.reserves],
-      reasons: { ...shortlist.reasons }, approved: false }
+      reasons: { ...shortlist.reasons }, approved: false, basis: shortlist.basis ?? null, shortfalls: shortlist.shortfalls ?? [] }
     // Anyone who left the shortlist leaves every leadership role and team; others keep their work.
     const now = new Set(shortlist.participants)
     const reserve = new Set(shortlist.reserves)
@@ -324,6 +324,44 @@ export const actions = {
     next.baselines[stage] = fingerprint
     next.reviewed[stage] = true
     return next
+  },
+  // Registration: add or correct an applicant by game ID. Assignments and locks follow the ID.
+  upsertPlayer(plan, player, { editing = false } = {}) {
+    assertEditable(plan)
+    const existing = plan.players.find(x => x.id === player.id)
+    if (editing && !existing) fail('That registration no longer exists.')
+    if (!editing && existing) fail('This player is already registered. Edit their existing response.')
+    const next = clone(plan)
+    next.players = editing ? next.players.map(x => x.id === player.id ? { ...player, locked: x.locked } : x) : [...next.players, player]
+    return bumpAfter(next, `${editing ? 'Corrected' : 'Added'} registration ${player.id}`)
+  },
+  importApplicants(plan, { added, changed }) {
+    assertEditable(plan)
+    const next = clone(plan)
+    const byId = new Map(next.players.map(p => [p.id, p]))
+    for (const p of added) { if (byId.has(p.id)) fail('An imported applicant is already registered.'); byId.set(p.id, p) }
+    for (const p of changed) byId.set(p.id, { ...p, locked: byId.get(p.id)?.locked ?? false })
+    next.players = [...byId.values()]
+    return bumpAfter(next, `Imported ${added.length} new and ${changed.length} changed applicants`)
+  },
+  // The following record facts about an approved plan; they never alter the plan itself, so they stay allowed after approval.
+  setTemplates(plan, templates) { const next = clone(plan); next.templates = { ...templates }; return next },
+  setTransferStatus(plan, id, patch) {
+    const next = clone(plan)
+    next.transfers = { ...(next.transfers ?? {}), [id]: { membership: 'unknown', dispatch: 'not-sent', ...(next.transfers?.[id] ?? {}), ...patch, ...(patch.membership ? { membershipAt: patch.at ?? Date.now() } : {}) } }
+    return next
+  },
+  setAttendance(plan, id, status) {
+    if (!['participated', 'no-show', 'excused', 'unknown'].includes(status)) fail('Choose participated, no-show, excused or unknown.')
+    const next = clone(plan); next.attendance = { ...next.attendance, [id]: status }; return next
+  },
+  addSnapshot(plan, snapshot) {
+    const next = clone(plan)
+    next.intel = { snapshots: [...(next.intel?.snapshots ?? []), Object.freeze(snapshot)] }
+    return next
+  },
+  removeSnapshot(plan, id) {
+    const next = clone(plan); next.intel = { snapshots: (next.intel?.snapshots ?? []).filter(s => s.id !== id) }; return next
   },
   fn(plan, transform) { return transform(plan) },
   replace(plan, replacement) { return { ...clone(replacement), revision: plan.revision + 1 } },
