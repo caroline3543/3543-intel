@@ -31,3 +31,22 @@
 | R08 Change impact | 4 | A15 | Pending |
 
 No iteration has passed its gate. There is no preview or release candidate.
+
+## Local workflow evidence
+
+- Browser restored using the Chromium 131 binary from the npm `@sparticuz/chromium` package in scratch. The stock system path was an empty target and the Playwright CDN denied the download. The Vite server and Chromium had to run in the same shell execution context for loopback access.
+- Local Chromium fixture checks passed at 390, 430, 768 and 1280 CSS pixels. Tested Events entry, event settings, manual registration with a roster identity match, an exact availability window, allocation, handover, locking, reload and page overflow. Captured allocation screenshots at all four widths in scratch. Fixtures exercise real components with synthetic data. Hosted, full-app chrome, accessibility and visual rubric gates remain open.
+- Roster-site build passed with the existing bundle warning. Full suite: 750 passed, one skipped, zero failed.
+- P01/R01/R02 partial. The Events entry opens the settings and home workflow with configurable UTC dates, local deadline display and a live countdown. Transfers and Intelligence remain unavailable. Settings are local to the browser.
+- P02/R06 partial. Existing app player data can match a manual registration by explicit game ID. Unknown availability and exact multiple windows are distinct. Duplicate IDs are rejected. Public submission, verified returning identity, localization and the full required form are pending.
+- P03/R03/R04/R07 partial. Reused Members cards, local drafts, search, selection, lock, atomic swap/undo, headcount curve, interval table, exact handovers and headcount move/swap options. The full metrics, filter, responsive roster and allocation contracts remain pending.
+- P09 partial. Named local scenarios can be saved and loaded and list per-alliance coverage minima. Joint optimisation, full comparisons and approval remain pending.
+- P06 partial. Battle readiness accepts time-bounded rally groups, leaders and explicit joiner compatibility and shows concurrent unique matching. Objective assignments, group roles, templates and operational checks remain pending.
+- P08/P04/P05/P07/R05/R08 remain open. No approved roster or production writes were made.
+
+## Preview and integration boundaries
+
+- The publisher describes zone-ranked alliance enlistment and distinguishes it from individual combatant dispatch. State-specific deadlines and qualification evidence are still needed.
+- Whiteout Stats documents state-and-tag alliance rosters and player lookups. The existing app stores Labyrinth rank and score in provider rankings, including missing values. Live completeness and snapshot timing for the actual opponents are unverified.
+- The existing lookup route requires app authentication. The independent upstream route uses a server-side key and shared quotas. The existing authorised workspace and spreadsheet endpoints do not establish a public roster feed. A no-login preview needs a verified public-field source or a separately scoped, cached, rate-limited projection, with no production credentials in browser code and no dependency on production writes.
+- Public registration requires a separate event-scoped submission store and receipt-based correction flow. Existing private workspace and spreadsheet paths cannot serve anonymous requests. A dedicated event workbook, isolated credentials, protected computed fields and revision-based merge are outstanding. No qualifying Vercel preview was shared.

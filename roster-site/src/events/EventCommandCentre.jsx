@@ -7,6 +7,7 @@ import {eventTitle, legionTitle, noShowLabel, percent, playerName, utcTime} from
 import {ShareReport} from './ShareReport.jsx';
 import './eventCommandCentre.css';
 
+const Frostdragon = lazy(() => import('../frostdragon/Frostdragon.jsx').then(module => ({default:module.Frostdragon})));
 const LeadershipReports = lazy(() => import('./LeadershipReports.jsx'));
 const priority = ['ARC','HOT','RKG','WAR','LUN'];
 const filterKey = 'caroline3573-events-alliance';
@@ -150,7 +151,8 @@ function Reliability({events,alliance,now,onProfile,onReport,onAnalytics}) {
   </div>;
 }
 
-export function EventCommandCentre({workspace, eventCards, onPlanner, onProfile}) {
+export function EventCommandCentre({workspace, players = workspace.players || [], eventCards, onPlanner, onProfile}) {
+  const [frostdragon,setFrostdragon] = useState(false);
   const [view,setView] = useState('Events');
   const [alliance,setAlliance] = useState(() => localStorage.getItem(filterKey) || '');
   const [expanded,setExpanded] = useState(null);
@@ -169,6 +171,10 @@ export function EventCommandCentre({workspace, eventCards, onPlanner, onProfile}
   const upcoming = filtered.filter(event => event.current && event.start > now).sort((a,b) => a.start-b.start);
   const closeDetails = () => {setDetails(null);setSelected(null);};
   const showReport = key => {setSelected(key);setDetails('event');window.scrollTo(0,0);};
+
+  if (frostdragon) return <Suspense fallback={<p role="status">Opening Frostdragon Tyrant…</p>}>
+    <Frostdragon players={players} onBack={() => setFrostdragon(false)}/>
+  </Suspense>;
 
   return <section className="command-centre" aria-label="Events">
     {!selected && <><header className="command-heading">
@@ -194,6 +200,7 @@ export function EventCommandCentre({workspace, eventCards, onPlanner, onProfile}
         onProfile={onProfile} onPlanner={onPlanner} returnLabel={details === 'event' ? view : undefined}/>
     </Suspense> : <>
       {view === 'Events' && <div className="events-stack">
+        <button type="button" className="command-button" onClick={() => setFrostdragon(true)}>Frostdragon Tyrant</button>
         {eventCards.map(card => <PlannerCard key={card.id} card={card} events={filtered} alliance={alliance}
           now={now} expanded={expanded} onExpand={setExpanded} collapsed={Boolean(collapsed[card.id])}
           onCollapse={() => {

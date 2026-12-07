@@ -1,0 +1,70 @@
+.frostdragon .frost-panel {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  min-width: 0;
+}
+.frostdragon input:not([type=checkbox]) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--command-selected);
+  border-radius: 8px;
+  color: var(--command-text);
+  background: var(--command-button);
+  font: inherit;
+}
+.frostdragon .frost-check {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline-end: 12px;
+}
+.frostdragon fieldset {
+  min-width: 0;
+  border: 1px solid var(--command-selected);
+  border-radius: 8px;
+}
+.frostdragon .frost-tabs button[aria-pressed=true] {
+  color: var(--command-gold);
+  background: #3b342b;
+}
+.frostdragon .frost-selection {
+  border: 1px solid var(--command-gold);
+}
+.frostdragon .frost-player-detail {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.frostdragon table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  font-size: 13px;
+}
+.frostdragon :is(th,td) {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--command-selected);
+  text-align: start;
+}
+.frostdragon .frost-option {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--command-selected);
+}
+.frostdragon .frost-curve {
+  margin: 8px 0;
+}
+.frostdragon .frost-curve svg {
+  display: block;
+  width: 100%;
+  max-height: 230px;
+  fill: var(--command-muted);
+  font-size: 13px;
+}
