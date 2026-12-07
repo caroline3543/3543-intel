@@ -96,3 +96,43 @@ export function coverageRecommendations(draft, interval, alliance) {
   return recommendations.sort((a, b) => b.after - a.after || Number(Boolean(a.exchange)) - Number(Boolean(b.exchange))
     || a.candidate.id.localeCompare(b.candidate.id) || (a.exchange?.id ?? '').localeCompare(b.exchange?.id ?? '')).slice(0, 5)
 }
+
+export function saveRegistration(draft, response, editing = false) {
+  const existing = draft.candidates.find(candidate => candidate.id === response.id)
+  if (!/^[1-9][0-9]{3,14}$/.test(response.id) || !response.username.trim() ||
+      response.availability?.some(({ start, end }) => !Number.isSafeInteger(start) ||
+        !Number.isSafeInteger(end) || end <= start)) {
+    throw new Error('Check the player ID, name and availability windows.')
+  }
+  if (Boolean(existing) !== editing) {
+    throw new Error(editing ? 'This registration no longer exists.' : 'This player is already registered. Edit their existing response.')
+  }
+  const fields = { username: response.username.trim(), availability: response.availability, norahL5: response.norahL5 }
+  return { ...draft, candidates: editing
+    ? draft.candidates.map(candidate => candidate === existing ? { ...candidate, ...fields } : candidate)
+    : [...draft.candidates, { ...fields, id: response.id, alliance: '', locked: false }],
+  }
+}
+
+// A scenario is an allocation alternative. Current registration evidence and
+// assignment locks stay authoritative, including registrations added since saving.
+export function loadAllocationScenario(draft, scenario) {
+  const assignments = new Map(scenario.candidates.map(candidate => [candidate.id, candidate.alliance]))
+  const candidates = draft.candidates.map(candidate => {
+    const alliance = assignments.get(candidate.id) ?? candidate.alliance
+    if (candidate.locked && candidate.alliance !== alliance) {
+      throw new Error('This scenario would change a locked assignment.')
+    }
+    return { ...candidate, alliance }
+  })
+  const alliances = new Set([draft.settings.primary, ...draft.settings.support])
+  const counts = new Map()
+  for (const candidate of candidates) {
+    if (!candidate.alliance) continue
+    if (!alliances.has(candidate.alliance)) throw new Error('This scenario uses an alliance outside the current event.')
+    const count = (counts.get(candidate.alliance) ?? 0) + 1
+    if (count > Number(draft.settings.capacity)) throw new Error('This scenario exceeds the current roster capacity.')
+    counts.set(candidate.alliance, count)
+  }
+  return { ...draft, candidates }
+}

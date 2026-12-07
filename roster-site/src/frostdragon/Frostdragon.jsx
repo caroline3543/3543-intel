@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { PlayerCard } from '../../../src/components/players/PlayerCard.jsx'
 import { matchConcurrentNorahRallies } from './norahCoverage.js'
 import { normalizeAvailability, battleHandovers } from './availability.js'
-import { ALLIANCES, battleWindow, coverageRecommendations, deriveCoverage, emptyDraft, moveCandidate, utcInput } from './draft.js'
+import { ALLIANCES, battleWindow, coverageRecommendations, deriveCoverage, emptyDraft, loadAllocationScenario, moveCandidate, saveRegistration, utcInput } from './draft.js'
 import './frostdragon.css'
 
 const STORAGE_KEY = 'caroline3573:frostdragon:local-draft:v1'
@@ -39,25 +39,37 @@ function Settings({ settings, onSave }) {
   </form>
 }
 
-function Registration({ players, candidates, onAdd }) {
+function Registration({ players, candidates, onSubmit }) {
+  const [editing, setEditing] = useState(false)
   const [fid, setFid] = useState('')
   const [username, setUsername] = useState('')
   const [windows, setWindows] = useState([])
   const [norah, setNorah] = useState('unknown')
-  const match = players.find(player => String(player.fid) === fid.trim())
+  function reset() {
+    setEditing(false); setFid(''); setUsername(''); setWindows([]); setNorah('unknown')
+  }
+  function edit(candidate) {
+    const inputTime = time => new Date(time).toISOString().slice(0, 16)
+    setEditing(true)
+    setFid(candidate.id)
+    setUsername(candidate.username)
+    setNorah(candidate.norahL5 == null ? 'unknown' : candidate.norahL5 ? 'yes' : 'no')
+    setWindows((candidate.availability ?? []).map(({ start, end }) => ({
+      start: inputTime(start), end: inputTime(end),
+    })))
+  }
+  const match = !editing && players.find(player => String(player.fid) === fid.trim())
   return <form className="command-card frost-panel" onSubmit={event => {
     event.preventDefault()
     const availability = windows.length ? windows.map(window => ({
       start: utcInput(window.start), end: utcInput(window.end),
     })) : null
-    if (onAdd({ id: fid.trim(), username: match ? displayName(match) : username.trim(),
-      availability, norahL5: norah === 'unknown' ? null : norah === 'yes', alliance: '', locked: false })) {
-      setFid(''); setUsername(''); setWindows([]); setNorah('unknown')
-    }
+    if (onSubmit({ id: fid.trim(), username: match ? displayName(match) : username.trim(),
+      availability, norahL5: norah === 'unknown' ? null : norah === 'yes' }, editing)) reset()
   }}>
-    <h3>Registration responses</h3>
+    <h3>{editing ? 'Edit registration' : 'Registration responses'}</h3>
     <p>{candidates.length} candidates · {candidates.filter(candidate => candidate.availability === null).length} unconfirmed</p>
-    <label>In-game player ID<input required inputMode="numeric" pattern="[1-9][0-9]{3,14}" value={fid} onChange={event => setFid(event.target.value)}/></label>
+    <label>In-game player ID<input required inputMode="numeric" pattern="[1-9][0-9]{3,14}" readOnly={editing} value={fid} onChange={event => setFid(event.target.value)}/></label>
     {match ? <p>Found {displayName(match)} · {match.allianceTag || 'Alliance unknown'}</p> :
       <label>In-game username<input required maxLength="64" value={username} onChange={event => setUsername(event.target.value)}/></label>}
     <label>Norah first expedition skill Level 5<select value={norah} onChange={event => setNorah(event.target.value)}>
@@ -69,7 +81,15 @@ function Registration({ players, candidates, onAdd }) {
       <button className="command-button" type="button" onClick={() => setWindows(windows.filter((_, position) => position !== index))}>Remove window</button>
     </fieldset>)}
     <div className="command-actions"><button className="command-button" type="button" onClick={() => setWindows([...windows, { start: '', end: '' }])}>Add availability window</button>
-      <button className="command-button">Add candidate</button></div>
+      <button className="command-button">{editing ? 'Save registration' : 'Add candidate'}</button>
+      {editing && <button className="command-button" type="button" onClick={reset}>Cancel edit</button>}</div>
+    {!editing && candidates.length > 0 && <details><summary>Manage registrations</summary>
+      {candidates.map(candidate => <div className="frost-option" key={candidate.id}>
+        <strong>{candidate.username}</strong>
+        <small>{candidate.alliance || 'Unallocated'} · {candidate.availability?.length || 'No'} confirmed windows</small>
+        <button className="command-button" type="button" onClick={() => edit(candidate)}>Edit {candidate.username}</button>
+      </div>)}
+    </details>}
   </form>
 }
 
@@ -103,7 +123,7 @@ function Scenarios({ draft, onSave, onLoad }) {
     <h3>Allocation scenarios</h3>
     <form className="command-actions" onSubmit={event => {
       event.preventDefault()
-      if (!name.trim() || scenarios.some(item => item.name === name.trim())) return
+      if (!name.trim() || scenarios.some(item => item.name.toLowerCase() === name.trim().toLowerCase())) return
       const { settings, candidates } = draft
       onSave({ ...draft, scenarios: [...scenarios, { name: name.trim(), settings, candidates }] })
       setName('')
@@ -113,8 +133,8 @@ function Scenarios({ draft, onSave, onLoad }) {
     </form>
     {scenarios.map(scenario => <div key={scenario.name} className="frost-option">
       <strong>{scenario.name}</strong>
-      <small>{deriveCoverage(scenario).map(row => row.alliance + ' · ' + row.minimum + ' minimum confirmed').join(' | ') || 'No battle window configured'}</small>
-      <button className="command-button" onClick={() => onLoad({ ...draft, settings: scenario.settings, candidates: scenario.candidates })}>Load draft</button>
+      <small>At save time · {deriveCoverage(scenario).map(row => row.alliance + ' · ' + row.minimum + ' minimum confirmed').join(' | ') || 'No battle window configured'}</small>
+      <button className="command-button" onClick={() => onLoad(scenario)}>Apply draft assignments</button>
     </div>)}
   </section>
 }
@@ -218,15 +238,28 @@ export function Frostdragon({ players, onBack, backLabel = 'Events' }) {
       setNotice(error.message)
     }
   }
-  function add(candidate) {
-    if (!candidate.username || candidates.some(row => row.id === candidate.id)
-      || candidate.availability?.some(window => !Number.isFinite(window.start) || !(window.end > window.start))) {
-      setNotice('Check the username, unique player ID and availability windows.')
+  function submitRegistration(candidate, editing) {
+    try {
+      const next = saveRegistration(draft, candidate, editing)
+      setPrevious(null)
+      save(next)
+      return true
+    } catch (error) {
+      setNotice(error.message)
       return false
     }
-    setPrevious(null)
-    save({ ...draft, candidates: [...candidates, candidate] })
-    return true
+  }
+  function loadScenario(scenario) {
+    try {
+      const next = loadAllocationScenario(draft, scenario)
+      setPrevious(draft)
+      setSelected(null)
+      setTeam(null)
+      setReview(null)
+      save(next)
+    } catch (error) {
+      setNotice(error.message)
+    }
   }
   const activePlayer = candidates.find(candidate => candidate.id === selected)
   const options = useMemo(() => review ? coverageRecommendations(draft, review, review.alliance) : [], [draft, review])
@@ -255,7 +288,7 @@ export function Frostdragon({ players, onBack, backLabel = 'Events' }) {
         {alliances.map(tag => <button className="command-button" key={tag} onClick={() => { setTeam(tag); setTab('Allocation') }}>
           {tag} · {tag === settings.primary ? 'Primary' : 'Support'} · {candidates.filter(candidate => candidate.alliance === tag).length}{settings.capacity ? '/' + settings.capacity : ''}</button>)}</section>
     </>}
-    {tab === 'Registration' && <Registration players={players} candidates={candidates} onAdd={add}/>}
+    {tab === 'Registration' && <Registration players={players} candidates={candidates} onSubmit={submitRegistration}/>}
     {(tab === 'Home' || tab === 'Allocation') && shortages.length > 0 && <section className="command-card frost-panel"><h3>Needs attention</h3>
       {shortages.map(slot => <button className="command-button" key={slot.alliance} onClick={() => { setTeam(slot.alliance); setReview(slot); setTab('Allocation') }}>
         {slot.alliance} · {Number(settings.minimum) - slot.confirmed} short at {utcTime(slot.start)}</button>)}</section>}
@@ -309,7 +342,7 @@ export function Frostdragon({ players, onBack, backLabel = 'Events' }) {
             }}>{candidate.locked ? 'Unlock assignment' : 'Lock assignment'}</button></div>}/>
       })}
     </>}
-    {tab === 'Allocation' && <Scenarios draft={draft} onSave={next => { setPrevious(null); save(next) }} onLoad={next => { setPrevious(draft); setSelected(null); setTeam(null); setReview(null); save(next) }}/> }
+    {tab === 'Allocation' && <Scenarios draft={draft} onSave={next => { setPrevious(null); save(next) }} onLoad={loadScenario}/> }
     {tab === 'Battle' && <BattleReadiness draft={draft} onSave={next => { setPrevious(null); save(next) }}/> }
     {['Transfers', 'Intelligence'].includes(tab) && <p className="command-empty">This workspace is unavailable in the current draft build.</p>}
   </section>

@@ -61,3 +61,9 @@ No iteration has passed its gate. There is no preview or release candidate.
 - Regression suite: 752 passed, one skipped, zero failed. Two feature-specific snapshot validation tests were added.
 
 No iteration gate is closed by this preview. All remaining requirements and production approval gates continue to apply.
+
+## Registration correction and scenario application
+
+- P02 partial: organiser can edit the existing response by immutable game ID. Corrections to name, Norah L5 confirmation and exact windows preserve assignment and lock. Duplicate registrations and invalid windows are rejected.
+- P09/R08 partial: applying a saved alternative uses current event settings and registration evidence, retains new candidates and rejects changes to locked assignments, removed alliances and exceeded capacities. Historical coverage minima are labelled as save-time figures. Approved roster revision workflow remains pending.
+- Added three focused tests for correction integrity, scenario application against newer registration evidence and incompatible scenario rejection.
