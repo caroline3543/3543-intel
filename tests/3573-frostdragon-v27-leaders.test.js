@@ -133,7 +133,20 @@ test('Tyrant candidate who does not lead the Capital raises an ackable warning',
   assert.ok(w && w.ackable && w.severity === 'warning')
   plan = step(plan, 'setTyrantCandidate', plan.leaders.capital.primary)
   assert.equal(analyse(plan).exceptions.some(e => e.key.startsWith('tyrant:')), false)
-  assert.throws(() => step(plan, 'setTyrantCandidate', 'nobody'), /approved participant/)
+  assert.throws(() => step(plan, 'setTyrantCandidate', 'nobody'), /not an applicant/)
+})
+
+test('choosing a preferred Tyrant candidate shortlists them automatically and protects them from rejection', () => {
+  let plan = approved()
+  plan = step(plan, 'setParticipantState', plan.selection.participants[0], 'unreviewed')
+  const outsider = plan.players.find(p => !plan.selection.participants.includes(p.id)).id
+  plan = step(plan, 'setTyrantCandidate', outsider)
+  assert.ok(plan.selection.participants.includes(outsider))
+  assert.ok(plan.selection.kept.includes(outsider))
+  assert.throws(() => step(plan, 'setParticipantState', outsider, 'rejected'), /preferred Tyrant candidate/)
+  plan = step(plan, 'setTyrantCandidate', null)
+  plan = step(plan, 'setParticipantState', outsider, 'rejected')
+  assert.equal(plan.selection.participants.includes(outsider), false)
 })
 
 test('presets are editable starting points and keep archived work', () => {

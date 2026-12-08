@@ -119,9 +119,9 @@ export function Strategy({ stage }) {
     {active.has('capital') && <section aria-label="Capital leadership"><h3 className="f27-section">Capital leadership</h3>
       <label className="f27-field">Primary alliance<select value={plan.tyrant?.primaryAlliance ?? plan.event.primary} onChange={ev => act('setTyrantAlliance', ev.target.value)}>{alliances.map(a => <option key={a}>{a}</option>)}</select></label>
       <label className="f27-field">Preferred Tyrant candidate <small>Optional</small>
-        <select value={plan.tyrant?.candidateId ?? ''} onChange={ev => act('setTyrantCandidate', ev.target.value || null)} disabled={!plan.selection.participants.length}>
-          <option value="">Not decided</option>{plan.selection.participants.map(id => <option key={id} value={id}>{nameOf(id)}</option>)}</select></label>
-      <small className="f27-muted">{plan.selection.participants.length ? 'Occupation credit goes to the rally captain, so the candidate should lead the Capital.' : 'Candidates appear once participants are approved.'}</small></section>}
+        <select value={plan.tyrant?.candidateId ?? ''} onChange={ev => act('setTyrantCandidate', ev.target.value || null)} disabled={!plan.players.length}>
+          <option value="">Not decided</option>{[...plan.players].sort((a, b) => (a.username || '').localeCompare(b.username || '')).map(pl => <option key={pl.id} value={pl.id}>{pl.username}{pl.potentialLeader ? ' · rally leader' : ''}</option>)}</select></label>
+      <small className="f27-muted">Choosing a candidate shortlists them automatically. Occupation credit goes to the rally captain, so they should lead the Capital.</small></section>}
     <section aria-label="Additional responsibilities"><h3 className="f27-section">Additional responsibilities</h3>
       {SUPPORT.map(([k, label, hint]) => <label key={k} className="f27-support"><input type="checkbox" checked={plan.support[k]} onChange={ev => act('setSupport', { [k]: ev.target.checked })}/><span>{label}<small>{hint}</small></span></label>)}
     </section>

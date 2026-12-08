@@ -10,6 +10,10 @@ export const STAGE_INFO = [
   { id: 'approval', number: 5, name: 'Approve and share', short: 'Approval', purpose: 'Approve and communicate responsibilities.' },
 ]
 
+// A build can expose only the first N stages (VITE_FD_MAX_STAGE). Later stages are hidden, not removed.
+export const STAGE_LIMIT = Number(import.meta.env?.VITE_FD_MAX_STAGE) || STAGE_INFO.length
+export const stageAvailable = id => (STAGE_INFO.find(s => s.id === id)?.number ?? 0) <= STAGE_LIMIT
+
 const hash = text => { let h = 5381; for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0; return (h >>> 0).toString(36) }
 const sorted = a => [...a].sort()
 
@@ -64,7 +68,7 @@ export function computeStages(plan, analysis = analyse(plan)) {
     approval: [{ text: 'Battle plan approved', met: Boolean(plan.approval) && plan.approval.editing !== true }],
   }
   const fp = upstreamFingerprints(plan)
-  const rows = STAGE_INFO.map(info => {
+  const rows = STAGE_INFO.filter(info => info.number <= STAGE_LIMIT).map(info => {
     const list = criteria[info.id]
     const met = list.every(c => c.met)
     // "In progress" only once real work exists for that stage; vacuously-true criteria must not look like progress.

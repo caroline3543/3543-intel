@@ -1,3 +1,4 @@
+import { stageAvailable } from '../stages.js'
 import { useEffect, useRef, useState } from 'react'
 import { usePlan } from '../context.js'
 import { GUIDES } from '../copy.js'
@@ -189,8 +190,8 @@ export function Home() {
       <summary><span>Planning tools</span><Icon name="down" size={18}/></summary>
       <div className="f27-tlist">
         <button type="button" onClick={() => open('registration')}><Icon name="users"/><span>Applicant directory<small>{plan.players.length} applicants{unknownAvail ? ` · ${unknownAvail} with unconfirmed times` : ''}</small></span><Icon name="chev" size={18}/></button>
-        <button type="button" onClick={() => open('intelligence')}><Icon name="eye"/><span>Opponent intelligence<small>Compare your roster with opponent snapshots</small></span><Icon name="chev" size={18}/></button>
-        <button type="button" onClick={() => open('battle')}><Icon name="swords"/><span>Battle day<small>{plan.approval ? 'Handovers and attendance' : 'Available once the plan is approved'}</small></span><Icon name="chev" size={18}/></button>
+        {stageAvailable('approval') && <><button type="button" onClick={() => open('intelligence')}><Icon name="eye"/><span>Opponent intelligence<small>Compare your roster with opponent snapshots</small></span><Icon name="chev" size={18}/></button>
+        <button type="button" onClick={() => open('battle')}><Icon name="swords"/><span>Battle day<small>{plan.approval ? 'Handovers and attendance' : 'Available once the plan is approved'}</small></span><Icon name="chev" size={18}/></button></>}
       </div>
     </details>
   </div>

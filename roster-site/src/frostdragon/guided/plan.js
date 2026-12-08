@@ -161,6 +161,7 @@ export const actions = {
     state = { participant: 'shortlisted', reserve: 'waitlisted', out: 'rejected', applied: 'unreviewed' }[state] ?? state
     if (!['shortlisted', 'waitlisted', 'rejected', 'unreviewed'].includes(state)) fail('Choose shortlisted, waitlisted, rejected or unreviewed.')
     if (plan.locks.players.includes(id) && state !== 'shortlisted') fail('Unlock this player before changing their status.')
+    if (state !== 'shortlisted' && plan.tyrant?.candidateId === id) fail('This player is your preferred Tyrant candidate. Change the candidate in Battle strategy first.')
     const next = clone(plan)
     const s = next.selection
     if (state === 'shortlisted' && !s.participants.includes(id)) {
@@ -326,10 +327,17 @@ export const actions = {
   },
   setTyrantCandidate(plan, candidateId) {
     assertEditable(plan)
-    if (candidateId != null && !isParticipant(plan, candidateId)) fail('The Tyrant candidate must be an approved participant.')
-    const next = clone(plan)
+    if (candidateId != null) playerOf(plan, candidateId)
+    let next = clone(plan)
+    // The preferred Tyrant candidate is shortlisted automatically, so choosing one never needs a second step.
+    if (candidateId != null && !isParticipant(plan, candidateId)) {
+      if (plan.locks.players.includes(candidateId)) fail('Unlock this player before choosing them as the Tyrant candidate.')
+      next = actions.setParticipantState(plan, candidateId, 'shortlisted')
+      next = clone(next)
+      next.selection.reasons[candidateId] = ['Preferred Tyrant candidate, shortlisted automatically.']
+    }
     next.tyrant = { ...(next.tyrant ?? { primaryAlliance: plan.event.primary }), candidateId: candidateId ?? null }
-    return bumpAfter(next, candidateId ? 'Tyrant candidate chosen' : 'Tyrant candidate cleared')
+    return bumpAfter(next, candidateId ? 'Tyrant candidate chosen and shortlisted' : 'Tyrant candidate cleared')
   },
   removeObjective(plan, objectiveId) {
     assertEditable(plan)

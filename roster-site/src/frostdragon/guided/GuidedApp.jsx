@@ -4,7 +4,7 @@ import { applyToHistory, createHistory, createPlan, migratePlan, redo, undo, red
 import { parseApplicantFile } from './fixture.js'
 import { scoreAll } from './scoring.js'
 import { analyse } from './readiness.js'
-import { computeStages, syncBaselines } from './stages.js'
+import { computeStages, syncBaselines, STAGE_INFO, stageAvailable } from './stages.js'
 import { StepperBar, Toast } from './ui.jsx'
 import { Home, HomeHeader } from './screens/Home.jsx'
 import { Registration } from './screens/Registration.jsx'
@@ -116,7 +116,7 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
     try { const h = applyToHistory(histRef.current, { type: 'fn', args: [fn] }); histRef.current = h; setHistory(h); if (message) say(message, 'ok', true); return true } catch (e) { say(e.message, 'error'); return false }
   }, [say])
 
-  const open = useCallback(id => { setReading(false); setView(id); window.scrollTo(0, 0) }, [])
+  const open = useCallback(id => { if (STAGE_INFO.some(s => s.id === id) && !stageAvailable(id)) return; setReading(false); setView(id); window.scrollTo(0, 0) }, [])
   const resetDemo = useCallback(async () => {
     try { localStorage.removeItem(`${KEY}:plan:${dataset}`) } catch { /* ignore */ }
     const file = initialFile ?? (await DATASETS[dataset].load()).default

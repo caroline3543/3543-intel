@@ -14,12 +14,15 @@ export function useWide(query = '(min-width: 900px)') {
 export const money = n => n == null ? 'Not shared' : n >= 1e9 ? `${(n / 1e9).toFixed(n >= 1e10 ? 0 : 1)}B` : n >= 1e6 ? `${Math.round(n / 1e6)}M` : n.toLocaleString('en-US')
 export const fixed1 = n => (Math.round(n * 10) / 10).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
+const hoursLabel = ms => { const h = Math.round(ms / 1800000) / 2; return `${Number.isInteger(h) ? h : h.toFixed(1)} h` }
 export function availabilityText(player, battle) {
   const w = mergeWindows(player.availability, battle)
-  if (w == null) return { text: 'Not confirmed', kind: 'unknown' }
-  if (!w.length) return { text: 'Not available', kind: 'none' }
-  if (w.length === 1 && w[0].start <= battle.start && w[0].end >= battle.end) return { text: 'Full battle', kind: 'full' }
-  return { text: w.map(clockRange).join(', ') + ' UTC', kind: 'partial' }
+  const total = hoursLabel(battle.end - battle.start)
+  if (w == null) return { text: 'Not confirmed', kind: 'unknown', hours: null, total }
+  if (!w.length) return { text: `0 h of ${total}`, kind: 'none', hours: 0, total }
+  const ms = w.reduce((s, x) => s + (x.end - x.start), 0)
+  if (w.length === 1 && w[0].start <= battle.start && w[0].end >= battle.end) return { text: `Full battle · ${total}`, kind: 'full', hours: ms / 3600000, total }
+  return { text: `${hoursLabel(ms)} of ${total}`, windows: w.map(clockRange).join(', ') + ' UTC', kind: 'partial', hours: ms / 3600000, total }
 }
 
 export function toCardPlayer(p) {

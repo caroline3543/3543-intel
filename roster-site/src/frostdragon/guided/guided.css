@@ -726,3 +726,12 @@ body.f27-dragging *{cursor:grabbing!important}
 .f27-ghost{font-size:13px}
 .f27 .f27-ascore b{font-size:20px}
 .f27-tabs button,.f27-viewtabs button{font-size:12px}
+
+/* ---- Hours, resource flags, sticky bulk bar ---- */
+.f27-win{display:block;font-size:11.5px;font-weight:400;color:var(--muted);margin-top:2px}
+.f27-flags{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.f27-flag{font-size:12px;color:#f0b8a8;background:rgba(214,110,90,.14);border:1px solid rgba(214,110,90,.45);border-radius:8px;padding:4px 8px}
+.f27 .f27-bulk{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(calc(100% - 16px),740px);box-sizing:border-box;z-index:40;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;background:#1f2a38;border:1px solid #3a4655;box-shadow:0 8px 28px rgba(0,0,0,.55)}
+.f27 .f27-bulk b{font-size:13px;margin-right:4px}
+.f27 .f27-bulk .f27-btn{flex:1 1 auto;min-width:72px;padding:6px 10px}
+.f27 .f27-bulk-pad{height:120px}

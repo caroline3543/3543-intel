@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { usePlan } from '../context.js'
+import { stageAvailable } from '../stages.js'
 import { Page, Chip, fixed1, availabilityText } from '../ui.jsx'
 import { Objectives } from './Objectives.jsx'
 import { recommendShortlist, selectionSummary } from '../shortlist.js'
@@ -148,6 +149,9 @@ function Applicant({ player, plan, score, status, derived, objective, onStatus, 
   const tiers = [['INF', player.troops?.infantry], ['LAN', player.troops?.lancer], ['MM', player.troops?.marksman]]
   const detail = healingDetail(player, plan.healingTargets)
   const hid = `bd-${player.id}`
+  const flags = []
+  if (detail.missing.length) flags.push(`Resources not shared: ${detail.missing.join(' and ')}`)
+  else { if (detail.meat.shortfall > 0) flags.push(`Meat ${formatAmount(detail.meat.amount)} is ${formatAmount(detail.meat.shortfall)} short of ${formatAmount(detail.meat.target)}`); if (detail.wood.shortfall > 0) flags.push(`Wood ${formatAmount(detail.wood.amount)} is ${formatAmount(detail.wood.shortfall)} short of ${formatAmount(detail.wood.target)}`) }
   return <article className={`f27-acard${selected ? ' is-selected' : ''}`} data-player={player.id} data-status={status}>
     <div className="f27-acard-top">
       <span className="f27-avatar f27-avatar-lg" aria-hidden="true"><Person/></span>
@@ -157,9 +161,10 @@ function Applicant({ player, plan, score, status, derived, objective, onStatus, 
     <dl className="f27-agrid">
       <div><dt>Lab rank</dt><dd>{player.labRank != null ? `#${player.labRank}` : player.labScore != null ? `Score ${player.labScore}` : 'not shared'}</dd></div>
       <div><dt>City power</dt><dd>{player.cityPower == null ? 'not shared' : formatAmount(player.cityPower)}</dd></div>
-      <div><dt>Availability</dt><dd className={av.kind === 'full' ? 'f27-ok' : av.kind === 'partial' ? 'f27-gold' : 'f27-warn'}>{av.text}</dd></div>
+      <div><dt>Availability</dt><dd className={av.kind === 'full' ? 'f27-ok' : av.kind === 'partial' ? 'f27-gold' : 'f27-warn'}>{av.text}{av.windows && <small className="f27-win">{av.windows}</small>}</dd></div>
       <div><dt>Healing resources</dt><dd className={detail.complete ? 'f27-res' : 'f27-warn f27-res'}><span>🥩 {amount(player.meat)}</span><span>🪵 {amount(player.wood)}</span></dd></div>
     </dl>
+    {flags.length > 0 && <p className="f27-flags" role="note" aria-label={`Resource flags for ${player.username}`}>{flags.map(f => <span key={f} className="f27-flag">⚑ {f}</span>)}</p>}
     <div className="f27-tierchips">{tiers.map(([k, t]) => isHelios(t) ? <span key={k} className="f27-tchip is-helios"><Spark/> Helios {k}</span> : <span key={k} className="f27-tchip">{t ?? '—'} {k}</span>)}</div>
     <p className="f27-quals">{player.norahL5 === true ? <span className="f27-ok">Norah L5</span> : player.norahL5 === false ? <span>No Norah L5</span> : <span className="f27-warn">Norah not confirmed</span>}
       {player.voice === true ? <span><Headset/> Voice chat</span> : <span>{player.voice === false ? 'No voice chat' : 'Voice not told'}</span>}
@@ -192,6 +197,7 @@ export function Selection({ stage }) {
   const [confirmRegen, setConfirmRegen] = useState(false)
   const e = plan.event, sel = plan.selection
   const hasList = sel.participants.length > 0
+  const lowRes = sel.participants.filter(id => { const pl = plan.players.find(x => x.id === id); return pl && healingDetail(pl, plan.healingTargets).status !== 'met' })
   const stale = hasList && sel.basis && JSON.stringify(sel.basis) !== basisOf(plan)
   const objectiveOf = id => plan.objectives.find(o => plan.leaders[o.id]?.primary === id || plan.leaders[o.id]?.handovers.some(h => h.leaderId === id) || plan.leaders[o.id]?.flexible.includes(id))
   const makeLeader = (id, objectiveId) => {
@@ -273,7 +279,9 @@ export function Selection({ stage }) {
     { text: `Within capacity (${sel.participants.length}/${max})`, met: sel.participants.length <= max },
   ]
   const ready = criteria.every(c => c.met)
-  const next = <button type="button" className="f27-cta2 f27-primary" onClick={() => open('teams')}><span>Continue to Teams</span><span aria-hidden="true">→</span></button>
+  const next = stageAvailable('teams')
+    ? <button type="button" className="f27-cta2 f27-primary" onClick={() => open('teams')}><span>Continue to Teams</span><span aria-hidden="true">→</span></button>
+    : <p className="f27-muted" role="status">Registration is the last step in this release. Team building, readiness checks and approval are coming next.</p>
   const scoresList = sel.participants.map(id => scores.get(id)?.score).filter(x => x != null)
   const topRef = useRef(null)
 
@@ -295,6 +303,7 @@ export function Selection({ stage }) {
         <li><b>{sel.participants.length}</b> shortlisted of {e.targetParticipants} · capacity {sel.participants.length}/{max}</li>
         {scoresList.length > 0 && <li>Suitability average <b>{fixed1(scoresList.reduce((a, b) => a + b, 0) / scoresList.length)}</b> · range {fixed1(Math.min(...scoresList))}–{fixed1(Math.max(...scoresList))}</li>}
         <li>{summary.leaders} potential rally leaders · {summary.norah} Norah L5 · {summary.fullBattle} free for the whole battle · {sel.waitlist.length} waitlisted</li>
+        <li>{lowRes.length ? `${lowRes.length} shortlisted below the healing targets or missing resource data.` : 'Every shortlisted player meets the healing targets.'}</li>
         {(sel.shortfalls ?? []).map(s => <li key={s.key} className="f27-warn">{s.text}</li>)}
         {Object.values(sel.reasons).flat().filter(r => r.startsWith('Chosen over')).slice(0, 3).map(r => <li key={r} className="f27-muted">Compromise: {r}</li>)}
       </ul></section>}
@@ -324,9 +333,10 @@ export function Selection({ stage }) {
       </div>}
       {activeFilters.length > 0 && <p className="f27-chiprow" aria-label="Active filters">{activeFilters.map(f => <Chip key={f}>{f}</Chip>)}<button type="button" className="f27-btn f27-quiet" onClick={() => setFilters(NO_FILTERS)}>Reset filters</button></p>}
       <p role="status" className="f27-muted">{visible.length} shown</p>
-      {picked.length > 0 && <div className="f27-actions f27-bulk" role="group" aria-label="Bulk actions"><b>{picked.length} selected</b>
+      {picked.length > 0 && <div className="f27-bulk" role="group" aria-label="Bulk actions"><b>{picked.length} selected</b>
         <button type="button" className="f27-btn" onClick={() => bulk('shortlisted')}>Shortlist</button><button type="button" className="f27-btn" onClick={() => bulk('waitlisted')}>Waitlist</button>
         <button type="button" className="f27-btn" onClick={() => bulk('rejected')}>Reject</button><button type="button" className="f27-btn" onClick={() => bulk('unreviewed')}>Unreviewed</button><button type="button" className="f27-btn f27-quiet" onClick={() => setPicked([])}>Clear</button></div>}
+      {picked.length > 0 && <div className="f27-bulk-pad" aria-hidden="true"/>}
       {visible.slice(0, limit).map(p => <Applicant key={p.id} player={p} plan={plan} score={scores.get(p.id)} status={statusOf(sel, p.id)} derived={derived} objective={objectiveOf(p.id)}
         onStatus={s => act('setParticipantState', p.id, s)} locked={plan.locks.players.includes(p.id)} onLock={() => act('setLock', 'players', p.id, !plan.locks.players.includes(p.id))}
         onLeader={o => makeLeader(p.id, o)} selected={picked.includes(p.id)} onSelect={() => setPicked(s => s.includes(p.id) ? s.filter(x => x !== p.id) : [...s, p.id])}
