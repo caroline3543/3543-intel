@@ -362,8 +362,21 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const membership=useMembershipRefresh(sync.ready&&sync.joined);
   const [membershipReview,setMembershipReview]=useState(0);
   const [importing,setImporting]=useState(false),[deleting,setDeleting]=useState(null),[message,setMessage]=useState('');
-  const {rosterRefreshing,refreshResult,refreshNotice,refreshProgress,refreshLog,refreshAction,refreshPriorityRosters}=
-    usePriorityPlayerRefresh({sync,retry,blocked:!!legionRefresh||!sync.ready,retainSnapshots(snapshots){
+  // Verified roster snapshots go through the same pipeline as every other organiser
+  // edit: merged into this device's workspace (preparePriorityRefresh never deletes
+  // players, never marks anyone transferred and never overwrites manual notes), saved
+  // to the device cache, and synced later if shared storage is unavailable now.
+  async function mergeSnapshotsLocally(snapshots){
+    if(!sync.ready)return null;
+    const verified=preparePriorityRefresh(latest.current,snapshots);
+    if(!verified.succeeded.length)return null;
+    const outcome=await setSharedData(prev=>preparePriorityRefresh(prev,snapshots).workspace??prev);
+    if(outcome?.error&&outcome.changed===false)return null;
+    saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);
+    return {merged:true,deviceSaved:!outcome?.error,found:verified.found};
+  }
+  const {rosterRefreshing,refreshResult,refreshNotice,refreshProgress,refreshLog,refreshTimes,localStatus,refreshAction,refreshPriorityRosters}=
+    usePriorityPlayerRefresh({sync,retry,blocked:!!legionRefresh||!sync.ready,mergeLocal:mergeSnapshotsLocally,retainSnapshots(snapshots){
       const combined=new Map([...(pendingSnapshots.current||[]),...snapshots]);
       const retained=saveTemporaryRosters(sessionStorage,combined);
       setPendingRosterSnapshots(combined);
@@ -625,7 +638,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     {profileOpen&&<ProfileSettings profile={organiserProfile} players={data.players||[]} cached={!!sync.issue}
       onClose={()=>setProfileOpen(false)} onSaved={playerId=>{setProfileOpen(false);setProfileNotice(playerId?'Your player profile is linked.':'Profile settings saved.');}}/>}
     {workspaceOpen&&<WorkspaceOptions saveTransfer={saveTransfer} updateWorkspace={setSharedData} sync={sync} data={data} status={describeWorkspace(sync,{},false,false,dirty)} membership={membership} schedule={membershipSchedule}
-      action={refreshAction} refreshNotice={refreshNotice} progress={refreshProgress} refreshResult={refreshResult} refreshLog={refreshLog}
+      action={refreshAction} refreshNotice={refreshNotice} progress={refreshProgress} refreshResult={refreshResult} refreshLog={refreshLog} refreshTimes={refreshTimes} localStatus={localStatus}
       refreshing={rosterRefreshing} sheet={sheet} onSheetSync={sheet.syncNow} onRefresh={refreshPriorityRosters}
       onReview={()=>{setWorkspaceOpen(false);navigate('members');setMembershipReview(n=>n+1);}} onExport={backup} exporting={exporting} canExportFiltered={tab==='members'&&!sheet.fallback} canExportTal={tab==='tal'}
       onPublish={publish} onJoin={join} onRetry={syncNow} onResolve={resolve} returnFocus={workspaceOpener.current} onClose={()=>setWorkspaceOpen(false)} onLogout={()=>{saveTemporaryRosters(sessionStorage,null);onLogout();}}

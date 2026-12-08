@@ -12,7 +12,7 @@ function Row({icon,children,onClick,disabled,expanded,href}) {
   return href?<a className="ws-row" href={href} target="_blank" rel="noopener noreferrer">{content}</a>:
     <button type="button" className="ws-row" onClick={onClick} disabled={disabled} aria-expanded={expanded}>{content}</button>;
 }
-export function WorkspaceOptions({sync,data,status,membership,schedule,action,refreshNotice,progress,refreshResult,refreshLog,refreshing,sheet,onSheetSync,updateWorkspace,saveTransfer,onRefresh,onReview,onExport,exporting,canExportFiltered,canExportTal,onPublish,onJoin,onRetry,onResolve,onClose,returnFocus,onLogout,onHelp,onAlliance}) {
+export function WorkspaceOptions({sync,data,status,membership,schedule,action,refreshNotice,progress,refreshResult,refreshLog,refreshTimes,localStatus,refreshing,sheet,onSheetSync,updateWorkspace,saveTransfer,onRefresh,onReview,onExport,exporting,canExportFiltered,canExportTal,onPublish,onJoin,onRetry,onResolve,onClose,returnFocus,onLogout,onHelp,onAlliance}) {
   const panel=useRef(null), close=useRef(onClose);
   close.current=onClose;
   const [section,setSection]=useState(null), [confirm,setConfirm]=useState(false);
@@ -37,7 +37,15 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
   },[]);
   const last=relativeTime(sync.updatedAt);
   const risk=workspaceBackupRisk(sync,data);
-  const lastRefresh=refreshLog.find(item=>item.succeeded?.length)?.at||data.settings?.lastApiRefresh?.at;
+  // Retrieval and saving are different events. The device-recorded times describe what the
+  // provider returned; the workspace's lastApiRefresh only says when a refresh was last
+  // written to the shared workspace, so it is a fallback and is labelled as such.
+  const lastRefresh=refreshTimes?.lastSuccess||refreshLog.find(item=>item.succeeded?.length)?.at||data.settings?.lastApiRefresh?.at;
+  const lastSavedToWorkspace=data.settings?.lastApiRefresh?.at;
+  const lastAttempt=refreshTimes?.lastAttempt;
+  const lastComplete=refreshTimes?.lastComplete;
+  const failedSinceSuccess=lastAttempt&&lastRefresh&&Date.parse(lastAttempt)>Date.parse(lastRefresh)+1000;
+  const when=value=>new Date(value).toLocaleString();
   const states=workspaceServices({sync,sheet,refreshing,refreshResult,lastRefresh});
   const toggle=key=>setSection(value=>value===key?null:key);
   const refresh=membership.refresh;
@@ -45,7 +53,8 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
     <header className="ws-header"><h2 id="workspace-title">Workspace</h2><button type="button" aria-label="Close Workspace" onClick={onClose}><Icon name="close"/></button></header>
     <section className="ws-card ws-refresh" aria-labelledby="ws-refresh-title">
       <div className="ws-card-heading"><h3 id="ws-refresh-title"><Icon name="refresh"/>Player data</h3>
-        {lastRefresh&&<span title={new Date(lastRefresh).toLocaleString()}>Last checked {relativeTime(lastRefresh)}</span>}</div>
+        {lastRefresh&&<span title={when(lastRefresh)}>Last retrieved {relativeTime(lastRefresh)}</span>}</div>
+      {failedSinceSuccess&&<p className="ws-attempt-note" role="status">Latest attempt {relativeTime(lastAttempt)} did not retrieve new player data.</p>}
       <CarolineButton className="ws-refresh-primary" disabled={action.disabled} onClick={onRefresh}>
         <Icon name="refresh"/>{refreshing?'Refreshing player data…':action.label==='Retry failed updates'?'Retry failed alliances':
           action.disabled?action.label:'Refresh player data'}</CarolineButton>
@@ -57,8 +66,14 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
       {refreshNotice&&<CarolineNotice tone={states.player.tone}>{refreshNotice}</CarolineNotice>}
       <details><summary className="ws-service-summary"><Icon name="history"/><span>Refresh history</span><Icon name="down"/></summary>
         {refreshLog.length? <ul className="ws-refresh-history">{refreshLog.map((item,i)=><li key={item.at+i}>
-          <time dateTime={item.at}>{new Date(item.at).toLocaleString()}</time><p>{item.summary}</p></li>)}</ul>:
-          <p>No refreshes recorded in this browser tab yet.</p>}
+          <time dateTime={item.at}>{new Date(item.at).toLocaleString()}</time><p>{item.summary}</p>
+          {(item.correlationId||item.results?.length>0)&&<details className="ws-technical"><summary>Technical details</summary>
+            {item.correlationId&&<p>Reference <code>{item.correlationId}</code></p>}
+            {item.category&&<p>Category · {item.category}</p>}
+            {item.local&&<p>Saved here · {item.local} · Shared sync · {item.remote??'unknown'}</p>}
+            {item.results?.length>0&&<ul>{item.results.map(r=><li key={r.tag}>{r.tag} · {r.category?r.category+(r.providerStatus?' (HTTP '+r.providerStatus+')':''):'verified'} · {r.accepted??0}/{r.received??'?'} players accepted · {r.attempts} {r.attempts===1?'try':'tries'} · {r.durationMs} ms</li>)}</ul>}
+          </details>}</li>)}</ul>:
+          <p>No refreshes recorded on this device yet.</p>}
       </details>
     </section>
     <section className="ws-card ws-services" aria-labelledby="ws-services-title">
@@ -66,11 +81,16 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
       <details>
         <ServiceSummary icon="refresh" title="Player updates" subtitle="Whiteout Stats" state={states.player}/>
         <div className="ws-details">
-          {lastRefresh&&<p>Last successful retrieval · {new Date(lastRefresh).toLocaleString()}</p>}
-          {refresh?.queued>0&&<p>{refresh.finished} of {refresh.queued} player memberships checked</p>}
+          {lastAttempt&&<p>Last attempted refresh · {when(lastAttempt)}</p>}
+          {lastRefresh&&<p>Last successful retrieval · {when(lastRefresh)}</p>}
+          {lastComplete?<p>Last complete roster refresh · {when(lastComplete)} <small>(all five priority alliances)</small></p>:
+            lastRefresh&&<p>Last complete roster refresh · not yet recorded on this device</p>}
+          {!refreshTimes?.lastSuccess&&lastSavedToWorkspace&&<p>Last saved to the shared workspace · {when(lastSavedToWorkspace)}</p>}
+          {localStatus&&<p>Player data on this device · {({shared:'saved to the shared workspace',device:'saved on this device',temporary:'temporary view only',not_saved:'not saved'})[localStatus]}</p>}
+          {refresh?.queued>0&&<p>Latest verification batch · {refresh.finished} of {refresh.queued} players checked <small>(this batch only)</small></p>}
           {refresh?.failed>0&&<button type="button" className="ws-link" disabled={membership.running}
             onClick={membership.start}>Retry {refresh.failed} membership checks</button>}
-          {schedule.stale>0&&<p>{schedule.stale} active players without a verified refresh in the past 72 hours</p>}
+          {schedule.stale>0&&<p>{schedule.stale} active players without a verified refresh in the past 72 hours <small>(all active players)</small></p>}
           {schedule.needsReview>0&&<button type="button" className="ws-link" onClick={onReview}>Review {schedule.needsReview} memberships</button>}
         </div>
       </details>
