@@ -7,13 +7,13 @@
   },
   {
     "view": "mobile",
-    "stage": "Participants",
+    "stage": "Registration",
     "overflowX": false,
     "smallTargets": 0
   },
   {
     "view": "mobile",
-    "stage": "Leadership",
+    "stage": "Rally leaders",
     "overflowX": false,
     "smallTargets": 0
   },
@@ -25,7 +25,7 @@
   },
   {
     "view": "mobile",
-    "stage": "Allocation",
+    "stage": "Alliances",
     "overflowX": false,
     "smallTargets": 0
   },
@@ -49,13 +49,13 @@
   },
   {
     "view": "mobile430",
-    "stage": "Participants",
+    "stage": "Registration",
     "overflowX": false,
     "smallTargets": 0
   },
   {
     "view": "mobile430",
-    "stage": "Leadership",
+    "stage": "Rally leaders",
     "overflowX": false,
     "smallTargets": 0
   },
@@ -67,7 +67,7 @@
   },
   {
     "view": "mobile430",
-    "stage": "Allocation",
+    "stage": "Alliances",
     "overflowX": false,
     "smallTargets": 0
   },
@@ -91,13 +91,13 @@
   },
   {
     "view": "tablet",
-    "stage": "Participants",
+    "stage": "Registration",
     "overflowX": false,
     "smallTargets": 0
   },
   {
     "view": "tablet",
-    "stage": "Leadership",
+    "stage": "Rally leaders",
     "overflowX": false,
     "smallTargets": 0
   },
@@ -109,7 +109,7 @@
   },
   {
     "view": "tablet",
-    "stage": "Allocation",
+    "stage": "Alliances",
     "overflowX": false,
     "smallTargets": 0
   },
@@ -133,13 +133,13 @@
   },
   {
     "view": "desktop",
-    "stage": "Participants",
+    "stage": "Registration",
     "overflowX": false,
     "smallTargets": 0
   },
   {
     "view": "desktop",
-    "stage": "Leadership",
+    "stage": "Rally leaders",
     "overflowX": false,
     "smallTargets": 0
   },
@@ -151,7 +151,7 @@
   },
   {
     "view": "desktop",
-    "stage": "Allocation",
+    "stage": "Alliances",
     "overflowX": false,
     "smallTargets": 0
   },

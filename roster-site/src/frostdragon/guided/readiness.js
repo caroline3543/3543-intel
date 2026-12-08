@@ -73,24 +73,24 @@ export function analyse(plan) {
   const exceptions = []
   const push = e => exceptions.push({ ackable: e.severity !== 'error', ...e, acknowledged: plan.acks.find(a => a.key === e.key) ?? null })
   const name = id => d.byId.get(id)?.username ?? id
-  if (!hasScope(plan)) push({ key: 'strategy:empty', severity: 'error', stage: 'objectives', title: 'Nothing is planned yet',
+  if (!hasScope(plan)) push({ key: 'strategy:empty', severity: 'error', stage: 'selection', title: 'Nothing is planned yet',
     why: 'A battle plan needs at least one objective or support responsibility.', action: 'Choose an objective, or a support job such as personal points.' })
   const tyrantId = plan.tyrant?.candidateId
   const capitalLead = plan.leaders.capital?.primary
-  if (tyrantId && plan.objectives.some(o => o.id === 'capital') && tyrantId !== capitalLead) push({ key: `tyrant:${tyrantId}`, severity: 'warning', stage: 'objectives', title: `${name(tyrantId)} is the Tyrant candidate but does not lead the Capital rally`,
+  if (tyrantId && plan.objectives.some(o => o.id === 'capital') && tyrantId !== capitalLead) push({ key: `tyrant:${tyrantId}`, severity: 'warning', stage: 'selection', title: `${name(tyrantId)} is the Tyrant candidate but does not lead the Capital rally`,
     why: 'Occupation credit goes to the rally captain, so the candidate should lead the Capital.', action: `Make ${name(tyrantId)} the Capital primary leader, or accept this.` })
-  if (tyrantId && !plan.objectives.some(o => o.id === 'capital')) push({ key: `tyrant:${tyrantId}`, severity: 'warning', stage: 'objectives', title: 'A Tyrant candidate is set but the Capital is not being attacked',
+  if (tyrantId && !plan.objectives.some(o => o.id === 'capital')) push({ key: `tyrant:${tyrantId}`, severity: 'warning', stage: 'selection', title: 'A Tyrant candidate is set but the Capital is not being attacked',
     why: 'The Tyrant path needs the Capital.', action: 'Switch the Capital on, or clear the candidate.' })
 
   // --- Structural errors -------------------------------------------------------------------
   for (const [alliance, s] of Object.entries(d.allianceStats)) {
-    if (s.overCapacity) push({ key: `capacity:${alliance}`, severity: 'error', stage: 'alliances', alliance,
+    if (s.overCapacity) push({ key: `capacity:${alliance}`, severity: 'error', stage: 'teams', alliance,
       title: `${alliance} has ${s.count} players but only ${s.capacity} places`,
       why: 'An alliance cannot field more than its capacity, so some players could not take part.',
       action: 'Move a team or a shared player to another alliance, or swap someone out.' })
   }
   for (const [leaderId, t] of Object.entries(plan.teams)) {
-    if (!t.alliance) push({ key: `unplaced:${leaderId}`, severity: 'error', stage: 'alliances',
+    if (!t.alliance) push({ key: `unplaced:${leaderId}`, severity: 'error', stage: 'teams',
       title: `${name(leaderId)}'s team is not in an alliance`,
       why: 'Players must know which alliance to fight in.', action: 'Open Allocation and place this team.' })
   }
@@ -145,7 +145,7 @@ export function analyse(plan) {
       const unassigned = first.reason === 'unassigned'
       const key = `gap:${objective.id}:${run.start}`
       const flexible = (plan.leaders[objective.id]?.flexible ?? []).filter(id => run.items.every(r => availabilityFor(plan, d.byId.get(id), r.slot) === 'full'))
-      push({ key, severity: first.reason === 'unknown' ? 'verify' : 'warning', stage: 'objectives', objective: objective.id, interval: { start: run.start, end: run.end },
+      push({ key, severity: first.reason === 'unknown' ? 'verify' : 'warning', stage: 'selection', objective: objective.id, interval: { start: run.start, end: run.end },
         title: unassigned ? `${objectiveName(objective.id)} has no rally leader ${clockRange(run)} UTC`
           : first.reason === 'unknown' ? `${name(first.leaderId)} has not confirmed times for ${objectiveName(objective.id)}`
             : `${objectiveName(objective.id)} has no leader ${clockRange(run)} UTC`,
@@ -158,7 +158,7 @@ export function analyse(plan) {
   }
   for (const run of collapse(timeline.filter(t => t.doubles.length).flatMap(t => t.doubles.map(([leaderId, objs]) => ({ slot: t.slot, leaderId, objs }))), r => r.leaderId)) {
     const f = run.items[0]
-    push({ key: `double:${f.leaderId}:${run.start}`, severity: 'error', stage: 'objectives', interval: { start: run.start, end: run.end },
+    push({ key: `double:${f.leaderId}:${run.start}`, severity: 'error', stage: 'selection', interval: { start: run.start, end: run.end },
       title: `${name(f.leaderId)} is leading ${f.objs.map(objectiveName).join(' and ')} at the same time (${clockRange(run)} UTC)`,
       why: 'One leader cannot run two rallies at once.', action: 'Give one of these objectives a different leader for this time.' })
   }
@@ -194,7 +194,7 @@ export function analyse(plan) {
       why: 'Unknown is not the same as zero.', action: 'Ask them to confirm their resources.', names: unknown.slice(0, 8).map(m => m.username) })
     const stat = d.allianceStats[alliance]
     if (plan.event.supportMinimum && alliance !== plan.event.primary && stat.count < plan.event.supportMinimum) {
-      push({ key: `support:${alliance}`, severity: 'warning', stage: 'alliances', alliance, title: `${alliance} has ${stat.count} players, below its support minimum of ${plan.event.supportMinimum}`,
+      push({ key: `support:${alliance}`, severity: 'warning', stage: 'teams', alliance, title: `${alliance} has ${stat.count} players, below its support minimum of ${plan.event.supportMinimum}`,
         why: 'Support alliances need enough players to do their job.', action: 'Move a team or shared players here.' })
     }
   }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { usePlan } from '../context.js'
 import { Page, PlayerRow, Meter, SelectionTray, useMover, Chip, fixed1 } from '../ui.jsx'
+import { Objectives } from './Objectives.jsx'
 import { recommendShortlist, selectionSummary } from '../shortlist.js'
 import { METRICS, DEFAULT_WEIGHTS, normaliseWeights, rankByScore } from '../scoring.js'
 
@@ -49,8 +50,9 @@ function Targets({ plan, act }) {
 }
 
 export function Selection({ stage }) {
-  const { plan, act, say, scores, derived, mode, open, reading, setReading, stages } = usePlan()
-  const [tab, setTab] = useState('participants')
+  const { plan, act, actFn, say, scores, derived, mode, open, reading, setReading, stages, reduce } = usePlan()
+  const [view, setView] = useState('joiners')
+  const [tab, setTab] = useState(plan.selection.participants.length ? 'participants' : 'applied')
   const [limit, setLimit] = useState(30)
   const [query, setQuery] = useState('')
   const [only, setOnly] = useState({ leaders: false, norah: false, gaps: false })
@@ -58,14 +60,21 @@ export function Selection({ stage }) {
   const e = plan.event
   const sel = plan.selection
   const mover = useMover((ids, dest) => { let ok = true; for (const id of ids) ok = act('setParticipantState', id, dest) && ok; return ok })
+  const objectiveOf = id => plan.objectives.find(o => plan.leaders[o.id]?.primary === id || plan.leaders[o.id]?.handovers.some(h => h.leaderId === id) || plan.leaders[o.id]?.flexible.includes(id))
+  // Choosing a job makes the player a rally leader candidate first when they are not already one, then gives them the objective.
+  const makeLeader = (id, objectiveId) => {
+    if (objectiveId === '') return act('unassignLeader', id)
+    return actFn(p => { let cur = p; if (!derived.byId.get(id)?.potentialLeader && !p.extraLeaders.includes(id)) cur = reduce(cur, { type: 'promoteLeader', args: [id] }); return reduce(cur, { type: 'assignLeader', args: [{ objectiveId, leaderId: id, role: 'primary' }] }) })
+  }
   const hasList = sel.participants.length > 0
   const stale = hasList && sel.basis && JSON.stringify(sel.basis) !== basisOf(plan)
 
   const summary = useMemo(() => selectionSummary(plan.players, sel.participants, e.battle), [plan.players, sel.participants, e.battle])
   const lists = useMemo(() => {
     const inP = new Set(sel.participants), inR = new Set(sel.reserves)
-    const groups = { participants: [], reserves: [], others: [] }
-    for (const p of plan.players) (inP.has(p.id) ? groups.participants : inR.has(p.id) ? groups.reserves : groups.others).push(p)
+    const inX = new Set(sel.excluded)
+    const groups = { applied: [], participants: [], reserves: [], rejected: [] }
+    for (const p of plan.players) (inP.has(p.id) ? groups.participants : inR.has(p.id) ? groups.reserves : inX.has(p.id) ? groups.rejected : groups.applied).push(p)
     const sorters = {
       suitability: list => rankByScore(list, scores),
       tier: list => [...list].sort((a, b) => (b.tierScore ?? -1) - (a.tierScore ?? -1) || a.id.localeCompare(b.id)),
@@ -73,7 +82,7 @@ export function Selection({ stage }) {
       name: list => [...list].sort((a, b) => a.username.localeCompare(b.username)),
     }
     return Object.fromEntries(Object.entries(groups).map(([k, list]) => [k, sorters[sort](list)]))
-  }, [plan.players, sel.participants, sel.reserves, scores, sort])
+  }, [plan.players, sel.participants, sel.reserves, sel.excluded, scores, sort])
 
   const visible = lists[tab].filter(p => (!query || (p.username + ' ' + p.id).toLowerCase().includes(query.toLowerCase()))
     && (!only.leaders || p.potentialLeader) && (!only.norah || p.norahL5 === true)
@@ -86,16 +95,19 @@ export function Selection({ stage }) {
       setTab('participants'); say(`Recommended ${short.participants.length} participants and ${short.reserves.length} reserves.${short.shortfalls.length ? ' Some targets could not be met.' : ''}`)
     }
   }
+  const leadersMet = stage.criteria.filter(c => /rally leader|leader coverage/.test(c.text)).every(c => c.met)
   const primary = !hasList
     ? <button type="button" className="f27-btn f27-primary" onClick={recommend}>Recommend shortlist</button>
     : !sel.approved
-      ? <button type="button" className="f27-btn f27-primary" onClick={() => act('approveSelection') && say('Participants and reserves approved.')}>Approve participants and reserves</button>
-      : <button type="button" className="f27-btn f27-primary" onClick={() => open('objectives')}>Next: Assign rally leaders →</button>
+      ? <button type="button" className="f27-btn f27-primary" onClick={() => act('approveSelection') && say('Joiners and reserves approved.')}>Approve joiners and reserves</button>
+      : !leadersMet
+        ? <button type="button" className="f27-btn f27-primary" onClick={() => setView('leaders')}>Choose rally leaders →</button>
+        : <button type="button" className="f27-btn f27-primary" onClick={() => open('teams')}>Next: Teams and allocation →</button>
   const secondary = hasList ? <button type="button" className="f27-btn" onClick={recommend}>{stale ? 'Recommend again with new priorities' : 'Recommend again'}</button> : null
 
   const swaps = plan.selection.reasons ? Object.entries(sel.reasons).filter(([, r]) => r.some(x => x.startsWith('Chosen over'))) : []
   const reasonRows = id => sel.reasons[id] ?? []
-  const destination = { participants: 'participant', reserves: 'reserve', others: 'out' }
+  const destination = { applied: 'applied', participants: 'participant', reserves: 'reserve', rejected: 'out' }
 
   return <Page id="selection" stageNumber={1} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} secondary={secondary} criteria={stage.criteria}>
     {stale && <div className="f27-banner" role="status"><span><b>Your priorities or targets changed.</b> The shortlist below was made with the old ones and has not changed.</span><button type="button" className="f27-btn" onClick={recommend}>Recommend again</button></div>}
@@ -110,9 +122,14 @@ export function Selection({ stage }) {
     <Targets plan={plan} act={act}/>
     <Priorities key={JSON.stringify(plan.weights) + JSON.stringify(plan.healingTargets)} plan={plan} act={act} say={say}/>
 
-    <section aria-label="Applicants" className="f27-list">
+    <div className="f27-seg" role="group" aria-label="Registration view">
+      <button type="button" aria-pressed={view === 'joiners'} onClick={() => setView('joiners')}>Applicants and joiners</button>
+      <button type="button" aria-pressed={view === 'leaders'} onClick={() => setView('leaders')}>Rally leaders {derived.leaderIds.size}</button>
+    </div>
+    {view === 'leaders' && <Objectives stage={stage} embedded/>}
+    <section aria-label="Applicants" className="f27-list" hidden={view !== 'joiners'}>
       <div className="f27-seg" role="group" aria-label="Show">
-        {[['participants', 'Participants'], ['reserves', 'Reserves'], ['others', 'Not selected']].map(([k, label]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{label} {lists[k].length}</button>)}
+        {[['applied', 'Applied'], ['participants', 'Shortlisted'], ['reserves', 'Reserves'], ['rejected', 'Rejected']].map(([k, label]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{label} {lists[k].length}</button>)}
       </div>
       <div className="f27-filters">
         <label>Search<input type="search" value={query} placeholder="Name or game ID" onChange={e => setQuery(e.target.value)}/></label>
@@ -127,7 +144,7 @@ export function Selection({ stage }) {
         const reasons = reasonRows(p.id)
         return <PlayerRow tuck key={p.id} player={p} battle={e.battle} score={score} selected={mover.selected.includes(p.id)} onToggle={() => mover.toggle(p.id)}
           locked={plan.locks.players.includes(p.id)} onLock={() => act('setLock', 'players', p.id, !plan.locks.players.includes(p.id))}
-          lead={<Chip kind="info" title="Individual weighted score. Not collective value.">Suitability {fixed1(score.score)}{!score.comparable ? ' · limited data' : ''}</Chip>}>
+          lead={<>{objectiveOf(p.id) && <Chip kind="ok">Rally leader · {objectiveOf(p.id).name}</Chip>}<Chip kind="info" title="Individual weighted score. Not collective value.">Suitability {fixed1(score.score)}{!score.comparable ? ' · limited data' : ''}</Chip></>}>
           <details className="f27-more"><summary>Why{reasons.length ? `: ${reasons[0]}` : ''}</summary>
             <ul style={{ paddingLeft: 18 }}>{reasons.map(r => <li key={r}>{r}</li>)}</ul>
             <div style={{ display: 'grid', gap: 4, paddingBottom: 8 }}>{score.contributions.filter(c => c.weight > 0).map(c =>
@@ -136,16 +153,20 @@ export function Selection({ stage }) {
                 <span className="f27-bar-value">{c.missing ? 'unknown' : `+${fixed1(c.points)}`}</span></div>)}
               <small>Unknown details add nothing and are not treated as zero. Evidence covers {Math.round(score.coverage * 100)}% of the weighting; best case {fixed1(score.ceiling)}.</small></div>
           </details>
-          <label>Status<select value={tab === 'participants' ? 'participant' : tab === 'reserves' ? 'reserve' : 'out'} onChange={ev => act('setParticipantState', p.id, ev.target.value)} aria-label={`Status for ${p.username}`}>
-            <option value="participant">Participant</option><option value="reserve">Reserve</option><option value="out">Not selected</option></select></label>
+          <label>Status<select value={destination[tab]} onChange={ev => act('setParticipantState', p.id, ev.target.value)} aria-label={`Status for ${p.username}`}>
+            <option value="applied">Applied</option><option value="participant">Shortlisted</option><option value="reserve">Reserve</option><option value="out">Rejected</option></select></label>
+          {tab === 'participants' && <label className="f27-assign">Rally leader
+            <select value={objectiveOf(p.id)?.id ?? ''} onChange={ev => makeLeader(p.id, ev.target.value)} aria-label={`Rally leader job for ${p.username}`}>
+              <option value="">Not a rally leader</option>{plan.objectives.map(o => <option key={o.id} value={o.id}>Leads {o.name}</option>)}</select></label>}
         </PlayerRow>
       })}
       {visible.length > limit && <button type="button" className="f27-btn" onClick={() => setLimit(l => l + 30)}>Show 30 more ({visible.length - limit} left)</button>}
     </section>
     <SelectionTray selected={mover.selected} names={mover.selected.map(id => derived.byId.get(id)?.username)} onClear={mover.clear}>
-      <button type="button" className="f27-btn" onClick={() => mover.moveSelected('participant')}>Make participants</button>
+      <button type="button" className="f27-btn" onClick={() => mover.moveSelected('participant')}>Shortlist</button>
       <button type="button" className="f27-btn" onClick={() => mover.moveSelected('reserve')}>Make reserves</button>
-      <button type="button" className="f27-btn" onClick={() => mover.moveSelected('out')}>Not selected</button>
+      <button type="button" className="f27-btn" onClick={() => mover.moveSelected('out')}>Reject</button>
+      <button type="button" className="f27-btn" onClick={() => mover.moveSelected('applied')}>Back to applied</button>
     </SelectionTray>
   </Page>
 }

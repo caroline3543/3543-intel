@@ -10,7 +10,7 @@ const OUT = process.env.OUT ?? 'docs/frostdragon-v27-screenshots/visual'
 const TAG = process.env.TAG ?? 'after'
 mkdirSync(OUT, { recursive: true })
 const VIEWS = [['mobile', 390, 844], ['mobile430', 430, 932], ['tablet', 768, 1024], ['desktop', 1280, 900]]
-const STAGES = ['Strategy', 'Participants', 'Leadership', 'Teams', 'Allocation', 'Readiness', 'Approval']
+const STAGES = ['Strategy', 'Registration', 'Rally leaders', 'Teams', 'Alliances', 'Readiness', 'Approval']
 const browser = await chromium.launch()
 const report = []
 for (const [label, w, h] of VIEWS) {
@@ -42,14 +42,14 @@ for (const [label, w, h] of VIEWS) {
   await page.uncheck('label:has-text("Personal points") input'); await shot('00-strategy-empty-invalid')
   await page.click('button.f27-chip:has-text("Capital + spires")'); await page.waitForTimeout(100)
   await page.click('button:has-text("Confirm battle strategy")')
-  await page.click('button:has-text("Recommend shortlist")'); await page.click('button:has-text("Approve participants and reserves")')
-  await shot('01-participants'); await gates('Participants')
-  await tab('Leadership').click(); await page.click('button:has-text("Suggest leaders")'); await page.waitForSelector('text=Why these leaders')
-  await shot('02-leadership'); await gates('Leadership')
+  await page.click('button:has-text("Recommend shortlist")'); await page.click('button:has-text("Approve joiners and reserves")')
+  await shot('01-registration'); await gates('Registration')
+  await tab('Registration').click(); await page.click('.f27-seg button:has-text("Rally leaders")'); await page.click('button:has-text("Suggest leaders")'); await page.waitForSelector('text=Why these leaders')
+  await shot('02-rally-leaders'); await gates('Rally leaders')
   await tab('Teams').click(); await page.click('button:has-text("Suggest teams")').catch(() => {})
   await shot('03-teams'); await gates('Teams')
-  await tab('Allocation').click(); await page.click('button:has-text("Suggest alliances")').catch(() => {})
-  await shot('04-allocation'); await gates('Allocation')
+  await page.click('.f27-seg button:has-text("Alliances")'); await page.click('button:has-text("Suggest alliances")').catch(() => {})
+  await shot('04-alliances'); await gates('Alliances')
   await tab('Readiness').click(); await shot('05-readiness'); await gates('Readiness')
   await tab('Approval').click(); await shot('06-approval'); await gates('Approval')
   await ctx.close()

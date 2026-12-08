@@ -104,3 +104,9 @@ V2.6 handover read in full and merged where it does not conflict with V2.7. All 
 | Potential spire buff beneficiary from the primary's team alliance, not guaranteed | `Strategy` details | manual |
 
 Not done / open: V2.6 describes seven stages starting with Strategy; V2.7 has six and says it supersedes conflicting navigation. I kept six stages and put Strategy at the top of the Leaders page. A separate seventh stage needs a user decision. Combined buff summary stays at Approval (not built). A Dragonite message template is not built. Results: 810/810 unit tests, 57/57 browser checks, Monte Carlo 0 invariant violations.
+
+## Round 6: Registration and combined Teams and allocation
+- Participants step renamed **Registration**. Applicants are shown as Applied / Shortlisted / Reserves / Rejected (new `applied` state in `setParticipantState`). Rally leaders are chosen on the same step: a "Rally leader" menu on each shortlisted row, plus a Rally leaders view with the existing coverage, replacement and flexible-support tools.
+- Teams and Allocation are one step, **Teams and allocation**: each team card has a "Fights in" alliance menu, and an Alliances view (suggest, compare, spire buffs, capacity) sits beside the Teams view.
+- Five steps (0 Strategy, 1 Registration, 2 Teams, 3 Readiness, 4 Approval). The old registration data-entry tool is now "Applicant data" under More tools.
+- Evidence: 776 unit tests, 82 browser checks (15 new) and the 4-viewport screenshot gates (no overflow, no small targets) pass. Not yet tested on real devices.

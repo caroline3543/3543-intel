@@ -166,7 +166,7 @@ test('approval needs zero errors, snapshot is immutable, draft repair preserves 
   plan = applyAllianceSuggestion(plan, suggestAlliances(plan, 'coverage'))
   // Acknowledge every open warning so only real blockers remain.
   for (const e of analyse(plan).exceptions.filter(e => e.ackable && !e.acknowledged && e.severity !== 'info')) plan = step(plan, 'acknowledge', { key: e.key, reason: 'Reviewed by organiser' })
-  plan = step(plan, 'markReviewed', 'objectives', 'x')
+  plan = step(plan, 'markReviewed', 'selection', 'x')
   const blockers = approvalBlockers(plan).blockers
   if (blockers.length) { assert.throws(() => approvePlan(plan), /./); return }
   const approved = approvePlan(plan, 'Caroline', 1000)

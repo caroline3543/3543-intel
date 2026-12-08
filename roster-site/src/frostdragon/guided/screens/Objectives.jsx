@@ -27,7 +27,7 @@ function Timeline({ plan, objective }) {
   </div>
 }
 
-export function Objectives({ stage }) {
+export function Objectives({ stage, embedded = false }) {
   const [showAll, setShowAll] = useState(false)
   const { plan, act, actFn, say, derived, analysis, scores, mode, open, reading, setReading, reduce } = usePlan()
   const [pickRole, setPickRole] = useState({})
@@ -43,20 +43,20 @@ export function Objectives({ stage }) {
   })
   const unassigned = derived.unassignedLeaders.map(id => byId.get(id))
   const promotable = plan.selection.participants.filter(id => !derived.leaderIds.has(id) && !byId.get(id).potentialLeader && !plan.extraLeaders.includes(id)).map(id => byId.get(id))
-  const gaps = analysis.exceptions.filter(x => x.stage === 'objectives')
+  const gaps = analysis.exceptions.filter(x => x.stage === 'selection')
   const approvedSel = plan.selection.approved
   const slotSelected = mover.selected.length === 1 ? mover.selected[0] : null
 
   const suggest = () => {
     const { proposals } = suggestLeaders(plan)
-    if (!proposals.length) { say('No unassigned leaders to place. Add potential leaders on the Participants step.', 'error'); return }
+    if (!proposals.length) { say('No unassigned leaders to place. Mark joiners as rally leaders first.', 'error'); return }
     setWhy(proposals)
     actFn(p => proposals.reduce((cur, pr) => reduce(cur, { type: 'assignLeader', args: [pr] }), p), `Suggested ${proposals.length} leader assignments. Check the gaps below.`)
   }
   const primary = !approvedSel
     ? <button type="button" className="f27-btn f27-primary" onClick={() => open('selection')}>Approve participants first →</button>
-    : stage.criteria.every(c => c.met)
-      ? <button type="button" className="f27-btn f27-primary" onClick={() => open('teams')}>Next: Build rally teams →</button>
+    : stage?.criteria?.every(c => c.met)
+      ? <button type="button" className="f27-btn f27-primary" onClick={() => open('teams')}>Next: Teams and allocation →</button>
       : <button type="button" className="f27-btn f27-primary" onClick={suggest} disabled={!unassigned.length}>Suggest leaders</button>
 
   const allSubs = useMemo(() => Object.fromEntries(plan.objectives.map(o => [o.id, substitutesFor(plan, o.id)])), [plan])
@@ -86,8 +86,8 @@ export function Objectives({ stage }) {
   const leaderCard = (id, extra) => { const p = byId.get(id); return <PlayerRow key={id} player={p} battle={e.battle} score={scores.get(id)} selected={mover.selected.includes(id)} onToggle={() => mover.toggle(id)} rowProps={mover.rowProps(id)}
     locked={plan.locks.players.includes(id)} onLock={() => act('setLock', 'players', id, !plan.locks.players.includes(id))}>{extra}{!derived.leaderIds.has(id) && canCover(id).map(({ o, g }) => <div key={o.id + g.from} className="f27-cover">✓ Can cover {o.name} {clockRange({ start: g.from, end: g.to })} UTC</div>)}{assignBar(id)}<SlotStrip plan={plan} windows={mergeWindows(p.availability, e.battle)} label={`${p.username} availability by half hour`}/></PlayerRow> }
 
-  return <Page id="objectives" stageNumber={2} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} criteria={stage.criteria}>
-    <h3 style={{ margin: '14px 0 6px' }}>Then: put a leader on each one</h3>
+  const body = <>
+    {embedded && <div className="f27-actions"><button type="button" className="f27-btn" onClick={suggest} disabled={!unassigned.length}>Suggest leaders</button></div>}
     {why.length > 0 && <details className="f27-card" open><summary><b>Why these leaders?</b> ({why.length} suggestions)</summary>
       <ul style={{ paddingLeft: 18 }}>{why.map((p, i) => <li key={i}><b>{plan.objectives.find(o => o.id === p.objectiveId)?.name ?? p.objectiveId}</b> · {byId.get(p.leaderId)?.username} ({p.role === 'handover' ? `replacement ${clockRange({ start: p.from, end: p.to })} UTC` : p.role}): {p.reason}</li>)}</ul>
       <small className="f27-muted">These are proposals. Change any of them with the Assign bar on a card.</small></details>}
@@ -136,7 +136,8 @@ export function Objectives({ stage }) {
       destinations={mover.selected.length === 1 ? destinations(mover.selected[0]) : undefined} onPick={d => mover.moveSelected(d)} moveTitle="Assign to a job…">
       {mover.selected.length > 1 && <small>Select one leader at a time to assign a job.</small>}
     </SelectionTray>
-  </Page>
+  </>
+  return embedded ? body : <Page id="objectives" stageNumber={2} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} criteria={stage.criteria}>{body}</Page>
 }
 
 function Substitutes({ plan, objective, subs, byId, act, hasPrimary }) {

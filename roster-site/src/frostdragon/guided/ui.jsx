@@ -246,7 +246,7 @@ export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onR
       {!hideGuideButtons && <button type="button" className="f27-btn f27-quiet f27-link" aria-pressed={reading} onClick={toggleReading}>{reading ? 'Return to workspace' : 'Read page guide'}</button>}
     </nav>}
     {id === 'home' && <p className="f27-eyebrow">Overview</p>}
-    {stageNumber != null && <p className="f27-eyebrow">Step {stageNumber} of 6{status ? ` · ${status}` : ''}</p>}
+    {stageNumber != null && <p className="f27-eyebrow">Step {stageNumber} of 4{status ? ` · ${status}` : ''}</p>}
     <h2 className="f27-title">{g.title}</h2>
     {mode === 'guided' && <p className="f27-purpose">{g.purpose}</p>}
     {reading

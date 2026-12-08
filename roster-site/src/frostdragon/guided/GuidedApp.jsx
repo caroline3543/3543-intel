@@ -9,10 +9,8 @@ import { StepperBar, Toast } from './ui.jsx'
 import { Home } from './screens/Home.jsx'
 import { Registration } from './screens/Registration.jsx'
 import { Selection } from './screens/Selection.jsx'
-import { Objectives } from './screens/Objectives.jsx'
 import { Strategy } from './screens/Strategy.jsx'
 import { Teams } from './screens/Teams.jsx'
-import { Alliances } from './screens/Alliances.jsx'
 import { Readiness } from './screens/Readiness.jsx'
 import { Approval } from './screens/Approval.jsx'
 import { Battle } from './screens/Battle.jsx'
@@ -32,7 +30,7 @@ function freshPlan(file, key) {
   return createPlan(parsed, key)
 }
 
-const STAGE_WORD = { objectives: 'Leadership', alliances: 'Allocation', selection: 'Participants', strategy: 'Strategy', teams: 'Teams', readiness: 'Readiness' }
+const STAGE_WORD = { selection: 'Registration', strategy: 'Strategy', teams: 'Teams and allocation', readiness: 'Readiness' }
 // One thing to fix next, visible from every stage so nobody has to open Readiness to learn what is wrong.
 function NextFix({ analysis, view, open }) {
   if (view === 'home' || view === 'readiness') return null
@@ -120,7 +118,7 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
 
   const ctx = { plan, history, act, actFn, say, analysis, scores, stages, derived: analysis.derived, mode, open, view, reading, setReading, resetDemo, replacePlan, dataset, datasetLabel: DATASETS[dataset]?.label, saveState, reduce, setDataset, allowDatasetSwitch, datasets: Object.entries(DATASETS).map(([k, v]) => [k, v.label]) }
   const stage = stages.rows.find(r => r.id === view)
-  const screens = { home: Home, strategy: Strategy, registration: Registration, selection: Selection, objectives: Objectives, teams: Teams, alliances: Alliances, readiness: Readiness, approval: Approval, battle: Battle, intelligence: Intelligence }
+  const screens = { home: Home, strategy: Strategy, registration: Registration, selection: Selection, teams: Teams, readiness: Readiness, approval: Approval, battle: Battle, intelligence: Intelligence }
   const Screen = screens[view] ?? Home
 
   return <PlanContext.Provider value={ctx}>

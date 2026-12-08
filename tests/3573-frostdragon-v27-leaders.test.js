@@ -81,8 +81,8 @@ test('all 32 objective subsets are valid; inactive objectives never require lead
     const want = IDS.filter((_, i) => mask & (1 << i))
     assert.deepEqual(plan.objectives.map(o => o.id), want, `mask ${mask}`)
     const stages = computeStages(plan).rows
-    const lead = stages.find(s => s.id === 'objectives')
-    if (want.length === 0) assert.equal(lead.status === 'done', false, 'empty subset is never done without support')
+    const lead = stages.find(s => s.id === 'selection')
+    if (want.length === 0) assert.equal(lead.criteria[3].met, false, 'empty subset is never done without support')
     assert.equal(analyse(plan).summary.errors > 0 || want.length > 0, true)
   }
 })
@@ -94,7 +94,7 @@ test('an empty plan is never ready; support or personal points make it valid', (
   assert.ok(hasScope(plan))
   assert.equal(analyse(plan).exceptions.some(e => e.key === 'strategy:empty'), false)
   const st = computeStages(plan).rows
-  assert.ok(st.find(s => s.id === 'objectives').criteria[0].met, 'support-only plan needs no leaders')
+  assert.ok(st.find(s => s.id === 'selection').criteria[3].met, 'support-only plan needs no leaders')
   assert.throws(() => step(plan, 'setSupport', { nonsense: true }), /Unknown support/)
 })
 test('capital-only and four-spires-only plans', () => {

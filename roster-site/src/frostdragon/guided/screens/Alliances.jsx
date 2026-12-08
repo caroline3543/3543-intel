@@ -55,7 +55,7 @@ function Pane({ alliance, plan, derived, mover, active, onPreview, byId }) {
   </DropZone>
 }
 
-export function Alliances({ stage }) {
+export function Alliances({ stage, embedded = false }) {
   const { plan, act, actFn, say, derived, analysis, mode, open, reading, setReading, reduce } = usePlan()
   const e = plan.event
   const byId = derived.byId
@@ -90,9 +90,9 @@ export function Alliances({ stage }) {
   const requestMove = (id, to) => { const r = move(id, to); if (r.ok) setPreview({ id, to, p: r.p }) }
 
   const run = () => { const s = suggestAlliances(plan, plan.strategy); setSuggestion(s) }
-  const ok = stage.criteria.every(c => c.met)
+  const ok = unplaced.length === 0 && Object.keys(plan.teams).length > 0 && Object.values(derived.allianceStats).every(x => !x.overCapacity)
   const primary = !Object.keys(plan.teams).length
-    ? <button type="button" className="f27-btn f27-primary" onClick={() => open('teams')}>Build teams first →</button>
+    ? <button type="button" className="f27-btn f27-primary" onClick={() => open('selection')}>Choose rally leaders first →</button>
     : ok && !suggestion ? <button type="button" className="f27-btn f27-primary" onClick={() => open('readiness')}>Next: Check readiness →</button>
       : <button type="button" className="f27-btn f27-primary" onClick={run}>Suggest alliances</button>
   const secondary = ok && !suggestion ? <button type="button" className="f27-btn" onClick={run}>Suggest alliances again</button> : null
@@ -105,7 +105,8 @@ export function Alliances({ stage }) {
   const strategy = STRATEGIES.find(s => s.id === plan.strategy)
   const cmp = (r) => r ? `${r.transfers} transfers · lowest half-hour headcount ${Math.min(...Object.values(r.minHead))}` : ''
 
-  return <Page id="alliances" stageNumber={4} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} secondary={secondary} criteria={stage.criteria}>
+  const body = <>
+  {embedded && <div className="f27-actions"><button type="button" className={`f27-btn${ok ? '' : ' f27-primary'}`} onClick={run} disabled={!Object.keys(plan.teams).length}>Suggest alliances</button></div>}
     <details className="f27-how" aria-label="Choose what matters most"><summary>Balance priority: {strategy.label} (change)</summary>
       <div style={{ display: 'grid', gap: 10, paddingBottom: 12 }}>
       <div className="f27-seg" role="group" aria-label="Strategy" style={{ gridAutoFlow: 'row', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
@@ -147,5 +148,6 @@ export function Alliances({ stage }) {
     <SelectionTray selected={mover.selected} names={mover.selected.map(id => byId.get(id)?.username + "'s team")} onClear={mover.clear}>
       {e.alliances.map(a => <button key={a} type="button" className="f27-btn" onClick={() => requestMove(mover.selected[0], a)}>Move to {a}</button>)}
     </SelectionTray>
-  </Page>
+  </>
+  return embedded ? body : <Page id="alliances" stageNumber={4} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} secondary={secondary} criteria={stage.criteria}>{body}</Page>
 }

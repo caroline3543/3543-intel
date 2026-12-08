@@ -37,7 +37,7 @@ export function Home() {
     </section>
 
     <section aria-label="Planning steps" className="f27-list">
-      <h3>Your plan, in seven steps</h3>
+      <h3>Your plan, in five steps</h3>
       {stages.rows.map(r => <button key={r.id} type="button" className={`f27-stage ${r.id === next.id ? 'is-next' : ''}`} data-status={r.status} onClick={() => open(r.id)}>
         <span className="f27-step-n" aria-hidden="true">{r.status === 'done' ? '✓' : r.number}</span>
         <span><b>{r.name}</b>{mode === 'guided' && <small>{GUIDES[r.id].purpose}</small>}
@@ -48,9 +48,9 @@ export function Home() {
 
     {analysis.summary.errors > 0 && <section className="f27-banner" role="alert"><span><b>{analysis.summary.errors} blocking {analysis.summary.errors === 1 ? 'error' : 'errors'}</b> need fixing before you can approve.</span><button type="button" className="f27-btn" onClick={() => open('readiness')}>See them</button></section>}
 
-    <details className="f27-how" aria-label="More tools"><summary>More tools: registration, battle day, opponent intelligence</summary><section className="f27-grid" aria-label="Event tools" style={{ paddingBottom: 12 }}>
+    <details className="f27-how" aria-label="More tools"><summary>More tools: applicant data, battle day, opponent intelligence</summary><section className="f27-grid" aria-label="Event tools" style={{ paddingBottom: 12 }}>
       <button type="button" className="f27-card" onClick={() => open('registration')} style={{ textAlign: 'left', border: 0, cursor: 'pointer' }}>
-        <b>Registration</b><small>{plan.players.length} applicants{unknownAvail ? ` · ${unknownAvail} with unconfirmed times` : ''}. Review, add or correct before planning.</small></button>
+        <b>Applicant data</b><small>{plan.players.length} applicants{unknownAvail ? ` · ${unknownAvail} with unconfirmed times` : ''}. Review, add or correct before planning.</small></button>
       <button type="button" className="f27-card" onClick={() => open('battle')} style={{ textAlign: 'left', border: 0, cursor: 'pointer' }}>
         <b>Battle day</b><small>Upcoming handovers and attendance. {plan.approval ? 'Plan approved.' : 'Available once the plan is approved.'}</small></button>
       <button type="button" className="f27-card" onClick={() => open('intelligence')} style={{ textAlign: 'left', border: 0, cursor: 'pointer' }}>

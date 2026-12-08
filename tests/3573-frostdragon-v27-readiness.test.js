@@ -167,7 +167,7 @@ test('late arrival and withdrawal after approval produce a draft, keep the appro
   let plan = scenario({ people, objectives: ['capital'] })
   plan = place(plan, 'L', ['n1', 'n2', 'n3', 'p4', 'p5'], 'ARC')
   for (const e of analyse(plan).exceptions.filter(e => e.ackable)) plan = step(plan, 'acknowledge', { key: e.key, reason: 'Checked' })
-  plan = step(plan, 'markReviewed', 'objectives', '')
+  plan = step(plan, 'markReviewed', 'selection', '')
   assert.deepEqual(approvalBlockers(plan).blockers.filter(b => !/not finished/.test(b)), [])
   const approved = approvePlan(plan, 'Caroline', 5)
   assert.equal(approved.approval.by, 'Caroline')

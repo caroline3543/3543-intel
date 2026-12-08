@@ -26,7 +26,7 @@
       "detail": ""
     },
     {
-      "name": "Stage 1 derives Done from real state (not a Next click)",
+      "name": "Stage 1 stays in progress until rally leaders are chosen (derived from real state)",
       "ok": true,
       "detail": ""
     },
@@ -38,12 +38,12 @@
     {
       "name": "Suggest teams places everyone",
       "ok": true,
-      "detail": "9 to fix. Next: humberfloob's team is not in an alliance\nOpen Allocation"
+      "detail": "120 of 120 selected players are on a team or in a pool."
     },
     {
       "name": "Drag moves a player between teams",
       "ok": true,
-      "detail": "13->12, 12->13 · 9 to fix. Next: humberfloob's team is not in an alliance\nOpen Allocation"
+      "detail": "13->12, 12->13 · 120 of 120 selected players are on a team or in a pool."
     },
     {
       "name": "Undo restores the move",
@@ -332,6 +332,81 @@
     },
     {
       "name": "The one-tap fix places every team",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Stepper has five steps: Strategy, Registration, Teams, Readiness, Approval",
+      "ok": true,
+      "detail": "Strategy,Registration,Teams,Readiness,Approval"
+    },
+    {
+      "name": "Registration shows Applied, Shortlisted, Reserves and Rejected",
+      "ok": true,
+      "detail": "Applied 56 | Shortlisted 0 | Reserves 0 | Rejected 0"
+    },
+    {
+      "name": "Before a shortlist exists everyone is Applied",
+      "ok": true,
+      "detail": "56"
+    },
+    {
+      "name": "Rejecting a shortlisted player moves them to the Rejected tab",
+      "ok": true,
+      "detail": "Rejected 1"
+    },
+    {
+      "name": "Rejected tab lists the player with a way back to Applied",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A rejected player can be returned to Applied",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A shortlisted player can be made a rally leader from their row",
+      "ok": true,
+      "detail": "Not a rally leader / Leads Capital"
+    },
+    {
+      "name": "Rally leaders tab count updates",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Rally leaders tab shows the objectives",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Teams page is titled Teams and allocation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Each team card lets you choose where it fights",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Choosing an alliance on a team card places the team",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "The Alliances view is part of the same step",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "No separate Leadership or Allocation tabs remain",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "No page-wide horizontal overflow",
       "ok": true,
       "detail": ""
     }

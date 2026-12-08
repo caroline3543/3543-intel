@@ -5,7 +5,7 @@ import { sumTierPower, isHelios } from './tiers.js'
 // so a change here updates every stage. Actions are pure: they return a new plan or throw
 // an Error with a plain-language message and leave the old plan untouched.
 
-export const STAGES = ['strategy', 'selection', 'objectives', 'teams', 'alliances', 'readiness', 'approval']
+export const STAGES = ['strategy', 'selection', 'teams', 'readiness', 'approval']
 // V2.6 mechanics are provisional: names, buffs and durations come from the handover and are not yet verified in-game.
 export const OBJECTIVE_CATALOG = [
   { id: 'capital', name: 'Capital', kind: 'capital', buff: 'Tyrant title · personal rewards', duration: 'Whole battle', beneficiary: 'The occupying alliance', purpose: 'Required to claim the Tyrant.' },
@@ -157,10 +157,10 @@ export const actions = {
     for (const id of Object.keys(next.shared)) if (!now.has(id) && !reserve.has(id)) delete next.shared[id]
     return bumpAfter(next, 'Shortlist recommended')
   },
-  setParticipantState(plan, id, state) { // 'participant' | 'reserve' | 'out'
+  setParticipantState(plan, id, state) { // 'participant' (shortlisted) | 'reserve' | 'out' (rejected) | 'applied' (undecided)
     assertEditable(plan)
     playerOf(plan, id)
-    if (plan.locks.players.includes(id) && state === 'out') fail('Unlock this player before removing them.')
+    if (plan.locks.players.includes(id) && (state === 'out' || state === 'applied')) fail('Unlock this player before removing them.')
     const next = clone(plan)
     const s = next.selection
     s.participants = s.participants.filter(x => x !== id)
@@ -170,11 +170,12 @@ export const actions = {
     if (state === 'participant') { s.participants.push(id); s.kept.push(id); s.reasons[id] = ['Added by you.'] }
     if (state === 'reserve') { s.reserves.push(id); s.reasons[id] = ['Reserve chosen by you.'] }
     if (state === 'out') { s.excluded.push(id); delete s.reasons[id] }
+    if (state === 'applied') delete s.reasons[id]
     if (state !== 'participant') {
       clearLeader(next, id)
       removeFromTeams(next, [id])
       dissolveIfUnassigned(next, id)
-      if (state === 'out') delete next.shared[id]
+      if (state === 'out' || state === 'applied') delete next.shared[id]
     }
     s.approved = false
     return bumpAfter(next, `Player ${id} set to ${state}`)

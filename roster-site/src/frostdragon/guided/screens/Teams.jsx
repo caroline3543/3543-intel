@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { usePlan } from '../context.js'
 import { Chip, DropZone, Page, PlayerRow, SelectionTray, useMover, useWide, fixed1 } from '../ui.jsx'
+import { Alliances } from './Alliances.jsx'
 import { suggestTeams, applyTeamSuggestion } from '../suggest.js'
 
 const TEAM_CLASS = i => `f27-team-${i % 4}`
@@ -8,6 +9,7 @@ const TEAM_CLASS = i => `f27-team-${i % 4}`
 export function Teams({ stage }) {
   const { plan, act, actFn, say, derived, analysis, scores, mode, open, reading, setReading } = usePlan()
   const wide = useWide()
+  const [view, setView] = useState('teams')
   const [collapsed, setCollapsed] = useState({})
   const [attention, setAttention] = useState(false)
   const [dedicated, setDedicated] = useState(1)
@@ -56,15 +58,25 @@ export function Teams({ stage }) {
     if (s.notes.length) return say(s.notes[0], 'error')
     actFn(p => applyTeamSuggestion(p, s), 'Teams suggested. Locked players stayed where they were.')
   }
+  const unplacedTeams = leaders.filter(id => !plan.teams[id].alliance)
+  const teamsDone = stage.criteria.slice(0, 2).every(c => c.met)
   const primary = !leaders.length
-    ? <button type="button" className="f27-btn f27-primary" onClick={() => open('objectives')}>Assign leaders first →</button>
-    : stage.criteria.every(c => c.met)
-      ? <button type="button" className="f27-btn f27-primary" onClick={() => open('alliances')}>Next: Allocate alliances →</button>
-      : <button type="button" className="f27-btn f27-primary" onClick={suggest}>Suggest teams</button>
-  const secondary = leaders.length && stage.criteria.every(c => c.met) ? <button type="button" className="f27-btn" onClick={suggest}>Suggest teams again</button> : null
+    ? <button type="button" className="f27-btn f27-primary" onClick={() => open('selection')}>Choose rally leaders first →</button>
+    : !teamsDone
+      ? <button type="button" className="f27-btn f27-primary" onClick={suggest}>Suggest teams</button>
+      : unplacedTeams.length
+        ? <button type="button" className="f27-btn f27-primary" onClick={() => setView('alliances')}>Place {unplacedTeams.length} {unplacedTeams.length === 1 ? 'team' : 'teams'} in alliances →</button>
+        : <button type="button" className="f27-btn f27-primary" onClick={() => open('readiness')}>Next: Check readiness →</button>
+  const secondary = leaders.length && teamsDone ? <button type="button" className="f27-btn" onClick={suggest}>Suggest teams again</button> : null
 
   const total = derived.unallocated.length
-  return <Page id="teams" stageNumber={3} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} secondary={secondary} criteria={stage.criteria}>
+  return <Page id="teams" stageNumber={2} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} secondary={secondary} criteria={stage.criteria}>
+    <div className="f27-seg" role="group" aria-label="Teams and allocation view">
+      <button type="button" aria-pressed={view === 'teams'} onClick={() => setView('teams')}>Teams</button>
+      <button type="button" aria-pressed={view === 'alliances'} onClick={() => setView('alliances')}>Alliances {unplacedTeams.length > 0 ? `· ${unplacedTeams.length} to place` : ''}</button>
+    </div>
+    {view === 'alliances' && <Alliances stage={stage} embedded/>}
+    <div hidden={view !== 'teams'}>
     <div className="f27-filters">
       <label>Jump to team<select value="" aria-label="Jump to team" onChange={ev => { const el = refs.current[ev.target.value]; if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.focus?.() } }}><option value="">Choose a team…</option>{leaders.map(id => <option key={id} value={id}>{byId.get(id).username}</option>)}</select></label>
       <label className="f27-check"><input type="checkbox" checked={attention} onChange={ev => setAttention(ev.target.checked)}/>Needs attention ({needs.size})</label>
@@ -94,7 +106,9 @@ export function Teams({ stage }) {
           const closed = collapsed[leaderId] ?? (!wide && shown.length > 6 && i >= 3)
           return <section key={leaderId} ref={el => { refs.current[leaderId] = el }} tabIndex={-1} className={`f27-card f27-team ${TEAM_CLASS(leaders.indexOf(leaderId))}`} aria-label={`${leader.username}'s team`}>
             <header className="f27-actions" style={{ justifyContent: 'space-between' }}>
-              <div><h3>{leader.username}'s team {needs.has(leaderId) && <Chip kind="warn">Needs attention</Chip>}</h3><small>{objectives.join(', ')}{t.alliance ? ` · ${t.alliance}` : ''}</small></div>
+              <div><h3>{leader.username}'s team {needs.has(leaderId) && <Chip kind="warn">Needs attention</Chip>}</h3><small>{objectives.join(', ')}</small>
+                <label className="f27-assign">Fights in<select value={t.alliance ?? ''} aria-label={`Alliance for ${leader.username}'s team`} onChange={ev => ev.target.value && act('setTeamAlliance', leaderId, ev.target.value)}>
+                  {!t.alliance && <option value="">Choose an alliance…</option>}{e.alliances.map(a => <option key={a} value={a}>{a}</option>)}</select></label></div>
               <button type="button" className="f27-btn" aria-expanded={!closed} onClick={() => setCollapsed(c => ({ ...c, [leaderId]: !c[leaderId] }))}>{closed ? 'Show team' : 'Collapse'}</button>
             </header>
             <div className="f27-card-line" aria-label="Team totals">
@@ -115,8 +129,9 @@ export function Teams({ stage }) {
             </>}
           </section>
         })}
-        {!shown.length && <p className="f27-empty">{attention ? 'No team needs attention.' : 'No teams yet. Assign rally leaders first.'}</p>}
+        {!shown.length && <p className="f27-empty">{attention ? 'No team needs attention.' : 'No teams yet. Choose rally leaders on the Registration step.'}</p>}
       </div>
+    </div>
     </div>
     <SelectionTray selected={mover.selected} names={mover.selected.map(id => byId.get(id)?.username)} onClear={mover.clear}
       destinations={sheetDestinations.map(d => d.dest.role === 'joiner' && mover.selected.some(id => plan.selection.reserves.includes(id)) ? { ...d, disabled: true, hint: 'Reserves can only be replacements, not regular joiners' } : d)} onPick={d => mover.moveSelected(d)} moveTitle="Move to a team…">
