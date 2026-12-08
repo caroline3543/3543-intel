@@ -24,6 +24,18 @@ async function authenticated(req:Request){
  let mismatch=0;for(let i=0;i<a.length;i++)mismatch|=a[i]^b[i];
  return mismatch===0;
 }
+// Fixed vocabulary only. The raw message may include a database host or user.
+const safeReason=(error:unknown)=>{
+ const message=error instanceof Error?error.message:"";
+ const http=/^Provider HTTP (\d{3})$/.exec(message);
+ if(http)return "provider_http_"+http[1];
+ if(message==="Shared provider allowance exhausted")return "shared_guard_exhausted";
+ if(message==="API protection unavailable")return "shared_guard_unavailable";
+ if(message==="Unverified provider usage response")return "provider_usage_schema";
+ if(error instanceof Error&&(error.name==="TimeoutError"||error.name==="AbortError"))return "provider_timeout";
+ if(error instanceof TypeError)return "network";
+ return "other";
+};
 Deno.serve(async(req)=>{
  if(req.method!=="POST")return json({error:"Method not allowed"},405);
  if(!await authenticated(req))return json({error:"Unauthorized"},401);
@@ -156,7 +168,7 @@ Deno.serve(async(req)=>{
   }
   return json({seeded,manual,processed:results.length,results});
  }catch(error){
-  console.error(JSON.stringify({event:"membership_worker_error",type:error instanceof Error?error.name:"unknown"}));
+  console.error(JSON.stringify({event:"membership_worker_error",type:error instanceof Error?error.name:"unknown",reason:safeReason(error)}));
   return json({error:"Membership worker unavailable; no unverified changes applied"},503);
  }finally{await sql.end({timeout:5});}
 });

@@ -28,6 +28,19 @@ function respond(body: unknown, status = 200, origin = ""): Response {
   return new Response(status === 204 ? null : JSON.stringify(body), { status, headers });
 }
 
+// Maps an error to a short, fixed vocabulary that is safe to log.
+function safeReason(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  const http = /^Provider usage HTTP (\d{3})$/.exec(message);
+  if (http) return "provider_usage_http_" + http[1];
+  if (message === "Unverified provider usage response") return "provider_usage_schema";
+  if (message === "API protection unavailable") return "shared_guard_unavailable";
+  if (message === "Shared provider allowance exhausted") return "shared_guard_exhausted";
+  if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) return "provider_timeout";
+  if (error instanceof TypeError) return "network";
+  return "other";
+}
+
 Deno.serve(async req => {
   const origin = req.headers.get("origin") || "";
   const permittedOrigins = allowedOrigins();
@@ -112,7 +125,7 @@ Deno.serve(async req => {
       redirect: "error",
       signal: AbortSignal.timeout(10000),
     });
-    if (!usageResponse.ok) throw Error("Provider usage unavailable");
+    if (!usageResponse.ok) throw Error("Provider usage HTTP " + usageResponse.status);
     const usage = verifiedProviderUsage(await usageResponse.json());
     const {data: reserved,error: reserveError}=await limiter.rpc("caroline_3573_reserve_proxy_credit", {
       p_provider_used: usage.used,
@@ -122,8 +135,12 @@ Deno.serve(async req => {
       if(reserveError)console.error(JSON.stringify({event:"shared_credit_reservation_unavailable",detail:reserveError.code||"database_error"}));
       return respond({error:"Shared free-tier API budget unavailable. Try later."},reserveError?503:429,origin);
     }
-  }catch{
-    return respond({error:"Shared free-tier API budget unavailable. Try later."},503,origin);
+  }catch(e){
+    // Previously silent: a rejected provider key, a Redis guard failure and a changed
+    // usage schema were indistinguishable. Log a whitelisted reason only; never the
+    // raw message, which could carry a host or credential fragment.
+    console.error(JSON.stringify({event:"shared_budget_check_failed",reason:safeReason(e)}));
+    return respond({error:"Shared free-tier API budget unavailable. Try later.",category:"budget_unavailable"},503,origin);
   }
 
   try {
