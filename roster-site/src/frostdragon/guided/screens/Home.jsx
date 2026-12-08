@@ -115,7 +115,7 @@ function focusFor(row, plan, derived, analysis) {
   const teams = Object.keys(plan.teams)
   const unplaced = teams.filter(id => !plan.teams[id].alliance).length
   switch (row.id) {
-    case 'strategy': return { heading: 'Define your battle strategy', body: 'Choose which objectives to attack and any support jobs the alliance needs.', cta: row.status === 'todo' ? 'Define strategy' : 'Continue strategy' }
+    case 'strategy': return { heading: 'Define your battle strategy', body: 'Select the objectives: the Capital, the Spires, or personal points only.', cta: row.status === 'todo' ? 'Define strategy' : 'Continue strategy' }
     case 'selection':
       if (!sel.participants.length) return { heading: 'Choose your battle roster', body: `Review ${plan.players.length} applicants and select the players who will execute your strategy.`, cta: 'Review applicants' }
       if (!sel.approved) return { heading: 'Continue participant selection', body: `${sel.participants.length} shortlisted · ${sel.waitlist.length} waitlisted. Approve the roster when you are happy with it.`, cta: 'Continue selection' }
@@ -147,7 +147,7 @@ export function Home() {
   const focus = focusFor(current, plan, derived, analysis)
   const unknownAvail = plan.players.filter(p => p.availability == null).length
   const targetLeaders = plan.objectives.length
-  const deadlines = [['Sign-ups close', e.deadlines.signup], ['Transfer deadline', e.deadlines.dispatch]]
+  const deadlines = [['Registration deadline', e.deadlines.dispatch]]
   const upcoming = deadlines.find(([, ms]) => ms > now) ?? deadlines.at(-1)
   const lt = ms => localTime(ms)
   const blockedElsewhere = analysis.summary.errors > 0 && current.id !== 'readiness'

@@ -71,7 +71,7 @@ export function analyse(plan) {
   const push = e => exceptions.push({ ackable: e.severity !== 'error', ...e, acknowledged: plan.acks.find(a => a.key === e.key) ?? null })
   const name = id => d.byId.get(id)?.username ?? id
   if (!hasScope(plan)) push({ key: 'strategy:empty', severity: 'error', stage: 'selection', title: 'Nothing is planned yet',
-    why: 'A battle plan needs at least one objective or support responsibility.', action: 'Choose an objective, or a support job such as personal points.' })
+    why: 'A battle plan needs at least one objective.', action: 'Choose the Capital, a Spire or personal points.' })
   const tyrantId = plan.tyrant?.candidateId
   const capitalLead = plan.leaders.capital?.primary
   if (tyrantId && plan.objectives.some(o => o.id === 'capital') && tyrantId !== capitalLead) push({ key: `tyrant:${tyrantId}`, severity: 'warning', stage: 'selection', title: `${name(tyrantId)} is the Tyrant candidate but does not lead the Capital rally`,

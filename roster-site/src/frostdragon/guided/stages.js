@@ -3,7 +3,7 @@ import { derive, hasScope } from './plan.js'
 import { clock } from './time.js'
 
 export const STAGE_INFO = [
-  { id: 'strategy', number: 1, name: 'Battle strategy', short: 'Strategy', purpose: 'Choose your objectives and support jobs.' },
+  { id: 'strategy', number: 1, name: 'Battle strategy', short: 'Strategy', purpose: 'Select the objectives: Capital, Spires or personal points.' },
   { id: 'selection', number: 2, name: 'Registration', short: 'Registration', purpose: 'Review applicants, shortlist joiners and choose rally leaders.' },
   { id: 'teams', number: 3, name: 'Teams and allocation', short: 'Teams', purpose: 'Build each leader\'s team and place it in an alliance.' },
   { id: 'readiness', number: 4, name: 'Battle readiness', short: 'Readiness', purpose: 'Make sure the plan works throughout battle.' },
@@ -47,7 +47,7 @@ export function computeStages(plan, analysis = analyse(plan)) {
   const teamsReady = hasScope(plan) && (plan.objectives.length === 0 || Object.keys(plan.teams).length > 0)
   const criteria = {
     strategy: [
-      { text: plan.objectives.length ? `${plan.objectives.length} objective${plan.objectives.length === 1 ? '' : 's'} chosen` : 'Choose an objective or a support job', met: hasScope(plan) },
+      { text: plan.objectives.length ? `${plan.objectives.length} objective${plan.objectives.length === 1 ? '' : 's'} chosen` : 'Choose at least one objective', met: hasScope(plan) },
     ],
     selection: [
       { text: `${plan.selection.participants.length} of ${plan.event.targetParticipants ?? '—'} shortlisted`, met: plan.selection.participants.length > 0 },

@@ -3,14 +3,8 @@ import { usePlan } from '../context.js'
 import { Page } from '../ui.jsx'
 import { OBJECTIVE_CATALOG, objectiveImpact } from '../plan.js'
 
-const PRESETS = [['capital', 'Capital only'], ['both', 'Capital + spires'], ['spires', 'Spires only'], ['points', 'Personal points']]
-const PRESET_ON = { capital: ['capital'], both: ['capital', 'spire-1', 'spire-2', 'spire-3', 'spire-4'], spires: ['spire-1', 'spire-2', 'spire-3', 'spire-4'], points: [] }
-const SUPPORT = [
-  ['dragonite', 'Dragonite', 'Collect resources for alliance crystal skills.'],
-  ['flexible', 'Flexible support', 'Assist objective teams where needed.'],
-  ['personalPoints', 'Personal points', 'Earn points through combat, not passive occupation.'],
-  ['reinforcements', 'Reinforcements', 'Support assigned forces.'],
-]
+// Fixed spire positions inside the Dragon Crypt (supplied by the organiser).
+const SPIRE_DIR = { 'spire-1': 'South', 'spire-2': 'North', 'spire-3': 'East', 'spire-4': 'West' }
 const DIRS = ['North', 'East', 'South', 'West']
 const TITLES = [['Bloodwyrm Emissary', 'Health'], ['Firebreather Vanguard', 'Lethality'], ['Scaled Guardian', 'Defence'], ['Dragontooth Governor', 'Attack']]
 const Icon = ({ d }) => <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d.map((x, i) => <path key={i} d={x}/>)}</svg>
@@ -47,27 +41,20 @@ export function Strategy({ stage }) {
     if (impact.hasWork) setPending({ label, impact, run }); else run()
   }
   const toggle = id => active.has(id) ? guarded([id], `Switch off ${nameOfObj(id)}?`, () => act('setObjectiveActive', id, false)) : act('setObjectiveActive', id, true)
-  const preset = key => guarded([...active].filter(id => !PRESET_ON[key].includes(id)), `Switch to “${PRESETS.find(p => p[0] === key)[1]}”?`, () => act('applyPreset', key))
-  const targetOf = id => plan.spireTargets?.[id] ?? plan.event.primary
-  const teamAlliance = id => { const lead = plan.leaders[id]?.primary; return lead ? plan.teams[lead]?.alliance ?? null : null }
-  const warnings = spires.filter(o => active.has(o.id) && teamAlliance(o.id) && teamAlliance(o.id) !== targetOf(o.id))
-    .map(o => `${o.name} targets ${targetOf(o.id)}, but its leader's team is placed in ${teamAlliance(o.id)}. The buff would go to ${teamAlliance(o.id)}.`)
   const selected = spires.filter(o => active.has(o.id)).length
-  const dirOf = id => plan.locations?.map?.[id]
-  const saveMap = () => {
-    const r = act('setLocations', { map: draftMap, evidence })
-    setMapMsg(r === false ? '' : 'Locations recorded with your evidence reference.')
-  }
-  const dup = Object.values(draftMap).filter(Boolean).length !== new Set(Object.values(draftMap).filter(Boolean)).size
-
   const primary = <>
     <button type="button" className="f27-btn f27-primary f27-wide f27-cta" disabled={none} aria-describedby={none ? 'f27-strategy-why' : undefined} onClick={() => open('selection')}>Confirm battle strategy →</button>
-    {none && <p id="f27-strategy-why" className="f27-muted" role="status">Choose at least one objective or additional responsibility to continue.</p>}
+    {none && <p id="f27-strategy-why" className="f27-muted" role="status">Choose at least one objective to continue.</p>}
   </>
   return <Page id="strategy" stageNumber={1} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} criteria={stage.criteria} primaryBelow>
-    <div className="f27-chips" role="group" aria-label="Starting points (you can change everything afterwards)">
-      {PRESETS.map(([k, label]) => <button key={k} type="button" className="f27-chip" onClick={() => preset(k)}>{label}</button>)}
-    </div>
+    <section className="f27-intro" aria-label="About the battlefield">
+      <h3 className="f27-section">Select the objectives</h3>
+      <p>Tick every objective your alliances will attack: the Capital, the Spires, or personal points only.</p>
+      <ul className="f27-field-guide">
+        <li><b>Dragon Crypt</b> <span>the central area inside the red boundary. It holds the Frostdragon Capital at the exact centre and the four Spires around it.</span></li>
+        <li><b>Border Region</b> <span>the outer area inside the yellow boundary. Every city spawns here at the start. There is no Capital or Spire here, which makes it a good place for players collecting dragonite.</span></li>
+      </ul>
+    </section>
     {pending && <div className="f27-confirm" role="alertdialog" aria-label={pending.label}><b>{pending.label}</b>
       <ul><li>{pending.impact.leaders.length} leader assignment{pending.impact.leaders.length === 1 ? '' : 's'}: {pending.impact.leaders.map(nameOf).join(', ') || 'none'}</li>
         <li>{pending.impact.members.length} team member{pending.impact.members.length === 1 ? '' : 's'} return to unallocated</li><li>Alliances affected: {pending.impact.alliances.join(', ') || 'none'}</li></ul>
@@ -96,34 +83,21 @@ export function Strategy({ stage }) {
     <p className="f27-muted">Win a temporary alliance-wide combat bonus by dominating a spire during its contest window. Planned buffs are potential only, never guaranteed.</p>
     <section aria-label="Spires">{spires.map(o => <div key={o.id} className="f27-spire">
       <div className="f27-obj"><span className="f27-symbol" style={{ color: o.color }}><Icon d={ICONS[o.id]}/></span>
-        <div className="f27-grow"><b>{o.name}</b><small>Troop {o.stat} · 30 min</small><small className="f27-dir">{dirOf(o.id) ? `Location: ${dirOf(o.id)} (evidence recorded)` : 'Location not verified'}</small></div>
+        <div className="f27-grow"><b>{o.name}</b><small>Troop {o.stat} · 30 min</small><small className="f27-dir">{SPIRE_DIR[o.id]} of the Capital</small></div>
         <b className="f27-value" style={{ color: o.color }}>+20%</b>
         <input type="checkbox" checked={active.has(o.id)} onChange={() => toggle(o.id)} aria-label={`Select ${o.name}`}/></div>
       <p>{o.blurb}</p>
-      {active.has(o.id) && <label className="f27-owner"><small>Target alliance</small>
-        <select value={targetOf(o.id)} onChange={ev => act('setSpireTarget', { objectiveId: o.id, alliance: ev.target.value })}>{alliances.map(a => <option key={a}>{a}</option>)}</select></label>}
       <details className="f27-disc"><summary>Strategic details</summary><p>{o.detail}</p>
         <p>The longest alliance occupation during the vulnerable window wins the buff. Vulnerability and protection alternate every 30 minutes.</p>
         <small className="f27-muted">Provisional: not yet verified in game.</small></details>
     </div>)}</section>
-    {warnings.map(w => <p key={w} className="f27-warn" role="status">⚠ {w}</p>)}
-    <details className="f27-disc"><summary>Battlefield locations · optional verification</summary>
-      <p>Use the in-game map to assign compass positions. No default mapping is assumed.</p>
-      <div className="f27-mapgrid">{spires.map(o => <label key={o.id}><span>{o.name}</span>
-        <select value={draftMap[o.id] ?? ''} onChange={ev => setDraftMap(m => ({ ...m, [o.id]: ev.target.value }))}><option value="">Unknown</option>{DIRS.map(d => <option key={d}>{d}</option>)}</select></label>)}</div>
-      <label>Evidence reference (screenshot or game version)<input type="text" value={evidence} onChange={ev => setEvidence(ev.target.value)} placeholder="In-game map reference"/></label>
-      {dup && <p className="f27-warn" role="alert">Each direction can be used for one spire only.</p>}
-      <div className="f27-actions"><button type="button" className="f27-btn" disabled={dup} onClick={saveMap}>Apply verified locations</button></div>
-      {mapMsg && <p role="status" className="f27-muted">{mapMsg}</p>}</details>
-
     {active.has('capital') && <section aria-label="Capital leadership"><h3 className="f27-section">Capital leadership</h3>
       <label className="f27-field">Primary alliance<select value={plan.tyrant?.primaryAlliance ?? plan.event.primary} onChange={ev => act('setTyrantAlliance', ev.target.value)}>{alliances.map(a => <option key={a}>{a}</option>)}</select></label>
       <label className="f27-field">Preferred Tyrant candidate <small>Optional</small>
         <select value={plan.tyrant?.candidateId ?? ''} onChange={ev => act('setTyrantCandidate', ev.target.value || null)} disabled={!plan.players.length}>
           <option value="">Not decided</option>{[...plan.players].sort((a, b) => (a.username || '').localeCompare(b.username || '')).map(pl => <option key={pl.id} value={pl.id}>{pl.username}{pl.potentialLeader ? ' · rally leader' : ''}</option>)}</select></label>
       <small className="f27-muted">Choosing a candidate shortlists them automatically. Occupation credit goes to the rally captain, so they should lead the Capital.</small></section>}
-    <section aria-label="Additional responsibilities"><h3 className="f27-section">Additional responsibilities</h3>
-      {SUPPORT.map(([k, label, hint]) => <label key={k} className="f27-support"><input type="checkbox" checked={plan.support[k]} onChange={ev => act('setSupport', { [k]: ev.target.checked })}/><span>{label}<small>{hint}</small></span></label>)}
-    </section>
+    <h3 className="f27-section">Personal points</h3>
+    <section aria-label="Personal points"><label className="f27-support"><input type="checkbox" checked={plan.support.personalPoints} onChange={ev => act('setSupport', { personalPoints: ev.target.checked })}/><span>Personal points only<small>Earn points through combat instead of occupying the Capital or a Spire.</small></span></label></section>
   </Page>
 }

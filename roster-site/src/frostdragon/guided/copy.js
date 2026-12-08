@@ -3,10 +3,10 @@
 export const GUIDES = {
   strategy: {
     title: 'Define battle strategy',
-    purpose: 'Choose your objectives and strategic priorities.',
+    purpose: 'Select the objectives your alliances will attack.',
     steps: ['Tick every objective you want to attack. The Capital and each spire are independent.', 'Open Objective details to see the buff, how long it lasts and who benefits.', 'If you attack the Capital, choose the primary alliance and, if you know, a preferred Tyrant candidate.', 'Tick any extra jobs the alliance needs, such as Dragonite or personal points.', 'Select Confirm strategy.'],
     defs: [['Objective', 'Something the alliance attacks: the Capital or a spire.'], ['Spire buff', 'A potential alliance-wide bonus. Buffs are not guaranteed or necessarily simultaneous. Details are provisional until verified in game.'], ['Tyrant candidate', 'Who you hope will claim the Tyrant title. Occupation credit goes to the rally captain.']],
-    finished: 'At least one objective or support job is chosen.',
+    finished: 'At least one objective is chosen: the Capital, a Spire or personal points.',
     next: 'Registration.',
   },
   home: {

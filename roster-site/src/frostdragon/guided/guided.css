@@ -735,3 +735,35 @@ body.f27-dragging *{cursor:grabbing!important}
 .f27 .f27-bulk b{font-size:13px;margin-right:4px}
 .f27 .f27-bulk .f27-btn{flex:1 1 auto;min-width:72px;padding:6px 10px}
 .f27 .f27-bulk-pad{height:120px}
+
+/* ---- Strategy intro ---- */
+.f27-intro p{margin:4px 0 8px;color:var(--muted);font-size:13px}
+.f27-field-guide{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.f27-field-guide li{background:var(--card);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.4}
+.f27-field-guide b{color:var(--gold)}
+.f27-field-guide span{color:var(--muted)}
+
+/* ---- Compact applicant card, one-tap status, screening, edit-weights button ---- */
+.f27 .f27-acard{gap:8px;padding:10px 12px}
+.f27-acard-top{display:flex;align-items:center;gap:6px}
+.f27 .f27-pick-sm{display:flex;align-items:center;justify-content:center;width:44px;min-height:44px;flex:none}
+.f27 .f27-pick-sm input{width:20px;height:20px}
+.f27 .f27-aexpand{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:10px;background:none;border:0;color:inherit;text-align:left;cursor:pointer;padding:0}
+.f27 .f27-aexpand .f27-aname{flex:1;min-width:0}
+.f27 .f27-aexpand .f27-aname small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.f27 .f27-aexpand .f27-ascore{flex:none;text-align:right}
+.f27 .f27-aexpand .f27-ascore b{font-size:26px;line-height:1}
+.f27 .f27-aexpand .f27-ascore small{font-size:10.5px}
+.f27 .f27-status3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.f27 .f27-status3 button{min-height:44px;border:1.5px solid #3a4655;border-radius:12px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.f27 .f27-status3 button[aria-pressed=true][data-set=shortlisted]{background:var(--ok);border-color:var(--ok);color:#10201a}
+.f27 .f27-status3 button[aria-pressed=true][data-set=waitlisted]{background:var(--gold);border-color:var(--gold);color:#17212c}
+.f27 .f27-status3 button[aria-pressed=true][data-set=rejected]{background:#d66e5a;border-color:#d66e5a;color:#2b100b}
+.f27-rescue{color:#f2d9a0;background:rgba(214,183,124,.14);border-color:rgba(214,183,124,.5)}
+.f27-adetail{display:grid;gap:10px;border-top:1px solid #2a3544;padding-top:10px}
+.f27-bdhead{font-size:13px}
+.f27-editw{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--gold);background:rgba(214,183,124,.12);color:var(--gold);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.f27-screen{display:grid;gap:8px;background:var(--card);border-radius:14px;padding:12px}
+.f27-screen h4,.f27-stephead{margin:0;font-size:14px;color:var(--gold)}
+.f27-screen p{margin:0;font-size:13px}
+.f27-rescuelist{margin:0;padding-left:18px;font-size:13px;color:var(--muted)}

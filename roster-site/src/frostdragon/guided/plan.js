@@ -16,6 +16,8 @@ export const OBJECTIVE_CATALOG = [
 ]
 export const DEFAULT_OBJECTIVES = OBJECTIVE_CATALOG.slice(0, 4).map(({ id, name, kind }) => ({ id, name, kind }))
 export const CAPACITY_PER_ALLIANCE = 60 // fixed event rule: maximum players one alliance can field
+export const MAX_ALLIANCES = 5 // up to five alliances can enter; names beyond the supplied ones are placeholders the organiser can ignore
+export const padAllianceOptions = list => { const out = [...list]; while (out.length < MAX_ALLIANCES) out.push(`Alliance ${out.length + 1}`); return out }
 export const SUPPORT_KEYS = ['dragonite', 'reinforcements', 'flexible', 'personalPoints']
 
 export function createPlan(parsed, datasetKey) {
@@ -24,7 +26,7 @@ export function createPlan(parsed, datasetKey) {
     version: 1, revision: 0, datasetKey,
     event: {
       applicantId: e.applicantId, date: e.date, battle: e.battle, alliances: e.alliances, primary: e.alliances[0],
-      capacity: CAPACITY_PER_ALLIANCE, allianceOptions: [...e.alliances], targetParticipants: e.targetParticipants, targetLeaders: e.targetLeaders,
+      capacity: CAPACITY_PER_ALLIANCE, allianceOptions: padAllianceOptions(e.alliances), targetParticipants: e.targetParticipants, targetLeaders: e.targetLeaders,
       minNorah: Math.min(e.targetParticipants, 3 * Math.max(1, e.targetLeaders)), norahPerRally: 3,
       joinersPerTeam: 0, supportMinimum: 0,
       deadlines: { signup: e.battle.start - 6 * 86400000, dispatch: e.battle.start - 86400000, battle: e.battle.start },
@@ -631,7 +633,7 @@ export function migratePlan(plan) {
   sel.waitlist = [...wait]
   delete next.event.reservesTarget
   next.event.capacity = CAPACITY_PER_ALLIANCE
-  next.event.allianceOptions ??= [...next.event.alliances]
+  next.event.allianceOptions = padAllianceOptions(next.event.allianceOptions ?? next.event.alliances)
   for (const k of ['attendance', 'norah', 'voice']) delete next.weights?.[k]
   return { plan: next, notes }
 }

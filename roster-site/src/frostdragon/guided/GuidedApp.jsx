@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PlanContext } from './context.js'
-import { applyToHistory, createHistory, createPlan, migratePlan, redo, undo, reduce } from './plan.js'
+import { applyToHistory, createHistory, createPlan, migratePlan, padAllianceOptions, redo, undo, reduce } from './plan.js'
 import { parseApplicantFile } from './fixture.js'
 import { scoreAll } from './scoring.js'
 import { analyse } from './readiness.js'
@@ -69,6 +69,7 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
             const m = migratePlan(saved)
             current = { ...m.plan, migrationNotes: m.notes }
           } else if (saved.event && !saved.event.allianceOptions) current = migratePlan(saved).plan
+          if (current.event?.allianceOptions && current.event.allianceOptions.length < 5) current = { ...current, event: { ...current.event, allianceOptions: padAllianceOptions(current.event.allianceOptions) } }
           if (live) setHistory(createHistory(current)); return
         }
         const file = initialFile ?? (await DATASETS[dataset].load()).default
