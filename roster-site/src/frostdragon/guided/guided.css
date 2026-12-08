@@ -585,3 +585,72 @@ body.f27-dragging *{cursor:grabbing!important}
 .f27-page{box-sizing:border-box;min-width:0}
 .f27-page{grid-template-columns:minmax(0,1fr)}.f27-tabs button{padding:0 8px;font-size:14px}
 @media(max-width:420px){.f27-tabs{flex-wrap:wrap;justify-content:flex-start;gap:4px}}
+
+/* ---- Scale pass: Registration matches the type and control scale of the other tabs ---- */
+.f27-page{padding-left:0;padding-right:0}
+.f27 .f27-sec{padding:18px 0;gap:12px}
+.f27-sec h3{font-size:18px;letter-spacing:-.2px}
+.f27-nav .f27-back,.f27-nav .f27-help{font-size:14px}
+.f27-eyebrow{font-size:12px;margin-top:10px}
+.f27-title{margin-top:8px}
+.f27-purpose{font-size:14px;margin-top:6px}
+.f27-rule{margin:14px 0 0}
+.f27-stack{gap:16px}
+.f27-q{font-size:14px;margin-bottom:10px}
+.f27-tiles{gap:8px}
+.f27-tile{min-height:44px;font-size:16px;border-radius:12px}
+.f27-capcard{padding:14px 16px;border-radius:16px}
+.f27-capnum b{font-size:28px}
+.f27-capnum span,.f27-capnum em{font-size:13px}
+.f27-capbars span{font-size:13px}
+.f27-capbars i{height:6px}
+.f27-pillfield{font-size:13px;gap:8px}
+.f27-pillfield input,.f27-field.f27-pillfield input{min-height:44px;font-size:15px;padding:0 16px}
+.f27-pillfield small{font-size:12.5px}
+.f27-pillbtn{min-height:44px;font-size:14px;padding:0 16px}
+.f27-two{gap:12px}
+.f27-wbar{height:6px;gap:4px}
+.f27-wlegend{font-size:14px;gap:12px}
+.f27-wlegend i{width:8px;height:8px}
+.f27-prog{gap:16px 16px}
+.f27-prog b{font-size:26px}
+.f27-prog i{font-size:14px}
+.f27-prog span{font-size:13px;margin-top:4px}
+.f27-cta2{min-height:48px;font-size:15px;border-radius:12px;padding:0 18px}
+.f27-tabs button{font-size:13px;padding:0 8px;min-height:44px}
+.f27-viewtabs button{font-size:14px;min-height:44px}
+.f27-viewtabs{gap:18px}
+.f27-undo2{font-size:13px;padding:0 14px}
+.f27-searchrow{gap:10px}
+.f27 .f27-searchrow input[type=search]{min-height:44px;font-size:14px;padding:0 16px}
+.f27-filterbtn{width:48px;min-height:44px}
+.f27-sortrow select{min-height:44px;font-size:14px;padding:0 40px 0 16px}
+.f27 .f27-acard{padding:16px;gap:14px;border-radius:16px}
+.f27-acard-top{gap:12px}
+.f27-avatar-lg{width:40px;height:40px}
+.f27-aname b{font-size:16px}
+.f27-aname small{font-size:12.5px}
+.f27-ascore b{font-size:28px}
+.f27-ascore i{font-size:12px}
+.f27-ascore small{font-size:12px}
+.f27-agrid{gap:12px 14px}
+.f27-agrid dt{font-size:12.5px}
+.f27-agrid dd{font-size:15px;margin-top:2px}
+.f27-res{gap:2px 12px}
+.f27-tierchips{gap:8px}
+.f27-tchip{min-height:36px;padding:0 12px;font-size:13px;border-radius:10px}
+.f27-quals{font-size:13px;gap:6px 14px}
+.f27-bdtoggle{min-height:44px;font-size:14px}
+.f27-breakdown{gap:12px}
+.f27-brow{gap:8px}
+.f27-brow>div{font-size:13px}
+.f27-hdetail{font-size:12.5px;gap:6px}
+.f27-why{font-size:12.5px}
+.f27-acard-actions{gap:10px;padding-top:12px}
+.f27-acard-actions label{font-size:12px}
+.f27-acard-actions select{font-size:13px;min-height:44px;padding:0 12px}
+.f27-acard-actions .f27-lock{font-size:13px;min-height:44px}
+.f27-criteria-list{font-size:14px}
+.f27-assess{font-size:14px}
+.f27-page[data-page=selection]{max-width:720px}
+@media(min-width:900px){.f27-prog b{font-size:28px}}

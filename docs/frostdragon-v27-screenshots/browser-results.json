@@ -303,7 +303,7 @@
     {
       "name": "Applicant cards stay compact with the breakdown collapsed (<= 850px at 390 wide)",
       "ok": true,
-      "detail": "777px"
+      "detail": "538px"
     },
     {
       "name": "Score breakdown is collapsed until asked",
