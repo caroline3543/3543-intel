@@ -157,13 +157,35 @@ export function DropZone({ id, props, over, title, count, children, empty, class
 }
 
 // Phone and iPad path: pick a destination from a large list instead of dragging.
-export function DestinationSheet({ title, destinations, onPick, onClose }) {
+export function DestinationSheet({ title, destinations, onPick, onClose, returnTo }) {
   const [q, setQ] = useState('')
-  useEffect(() => { const k = e => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
+  const box = useRef(null)
+  // A modal dialog: Tab stays inside, the page behind is inert, Escape closes, and focus goes back where it was.
+  useEffect(() => {
+    const previous = returnTo?.current ?? document.activeElement
+    const root = document.getElementById('root')
+    if (root) root.inert = true
+    const keys = e => {
+      if (e.key === 'Escape') return onClose()
+      if (e.key !== 'Tab' || !box.current) return
+      const items = [...box.current.querySelectorAll('button:not([disabled]),input,select,a[href]')]
+      if (!items.length) return
+      const first = items[0], last = items[items.length - 1]
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
+    window.addEventListener('keydown', keys)
+    return () => {
+      window.removeEventListener('keydown', keys)
+      if (root) root.inert = false
+      const target = document.contains(previous) && previous !== document.body ? previous : document.getElementById('f27-content')
+      target?.focus?.()
+    }
+  }, [onClose])
   const shown = destinations.filter(d => !q || `${d.group} ${d.label}`.toLowerCase().includes(q.toLowerCase()))
   const groups = [...new Set(shown.map(d => d.group))]
   return createPortal(<div className="f27 f27-sheet-backdrop" onClick={onClose}>
-    <div className="f27-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}>
+    <div className="f27-sheet" ref={box} role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}>
       <div className="f27-sheet-head"><h3>{title}</h3><button type="button" className="f27-btn" onClick={onClose} autoFocus>Close</button></div>
       {destinations.length > 8 && <input type="search" className="f27-sheet-search" placeholder="Find a team or objective…" aria-label="Find a destination" value={q} onChange={e => setQ(e.target.value)}/>}
       {groups.map(g => <section key={g}><h4>{g}</h4>
@@ -175,13 +197,14 @@ export function DestinationSheet({ title, destinations, onPick, onClose }) {
 
 export function SelectionTray({ selected, names, onClear, children, destinations, onPick, moveTitle = 'Move to…' }) {
   const [sheet, setSheet] = useState(false)
+  const opener = useRef(null)
   if (!selected.length) return null
   return <div className="f27-tray" role="region" aria-label="Selected players">
     <div><b>{selected.length} selected</b><small>{names.slice(0, 3).join(', ')}{names.length > 3 ? ` +${names.length - 3}` : ''}</small></div>
     <div className="f27-tray-actions">
-      {destinations && <button type="button" className="f27-btn f27-primary" onClick={() => setSheet(true)}>{moveTitle}</button>}
+      {destinations && <button type="button" className="f27-btn f27-primary" onClick={() => { opener.current = document.activeElement; setSheet(true) }}>{moveTitle}</button>}
       {children}<button type="button" className="f27-btn" onClick={onClear}>Clear</button></div>
-    {sheet && <DestinationSheet title={`Move ${selected.length === 1 ? names[0] : `${selected.length} players`} to…`} destinations={destinations} onClose={() => setSheet(false)} onPick={d => { setSheet(false); onPick(d) }}/>}
+    {sheet && <DestinationSheet title={`Move ${selected.length === 1 ? names[0] : `${selected.length} players`} to…`} destinations={destinations} returnTo={opener} onClose={() => setSheet(false)} onPick={d => { setSheet(false); onPick(d) }}/>}
   </div>
 }
 

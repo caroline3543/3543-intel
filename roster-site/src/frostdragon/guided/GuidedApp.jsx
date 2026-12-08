@@ -113,6 +113,7 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
 
   return <PlanContext.Provider value={ctx}>
     <div className="f27">
+      <a className="f27-skip" href="#f27-content" onClick={ev => { ev.preventDefault(); document.getElementById('f27-content')?.focus() }}>Skip to the planning workspace</a>
       <header className="f27-header">
         <div className="f27-brand">
           <div>
@@ -129,9 +130,10 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
         </div>
         <StepperBar rows={stages.rows} current={view} onOpen={open}/>
       </header>
-      <main>
+      {/* The page shell already provides the single <main> landmark. */}
+      <div id="f27-content" tabIndex={-1} aria-label="Planning workspace" role="region">
         <Screen stage={stage}/>
-      </main>
+      </div>
       <Toast toast={toast} onClose={() => setToast(null)} onUndo={() => { setHistory(undo); setToast(null) }}/>
     </div>
   </PlanContext.Provider>

@@ -196,6 +196,46 @@
       "detail": "Atlas's team -> Aurelius's team"
     },
     {
+      "name": "[a11y] Exactly one main landmark",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[a11y] First Tab stop is a skip link",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[a11y] Enter on a player card selects it (keyboard)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[a11y] Modal sheet traps Tab focus",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[a11y] Page behind the sheet is inert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[a11y] Escape closes the sheet and returns focus to the button that opened it",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[a11y] No horizontal scroll at 640px (200% zoom / reflow)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[a11y] No horizontal scroll at 320px (200% zoom / reflow)",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "Reading mode shows the guide text",
       "ok": true,
       "detail": ""

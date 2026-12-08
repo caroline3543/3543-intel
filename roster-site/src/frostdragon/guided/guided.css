@@ -173,3 +173,8 @@ body.f27-dragging *{cursor:grabbing!important}
 
 .f27-sheet-backdrop{z-index:80}.f27-sheet{color:#fff;font-family:system-ui,-apple-system,sans-serif}
 .f27.f27-sheet-backdrop{max-width:none;margin:0;padding:0}
+
+.f27-skip{position:absolute;left:8px;top:-60px;z-index:90;padding:12px 16px;border-radius:10px;background:var(--gold);color:#142436;font-weight:700;text-decoration:none}
+.f27-skip:focus{top:8px}
+#f27-content:focus{outline:none}
+.f27 :focus-visible,.f27-sheet :focus-visible{outline:3px solid var(--gold);outline-offset:2px}

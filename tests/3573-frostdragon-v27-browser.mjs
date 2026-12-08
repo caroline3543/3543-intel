@@ -219,6 +219,33 @@ for (const [label, vp] of [['phone', { width: 390, height: 844 }], ['ipad', { wi
   await ctx.close()
 }
 
+// Accessibility: keyboard, landmarks, modal focus handling, reflow.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const page = await ctx.newPage()
+  page.on('pageerror', e => consoleErrors.push(e.message))
+  await page.goto(`${BASE}/frostdragon-preview.html?dataset=180`); await page.evaluate(() => localStorage.clear()); await page.reload()
+  check('[a11y] Exactly one main landmark', (await page.locator('main').count()) === 1)
+  await page.keyboard.press('Tab')
+  check('[a11y] First Tab stop is a skip link', /Skip to/.test(await page.evaluate(() => document.activeElement.textContent)))
+  await page.click('text=Start: Select participants'); await page.click('button:has-text("Recommend shortlist")'); await page.click('button:has-text("Approve participants and reserves")')
+  await page.click('button:has-text("Next: Assign rally leaders")'); await page.click('button:has-text("Suggest leaders")')
+  await page.locator('[aria-label="Unassigned leaders"] .f27-row article > div > button').first().focus()
+  await page.keyboard.press('Enter')
+  check('[a11y] Enter on a player card selects it (keyboard)', (await page.locator('.f27-row.is-selected').count()) === 1)
+  const opener = page.locator('.f27-tray button:has-text("Assign to a job")')
+  await opener.focus(); await page.keyboard.press('Enter'); await page.waitForSelector('.f27-sheet')
+  let escaped = false
+  for (let i = 0; i < 40; i++) { await page.keyboard.press('Tab'); if (!(await page.evaluate(() => !!document.activeElement.closest('[role=dialog]')))) { escaped = true; break } }
+  check('[a11y] Modal sheet traps Tab focus', !escaped)
+  check('[a11y] Page behind the sheet is inert', await page.evaluate(() => document.getElementById('root').inert === true))
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150)
+  check('[a11y] Escape closes the sheet and returns focus to the button that opened it', (await page.locator('.f27-sheet').count()) === 0 && /Assign to a job/.test(await page.evaluate(() => document.activeElement.textContent)))
+  for (const w of [640, 320]) { await page.setViewportSize({ width: w, height: 800 }); await page.waitForTimeout(150)
+    check(`[a11y] No horizontal scroll at ${w}px (200% zoom / reflow)`, (await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0) }
+  await ctx.close()
+}
+
 // Reading mode must not lose the user's place, filters or selection.
 {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
