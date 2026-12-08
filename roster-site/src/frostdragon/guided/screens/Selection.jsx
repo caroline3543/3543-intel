@@ -51,6 +51,7 @@ function Targets({ plan, act }) {
 export function Selection({ stage }) {
   const { plan, act, say, scores, derived, mode, open, reading, setReading, stages } = usePlan()
   const [tab, setTab] = useState('participants')
+  const [limit, setLimit] = useState(30)
   const [query, setQuery] = useState('')
   const [only, setOnly] = useState({ leaders: false, norah: false, gaps: false })
   const [sort, setSort] = useState('suitability')
@@ -121,7 +122,7 @@ export function Selection({ stage }) {
         <label className="f27-check"><input type="checkbox" checked={only.gaps} onChange={ev => setOnly(o => ({ ...o, gaps: ev.target.checked }))}/>Missing details</label>
       </div>
       <p role="status" className="f27-muted">{visible.length} shown</p>
-      {visible.map(p => {
+      {visible.slice(0, limit).map(p => {
         const score = scores.get(p.id)
         const reasons = reasonRows(p.id)
         return <PlayerRow key={p.id} player={p} battle={e.battle} score={score} selected={mover.selected.includes(p.id)} onToggle={() => mover.toggle(p.id)}
@@ -139,6 +140,7 @@ export function Selection({ stage }) {
             <option value="participant">Participant</option><option value="reserve">Reserve</option><option value="out">Not selected</option></select></label>
         </PlayerRow>
       })}
+      {visible.length > limit && <button type="button" className="f27-btn" onClick={() => setLimit(l => l + 30)}>Show 30 more ({visible.length - limit} left)</button>}
     </section>
     <SelectionTray selected={mover.selected} names={mover.selected.map(id => derived.byId.get(id)?.username)} onClear={mover.clear}>
       <button type="button" className="f27-btn" onClick={() => mover.moveSelected('participant')}>Make participants</button>

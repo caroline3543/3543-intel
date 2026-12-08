@@ -135,3 +135,27 @@ test('Tyrant candidate who does not lead the Capital raises an ackable warning',
   assert.equal(analyse(plan).exceptions.some(e => e.key.startsWith('tyrant:')), false)
   assert.throws(() => step(plan, 'setTyrantCandidate', 'nobody'), /approved participant/)
 })
+
+test('presets are editable starting points and keep archived work', () => {
+  let plan = apply(approved(), suggestLeaders(approved()).proposals)
+  const spire = plan.leaders['spire-1'].primary
+  const sp = step(plan, 'applyPreset', 'points')
+  assert.deepEqual(sp.objectives, [])
+  assert.equal(sp.support.personalPoints, true)
+  assert.ok(sp.inactive['spire-1'], 'work archived, not deleted')
+  const back = step(sp, 'applyPreset', 'both')
+  assert.equal(back.leaders['spire-1'].primary, spire)
+  assert.deepEqual(step(plan, 'applyPreset', 'spires').objectives.map(o => o.id), ['spire-1', 'spire-2', 'spire-3', 'spire-4'])
+  assert.throws(() => step(plan, 'applyPreset', 'nope'), /Unknown preset/)
+})
+test('spire target alliance and optional locations are validated, never assumed', () => {
+  const plan = approved()
+  assert.deepEqual(plan.locations, { map: {}, evidence: '' })
+  const t = step(plan, 'setSpireTarget', { objectiveId: 'spire-2', alliance: plan.event.alliances[1] })
+  assert.equal(t.spireTargets['spire-2'], plan.event.alliances[1])
+  assert.throws(() => step(plan, 'setSpireTarget', { objectiveId: 'capital', alliance: plan.event.alliances[0] }), /Only spires/)
+  assert.throws(() => step(plan, 'setSpireTarget', { objectiveId: 'spire-1', alliance: 'ZZZ' }), /participating/)
+  assert.throws(() => step(plan, 'setLocations', { map: { 'spire-1': 'North', 'spire-2': 'North' }, evidence: 'x' }), /one spire only/)
+  assert.throws(() => step(plan, 'setLocations', { map: { 'spire-1': 'North' }, evidence: '' }), /evidence/)
+  assert.equal(step(plan, 'setLocations', { map: { 'spire-1': 'North' }, evidence: 'map v1' }).locations.map['spire-1'], 'North')
+})

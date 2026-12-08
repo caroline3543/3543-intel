@@ -1,12 +1,13 @@
 import { useMemo, useRef, useState } from 'react'
 import { usePlan } from '../context.js'
-import { Chip, DropZone, Page, PlayerRow, SelectionTray, useMover, fixed1 } from '../ui.jsx'
+import { Chip, DropZone, Page, PlayerRow, SelectionTray, useMover, useWide, fixed1 } from '../ui.jsx'
 import { suggestTeams, applyTeamSuggestion } from '../suggest.js'
 
 const TEAM_CLASS = i => `f27-team-${i % 4}`
 
 export function Teams({ stage }) {
   const { plan, act, actFn, say, derived, analysis, scores, mode, open, reading, setReading } = usePlan()
+  const wide = useWide()
   const [collapsed, setCollapsed] = useState({})
   const [attention, setAttention] = useState(false)
   const [dedicated, setDedicated] = useState(1)
@@ -23,6 +24,7 @@ export function Teams({ stage }) {
   for (const x of analysis.exceptions) if (!x.acknowledged && x.key.startsWith('short-team:')) needs.add(x.key.split(':')[1])
   const shown = attention ? leaders.filter(id => needs.has(id)) : leaders
   const unplacedReserves = derived.unusedReserves.map(id => byId.get(id))
+  const [showPool, setShowPool] = useState(false)
   const unallocated = derived.unallocated.map(id => byId.get(id))
   const sharedBy = alliance => Object.entries(plan.shared).filter(([, a]) => a === alliance).map(([id]) => byId.get(id))
   const destinations = useMemo(() => [
@@ -75,7 +77,8 @@ export function Teams({ stage }) {
     <div className="f27-three">
       <div className="f27-list" style={{ alignContent: 'start' }}>
         <DropZone id="pool" over={mover.over} props={mover.zoneProps('pool', { kind: 'pool' })} title="Unallocated" count={unallocated.length} empty="Everyone selected is on a team.">
-          {unallocated.length ? <div className="f27-list">{unallocated.map(p => card(p, 'pool'))}</div> : null}</DropZone>
+          {unallocated.length ? <div className="f27-list">{(showPool ? unallocated : unallocated.slice(0, 12)).map(p => card(p, 'pool'))}
+            {unallocated.length > 12 && <button type="button" className="f27-btn f27-quiet" onClick={() => setShowPool(v => !v)}>{showPool ? 'Show fewer' : `Show ${unallocated.length - 12} more`}</button>}</div> : null}</DropZone>
         {unplacedReserves.length > 0 && <DropZone id="reserves" over={mover.over} props={mover.zoneProps('reserves', { kind: 'pool' })} title="Reserves not yet used" count={unplacedReserves.length}>
           <div className="f27-list">{unplacedReserves.map(p => card(p, 'pool'))}</div></DropZone>}
         {[...e.alliances, ''].map(a => <DropZone key={a || 'later'} id={`shared:${a}`} over={mover.over} props={mover.zoneProps(`shared:${a}`, { kind: 'shared', alliance: a || null })} title={`Shared support · ${a || 'alliance not set'}`} count={sharedBy(a || null).length} empty={a ? 'Stays in this alliance when teams move.' : null}>
@@ -88,7 +91,7 @@ export function Teams({ stage }) {
           const t = plan.teams[leaderId]
           const leader = byId.get(leaderId)
           const objectives = plan.objectives.filter(o => { const l = plan.leaders[o.id]; return l && (l.primary === leaderId || l.handovers.some(h => h.leaderId === leaderId) || l.flexible.includes(leaderId)) }).map(o => o.name)
-          const closed = collapsed[leaderId]
+          const closed = collapsed[leaderId] ?? (!wide && shown.length > 6 && i >= 3)
           return <section key={leaderId} ref={el => { refs.current[leaderId] = el }} tabIndex={-1} className={`f27-card f27-team ${TEAM_CLASS(leaders.indexOf(leaderId))}`} aria-label={`${leader.username}'s team`}>
             <header className="f27-actions" style={{ justifyContent: 'space-between' }}>
               <div><h3>{leader.username}'s team {needs.has(leaderId) && <Chip kind="warn">Needs attention</Chip>}</h3><small>{objectives.join(', ')}{t.alliance ? ` · ${t.alliance}` : ''}</small></div>

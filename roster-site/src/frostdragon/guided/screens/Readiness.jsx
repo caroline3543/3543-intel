@@ -19,6 +19,31 @@ function Repairs({ exception, plan, act, actFn, say, reduce, onDone }) {
   </div>
 }
 
+const STAGE_WORD = { objectives: 'leadership', alliances: 'allocation', selection: 'participants', strategy: 'strategy' }
+
+// Identical blocking errors (for example nine unplaced teams) collapse into one card with the full list one tap away.
+function GroupCard({ items, ctx }) {
+  const x = items[0]
+  return <article className="f27-exception" data-sev={x.severity}>
+    <span className="f27-sev">Blocking error · {items.length} issues</span>
+    <h4>{items.length} {x.key.startsWith('unplaced:') ? 'teams are not in an alliance' : 'similar problems'}</h4>
+    <p><b>Why it matters:</b> {x.why}</p>
+    <p><b>What to do:</b> {x.action}</p>
+    <details className="f27-disc"><summary>Show all {items.length}</summary><ul>{items.map(i => <li key={i.key}>{i.title}</li>)}</ul></details>
+    <div className="f27-actions"><button type="button" className="f27-btn" onClick={() => ctx.open(x.stage)}>Open {STAGE_WORD[x.stage] ?? x.stage}</button></div>
+  </article>
+}
+function groupErrors(list) {
+  const by = new Map()
+  for (const x of list) if (x.severity === 'error' && !x.ackable && !x.acknowledged) { const k = `${x.stage}|${x.why}`; by.set(k, [...(by.get(k) ?? []), x]) }
+  const grouped = new Set(); const out = []
+  for (const x of list) {
+    const k = `${x.stage}|${x.why}`; const g = by.get(k)
+    if (g && g.length >= 3 && g.includes(x)) { if (!grouped.has(k)) { grouped.add(k); out.push({ group: g }) } } else out.push({ one: x })
+  }
+  return out
+}
+
 function ExceptionCard({ x, ctx }) {
   const { plan, act, say, open } = ctx
   const [mode, setMode] = useState(null)
@@ -33,7 +58,7 @@ function ExceptionCard({ x, ctx }) {
     {x.acknowledged && <p><small>Accepted by {x.acknowledged.actor}: “{x.acknowledged.reason}”</small></p>}
     <div className="f27-actions">
       {x.key.startsWith('norah:') && !x.acknowledged && <button type="button" className="f27-btn f27-primary" onClick={() => setMode(mode === 'repair' ? null : 'repair')} aria-expanded={mode === 'repair'}>Find missing joiners</button>}
-      {x.stage !== 'readiness' && <button type="button" className="f27-btn" onClick={() => open(x.stage)}>Open {x.stage === 'objectives' ? 'leaders' : x.stage}</button>}
+      {x.stage !== 'readiness' && <button type="button" className="f27-btn" onClick={() => open(x.stage)}>Open {STAGE_WORD[x.stage] ?? x.stage}</button>}
       {x.ackable && !x.acknowledged && <button type="button" className="f27-btn" onClick={() => setMode(mode === 'ack' ? null : 'ack')} aria-expanded={mode === 'ack'}>Accept with a reason</button>}
       {x.acknowledged && <button type="button" className="f27-btn f27-quiet" onClick={() => ctx.act('withdrawAcknowledgement', x.key)}>Withdraw</button>}
     </div>
@@ -65,7 +90,7 @@ export function Readiness({ stage }) {
     <section aria-label="Problems" className="f27-list">
       <h3>{shown.length ? `${summary.errors} blocking · ${summary.unresolved} to review · ${summary.acknowledged} accepted` : 'No problems found'}</h3>
       {!shown.length && Object.keys(plan.teams).length > 0 && <p className="f27-delta-up">✓ The plan works for the whole battle on the evidence you have.</p>}
-      {shown.map(x => <ExceptionCard key={x.key} x={x} ctx={ctx}/>)}
+      {groupErrors(shown).map(g => g.group ? <GroupCard key={g.group[0].key} items={g.group} ctx={ctx}/> : <ExceptionCard key={g.one.key} x={g.one} ctx={ctx}/>)}
       {info.length > 0 && <details className="f27-how"><summary>{info.length} for information</summary><div className="f27-list" style={{ paddingBottom: 12 }}>{info.map(x => <ExceptionCard key={x.key} x={x} ctx={ctx}/>)}</div></details>}
     </section>
 

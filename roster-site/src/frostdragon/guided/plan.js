@@ -5,14 +5,14 @@ import { sumTierPower, isHelios } from './tiers.js'
 // so a change here updates every stage. Actions are pure: they return a new plan or throw
 // an Error with a plain-language message and leave the old plan untouched.
 
-export const STAGES = ['selection', 'objectives', 'teams', 'alliances', 'readiness', 'approval']
+export const STAGES = ['strategy', 'selection', 'objectives', 'teams', 'alliances', 'readiness', 'approval']
 // V2.6 mechanics are provisional: names, buffs and durations come from the handover and are not yet verified in-game.
 export const OBJECTIVE_CATALOG = [
-  { id: 'capital', name: 'Capital', kind: 'capital', buff: 'Occupation credit and the Tyrant path', duration: 'Whole battle', beneficiary: 'The occupying alliance', purpose: 'Required to claim the Tyrant.' },
-  { id: 'spire-1', name: 'Spire 1 (Life)', kind: 'spire', buff: 'Life buff (provisional)', duration: 'Unverified', beneficiary: 'Alliance of the spire\'s primary leader team', purpose: 'Potential alliance-wide buff.' },
-  { id: 'spire-2', name: 'Spire 2 (Shield)', kind: 'spire', buff: 'Shield buff (provisional)', duration: 'Unverified', beneficiary: 'Alliance of the spire\'s primary leader team', purpose: 'Potential alliance-wide buff.' },
-  { id: 'spire-3', name: 'Spire 3 (Dragonbane)', kind: 'spire', buff: 'Dragonbane buff (provisional)', duration: 'Unverified', beneficiary: 'Alliance of the spire\'s primary leader team', purpose: 'Potential alliance-wide buff.' },
-  { id: 'spire-4', name: 'Spire 4 (Blade)', kind: 'spire', buff: 'Blade buff (provisional)', duration: 'Unverified', beneficiary: 'Alliance of the spire\'s primary leader team', purpose: 'Potential alliance-wide buff.' },
+  { id: 'capital', name: 'Capital', kind: 'capital', buff: 'Tyrant title · personal rewards', duration: 'Whole battle', beneficiary: 'The occupying alliance', purpose: 'Required to claim the Tyrant.' },
+  { id: 'spire-1', name: 'Life Spire', kind: 'spire', stat: 'Health', color: '#91cbb2', blurb: 'Improve troop survivability.', detail: 'Useful for sustained combat and holding objectives.', buff: '+20% Health', duration: '30 min', beneficiary: 'alliance-wide', purpose: 'Potential alliance-wide buff.' },
+  { id: 'spire-2', name: 'Shield Spire', kind: 'spire', stat: 'Defence', color: '#91b5df', blurb: 'Strengthen troop defence.', detail: 'Useful when defending against repeated rallies.', buff: '+20% Defence', duration: '30 min', beneficiary: 'alliance-wide', purpose: 'Potential alliance-wide buff.' },
+  { id: 'spire-3', name: 'Dragonbane Spire', kind: 'spire', stat: 'Lethality', color: '#d8a0a0', blurb: 'Increase troop lethality.', detail: 'Useful for offensive combat.', buff: '+20% Lethality', duration: '30 min', beneficiary: 'alliance-wide', purpose: 'Potential alliance-wide buff.' },
+  { id: 'spire-4', name: 'Blade Spire', kind: 'spire', stat: 'Attack', color: '#d6b77c', blurb: 'Increase troop attack.', detail: 'Useful for offensive rallies.', buff: '+20% Attack', duration: '30 min', beneficiary: 'alliance-wide', purpose: 'Potential alliance-wide buff.' },
 ]
 export const DEFAULT_OBJECTIVES = OBJECTIVE_CATALOG.slice(0, 4).map(({ id, name, kind }) => ({ id, name, kind }))
 export const SUPPORT_KEYS = ['dragonite', 'reinforcements', 'flexible', 'personalPoints']
@@ -32,6 +32,8 @@ export function createPlan(parsed, datasetKey) {
     weights: { ...DEFAULT_WEIGHTS }, healingTargets: { ...DEFAULT_HEALING_TARGETS }, strategy: 'primary',
     selection: { participants: [], reserves: [], reasons: {}, approved: false, kept: [], excluded: [] },
     objectives: DEFAULT_OBJECTIVES.map(o => ({ ...o })),
+    spireTargets: {},     // spire objectiveId -> target alliance (who the spire buff is for)
+    locations: { map: {}, evidence: '' }, // optional verified compass positions; never defaulted
     inactive: {},         // objectiveId -> { cfg, teams } archived when an objective is switched off
     support: { dragonite: false, reinforcements: false, flexible: false, personalPoints: false },
     tyrant: { primaryAlliance: e.alliances[0], candidateId: null },
@@ -255,6 +257,43 @@ export const actions = {
     if (new Set(numbers).size !== numbers.length) fail('Each spire can be chosen once.')
     let next = plan
     for (let n = 1; n <= 4; n++) next = actions.setObjectiveActive(next, `spire-${n}`, numbers.includes(n))
+    return next
+  },
+  setTyrantAlliance(plan, alliance) {
+    assertEditable(plan)
+    if (!plan.event.alliances.includes(alliance)) fail('Choose one of the participating alliances.')
+    const next = clone(plan)
+    next.tyrant = { ...(next.tyrant ?? {}), primaryAlliance: alliance, candidateId: next.tyrant?.candidateId ?? null }
+    return bumpAfter(next, `Capital alliance set to ${alliance}`)
+  },
+  setSpireTarget(plan, { objectiveId, alliance }) {
+    assertEditable(plan)
+    if (!/^spire-\d$/.test(objectiveId)) fail('Only spires have a target alliance.')
+    if (!plan.event.alliances.includes(alliance)) fail('Choose one of the participating alliances.')
+    const next = clone(plan)
+    next.spireTargets = { ...(next.spireTargets ?? {}), [objectiveId]: alliance }
+    return bumpAfter(next, `${objectiveOf(plan, objectiveId).name} targets ${alliance}`)
+  },
+  // Optional, evidence-labelled compass positions. Each direction can be used once; nothing is assumed.
+  setLocations(plan, { map, evidence }) {
+    assertEditable(plan)
+    const dirs = ['North', 'East', 'South', 'West']
+    const vals = Object.values(map ?? {}).filter(Boolean)
+    if (vals.some(d => !dirs.includes(d))) fail('Choose North, East, South or West.')
+    if (new Set(vals).size !== vals.length) fail('Each direction can be used for one spire only.')
+    if (vals.length && !String(evidence ?? '').trim()) fail('Add an evidence reference (a screenshot or game version) before saving locations.')
+    const next = clone(plan)
+    next.locations = { map: { ...map }, evidence: String(evidence ?? '').trim() }
+    return bumpAfter(next, 'Battlefield locations recorded')
+  },
+  // Presets are editable starting points, not recommendations. Returns the same plan if nothing would change.
+  applyPreset(plan, preset) {
+    assertEditable(plan)
+    const want = { capital: { capital: true, spires: [] }, both: { capital: true, spires: [1, 2, 3, 4] }, spires: { capital: false, spires: [1, 2, 3, 4] }, points: { capital: false, spires: [], personalPoints: true } }[preset]
+    if (!want) fail('Unknown preset.')
+    let next = actions.setObjectiveActive(plan, 'capital', want.capital)
+    next = actions.setSpires(next, want.spires)
+    if (want.personalPoints) next = actions.setSupport(next, { personalPoints: true })
     return next
   },
   setSupport(plan, patch) {

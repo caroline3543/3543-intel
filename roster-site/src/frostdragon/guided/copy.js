@@ -1,12 +1,20 @@
 // Canonical copy from the V2.7 copy contract (09_COPY_AND_GUIDANCE.md). Every page guide has
 // purpose, ordered actions, feature definitions, "finished when" and the next step.
 export const GUIDES = {
+  strategy: {
+    title: 'Define battle strategy',
+    purpose: 'Choose your objectives and strategic priorities.',
+    steps: ['Tick every objective you want to attack. The Capital and each spire are independent.', 'Open Objective details to see the buff, how long it lasts and who benefits.', 'If you attack the Capital, choose the primary alliance and, if you know, a preferred Tyrant candidate.', 'Tick any extra jobs the alliance needs, such as Dragonite or personal points.', 'Select Confirm strategy.'],
+    defs: [['Objective', 'Something the alliance attacks: the Capital or a spire.'], ['Spire buff', 'A potential alliance-wide bonus. Buffs are not guaranteed or necessarily simultaneous. Details are provisional until verified in game.'], ['Tyrant candidate', 'Who you hope will claim the Tyrant title. Occupation credit goes to the rally captain.']],
+    finished: 'At least one objective or support job is chosen.',
+    next: 'Select participants.',
+  },
   home: {
     title: 'Your battle plan',
     purpose: 'See where you are and what to do next.',
-    steps: ['Check the event details and deadlines.', 'Open registration to see who has applied.', 'Follow the six steps in order. You can come back to any step later.'],
-    defs: [['Stage', 'One of six planning steps. A step is finished when its real work is done, not when you click Next.']],
-    finished: 'All six steps show Done and the plan is approved.',
+    steps: ['Check the event details and deadlines.', 'Open registration to see who has applied.', 'Follow the seven steps in order. You can come back to any step later.'],
+    defs: [['Stage', 'One of seven planning steps. A step is finished when its real work is done, not when you click Next.']],
+    finished: 'All seven steps show Done and the plan is approved.',
     next: 'Open the step marked Next.',
   },
   registration: {

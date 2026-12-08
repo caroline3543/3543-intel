@@ -10,6 +10,7 @@ import { Home } from './screens/Home.jsx'
 import { Registration } from './screens/Registration.jsx'
 import { Selection } from './screens/Selection.jsx'
 import { Objectives } from './screens/Objectives.jsx'
+import { Strategy } from './screens/Strategy.jsx'
 import { Teams } from './screens/Teams.jsx'
 import { Alliances } from './screens/Alliances.jsx'
 import { Readiness } from './screens/Readiness.jsx'
@@ -108,7 +109,7 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
 
   const ctx = { plan, history, act, actFn, say, analysis, scores, stages, derived: analysis.derived, mode, open, view, reading, setReading, resetDemo, replacePlan, dataset, datasetLabel: DATASETS[dataset]?.label, saveState, reduce, setDataset, allowDatasetSwitch, datasets: Object.entries(DATASETS).map(([k, v]) => [k, v.label]) }
   const stage = stages.rows.find(r => r.id === view)
-  const screens = { home: Home, registration: Registration, selection: Selection, objectives: Objectives, teams: Teams, alliances: Alliances, readiness: Readiness, approval: Approval, battle: Battle, intelligence: Intelligence }
+  const screens = { home: Home, strategy: Strategy, registration: Registration, selection: Selection, objectives: Objectives, teams: Teams, alliances: Alliances, readiness: Readiness, approval: Approval, battle: Battle, intelligence: Intelligence }
   const Screen = screens[view] ?? Home
 
   return <PlanContext.Provider value={ctx}>
@@ -122,9 +123,9 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
           </div>
           <div className="f27-brand-actions">
             {onBack && <button type="button" className="f27-btn f27-quiet" onClick={onBack}>{backLabel}</button>}
-            <button type="button" className="f27-btn" disabled={!history.past.length} onClick={() => setHistory(undo)} aria-label="Undo last change">↶ Undo</button>
-            <button type="button" className="f27-btn" disabled={!history.future.length} onClick={() => setHistory(redo)} aria-label="Redo">↷ Redo</button>
-            <button type="button" className="f27-btn" aria-pressed={mode === 'compact'} onClick={() => setMode(mode === 'guided' ? 'compact' : 'guided')}
+            <button type="button" className="f27-btn f27-quiet f27-compact" disabled={!history.past.length} onClick={() => setHistory(undo)} aria-label="Undo last change">↶ Undo</button>
+            <button type="button" className="f27-btn f27-quiet f27-compact" disabled={!history.future.length} onClick={() => setHistory(redo)} aria-label="Redo">↷ Redo</button>
+            <button type="button" className="f27-btn f27-quiet f27-compact" aria-pressed={mode === 'compact'} onClick={() => setMode(mode === 'guided' ? 'compact' : 'guided')}
               title="Compact mode hides optional explanation. Every feature stays.">{mode === 'guided' ? 'Compact mode' : 'Guided mode'}</button>
           </div>
         </div>

@@ -3,12 +3,13 @@ import { derive, hasScope } from './plan.js'
 import { clock } from './time.js'
 
 export const STAGE_INFO = [
+  { id: 'strategy', number: 0, name: 'Define battle strategy', short: 'Strategy', purpose: 'Choose your objectives and support jobs.' },
   { id: 'selection', number: 1, name: 'Select participants', short: 'Participants', purpose: 'Choose who should fight.' },
-  { id: 'objectives', number: 2, name: 'Assign rally leaders', short: 'Leaders', purpose: 'Decide who leads each objective.' },
+  { id: 'objectives', number: 2, name: 'Assign rally leaders', short: 'Leadership', purpose: 'Decide who leads each objective.' },
   { id: 'teams', number: 3, name: 'Build rally teams', short: 'Teams', purpose: 'Give each leader suitable joiners.' },
-  { id: 'alliances', number: 4, name: 'Allocate alliances', short: 'Alliances', purpose: 'Decide where complete teams fight.' },
+  { id: 'alliances', number: 4, name: 'Allocate alliances', short: 'Allocation', purpose: 'Decide where complete teams fight.' },
   { id: 'readiness', number: 5, name: 'Check battle readiness', short: 'Readiness', purpose: 'Make sure the plan works throughout battle.' },
-  { id: 'approval', number: 6, name: 'Approve and share', short: 'Approve', purpose: 'Approve and communicate responsibilities.' },
+  { id: 'approval', number: 6, name: 'Approve and share', short: 'Approval', purpose: 'Approve and communicate responsibilities.' },
 ]
 
 const hash = text => { let h = 5381; for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0; return (h >>> 0).toString(36) }
@@ -17,8 +18,9 @@ const sorted = a => [...a].sort()
 // What each stage owns. A stage is "stale" when anything owned by an earlier stage changed after it was finished.
 function ownedData(plan) {
   return {
+    strategy: [plan.objectives.map(o => o.id), plan.support, plan.tyrant, plan.spireTargets ?? {}],
     selection: [sorted(plan.selection.participants), sorted(plan.selection.reserves)],
-    objectives: [plan.objectives.map(o => o.id), plan.leaders, plan.extraLeaders],
+    objectives: [plan.leaders, plan.extraLeaders],
     teams: [Object.entries(plan.teams).map(([id, t]) => [id, sorted(t.joiners), sorted(t.dedicated)]).sort(), Object.entries(plan.shared).sort()],
     alliances: [Object.entries(plan.teams).map(([id, t]) => [id, t.alliance]).sort(), Object.entries(plan.shared).sort()],
     readiness: [plan.acks.map(a => a.key).sort()],
@@ -45,6 +47,9 @@ export function computeStages(plan, analysis = analyse(plan)) {
   const noReservesLeft = plan.players.every(p => chosen.has(p.id))
   const teamsReady = hasScope(plan) && (plan.objectives.length === 0 || Object.keys(plan.teams).length > 0)
   const criteria = {
+    strategy: [
+      { text: plan.objectives.length ? `${plan.objectives.length} objective${plan.objectives.length === 1 ? '' : 's'} chosen` : 'Choose an objective or a support job', met: hasScope(plan) },
+    ],
     selection: [
       { text: `${plan.selection.participants.length} participants chosen`, met: plan.selection.participants.length > 0 },
       { text: noReservesLeft ? 'No spare applicants are left to hold in reserve' : `${plan.selection.reserves.length} reserves chosen`,
@@ -76,6 +81,7 @@ export function computeStages(plan, analysis = analyse(plan)) {
     const met = list.every(c => c.met)
     // "In progress" only once real work exists for that stage; vacuously-true criteria must not look like progress.
     const hasWork = {
+      strategy: hasScope(plan),
       selection: plan.selection.participants.length > 0,
       objectives: d.leaderIds.size > 0,
       teams: Object.values(plan.teams).some(t => t.joiners.length || t.dedicated.length) || Object.keys(plan.shared).length > 0,

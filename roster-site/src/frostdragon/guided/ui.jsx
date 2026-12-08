@@ -222,7 +222,7 @@ export function Meter({ label, value, target, unit = '' }) {
   return <Bar label={label} value={value} max={Math.max(target, value)} text={value > target ? `${value}${unit} (target ${target})` : `${value} of ${target}${unit}`} kind={kind}/>
 }
 
-export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onReading, mode, onMode, primary, secondary, status, children, criteria, hideGuideButtons }) {
+export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onReading, mode, onMode, primary, secondary, status, children, criteria, hideGuideButtons, primaryBelow }) {
   const g = GUIDES[id]
   const scroll = useRef(0)
   useEffect(() => { window.scrollTo(0, reading ? 0 : scroll.current) }, [reading])
@@ -234,10 +234,10 @@ export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onR
   return <div className="f27-page" data-page={id}>
     {id !== 'home' && <nav className="f27-nav" aria-label="Page">
       <button type="button" className="f27-btn f27-quiet" onClick={onOverview}>← Overview</button>
-      {!hideGuideButtons && <button type="button" className="f27-btn" aria-pressed={reading} onClick={toggleReading}>{reading ? 'Return to workspace' : 'Read page guide'}</button>}
+      {!hideGuideButtons && <button type="button" className="f27-btn f27-quiet f27-link" aria-pressed={reading} onClick={toggleReading}>{reading ? 'Return to workspace' : 'Read page guide'}</button>}
     </nav>}
     {id === 'home' && <p className="f27-eyebrow">Overview</p>}
-    {stageNumber && <p className="f27-eyebrow">Step {stageNumber} of 6{status ? ` · ${status}` : ''}</p>}
+    {stageNumber != null && <p className="f27-eyebrow">Step {stageNumber} of 6{status ? ` · ${status}` : ''}</p>}
     <h2 className="f27-title">{g.title}</h2>
     {mode === 'guided' && <p className="f27-purpose">{g.purpose}</p>}
     {reading
@@ -258,11 +258,12 @@ export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onR
       </article> : null}
     {/* The workspace stays mounted while reading so scroll, filters, selection and edits survive. */}
     <div hidden={reading}>
-      {(primary || secondary) && <div className="f27-actions f27-primary-row">{primary}{secondary}</div>}
-      {mode === 'guided' && !hideHow && <details className="f27-how" open={firstVisit}><summary>How this works</summary><ol>{g.steps.map(s => <li key={s}>{s}</li>)}</ol></details>}
-      {criteria && <details className="f27-criteria" open={mode === 'guided' && firstVisit}><summary>Finished when: {g.finished}</summary>
+      {!primaryBelow && (primary || secondary) && <div className="f27-actions f27-primary-row">{primary}{secondary}</div>}
+      {mode === 'guided' && !hideHow && <details className="f27-how"><summary>How this works</summary><ol>{g.steps.map(s => <li key={s}>{s}</li>)}</ol></details>}
+      {criteria && <details className="f27-criteria"><summary>Finished when: {g.finished}</summary>
         <ul>{criteria.map(c => <li key={c.text} data-met={c.met}><span aria-hidden="true">{c.met ? '✓' : '○'}</span> {c.text}<span className="f27-sr"> {c.met ? 'done' : 'not yet'}</span></li>)}</ul></details>}
       {children}
+      {primaryBelow && (primary || secondary) && <div className="f27-actions f27-primary-row f27-bottom-cta">{primary}{secondary}</div>}
     </div>
   </div>
 }

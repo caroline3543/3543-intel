@@ -1,0 +1,170 @@
+[
+  {
+    "view": "mobile",
+    "stage": "Strategy",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile",
+    "stage": "Participants",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile",
+    "stage": "Leadership",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile",
+    "stage": "Teams",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile",
+    "stage": "Allocation",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile",
+    "stage": "Readiness",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile",
+    "stage": "Approval",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile430",
+    "stage": "Strategy",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile430",
+    "stage": "Participants",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile430",
+    "stage": "Leadership",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile430",
+    "stage": "Teams",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile430",
+    "stage": "Allocation",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile430",
+    "stage": "Readiness",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile430",
+    "stage": "Approval",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "tablet",
+    "stage": "Strategy",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "tablet",
+    "stage": "Participants",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "tablet",
+    "stage": "Leadership",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "tablet",
+    "stage": "Teams",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "tablet",
+    "stage": "Allocation",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "tablet",
+    "stage": "Readiness",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "tablet",
+    "stage": "Approval",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "desktop",
+    "stage": "Strategy",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "desktop",
+    "stage": "Participants",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "desktop",
+    "stage": "Leadership",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "desktop",
+    "stage": "Teams",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "desktop",
+    "stage": "Allocation",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "desktop",
+    "stage": "Readiness",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "desktop",
+    "stage": "Approval",
+    "overflowX": false,
+    "smallTargets": 0
+  }
+]

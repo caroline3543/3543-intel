@@ -92,7 +92,7 @@ export function analyse(plan) {
   for (const [leaderId, t] of Object.entries(plan.teams)) {
     if (!t.alliance) push({ key: `unplaced:${leaderId}`, severity: 'error', stage: 'alliances',
       title: `${name(leaderId)}'s team is not in an alliance`,
-      why: 'Players must know which alliance to fight in.', action: 'Open Alliances and place this team.' })
+      why: 'Players must know which alliance to fight in.', action: 'Open Allocation and place this team.' })
   }
   const seenPlace = new Map()
   for (const [leaderId, t] of Object.entries(plan.teams)) {

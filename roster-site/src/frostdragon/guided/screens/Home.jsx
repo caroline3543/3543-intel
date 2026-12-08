@@ -37,7 +37,7 @@ export function Home() {
     </section>
 
     <section aria-label="Planning steps" className="f27-list">
-      <h3>Your plan, in six steps</h3>
+      <h3>Your plan, in seven steps</h3>
       {stages.rows.map(r => <button key={r.id} type="button" className={`f27-stage ${r.id === next.id ? 'is-next' : ''}`} data-status={r.status} onClick={() => open(r.id)}>
         <span className="f27-step-n" aria-hidden="true">{r.status === 'done' ? '✓' : r.number}</span>
         <span><b>{r.name}</b>{mode === 'guided' && <small>{GUIDES[r.id].purpose}</small>}

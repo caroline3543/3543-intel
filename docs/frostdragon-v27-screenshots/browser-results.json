@@ -243,7 +243,7 @@
     {
       "name": "Reading mode keeps the search, filtered list and selection",
       "ok": true,
-      "detail": "34 rows, 1 selected"
+      "detail": "30 rows, 1 selected"
     },
     {
       "name": "56-applicant dataset loads through the same flow",
@@ -271,17 +271,22 @@
       "detail": ""
     },
     {
-      "name": "V2.6 the Capital is optional",
+      "name": "V2.6 the Capital is optional and hides Capital leadership",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "V2.6 an empty plan says nothing is planned",
+      "name": "V2.6 spires show a target alliance from the real alliances",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "V2.6 personal points only is a valid plan with no leaders needed",
+      "name": "V2.6 personal points preset is a valid plan",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V2.6 an empty plan blocks Confirm and explains why",
       "ok": true,
       "detail": ""
     }

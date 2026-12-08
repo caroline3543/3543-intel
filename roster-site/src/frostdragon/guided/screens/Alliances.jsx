@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { usePlan } from '../context.js'
 import { Bar, Chip, DropZone, Page, SelectionTray, useMover, useWide, fixed1 } from '../ui.jsx'
+import { OBJECTIVE_CATALOG } from '../plan.js'
 import { STRATEGIES, applyAllianceSuggestion, previewTeamMove, suggestAlliances } from '../alliances.js'
 
 const billions = n => `${(n / 1e9).toFixed(1)}B`
@@ -95,6 +96,12 @@ export function Alliances({ stage }) {
     : ok && !suggestion ? <button type="button" className="f27-btn f27-primary" onClick={() => open('readiness')}>Next: Check readiness →</button>
       : <button type="button" className="f27-btn f27-primary" onClick={run}>Suggest alliances</button>
   const secondary = ok && !suggestion ? <button type="button" className="f27-btn" onClick={run}>Suggest alliances again</button> : null
+  const spireRows = OBJECTIVE_CATALOG.filter(o => o.kind === 'spire' && plan.objectives.some(x => x.id === o.id)).map(o => {
+    const lead = plan.leaders[o.id]?.primary
+    const holder = lead ? plan.teams[lead]?.alliance ?? null : null
+    const target = plan.spireTargets?.[o.id] ?? plan.event.primary
+    return { id: o.id, name: o.name, stat: o.stat, color: o.color, holder, target, mismatch: Boolean(holder) && holder !== target }
+  })
   const strategy = STRATEGIES.find(s => s.id === plan.strategy)
   const cmp = (r) => r ? `${r.transfers} transfers · lowest half-hour headcount ${Math.min(...Object.values(r.minHead))}` : ''
 
@@ -124,6 +131,12 @@ export function Alliances({ stage }) {
       onConfirm={() => { const { id, to } = preview; setPreview(null); mover.setSelected(s => s.filter(x => x !== id)); act('setTeamAlliance', id, to) && say(`${byId.get(id).username}'s team moved to ${to}.`, 'ok', true) }} onCancel={() => setPreview(null)}/>}
 
     {unplaced.length > 0 && <section className="f27-banner" role="status"><span><b>{unplaced.length} {unplaced.length === 1 ? 'team is' : 'teams are'} not in an alliance:</b> {unplaced.map(id => byId.get(id).username).join(', ')}. Use Suggest alliances or move them below.</span></section>}
+
+    {spireRows.length > 0 && <section aria-label="Potential spire buffs"><h3 className="f27-section">Potential spire buffs</h3>
+      <div className="f27-rows">{spireRows.map(r => <div key={r.id} className="f27-line f27-static"><span><b>{r.name}</b><small>+20% {r.stat} · alliance-wide · 30 min</small>
+        {r.mismatch && <small className="f27-warn">Planned for {r.target}, but the leader's team is in {r.holder}.</small>}</span>
+        <b className={`f27-value${r.holder ? '' : ' is-none'}`} style={r.holder ? { color: r.color } : undefined}>{r.holder ?? 'Not placed'}</b></div>)}</div>
+      <small className="f27-muted">Potential buffs are not guaranteed or necessarily simultaneous. Mechanics are provisional.{e.alliances.map(a => { const mine = spireRows.filter(r => r.holder === a); return mine.length ? ` ${a}: ${mine.map(r => `+20% ${r.stat}`).join(', ')}.` : '' }).join('')}</small></section>}
 
     {!wide && <div className="f27-seg" role="group" aria-label="Alliance">{e.alliances.map(a => <button key={a} type="button" aria-pressed={mobile === a} onClick={() => setMobile(a)}>{a}</button>)}</div>}
     {wide
