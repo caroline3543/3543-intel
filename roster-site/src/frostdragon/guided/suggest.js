@@ -1,31 +1,38 @@
 import { derive, assignedLeaderIds, isLeaderCandidate } from './plan.js'
-import { availabilityFor } from './readiness.js'
+import { availabilityFor, activeLeaderAt } from './readiness.js'
 import { battleSlots, coveredMs, mergeWindows } from './time.js'
 
 const byId = (a, b) => a.id.localeCompare(b.id)
 
-// Leaders are designated by people; this only proposes. It uses availability, never a made-up
-// strength score: the best-covered candidate leads, others are scheduled into the exact gaps.
+const strength = p => p.tierScore ?? -1
+const coverage = (plan, p) => coveredMs(mergeWindows(p.availability, plan.event.battle))
+
+// Leaders are designated by people; this only proposes. The Capital goes to the strongest leader
+// (highest Tier Troop Power) who is available for at least half of the battle, then each spire in the
+// order the alliance leader listed them. Gaps in a primary's availability are filled with the strongest
+// candidate who covers that exact gap. Every proposal carries a plain-language reason.
 export function suggestLeaders(plan) {
   const d = derive(plan)
   const slots = battleSlots(plan.event.battle)
+  const battleMs = slots.length * (slots[0] ? slots[0].end - slots[0].start : 1)
   const candidates = d.unassignedLeaders.map(id => d.byId.get(id)).sort((a, b) =>
-    coveredMs(mergeWindows(b.availability, plan.event.battle)) - coveredMs(mergeWindows(a.availability, plan.event.battle)) || byId(a, b))
+    strength(b) - strength(a) || coverage(plan, b) - coverage(plan, a) || byId(a, b))
   const free = new Set(candidates.map(c => c.id))
   const proposals = []
-  const busyAt = new Map() // leaderId -> Set(slot.start) already committed in this proposal
-  const take = (leaderId, role, from, to, objectiveId) => {
-    free.delete(leaderId)
-    proposals.push({ objectiveId, leaderId, role, ...(from ? { from, to } : {}) })
+  const take = (leader, role, from, to, objective, reason) => {
+    free.delete(leader.id)
+    proposals.push({ objectiveId: objective.id, leaderId: leader.id, role, ...(from ? { from, to } : {}), reason })
   }
-  for (const objective of plan.objectives) {
-    if (plan.leaders[objective.id]?.primary) continue
-    const primary = candidates.find(c => free.has(c.id))
-    if (!primary) break
-    take(primary.id, 'primary', null, null, objective.id)
+  const power = p => p.tierScore == null ? 'Tier Troop Power not shared' : `Tier Troop Power ${p.tierScore.toFixed(1)}`
+  const open = plan.objectives.filter(o => !plan.leaders[o.id]?.primary)
+  for (const objective of open) {
+    const list = candidates.filter(c => free.has(c.id))
+    if (!list.length) break
+    const firstChoice = list.find(c => battleMs > 0 && coverage(plan, c) >= battleMs / 2) ?? list.slice().sort((a, b) => coverage(plan, b) - coverage(plan, a))[0]
+    const primary = firstChoice
+    const rank = objective.kind === 'capital' ? 'Strongest available leader' : 'Next strongest available leader'
+    take(primary, 'primary', null, null, objective, `${rank} (${power(primary)}).`)
     const mine = new Set(slots.filter(s => availabilityFor(plan, primary, s) === 'full').map(s => s.start))
-    busyAt.set(primary.id, mine)
-    // Schedule replacements into each exact gap in the primary's availability.
     let gapStart = null
     const gaps = []
     for (const s of slots) {
@@ -36,11 +43,10 @@ export function suggestLeaders(plan) {
     for (const [from, to] of gaps) {
       const inGap = slots.filter(s => s.start >= from && s.end <= to)
       const sub = candidates.find(c => free.has(c.id) && inGap.every(s => availabilityFor(plan, c, s) === 'full'))
-      if (sub) take(sub.id, 'handover', from, to, objective.id)
+      if (sub) take(sub, 'handover', from, to, objective, `Available for the whole gap in ${primary.username}'s time.`)
     }
   }
-  // Remaining leaders (up to the event's target) become flexible support, spread across objectives,
-  // so each has a team to build. Flexible support is conditional help, never a scheduled takeover.
+  // Remaining leaders (up to the event's target) become flexible support, spread across objectives.
   const already = assignedLeaderIds(plan).size + proposals.length
   const wanted = Math.max(0, plan.event.targetLeaders - already)
   const objectives = plan.objectives
@@ -48,11 +54,45 @@ export function suggestLeaders(plan) {
   for (const c of candidates) {
     if (n >= wanted || !objectives.length) break
     if (!free.has(c.id)) continue
-    take(c.id, 'flexible', null, null, objectives[n % objectives.length].id)
+    take(c, 'flexible', null, null, objectives[n % objectives.length], 'Spare leader: conditional support, not a scheduled takeover.')
     n += 1
   }
   const unused = candidates.filter(c => free.has(c.id))
   return { proposals, unused: unused.map(c => c.id) }
+}
+
+// Half-hour stretches of an objective where nobody confirmed is leading.
+export function coverageGaps(plan, objectiveId) {
+  const gaps = []
+  let cur = null
+  for (const s of battleSlots(plan.event.battle)) {
+    const a = activeLeaderAt(plan, objectiveId, s)
+    const ok = a && availabilityFor(plan, plan.players.find(p => p.id === a.leaderId), s) === 'full'
+    if (!ok) { if (cur && cur.to === s.start) cur.to = s.end; else { cur = { from: s.start, to: s.end }; gaps.push(cur) } }
+  }
+  return gaps
+}
+
+// Who can stand in. For each uncovered stretch: leaders who are confirmed for all of it. Plus backups for
+// the whole objective: how many half hours each unassigned leader could cover.
+export function substitutesFor(plan, objectiveId) {
+  const d = derive(plan)
+  const slots = battleSlots(plan.event.battle)
+  const cfg = plan.leaders[objectiveId] ?? { primary: null, handovers: [], flexible: [] }
+  const taken = new Set([cfg.primary, ...cfg.handovers.map(h => h.leaderId)])
+  const pool = [...new Set([...d.unassignedLeaders, ...cfg.flexible])].filter(id => !taken.has(id)).map(id => d.byId.get(id))
+  const gaps = coverageGaps(plan, objectiveId).map(g => {
+    const inGap = slots.filter(s => s.start >= g.from && s.end <= g.to)
+    const candidates = pool.filter(p => inGap.every(s => availabilityFor(plan, p, s) === 'full'))
+      .sort((a, b) => strength(b) - strength(a) || byId(a, b)).map(p => p.id)
+    const partial = pool.filter(p => !candidates.includes(p) && inGap.some(s => availabilityFor(plan, p, s) === 'full'))
+      .map(p => ({ id: p.id, covers: inGap.filter(s => availabilityFor(plan, p, s) === 'full').length, of: inGap.length }))
+      .sort((a, b) => b.covers - a.covers || a.id.localeCompare(b.id))
+    return { ...g, candidates, partial: partial.slice(0, 3) }
+  })
+  const backups = pool.map(p => ({ id: p.id, covers: slots.filter(s => availabilityFor(plan, p, s) === 'full').length, of: slots.length }))
+    .filter(b => b.covers > 0).sort((a, b) => b.covers - a.covers || a.id.localeCompare(b.id)).slice(0, 4)
+  return { gaps, backups }
 }
 
 export function applyLeaderProposals(plan, proposals, reduceFn) {

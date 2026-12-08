@@ -1,0 +1,87 @@
+{
+  "trials": 300,
+  "seed": 1,
+  "datasets": {
+    "56": {
+      "smart": {
+        "noBlockingErrors": 1,
+        "meanErrors": 0,
+        "meanLeaderGapShare": 0.2553657407407407,
+        "meanCapitalGapShare": 0.037500000000000006,
+        "meanNorahShortShare": 0.3638626543209876,
+        "overCapacityTrials": 0,
+        "battleDaySuccess": 0.04716666666666667,
+        "battleDayCapitalGap": 0.22112500000000002,
+        "battleDayNorahShort": 0.543498148148148
+      },
+      "naive": {
+        "noBlockingErrors": 1,
+        "meanErrors": 0,
+        "meanLeaderGapShare": 0.4155138888888887,
+        "meanCapitalGapShare": 0.3852777777777779,
+        "meanNorahShortShare": 0.44649537037037024,
+        "overCapacityTrials": 0,
+        "battleDaySuccess": 0.07733333333333332,
+        "battleDayCapitalGap": 0.4839861111111112,
+        "battleDayNorahShort": 0.5688097222222221
+      },
+      "pairedDifference": {
+        "battleDaySuccess": {
+          "mean": -0.030166666666666668,
+          "se": 0.012344360685784431
+        },
+        "battleDayCapitalGap": {
+          "mean": -0.262861111111111,
+          "se": 0.019880622441527107
+        },
+        "norahShortShare": {
+          "mean": -0.0826327160493827,
+          "se": 0.014487167493762483
+        }
+      },
+      "planMsP50": 2.251001999999062,
+      "planMsP95": 3.986268999999993
+    },
+    "180": {
+      "smart": {
+        "noBlockingErrors": 1,
+        "meanErrors": 0,
+        "meanLeaderGapShare": 0.03085648148148148,
+        "meanCapitalGapShare": 0,
+        "meanNorahShortShare": 0.04305092592592595,
+        "overCapacityTrials": 0,
+        "battleDaySuccess": 0.44383333333333347,
+        "battleDayCapitalGap": 0.11211111111111118,
+        "battleDayNorahShort": 0.2046210648148148
+      },
+      "naive": {
+        "noBlockingErrors": 0.38,
+        "meanErrors": 0.8,
+        "meanLeaderGapShare": 0.3891712962962964,
+        "meanCapitalGapShare": 0.3619444444444445,
+        "meanNorahShortShare": 0.3891712962962964,
+        "overCapacityTrials": 0.62,
+        "battleDaySuccess": 0.06699999999999999,
+        "battleDayCapitalGap": 0.45741666666666647,
+        "battleDayNorahShort": 0.4904858796296295
+      },
+      "pairedDifference": {
+        "battleDaySuccess": {
+          "mean": 0.3768333333333336,
+          "se": 0.018549181373570905
+        },
+        "battleDayCapitalGap": {
+          "mean": -0.34530555555555575,
+          "se": 0.023651179998664302
+        },
+        "norahShortShare": {
+          "mean": -0.3461203703703706,
+          "se": 0.01566358075472845
+        }
+      },
+      "planMsP50": 12.70481600000494,
+      "planMsP95": 20.04365500000131
+    }
+  },
+  "invariantViolations": []
+}

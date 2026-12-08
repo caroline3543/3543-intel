@@ -30,6 +30,13 @@ export function Teams({ stage }) {
     ...leaders.flatMap(id => [{ value: `j:${id}`, label: `${byId.get(id).username} · joiner` }, { value: `d:${id}`, label: `${byId.get(id).username} · replacement` }]),
     ...[...e.alliances, ''].map(a => ({ value: `s:${a}`, label: `Shared pool · ${a || 'alliance later'}` })),
   ], [leaders, e.alliances])
+  const sheetDestinations = useMemo(() => [
+    ...leaders.flatMap(id => { const tm = plan.teams[id]; const n = byId.get(id).username; return [
+      { group: `${n}'s team${tm.alliance ? ` · ${tm.alliance}` : ''}`, label: 'Regular joiners', hint: `${tm.joiners.length} now`, dest: { leaderId: id, role: 'joiner' } },
+      { group: `${n}'s team${tm.alliance ? ` · ${tm.alliance}` : ''}`, label: 'Dedicated replacements', hint: `${tm.dedicated.length} now · move with the team`, dest: { leaderId: id, role: 'dedicated' } }] }),
+    ...[...e.alliances, ''].map(a => ({ group: 'Shared support (stays in its alliance)', label: a || 'Alliance not set yet', dest: { kind: 'shared', alliance: a || null } })),
+    { group: 'Not placed', label: 'Unallocated pool', dest: { kind: 'pool' } },
+  ], [leaders, e.alliances, plan.teams, byId])
   const route = (id, value) => {
     const [k, rest] = value === 'pool' ? ['pool', ''] : [value[0], value.slice(2)]
     mover.setSelected(s => s.filter(x => x !== id))
@@ -108,8 +115,8 @@ export function Teams({ stage }) {
         {!shown.length && <p className="f27-empty">{attention ? 'No team needs attention.' : 'No teams yet. Assign rally leaders first.'}</p>}
       </div>
     </div>
-    <SelectionTray selected={mover.selected} names={mover.selected.map(id => byId.get(id)?.username)} onClear={mover.clear}>
-      <small>Open a team and choose Move selected here, or drop on it.</small>
+    <SelectionTray selected={mover.selected} names={mover.selected.map(id => byId.get(id)?.username)} onClear={mover.clear}
+      destinations={sheetDestinations.map(d => d.dest.role === 'joiner' && mover.selected.some(id => plan.selection.reserves.includes(id)) ? { ...d, disabled: true, hint: 'Reserves can only be replacements, not regular joiners' } : d)} onPick={d => mover.moveSelected(d)} moveTitle="Move to a team…">
       <button type="button" className="f27-btn" onClick={() => mover.moveSelected({ kind: 'pool' })}>Unallocate</button>
     </SelectionTray>
   </Page>

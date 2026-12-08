@@ -126,6 +126,76 @@
       "detail": "draft changed, snapshot identical"
     },
     {
+      "name": "[phone] Alliance leader can choose spires (Capital + 4 = 5 objectives)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone] Suggestion explains itself and gives the Capital to the strongest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone] Player cards are not text-selectable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone] Inline \"Assign to a job\" bar assigns a leader",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone] Job sheet buttons are large touch targets",
+      "ok": true,
+      "detail": "77px"
+    },
+    {
+      "name": "[phone] Choosing from the sheet assigns and closes it",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone] Team assignment by tap + sheet moves the player",
+      "ok": true,
+      "detail": "Atlas's team -> Aurelius's team"
+    },
+    {
+      "name": "[ipad] Alliance leader can choose spires (Capital + 4 = 5 objectives)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[ipad] Suggestion explains itself and gives the Capital to the strongest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[ipad] Player cards are not text-selectable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[ipad] Inline \"Assign to a job\" bar assigns a leader",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[ipad] Job sheet buttons are large touch targets",
+      "ok": true,
+      "detail": "59px"
+    },
+    {
+      "name": "[ipad] Choosing from the sheet assigns and closes it",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[ipad] Team assignment by tap + sheet moves the player",
+      "ok": true,
+      "detail": "Atlas's team -> Aurelius's team"
+    },
+    {
       "name": "Reading mode shows the guide text",
       "ok": true,
       "detail": ""

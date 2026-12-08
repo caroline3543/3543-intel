@@ -180,6 +180,24 @@ export const actions = {
     next.objectives.push({ id: `obj-${plan.objectives.length + 1}-${plan.revision}`, name: label, kind: 'custom' })
     return bumpAfter(next, `Objective ${label} added`)
   },
+  // The alliance leader says how many spires they want and which ones. The Capital is always attacked.
+  // Spires are listed in priority order: stronger leaders are proposed for earlier objectives.
+  setSpires(plan, numbers) {
+    assertEditable(plan)
+    if (!Array.isArray(numbers) || numbers.some(n => !Number.isInteger(n) || n < 1 || n > 8)) fail('Choose spires between 1 and 8.')
+    if (new Set(numbers).size !== numbers.length) fail('Each spire can be chosen once.')
+    const next = clone(plan)
+    const keep = new Set(numbers.map(n => `spire-${n}`))
+    for (const o of plan.objectives) if (o.kind === 'spire' && !keep.has(o.id)) delete next.leaders[o.id]
+    const existing = new Map(plan.objectives.map(o => [o.id, o]))
+    next.objectives = [
+      ...plan.objectives.filter(o => o.kind === 'capital'),
+      ...numbers.map(n => existing.get(`spire-${n}`) ?? { id: `spire-${n}`, name: `Spire ${n}`, kind: 'spire' }),
+      ...plan.objectives.filter(o => o.kind === 'custom'),
+    ]
+    for (const id of Object.keys(next.teams)) dissolveIfUnassigned(next, id)
+    return bumpAfter(next, `Spires set to ${numbers.length ? numbers.join(', ') : 'none'}`)
+  },
   removeObjective(plan, objectiveId) {
     assertEditable(plan)
     objectiveOf(plan, objectiveId)

@@ -37,3 +37,35 @@ Production (`3573-caroline.vercel.app`) is **not touched**: no deploy, promotion
 - Norah matching uses same-alliance, team-membership and availability edges only. Per-rally proximity/timing compatibility is not modelled in V2.7 plans (the V2.3 `norahCoverage.js` module has explicit edges); unknown proximity is therefore not yet flagged in V2.7.
 - 60-per-alliance capacity and the Capital/Spire objective names are illustrative pending rules verification (handover 02).
 - No usability result exists. The 10 s / 5 s / 3-interaction / 30 s targets are targets, not measurements.
+
+## Round 2: leader page, touch assignment, Monte Carlo audit
+
+Requested after design review: clearer leader assignment, spire choice with strongest to the Capital, obvious substitutes, easier phone/iPad allocation, and a Monte Carlo audit.
+
+| Request | Change | Evidence |
+| --- | --- | --- |
+| Clicking a person is not intuitive; want a drop bar | Every leader card has an "Assign to a job" / "Change job" select (gold on unassigned cards) and, after a tap, a tray button opening a large job sheet | browser test, phone + iPad |
+| Auto-suggest leaders | Suggestion now ranks by Tier Troop Power, gives the Capital to the strongest leader available for at least half the battle, then spires in order, then fills gaps, and says why (a "Why these leaders?" list) | `3573-frostdragon-v27-leaders.test.js` |
+| Leader chooses how many spires and which | "What are you attacking?" card: Capital fixed, Spire 1-6 toggles; `setSpires` action releases leaders of removed spires | leaders test, browser test |
+| Obvious who can sub in | Per objective: each uncovered stretch lists leaders confirmed for all of it with a one-tap "+ name"; otherwise the closest partial cover; with no gap, ranked backups. Unassigned cards say "Can cover Capital 16:30-18:00" | `substitutesFor` tests |
+| Easier on phone and iPad | Cards are `user-select:none` touch targets; tap, then "Assign to a job…" or "Move to a team…" opens a bottom sheet (portal, 48px+ buttons, searchable, invalid destinations disabled with the reason) | browser test at 390 and 820 |
+| Monte Carlo | `tests/3573-frostdragon-v27-montecarlo.mjs` (full run) and a 20-trial seeded test; results in `docs/frostdragon-v27-montecarlo.json` | below |
+
+### Monte Carlo design
+Each trial, per dataset: perturb registrations (15% of players lose their confirmed times, remaining windows are dropped or trimmed, 5% of Norah answers become unknown, 10% of leader flags removed), choose 0-4 spires, build one plan with the app's suggestions and one with a naive procedure (leaders in ID order, no replacements, round-robin teams and alliances), then play the battle day 20 times with each player absent with probability 1 - attendance% (clamped 3-50%, 15% if unknown). Smart and naive plans are compared pairwise on the same trial. 300 trials, seed 1, per dataset.
+
+| Measure (mean) | 56: smart | 56: naive | 180: smart | 180: naive |
+| --- | --- | --- | --- | --- |
+| Planned: Capital uncovered share of battle | 3.8% | 38.5% | 0% | 36.2% |
+| Planned: Norah seats unfilled | 36.4% | 44.6% | 4.3% | 38.9% |
+| Trials over alliance capacity | 0% | 0% | 0% | 62% |
+| Trials with a blocking error | 0% | 0% | 0% | 62% |
+| Battle day: Capital uncovered share | 22.1% | 48.4% | 11.2% | 45.7% |
+| Battle day: Capital covered and Norah seats >= 90% filled | 4.7% | 7.7% | 44.4% | 6.7% |
+
+Findings, stated plainly:
+- Structural invariants held in all 600 generated plans (no player placed twice, no team/leader inconsistency).
+- On the 180 set the suggestions are clearly better than the naive procedure (battle-day success +37.7 points, standard error 1.9).
+- On the 56 set the suggestions keep the Capital led far better (-26 points of uncovered time) and fill more Norah seats, but the battle-day success measure is low for both and slightly *lower* for the suggestions (-3.0 points, standard error 1.2). The 56 set has too few confirmed Norah L5 players to staff five objectives, so this is largely a supply limit, not a planner fault. I have not isolated whether choosing the strongest leader first (which ignores attendance) is the cause; that is a hypothesis only.
+- Battle-day success is low everywhere because the model has no redundancy beyond scheduled replacements and dedicated replacements; it shows the value of keeping reserves, not that plans are safe.
+- This is a model of the supplied synthetic data with stated random assumptions. It says nothing about real alliances.

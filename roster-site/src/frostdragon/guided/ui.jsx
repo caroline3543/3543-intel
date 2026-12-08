@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { PlayerCard } from '../../../../src/components/players/PlayerCard.jsx'
 import { GUIDES, GLOSSARY, guideText, fullGuideText } from './copy.js'
 import { clockRange, mergeWindows, battleSlots, availabilityAt } from './time.js'
@@ -143,7 +144,8 @@ export function useMover(onMove) {
   })
   const zoneProps = (key, destination) => { zones.current[key] = destination; return { 'data-drop': key } }
   const moveSelected = destination => { if (selected.length && onMove(selected, destination)) setSelected([]) }
-  return { selected, toggle, clear, rowProps, zoneProps, over, moveSelected, setSelected }
+  const moveOne = (id, destination) => { if (onMove([id], destination)) setSelected(s => s.filter(x => x !== id)) }
+  return { selected, toggle, clear, rowProps, zoneProps, over, moveSelected, moveOne, setSelected }
 }
 
 export function DropZone({ id, props, over, title, count, children, empty, className = '', actions }) {
@@ -154,11 +156,32 @@ export function DropZone({ id, props, over, title, count, children, empty, class
   </section>
 }
 
-export function SelectionTray({ selected, names, onClear, children }) {
+// Phone and iPad path: pick a destination from a large list instead of dragging.
+export function DestinationSheet({ title, destinations, onPick, onClose }) {
+  const [q, setQ] = useState('')
+  useEffect(() => { const k = e => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
+  const shown = destinations.filter(d => !q || `${d.group} ${d.label}`.toLowerCase().includes(q.toLowerCase()))
+  const groups = [...new Set(shown.map(d => d.group))]
+  return createPortal(<div className="f27 f27-sheet-backdrop" onClick={onClose}>
+    <div className="f27-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}>
+      <div className="f27-sheet-head"><h3>{title}</h3><button type="button" className="f27-btn" onClick={onClose} autoFocus>Close</button></div>
+      {destinations.length > 8 && <input type="search" className="f27-sheet-search" placeholder="Find a team or objective…" aria-label="Find a destination" value={q} onChange={e => setQ(e.target.value)}/>}
+      {groups.map(g => <section key={g}><h4>{g}</h4>
+        {shown.filter(d => d.group === g).map((d, i) => <button key={i} type="button" className="f27-sheet-item" disabled={d.disabled} onClick={() => onPick(d.dest)}><b>{d.label}</b>{d.hint && <small>{d.hint}</small>}</button>)}</section>)}
+      {!groups.length && <p className="f27-empty">Nothing matches “{q}”.</p>}
+    </div>
+  </div>, document.body)
+}
+
+export function SelectionTray({ selected, names, onClear, children, destinations, onPick, moveTitle = 'Move to…' }) {
+  const [sheet, setSheet] = useState(false)
   if (!selected.length) return null
   return <div className="f27-tray" role="region" aria-label="Selected players">
     <div><b>{selected.length} selected</b><small>{names.slice(0, 3).join(', ')}{names.length > 3 ? ` +${names.length - 3}` : ''}</small></div>
-    <div className="f27-tray-actions">{children}<button type="button" className="f27-btn" onClick={onClear}>Clear</button></div>
+    <div className="f27-tray-actions">
+      {destinations && <button type="button" className="f27-btn f27-primary" onClick={() => setSheet(true)}>{moveTitle}</button>}
+      {children}<button type="button" className="f27-btn" onClick={onClear}>Clear</button></div>
+    {sheet && <DestinationSheet title={`Move ${selected.length === 1 ? names[0] : `${selected.length} players`} to…`} destinations={destinations} onClose={() => setSheet(false)} onPick={d => { setSheet(false); onPick(d) }}/>}
   </div>
 }
 

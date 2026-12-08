@@ -181,6 +181,44 @@ const stageStatus = async (page, n) => page.locator('.f27-stepper li').nth(n - 1
   await ctx.close()
 }
 
+// Touch devices: phone and iPad. Cards are tap targets (not selectable text); jobs and teams are chosen
+// from an inline bar or a large sheet; the alliance leader chooses the spires; the strongest lead the Capital.
+for (const [label, vp] of [['phone', { width: 390, height: 844 }], ['ipad', { width: 820, height: 1180 }]]) {
+  const ctx = await browser.newContext({ viewport: vp, hasTouch: true, isMobile: true })
+  const page = await ctx.newPage()
+  page.on('pageerror', e => consoleErrors.push(e.message))
+  await page.goto(`${BASE}/frostdragon-preview.html?dataset=180`); await page.evaluate(() => localStorage.clear()); await page.reload()
+  await page.tap('text=Start: Select participants'); await page.tap('button:has-text("Recommend shortlist")')
+  await page.tap('button:has-text("Approve participants and reserves")'); await page.tap('button:has-text("Next: Assign rally leaders")')
+  await page.tap('button:has-text("Spire 4")')
+  check(`[${label}] Alliance leader can choose spires (Capital + 4 = 5 objectives)`, (await page.locator('section.f27-card[aria-label="Capital"], section.f27-card[aria-label^="Spire"]').count()) === 5)
+  await page.tap('button:has-text("Suggest leaders")'); await page.waitForSelector('text=Why these leaders')
+  check(`[${label}] Suggestion explains itself and gives the Capital to the strongest`, /Strongest available leader/.test(await text(page, 'details:has-text("Why these leaders") li')))
+  check(`[${label}] Player cards are not text-selectable`, (await page.locator('.f27-row').first().evaluate(e => getComputedStyle(e).userSelect)) === 'none')
+  const un = page.locator('[aria-label="Unassigned leaders"] .f27-row').first()
+  const pid = await un.getAttribute('data-player')
+  await un.locator('select[aria-label^="Assign"]').selectOption({ index: 1 })
+  await page.waitForTimeout(250)
+  check(`[${label}] Inline "Assign to a job" bar assigns a leader`, (await page.locator(`section.f27-card .f27-row[data-player="${pid}"]`).count()) === 1)
+  await page.locator('[aria-label="Unassigned leaders"] .f27-row article > div > button').first().tap()
+  await page.tap('.f27-tray button:has-text("Assign to a job")'); await page.waitForSelector('.f27-sheet')
+  const h = await page.locator('.f27-sheet-item').first().evaluate(e => e.getBoundingClientRect().height)
+  check(`[${label}] Job sheet buttons are large touch targets`, h >= 48, `${Math.round(h)}px`)
+  await page.locator('.f27-sheet-item:not([disabled])').first().tap(); await page.waitForTimeout(250)
+  check(`[${label}] Choosing from the sheet assigns and closes it`, (await page.locator('.f27-sheet').count()) === 0)
+  await page.tap('.f27-stepper button:has-text("Teams")'); await page.tap('button:has-text("Suggest teams")'); await page.waitForSelector('text=Teams suggested')
+  const joiner = page.locator('[aria-label="Regular joiners"] .f27-row').first()
+  const jid = await joiner.getAttribute('data-player')
+  const from = await joiner.locator('xpath=ancestor::section[contains(@class,"f27-team")][1]').getAttribute('aria-label')
+  await joiner.locator('article > div > button').first().tap()
+  await page.tap('.f27-tray button:has-text("Move to a team")')
+  const targets = page.locator('.f27-sheet-item:not([disabled])')
+  await targets.filter({ hasText: 'Regular joiners' }).nth(1).tap(); await page.waitForTimeout(300)
+  const to = await page.locator(`.f27-row[data-player="${jid}"]`).first().locator('xpath=ancestor::section[contains(@class,"f27-team")][1]').getAttribute('aria-label')
+  check(`[${label}] Team assignment by tap + sheet moves the player`, from !== to, `${from} -> ${to}`)
+  await ctx.close()
+}
+
 // Reading mode must not lose the user's place, filters or selection.
 {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
