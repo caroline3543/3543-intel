@@ -178,3 +178,4 @@ body.f27-dragging *{cursor:grabbing!important}
 .f27-skip:focus{top:8px}
 #f27-content:focus{outline:none}
 .f27 :focus-visible,.f27-sheet :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.f27-lock{position:static!important;margin-left:auto;top:auto;right:auto}

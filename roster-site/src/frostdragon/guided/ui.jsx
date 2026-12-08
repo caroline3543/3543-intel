@@ -48,6 +48,7 @@ export function PlayerRow({ player, battle, selected, onToggle, rowProps, score,
       <Chip kind={av.kind === 'full' ? 'ok' : av.kind === 'partial' ? 'info' : 'warn'}>{av.text}</Chip>
       {badge}
       {lead}
+      {onLock && <button type="button" className="f27-lock" aria-pressed={locked} aria-label={`${locked ? 'Unlock' : 'Lock'} ${player.username}`} onClick={onLock}>{locked ? '🔒 Locked' : 'Lock'}</button>}
     </div>
     <details className="f27-more">
       <summary>Details</summary>
@@ -66,7 +67,6 @@ export function PlayerRow({ player, battle, selected, onToggle, rowProps, score,
   </div>
   return <div className={`f27-row${selected ? ' is-selected' : ''}${locked ? ' is-locked' : ''}`} {...rowProps} data-player={player.id}>
     <PlayerCard player={toCardPlayer(player)} allocationMode isSelected={selected} onClick={onToggle} detail={detail}/>
-    {onLock && <button type="button" className="f27-lock" aria-pressed={locked} aria-label={`${locked ? 'Unlock' : 'Lock'} ${player.username}`} onClick={onLock}>{locked ? '🔒 Locked' : 'Lock'}</button>}
   </div>
 }
 
@@ -219,7 +219,7 @@ export function Bar({ label, value, max, text, kind = 'ok', sub }) {
 
 export function Meter({ label, value, target, unit = '' }) {
   const kind = value >= target ? 'ok' : value >= target * 0.7 ? 'warn' : 'bad'
-  return <Bar label={label} value={value} max={Math.max(target, value)} text={`${value} of ${target}${unit}`} kind={kind}/>
+  return <Bar label={label} value={value} max={Math.max(target, value)} text={value > target ? `${value}${unit} (target ${target})` : `${value} of ${target}${unit}`} kind={kind}/>
 }
 
 export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onReading, mode, onMode, primary, secondary, status, children, criteria, hideGuideButtons }) {
@@ -227,6 +227,8 @@ export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onR
   const scroll = useRef(0)
   useEffect(() => { window.scrollTo(0, reading ? 0 : scroll.current) }, [reading])
   const toggleReading = () => { if (!reading) scroll.current = window.scrollY; onReading(!reading) }
+  // Teach on the first visit to a page; afterwards the guide stays one tap away (and in 'Read page guide').
+  const [firstVisit] = useState(() => { try { const k = `frostdragon-v27:seen:${id}`; const seen = localStorage.getItem(k); localStorage.setItem(k, '1'); return !seen } catch { return true } })
   const [copied, setCopied] = useState('')
   const copy = async (text, key) => { try { await navigator.clipboard.writeText(text); setCopied(key) } catch { setCopied('failed') } setTimeout(() => setCopied(''), 1800) }
   return <div className="f27-page" data-page={id}>
@@ -257,8 +259,8 @@ export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onR
     {/* The workspace stays mounted while reading so scroll, filters, selection and edits survive. */}
     <div hidden={reading}>
       {(primary || secondary) && <div className="f27-actions f27-primary-row">{primary}{secondary}</div>}
-      {mode === 'guided' && !hideHow && <details className="f27-how" open><summary>How this works</summary><ol>{g.steps.map(s => <li key={s}>{s}</li>)}</ol></details>}
-      {criteria && <details className="f27-criteria" open={mode === 'guided'}><summary>Finished when: {g.finished}</summary>
+      {mode === 'guided' && !hideHow && <details className="f27-how" open={firstVisit}><summary>How this works</summary><ol>{g.steps.map(s => <li key={s}>{s}</li>)}</ol></details>}
+      {criteria && <details className="f27-criteria" open={mode === 'guided' && firstVisit}><summary>Finished when: {g.finished}</summary>
         <ul>{criteria.map(c => <li key={c.text} data-met={c.met}><span aria-hidden="true">{c.met ? '✓' : '○'}</span> {c.text}<span className="f27-sr"> {c.met ? 'done' : 'not yet'}</span></li>)}</ul></details>}
       {children}
     </div>

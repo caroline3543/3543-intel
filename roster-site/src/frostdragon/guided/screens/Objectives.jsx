@@ -88,16 +88,16 @@ export function Objectives({ stage }) {
 
   return <Page id="objectives" stageNumber={2} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} criteria={stage.criteria}>
     <section className="f27-card f27-setup" aria-label="What are you attacking?">
-      <h3>1. What are you attacking?</h3>
+      <h3>First: what are you attacking?</h3>
       <p className="f27-muted">The Capital is always attacked. Choose which spires too. The strongest leader (highest Tier Troop Power) is proposed for the Capital, then the next strongest for each spire in order.</p>
       <div className="f27-spires" role="group" aria-label="Spires to attack">
-        <button type="button" className="is-fixed" disabled aria-label="Capital, always attacked">Capital ✓</button>
+        <button type="button" className="is-fixed" aria-pressed="true" aria-disabled="true" aria-label="Capital, always attacked" onClick={() => say('The Capital is always attacked.')}>Capital ✓ always</button>
         {[1, 2, 3, 4, 5, 6].map(n => { const on = spireNums.includes(n); return <button key={n} type="button" aria-pressed={on}
           onClick={() => act('setSpires', on ? spireNums.filter(x => x !== n) : [...spireNums, n].sort((a, b) => a - b))}>{on ? '✓ ' : ''}Spire {n}</button> })}
       </div>
       <small>{spireNums.length ? `${spireNums.length} spire${spireNums.length === 1 ? '' : 's'} + Capital = ${plan.objectives.length} objectives, ${plan.objectives.length} primary leaders needed.` : `Capital only: 1 primary leader needed.`}</small>
     </section>
-    <h3 style={{ margin: '14px 0 6px' }}>2. Put a leader on each one</h3>
+    <h3 style={{ margin: '14px 0 6px' }}>Then: put a leader on each one</h3>
     {why.length > 0 && <details className="f27-card" open><summary><b>Why these leaders?</b> ({why.length} suggestions)</summary>
       <ul style={{ paddingLeft: 18 }}>{why.map((p, i) => <li key={i}><b>{plan.objectives.find(o => o.id === p.objectiveId)?.name ?? p.objectiveId}</b> · {byId.get(p.leaderId)?.username} ({p.role === 'handover' ? `replacement ${clockRange({ start: p.from, end: p.to })} UTC` : p.role}): {p.reason}</li>)}</ul>
       <small className="f27-muted">These are proposals. Change any of them with the Assign bar on a card.</small></details>}

@@ -8,7 +8,7 @@
     {
       "name": "Shortlist recommends 120 participants for 180 applicants",
       "ok": true,
-      "detail": "Participants 120 of 120 Rally leaders 15 of 9 Norah L5 65 of 27  Helios troops: INF 81 · LAN 80 · MM 79 · 31 are free fo"
+      "detail": "Participants 120 of 120 Rally leaders 15 (target 9) Norah L5 65 (target 27)  Helios troops: INF 81 · LAN 80 · MM 79 · 31"
     },
     {
       "name": "Changing weights shows a stale banner instead of silently re-ranking",

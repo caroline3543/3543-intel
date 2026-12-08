@@ -69,3 +69,22 @@ Findings, stated plainly:
 - On the 56 set the suggestions keep the Capital led far better (-26 points of uncovered time) and fill more Norah seats, but the battle-day success measure is low for both and slightly *lower* for the suggestions (-3.0 points, standard error 1.2). The 56 set has too few confirmed Norah L5 players to staff five objectives, so this is largely a supply limit, not a planner fault. I have not isolated whether choosing the strongest leader first (which ignores attendance) is the cause; that is a hypothesis only.
 - Battle-day success is low everywhere because the model has no redundancy beyond scheduled replacements and dedicated replacements; it shows the value of keeping reserves, not that plans are safe.
 - This is a model of the supplied synthetic data with stated random assumptions. It says nothing about real alliances.
+
+## Round 3: accessibility audit and design critique (skills: accessibility-review, design-critique)
+
+Method: own Playwright audit (no axe-core available), computed-style contrast over every visible text node on seven screens, keyboard run-through, 200% zoom and 320px reflow, reduced motion, plus screenshot review. Not a screen-reader test; **no VoiceOver/NVDA/TalkBack run has been done**.
+
+Fixed:
+- Two `main` landmarks (shell + app) -> one.
+- No skip link on a page with 100-650 tab stops -> "Skip to the planning workspace" link.
+- Job/team sheet: Tab escaped the modal, page behind was live, focus was lost on close -> focus trap, inert background, Escape, focus returns to the opener.
+- Focus ring missing on some inputs and the skip link -> 3px ring on all focusable elements inside the app.
+- Lock button overlapped player details -> moved into the chip row.
+- Guides ate the first screen on every visit -> open on the first visit to a page, collapsed afterwards ("Read page guide" always available).
+- "15 of 9" read as an error -> "15 (target 9)". "Capital" chip looked disabled -> "Capital ✓ always". Step numbers "1./2." clashed with "Step 2 of 6" -> "First / Then".
+
+Open:
+- One contrast failure, 3.97:1 (needs 4.5:1): the 12px "Inf" troop label in the shared production PlayerCard on a Helios-highlighted background. Not changed, because it is shared production UI.
+- 100-650 tab stops per list screen (about five per player). The skip link and Move-to selects help, but a keyboard user still tabs far; a roving-focus list would fix it.
+- Drag has no keyboard form, but every drag has an equivalent (card Enter + sheet, Move-to select), so 2.1.1 is met by alternative.
+- Toasts disappear after 5-7 s; Undo remains in the header (2.2.1 not fully met for a user who needs longer).
