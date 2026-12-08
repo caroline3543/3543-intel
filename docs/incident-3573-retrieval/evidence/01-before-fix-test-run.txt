@@ -1,0 +1,363 @@
+TAP version 13
+# Subtest: production uses direct retrieval by default, with an explicit kill switch
+not ok 1 - production uses direct retrieval by default, with an explicit kill switch
+  ---
+  duration_ms: 2.09519
+  type: 'test'
+  location: '/home/user/3543-intel/tests/zz-scratch-before.test.js:76:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/3543-intel/tests/zz-scratch-before.test.js:77:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: 1. all services operational: retrieval verified and saved remotely
+not ok 2 - 1. all services operational: retrieval verified and saved remotely
+  ---
+  duration_ms: 23.670707
+  type: 'test'
+  location: '/home/user/3543-intel/tests/zz-scratch-before.test.js:85:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    502 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 502
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/3543-intel/tests/zz-scratch-before.test.js:88:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 2. Supabase unavailable (402): retrieval still succeeds and is reported as saved locally only
+not ok 3 - 2. Supabase unavailable (402): retrieval still succeeds and is reported as saved locally only
+  ---
+  duration_ms: 1.943866
+  type: 'test'
+  location: '/home/user/3543-intel/tests/zz-scratch-before.test.js:99:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    503 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 503
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/3543-intel/tests/zz-scratch-before.test.js:102:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 2. Supabase unavailable (503): retrieval still succeeds and is reported as saved locally only
+not ok 4 - 2. Supabase unavailable (503): retrieval still succeeds and is reported as saved locally only
+  ---
+  duration_ms: 2.088646
+  type: 'test'
+  location: '/home/user/3543-intel/tests/zz-scratch-before.test.js:99:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    502 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 502
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/3543-intel/tests/zz-scratch-before.test.js:102:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 2. Supabase unavailable (throw): retrieval still succeeds and is reported as saved locally only
+not ok 5 - 2. Supabase unavailable (throw): retrieval still succeeds and is reported as saved locally only
+  ---
+  duration_ms: 2.058843
+  type: 'test'
+  location: '/home/user/3543-intel/tests/zz-scratch-before.test.js:99:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    502 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 502
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/3543-intel/tests/zz-scratch-before.test.js:102:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 3/4. Google Sheets unavailable (alone and with Supabase): retrieval never touches Sheets
+not ok 6 - 3/4. Google Sheets unavailable (alone and with Supabase): retrieval never touches Sheets
+  ---
+  duration_ms: 1.993379
+  type: 'test'
+  location: '/home/user/3543-intel/tests/zz-scratch-before.test.js:111:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    502 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 502
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/3543-intel/tests/zz-scratch-before.test.js:115:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 5. provider rejects authentication: never a 401/403 to the browser, classified, nothing merged
+not ok 7 - 5. provider rejects authentication: never a 401/403 to the browser, classified, nothing merged
+  ---
+  duration_ms: 1.991591
+  type: 'test'
+  location: '/home/user/3543-intel/tests/zz-scratch-before.test.js:121:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    roster
+    + actual - expected
+    
+    + undefined
+    - 'auth_rejected'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'auth_rejected'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/3543-intel/tests/zz-scratch-before.test.js:127:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 6. provider rate limit honours a short Retry-After once, and reports a long one
+not ok 8 - 6. provider rate limit honours a short Retry-After once, and reports a long one
+  ---
+  duration_ms: 1.272815
+  type: 'test'
+  location: '/home/user/3543-intel/tests/zz-scratch-before.test.js:134:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    502 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 502
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/3543-intel/tests/zz-scratch-before.test.js:141:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 7. provider timeout: one bounded retry, then a categorised failure
+not ok 9 - 7. provider timeout: one bounded retry, then a categorised failure
+  ---
+  duration_ms: 1.366188
+  type: 'test'
+  location: '/home/user/3543-intel/tests/zz-scratch-before.test.js:154:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    502 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 502
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/3543-intel/tests/zz-scratch-before.test.js:157:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 8. malformed provider responses are rejected without merging
+not ok 10 - 8. malformed provider responses are rejected without merging
+  ---
+  duration_ms: 1.773544
+  type: 'test'
+  location: '/home/user/3543-intel/tests/zz-scratch-before.test.js:165:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'unexpected_response'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'unexpected_response'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/3543-intel/tests/zz-scratch-before.test.js:169:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 9. empty roster is never authoritative
+not ok 11 - 9. empty roster is never authoritative
+  ---
+  duration_ms: 3.236374
+  type: 'test'
+  location: '/home/user/3543-intel/tests/zz-scratch-before.test.js:179:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'empty_roster'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'empty_roster'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/3543-intel/tests/zz-scratch-before.test.js:183:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 10. partial success: good alliances update, failed ones are named with a reason
+not ok 12 - 10. partial success: good alliances update, failed ones are named with a reason
+  ---
+  duration_ms: 1.069248
+  type: 'test'
+  location: '/home/user/3543-intel/tests/zz-scratch-before.test.js:189:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    502 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 502
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/3543-intel/tests/zz-scratch-before.test.js:193:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 11. duplicate refresh attempts are refused while one is running
+not ok 13 - 11. duplicate refresh attempts are refused while one is running
+  ---
+  duration_ms: 10.160128
+  type: 'test'
+  location: '/home/user/3543-intel/tests/zz-scratch-before.test.js:201:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    502 !== 423
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 423
+  actual: 502
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/3543-intel/tests/zz-scratch-before.test.js:207:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 14. recovery after the provider is restored
+not ok 14 - 14. recovery after the provider is restored
+  ---
+  duration_ms: 1.003756
+  type: 'test'
+  location: '/home/user/3543-intel/tests/zz-scratch-before.test.js:215:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    502 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 502
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/3543-intel/tests/zz-scratch-before.test.js:223:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: credit guard denial is categorised and spends no provider roster credit
+not ok 15 - credit guard denial is categorised and spends no provider roster credit
+  ---
+  duration_ms: 1.274554
+  type: 'test'
+  location: '/home/user/3543-intel/tests/zz-scratch-before.test.js:227:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    502 !== 429
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 429
+  actual: 502
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/3543-intel/tests/zz-scratch-before.test.js:230:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 20. diagnostics and responses never expose secrets; signed-out and cross-origin requests are refused
+not ok 16 - 20. diagnostics and responses never expose secrets; signed-out and cross-origin requests are refused
+  ---
+  duration_ms: 3.906118
+  type: 'test'
+  location: '/home/user/3543-intel/tests/zz-scratch-before.test.js:239:1'
+  failureType: 'testCodeFailure'
+  error: 'structured events are logged'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/3543-intel/tests/zz-scratch-before.test.js:247:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 0
+# fail 16
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 127.618819

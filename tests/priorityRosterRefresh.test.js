@@ -86,7 +86,9 @@ for(const compact of [false,true])test(`quick button waits for all five lists an
       if(input.tag==='HOT' && input.wait===25){
         return Response.json({data:{fresh:false,refresh:'queued',retry_after:0}});
       }
-      const body=roster(input.tag,input.tag==='HOT'?['1002']:[]);
+      // A priority alliance never has zero members; an empty roster is not authoritative
+      // at the route (see 3573-player-retrieval-reliability.test.js), so give each a member.
+      const body=roster(input.tag,input.tag==='HOT'?['1002']:['9'+(1000+PRIORITY_ALLIANCES.indexOf(input.tag))]);
       body.data.cached_at=new Date(Date.now()-1000).toISOString();
       return Response.json(body);
     };
@@ -97,7 +99,10 @@ for(const compact of [false,true])test(`quick button waits for all five lists an
       assert.deepEqual(saved.missing,['1001']);
       assert.equal(saved.data.players[1].allianceTag,'HOT');
     }
-    assert.deepEqual(result,{status:200,body:{succeeded:PRIORITY_ALLIANCES,unavailable:[],found:1,missing:1,queued:1}});
+    const {retrieval,...receipt}=result.body;
+    assert.equal(retrieval.results.length,PRIORITY_ALLIANCES.length);
+    assert.ok(retrieval.results.every(item=>item.category===null));
+    assert.deepEqual({status:result.status,body:receipt},{status:200,body:{succeeded:PRIORITY_ALLIANCES,unavailable:[],found:compact?1:PRIORITY_ALLIANCES.length,missing:1,queued:1}});
   } finally {
     globalThis.fetch=originalFetch;
     for(const [key,value] of Object.entries(originals)){

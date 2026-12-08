@@ -9,8 +9,8 @@ import {PRIORITY_ALLIANCES} from '../src/services/state3573Alliances.js';
 test('verified provider roster survives storage 402, but provider 402 never becomes success',async()=>{
  const oldFetch=globalThis.fetch, oldEnv={...process.env};
  const tag=PRIORITY_ALLIANCES[0], at=new Date().toISOString();
- Object.assign(process.env,{SESSION_SECRET:'s'.repeat(40),ACCESS_PASSWORD_HASH:'salt:hash',GAME_API_URL:'https://example.supabase.co',GAME_API_PUBLIC_KEY:'test',GAME_SITE_TOKEN:'test',VERCEL_ENV:'production'});
- const payload={data:{ok:true,fresh:true,kid:3573,tag,cached_at:at,alliance:{kid:3573,abbr:tag,count:0},members:[]}};
+ Object.assign(process.env,{SESSION_SECRET:'s'.repeat(40),ACCESS_PASSWORD_HASH:'salt:hash',GAME_API_URL:'https://example.supabase.co',GAME_API_PUBLIC_KEY:'test',GAME_SITE_TOKEN:'test',VERCEL_ENV:'production',STATE_3573_DIRECT_LOOKUP_ENABLED:'0'});
+ const payload={data:{ok:true,fresh:true,kid:3573,tag,cached_at:at,alliance:{kid:3573,abbr:tag,count:1},members:[{chief_id:'1000001',nick_name:'Fixture',kid:3573}]}};
  let providerStatus=200, calls=[], failBeforeRead=true;
  globalThis.fetch=async(url,options)=>{
    calls.push(url);
@@ -30,14 +30,15 @@ test('verified provider roster survives storage 402, but provider 402 never beco
    assert.ok(calls.some(url=>url.endsWith('/caroline3573')));
    const local={players:[{id:'manual',username:'Manual',notes:'keep'}],settings:{}};
    const merged=preparePriorityRefresh(local,new Map(Object.entries(result.body.snapshots)));
-   assert.deepEqual(merged.workspace.players,local.players);
+   assert.deepEqual(merged.workspace.players[0],local.players[0],'manual organiser data is untouched');
+   assert.equal(merged.workspace.players.length,2,'the verified member is added alongside it');
    assert.equal(merged.workspace.settings.lastApiRefresh.scope,'Priority alliance rosters');
    const streamed=[];
    req.body.progress=true;
    await handler(req,{setHeader(){},write(data){streamed.push(JSON.parse(data));},end(){}});
    delete req.body.progress;
    assert.deepEqual(streamed.map(event=>event.type),['started','alliance','result']);
-   assert.deepEqual(streamed[1],{type:'alliance',tag,verified:true});
+   assert.deepEqual(streamed[1],{type:'alliance',tag,verified:true,category:null});
    assert.equal(streamed[2].data.persistence,'pending');
    failBeforeRead=false;
    const afterRead=await invoke();
@@ -91,7 +92,7 @@ test('opted-in production retrieves directly under Supabase 402 and never retrie
   assert.equal(address.hostname,'api.whiteoutstats.com');
   if(address.pathname==='/v1/usage')return Response.json({ok:true,daily:{limit:5000,used:20,remaining:4980},minute:{limit:60,used:2,remaining:58}});
   const tag=address.pathname.split('/').at(-1);
-  return Response.json({ok:true,fresh:tag!==staleTag,refresh:'queued',retry_after:0,kid:3573,tag,cached_at:new Date().toISOString(),alliance:{kid:3573,abbr:tag,count:0},members:[]},{status:providerStatus});
+  return Response.json({ok:true,fresh:tag!==staleTag,refresh:'queued',retry_after:0,kid:3573,tag,cached_at:new Date().toISOString(),alliance:{kid:3573,abbr:tag,count:1},members:[{chief_id:'1000001',kid:3573,nick_name:'Fixture'}]},{status:providerStatus});
  });
  const req={method:'POST',headers:{host:'example.test',origin:'https://example.test',cookie:'__Host-caroline_access='+sessionToken()}};
  async function invoke(route,body,headers=req.headers){
@@ -124,9 +125,14 @@ test('opted-in production retrieves directly under Supabase 402 and never retrie
  assert.deepEqual(calls,['/']);
 });
 
-test('preview and production require separate direct-retrieval opt-ins',async()=>{
+test('production retrieves directly unless switched off; preview needs its own opt-in',async()=>{
+ // Intentional change (incident 2026-12): the old production opt-in was never set,
+ // which left "independent" retrieval dormant. Production is now on by default
+ // with an explicit kill switch (=0); preview stays opt-in so it cannot spend the
+ // shared provider allowance by accident.
  const {independentLookupEnabled}=await import('../roster-site/server/independentLookup.js');
- assert.equal(independentLookupEnabled({VERCEL_ENV:'production',INDEPENDENT_API_PREVIEW:'1'}),false);
+ assert.equal(independentLookupEnabled({VERCEL_ENV:'production'}),true);
+ assert.equal(independentLookupEnabled({VERCEL_ENV:'production',STATE_3573_DIRECT_LOOKUP_ENABLED:'0'}),false);
  assert.equal(independentLookupEnabled({VERCEL_ENV:'preview',STATE_3573_DIRECT_LOOKUP_ENABLED:'1'}),false);
  assert.equal(independentLookupEnabled({VERCEL_ENV:'preview',INDEPENDENT_API_PREVIEW:'1'}),true);
  assert.equal(independentLookupEnabled({VERCEL_ENV:'production',STATE_3573_DIRECT_LOOKUP_ENABLED:'1'}),true);
