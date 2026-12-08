@@ -127,3 +127,13 @@ export function scoreAll(players, battle, weights, healingTargets) {
 export function rankByScore(players, scores) {
   return [...players].sort((a, b) => scores.get(b.id).score - scores.get(a.id).score || a.id.localeCompare(b.id))
 }
+
+// Whole-number percentages that always add to 100 (largest remainder), for display only.
+export function displayPercents(weights) {
+  const n = normaliseWeights(weights)
+  const raw = METRICS.map(({ key }) => ({ key, v: n[key] * 100 }))
+  const out = Object.fromEntries(raw.map(r => [r.key, Math.floor(r.v)]))
+  let left = 100 - Object.values(out).reduce((a, b) => a + b, 0)
+  for (const r of [...raw].sort((a, b) => (b.v - Math.floor(b.v)) - (a.v - Math.floor(a.v)) || a.key.localeCompare(b.key))) { if (left <= 0) break; out[r.key]++; left-- }
+  return out
+}

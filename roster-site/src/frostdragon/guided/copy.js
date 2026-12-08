@@ -29,7 +29,7 @@ export const GUIDES = {
     title: 'Registration',
     heading: 'Review applicants, shortlist joiners and choose rally leaders.',
     purpose: 'Review applicants, shortlist joiners and choose rally leaders.',
-    steps: ['Recommend a shortlist, or set each applicant's status (Unreviewed, Shortlisted, Waitlisted, Rejected) yourself.', 'Review the reasons.', 'Approve the roster.', 'Open Rally leaders and give a shortlisted player each objective, or use the Rally leader menu on their row.', 'Schedule replacements for the exact times a leader is away.'],
+    steps: ['Recommend a shortlist, or set the status of each applicant (Unreviewed, Shortlisted, Waitlisted, Rejected) yourself.', 'Review the reasons.', 'Approve the roster.', 'Open Rally leaders and give a shortlisted player each objective, or use the Rally leader menu on their row.', 'Schedule replacements for the exact times a leader is away.'],
     defs: [['Unreviewed', 'Signed up but not yet decided.'], ['Shortlisted', 'Chosen to fight. Only shortlisted players are allocated.'], ['Waitlisted', 'An optional back-up. Takes no capacity until promoted.'], ['Rejected', 'Not taking part. Rejected players are kept out of later recommendations.'], ['Tier Troop Power', 'Quality of highest troop tiers, not troop quantities or guaranteed damage.'], ['Suitability', 'Individual weighted score, not collective value.'], ['Flexible support', 'Conditional assistance, not a scheduled takeover.']],
     finished: 'The roster is approved and every objective has a rally leader.',
     next: 'Build teams and place them in alliances.',
