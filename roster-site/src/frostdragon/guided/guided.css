@@ -388,3 +388,8 @@ body.f27-dragging *{cursor:grabbing!important}
   .f27-stepper button:not([aria-current=step]) .f27-step-t{display:none}
 }
 .f27-stepper button{min-width:44px;justify-content:center}
+.f27-sstats{margin:8px 0 4px;padding:8px 0 16px;border-bottom:1px solid var(--hair)}
+.f27-sstats b{font-size:clamp(26px,7vw,32px)}
+.f27-sstats b.is-met{color:var(--ok)}
+.f27-sstats .f27-sline{grid-column:1/-1}
+.f27-sstats span{margin-top:4px;font-size:14px}

@@ -40,7 +40,7 @@ const stageStatus = async (page, n) => page.locator('.f27-stepper li').nth(n).lo
   await page.click('button:has-text("Recommend shortlist")')
   await page.waitForSelector('text=Approve joiners and reserves')
   const summary = await page.locator('[aria-label="Shortlist summary"]').innerText()
-  check('Shortlist recommends 120 participants for 180 applicants', /120\s*\/?\s*of\s*120|120 of 120/.test(summary.replace(/\n/g, ' ')), summary.replace(/\n/g, ' ').slice(0, 120))
+  check('Shortlist recommends 120 participants for 180 applicants', /120\s*\/?\s*(of\s*)?120/.test(summary.replace(/\n/g, ' ')), summary.replace(/\n/g, ' ').slice(0, 120))
   await page.screenshot({ path: `${OUT}/desktop-1-selection.png`, fullPage: false })
 
   // Changing priorities must NOT silently change the shortlist.

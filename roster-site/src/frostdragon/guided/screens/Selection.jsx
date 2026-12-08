@@ -111,14 +111,12 @@ export function Selection({ stage }) {
 
   return <Page id="selection" stageNumber={2} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} secondary={secondary} criteria={stage.criteria}>
     {stale && <div className="f27-banner" role="status"><span><b>Your priorities or targets changed.</b> The shortlist below was made with the old ones and has not changed.</span><button type="button" className="f27-btn" onClick={recommend}>Recommend again</button></div>}
-    <section className="f27-card" aria-label="Shortlist summary">
-      <Meter label="Participants" value={summary.count} target={e.targetParticipants}/>
-      <Meter label="Rally leaders" value={summary.leaders} target={e.targetLeaders}/>
-      <Meter label="Norah L5" value={summary.norah} target={e.minNorah}/>
-      <p><small>Helios troops: INF {summary.helios.INF} · LAN {summary.helios.LAN} · MM {summary.helios.MM} · {summary.fullBattle} are free for the whole battle{summary.unknownAvailability ? ` · ${summary.unknownAvailability} have not confirmed times` : ''}{summary.norahUnknown ? ` · ${summary.norahUnknown} have not said about Norah` : ''}</small></p>
-      {hasList && derived && sel.reserves.length > 0 && <p><small>{sel.reserves.length} reserves are held back as replacements.</small></p>}
+    <section className="f27-hstats f27-sstats" aria-label="Shortlist summary">
+      {[['Shortlisted', summary.count, e.targetParticipants], ['Rally leaders', summary.leaders, e.targetLeaders], ['Norah L5', summary.norah, e.minNorah]].map(([label, v, t]) =>
+        <div key={label}><b className={v >= t ? 'is-met' : ''}>{v}<i>/{t}</i></b><span>{label}</span></div>)}
+      <p className="f27-sline"><small>Helios troops: INF {summary.helios.INF} · LAN {summary.helios.LAN} · MM {summary.helios.MM} · {summary.fullBattle} free for the whole battle{summary.unknownAvailability ? ` · ${summary.unknownAvailability} have not confirmed times` : ''}{summary.norahUnknown ? ` · ${summary.norahUnknown} have not said about Norah` : ''}{hasList && sel.reserves.length > 0 ? ` · ${sel.reserves.length} held in reserve` : ''}</small></p>
     </section>
-    {hasList && (() => { const s = recommendShortlistNotes(sel, plan); return s.length ? <section className="f27-card" aria-label="What to know"><h3>Things to know</h3>{s.map(t => <p key={t} className="f27-muted">{t}</p>)}</section> : null })()}
+    {hasList && (() => { const s = recommendShortlistNotes(sel, plan); return s.length ? <details className="f27-how" aria-label="What to know"><summary>Things to know ({s.length})</summary><div style={{ paddingBottom: 12, display: 'grid', gap: 6 }}>{s.map(t => <p key={t} className="f27-muted">{t}</p>)}</div></details> : null })()}
     <Targets plan={plan} act={act}/>
     <Priorities key={JSON.stringify(plan.weights) + JSON.stringify(plan.healingTargets)} plan={plan} act={act} say={say}/>
 
