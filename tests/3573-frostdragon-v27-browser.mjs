@@ -268,6 +268,31 @@ for (const [label, vp] of [['phone', { width: 390, height: 844 }], ['ipad', { wi
   await ctx.close()
 }
 
+// V2.6 strategy: Capital optional, removal preview/cancel/confirm, restore, and a support-only plan.
+{
+  const { ctx, page } = await open(1280)
+  await page.click('text=Start: Select participants'); await page.click('button:has-text("Recommend shortlist")')
+  await page.click('button:has-text("Approve participants and reserves")'); await page.click('button:has-text("Next: Assign rally leaders")')
+  await page.click('button:has-text("Suggest leaders")'); await page.waitForSelector('text=Why these leaders')
+  const cards = () => page.locator('section.f27-card[aria-label="Capital"], section.f27-card[aria-label^="Spire"]').count()
+  const before = await cards()
+  await page.click('.f27-spires button:has-text("Spire 2")')
+  check('V2.6 removing an assigned objective shows an impact preview', (await page.locator('[role=alertdialog]:has-text("Switch off")').count()) === 1 && /leader assignment/.test(await text(page, '[role=alertdialog]')))
+  await page.click('[role=alertdialog] button:has-text("Cancel")')
+  check('V2.6 cancel leaves the plan unchanged', (await cards()) === before)
+  await page.click('.f27-spires button:has-text("Spire 2")'); await page.click('[role=alertdialog] button:has-text("Switch off")')
+  check('V2.6 confirm switches the objective off', (await cards()) === before - 1)
+  await page.click('.f27-spires button:has-text("Spire 2")')
+  check('V2.6 switching back on restores its leader', (await cards()) === before && (await page.locator('section.f27-card[aria-label^="Spire 2"] .f27-row').count()) >= 1)
+  await page.click('.f27-spires button:has-text("Capital")'); await page.click('[role=alertdialog] button:has-text("Switch off")')
+  check('V2.6 the Capital is optional', (await page.locator('section.f27-card[aria-label="Capital"]').count()) === 0)
+  for (const n of [1, 2, 3, 4]) { const btn = page.locator(`.f27-spires button:has-text("Spire ${n}")`); if ((await btn.getAttribute('aria-pressed')) !== 'true') continue; await btn.click(); await page.waitForTimeout(80); const d = page.locator('[role=alertdialog] button:has-text("Switch off")'); if (await d.count()) await d.click() }
+  check('V2.6 an empty plan says nothing is planned', /Nothing is planned yet/.test(await text(page, '.f27-setup')))
+  await page.check('label:has-text("Personal points only") input')
+  check('V2.6 personal points only is a valid plan with no leaders needed', !/Nothing is planned yet/.test(await text(page, '.f27-setup')))
+  await ctx.close()
+}
+
 await browser.close()
 const failed = results.filter(r => !r.ok)
 writeFileSync(`${OUT}/browser-results.json`, JSON.stringify({ results, consoleErrors }, null, 2))

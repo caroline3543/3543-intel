@@ -249,6 +249,41 @@
       "name": "56-applicant dataset loads through the same flow",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "V2.6 removing an assigned objective shows an impact preview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V2.6 cancel leaves the plan unchanged",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V2.6 confirm switches the objective off",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V2.6 switching back on restores its leader",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V2.6 the Capital is optional",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V2.6 an empty plan says nothing is planned",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V2.6 personal points only is a valid plan with no leaders needed",
+      "ok": true,
+      "detail": ""
     }
   ],
   "consoleErrors": []

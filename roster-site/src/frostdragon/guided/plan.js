@@ -6,12 +6,16 @@ import { sumTierPower, isHelios } from './tiers.js'
 // an Error with a plain-language message and leave the old plan untouched.
 
 export const STAGES = ['selection', 'objectives', 'teams', 'alliances', 'readiness', 'approval']
-export const DEFAULT_OBJECTIVES = [
-  { id: 'capital', name: 'Capital', kind: 'capital' },
-  { id: 'spire-1', name: 'Spire 1', kind: 'spire' },
-  { id: 'spire-2', name: 'Spire 2', kind: 'spire' },
-  { id: 'spire-3', name: 'Spire 3', kind: 'spire' },
+// V2.6 mechanics are provisional: names, buffs and durations come from the handover and are not yet verified in-game.
+export const OBJECTIVE_CATALOG = [
+  { id: 'capital', name: 'Capital', kind: 'capital', buff: 'Occupation credit and the Tyrant path', duration: 'Whole battle', beneficiary: 'The occupying alliance', purpose: 'Required to claim the Tyrant.' },
+  { id: 'spire-1', name: 'Spire 1 (Life)', kind: 'spire', buff: 'Life buff (provisional)', duration: 'Unverified', beneficiary: 'Alliance of the spire\'s primary leader team', purpose: 'Potential alliance-wide buff.' },
+  { id: 'spire-2', name: 'Spire 2 (Shield)', kind: 'spire', buff: 'Shield buff (provisional)', duration: 'Unverified', beneficiary: 'Alliance of the spire\'s primary leader team', purpose: 'Potential alliance-wide buff.' },
+  { id: 'spire-3', name: 'Spire 3 (Dragonbane)', kind: 'spire', buff: 'Dragonbane buff (provisional)', duration: 'Unverified', beneficiary: 'Alliance of the spire\'s primary leader team', purpose: 'Potential alliance-wide buff.' },
+  { id: 'spire-4', name: 'Spire 4 (Blade)', kind: 'spire', buff: 'Blade buff (provisional)', duration: 'Unverified', beneficiary: 'Alliance of the spire\'s primary leader team', purpose: 'Potential alliance-wide buff.' },
 ]
+export const DEFAULT_OBJECTIVES = OBJECTIVE_CATALOG.slice(0, 4).map(({ id, name, kind }) => ({ id, name, kind }))
+export const SUPPORT_KEYS = ['dragonite', 'reinforcements', 'flexible', 'personalPoints']
 
 export function createPlan(parsed, datasetKey) {
   const e = parsed.event
@@ -28,6 +32,9 @@ export function createPlan(parsed, datasetKey) {
     weights: { ...DEFAULT_WEIGHTS }, healingTargets: { ...DEFAULT_HEALING_TARGETS }, strategy: 'primary',
     selection: { participants: [], reserves: [], reasons: {}, approved: false, kept: [], excluded: [] },
     objectives: DEFAULT_OBJECTIVES.map(o => ({ ...o })),
+    inactive: {},         // objectiveId -> { cfg, teams } archived when an objective is switched off
+    support: { dragonite: false, reinforcements: false, flexible: false, personalPoints: false },
+    tyrant: { primaryAlliance: e.alliances[0], candidateId: null },
     leaders: {},          // objectiveId -> { primary, handovers:[{leaderId,from,to}], flexible:[] }
     extraLeaders: [],     // participants promoted to leader who are not flagged potentialLeader
     teams: {},            // leaderId -> { joiners:[], dedicated:[], alliance }
@@ -56,6 +63,18 @@ export function assignedLeaderIds(plan) {
   return ids
 }
 
+// What switching an objective off would change, shown before the user confirms.
+export function objectiveImpact(plan, objectiveId) {
+  const cfg = plan.leaders[objectiveId] ?? { primary: null, handovers: [], flexible: [] }
+  const ids = [cfg.primary, ...cfg.handovers.map(h => h.leaderId), ...cfg.flexible].filter(Boolean)
+  const elsewhere = new Set()
+  for (const [oid, s] of Object.entries(plan.leaders)) if (oid !== objectiveId) { if (s.primary) elsewhere.add(s.primary); s.handovers.forEach(h => elsewhere.add(h.leaderId)); s.flexible.forEach(i => elsewhere.add(i)) }
+  const freed = ids.filter(id => !elsewhere.has(id))
+  const members = freed.flatMap(id => plan.teams[id] ? [...plan.teams[id].joiners, ...plan.teams[id].dedicated] : [])
+  const alliances = [...new Set(freed.map(id => plan.teams[id]?.alliance).filter(Boolean))]
+  return { leaders: ids, freedLeaders: freed, members, alliances, hasWork: ids.length > 0 }
+}
+export function hasScope(plan) { return plan.objectives.length > 0 || SUPPORT_KEYS.some(k => plan.support?.[k]) }
 export function isParticipant(plan, id) { return plan.selection.participants.includes(id) }
 export function isLeaderCandidate(plan, player) { return player.potentialLeader || plan.extraLeaders.includes(player.id) }
 
@@ -180,32 +199,87 @@ export const actions = {
     next.objectives.push({ id: `obj-${plan.objectives.length + 1}-${plan.revision}`, name: label, kind: 'custom' })
     return bumpAfter(next, `Objective ${label} added`)
   },
-  // The alliance leader says how many spires they want and which ones. The Capital is always attacked.
-  // Spires are listed in priority order: stronger leaders are proposed for earlier objectives.
+  // Switch one standard objective on or off. Off archives its leaders and teams so switching back on restores them.
+  setObjectiveActive(plan, objectiveId, on) {
+    assertEditable(plan)
+    const std = OBJECTIVE_CATALOG.find(o => o.id === objectiveId)
+    const isOn = plan.objectives.some(o => o.id === objectiveId)
+    if (!std && !isOn) fail('That objective no longer exists.')
+    if (Boolean(on) === isOn) return plan
+    const next = clone(plan)
+    if (on) {
+      const order = OBJECTIVE_CATALOG.map(o => o.id)
+      const std2 = { id: std.id, name: std.name, kind: std.kind }
+      next.objectives = [...next.objectives.filter(o => order.includes(o.id)), std2].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+        .concat(next.objectives.filter(o => !order.includes(o.id)))
+      const saved = next.inactive[objectiveId]
+      delete next.inactive[objectiveId]
+      let restored = 0
+      if (saved) {
+        const taken = () => assignedLeaderIds(next)
+        const ok = id => isParticipant(next, id) && !taken().has(id)
+        const slot = slotOf(next, objectiveId)
+        const cfg = saved.cfg
+        if (cfg.primary && ok(cfg.primary)) { slot.primary = cfg.primary; restored++ }
+        for (const h of cfg.handovers) if (ok(h.leaderId)) { slot.handovers.push({ ...h }); restored++ }
+        for (const id of cfg.flexible) if (ok(id)) { slot.flexible.push(id); restored++ }
+        for (const [leaderId, team] of Object.entries(saved.teams)) {
+          if (!assignedLeaderIds(next).has(leaderId) || next.teams[leaderId]) continue
+          const free = id => isParticipant(next, id) || next.selection.reserves.includes(id)
+          const used = new Set([...Object.values(next.teams).flatMap(t => [...t.joiners, ...t.dedicated]), ...Object.keys(next.shared), ...assignedLeaderIds(next)])
+          next.teams[leaderId] = { alliance: team.alliance, joiners: team.joiners.filter(id => free(id) && !used.has(id)), dedicated: team.dedicated.filter(id => free(id) && !used.has(id)) }
+        }
+        for (const id of assignedLeaderIds(next)) next.teams[id] ??= { joiners: [], dedicated: [], alliance: null }
+      }
+      return bumpAfter(next, `${std.name} switched on${restored ? `; ${restored} earlier assignment${restored === 1 ? '' : 's'} restored` : ''}`)
+    }
+    const name = objectiveOf(plan, objectiveId).name
+    const cfg = next.leaders[objectiveId] ?? { primary: null, handovers: [], flexible: [] }
+    const before = new Set(Object.keys(next.teams))
+    next.objectives = next.objectives.filter(o => o.id !== objectiveId)
+    delete next.leaders[objectiveId]
+    const archivedTeams = {}
+    for (const id of before) {
+      const team = next.teams[id]
+      dissolveIfUnassigned(next, id)
+      if (team && !next.teams[id]) archivedTeams[id] = team
+    }
+    if (cfg.primary || cfg.handovers.length || cfg.flexible.length) next.inactive[objectiveId] = { cfg, teams: archivedTeams }
+    return bumpAfter(next, `${name} switched off; assignments kept in case you switch it back on`)
+  },
+  setCapital(plan, on) { return actions.setObjectiveActive(plan, 'capital', on) },
+  // Choose exactly which spires (1-4) are attacked, independent of the Capital.
   setSpires(plan, numbers) {
     assertEditable(plan)
-    if (!Array.isArray(numbers) || numbers.some(n => !Number.isInteger(n) || n < 1 || n > 8)) fail('Choose spires between 1 and 8.')
+    if (!Array.isArray(numbers) || numbers.some(n => !Number.isInteger(n) || n < 1 || n > 4)) fail('Choose spires between 1 and 4.')
     if (new Set(numbers).size !== numbers.length) fail('Each spire can be chosen once.')
+    let next = plan
+    for (let n = 1; n <= 4; n++) next = actions.setObjectiveActive(next, `spire-${n}`, numbers.includes(n))
+    return next
+  },
+  setSupport(plan, patch) {
+    assertEditable(plan)
+    for (const [k, v] of Object.entries(patch)) if (!SUPPORT_KEYS.includes(k) || typeof v !== 'boolean') fail('Unknown support responsibility.')
     const next = clone(plan)
-    const keep = new Set(numbers.map(n => `spire-${n}`))
-    for (const o of plan.objectives) if (o.kind === 'spire' && !keep.has(o.id)) delete next.leaders[o.id]
-    const existing = new Map(plan.objectives.map(o => [o.id, o]))
-    next.objectives = [
-      ...plan.objectives.filter(o => o.kind === 'capital'),
-      ...numbers.map(n => existing.get(`spire-${n}`) ?? { id: `spire-${n}`, name: `Spire ${n}`, kind: 'spire' }),
-      ...plan.objectives.filter(o => o.kind === 'custom'),
-    ]
-    for (const id of Object.keys(next.teams)) dissolveIfUnassigned(next, id)
-    return bumpAfter(next, `Spires set to ${numbers.length ? numbers.join(', ') : 'none'}`)
+    next.support = { ...next.support, ...patch }
+    return bumpAfter(next, 'Support responsibilities changed')
+  },
+  setTyrantCandidate(plan, candidateId) {
+    assertEditable(plan)
+    if (candidateId != null && !isParticipant(plan, candidateId)) fail('The Tyrant candidate must be an approved participant.')
+    const next = clone(plan)
+    next.tyrant = { ...(next.tyrant ?? { primaryAlliance: plan.event.primary }), candidateId: candidateId ?? null }
+    return bumpAfter(next, candidateId ? 'Tyrant candidate chosen' : 'Tyrant candidate cleared')
   },
   removeObjective(plan, objectiveId) {
     assertEditable(plan)
-    objectiveOf(plan, objectiveId)
+    const o = objectiveOf(plan, objectiveId)
+    if (OBJECTIVE_CATALOG.some(c => c.id === objectiveId)) return actions.setObjectiveActive(plan, objectiveId, false)
     const next = clone(plan)
-    next.objectives = next.objectives.filter(o => o.id !== objectiveId)
+    next.objectives = next.objectives.filter(x => x.id !== objectiveId)
     delete next.leaders[objectiveId]
     for (const id of Object.keys(next.teams)) dissolveIfUnassigned(next, id)
-    return bumpAfter(next, 'Objective removed')
+    return bumpAfter(next, `${o.name} removed`)
   },
   // role 'primary' replaces any current primary (they return to unallocated); handovers need an exact interval.
   assignLeader(plan, { objectiveId, leaderId, role = 'primary', from, to }) {

@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { parseApplicantFile } from '../roster-site/src/frostdragon/guided/fixture.js'
-import { createPlan, reduce, derive } from '../roster-site/src/frostdragon/guided/plan.js'
+import { createPlan, reduce, derive, objectiveImpact, hasScope } from '../roster-site/src/frostdragon/guided/plan.js'
 import { scoreAll } from '../roster-site/src/frostdragon/guided/scoring.js'
 import { recommendShortlist } from '../roster-site/src/frostdragon/guided/shortlist.js'
+import { analyse } from '../roster-site/src/frostdragon/guided/readiness.js'
+import { computeStages } from '../roster-site/src/frostdragon/guided/stages.js'
 import { suggestLeaders, substitutesFor, coverageGaps } from '../roster-site/src/frostdragon/guided/suggest.js'
 
 const step = (plan, type, ...args) => reduce(plan, { type, args })
@@ -17,12 +19,12 @@ function approved(n = 180) {
 }
 const apply = (plan, proposals) => proposals.reduce((p, x) => step(p, 'assignLeader', x), plan)
 
-test('setSpires: Capital is always kept and the chosen spires follow in order', () => {
+test('setSpires: chosen spires follow in order and the Capital is left alone', () => {
   const plan = approved()
-  const a = step(plan, 'setSpires', [2, 5])
-  assert.deepEqual(a.objectives.map(o => o.id), ['capital', 'spire-2', 'spire-5'])
+  const a = step(plan, 'setSpires', [2, 4])
+  assert.deepEqual(a.objectives.map(o => o.id), ['capital', 'spire-2', 'spire-4'])
   assert.deepEqual(step(plan, 'setSpires', []).objectives.map(o => o.id), ['capital'])
-  assert.throws(() => step(plan, 'setSpires', [9]), /between 1 and 8/)
+  assert.throws(() => step(plan, 'setSpires', [5]), /between 1 and 4/)
   assert.throws(() => step(plan, 'setSpires', [1, 1]), /once/)
 })
 
@@ -67,4 +69,69 @@ test('substitutes: each uncovered stretch lists leaders confirmed for all of it,
   assert.equal(subs.gaps.length, gaps.length)
   for (const g of subs.gaps) for (const id of g.candidates) assert.ok(!plan.leaders[primary.objectiveId].handovers.some(h => h.leaderId === id) && id !== primary.leaderId)
   for (let i = 1; i < subs.backups.length; i++) assert.ok(subs.backups[i - 1].covers >= subs.backups[i].covers)
+})
+
+// ---- V2.6 strategy: Capital optional, four spires, support-only plans, archive and restore ----
+const IDS = ['capital', 'spire-1', 'spire-2', 'spire-3', 'spire-4']
+test('all 32 objective subsets are valid; inactive objectives never require leaders', () => {
+  const base = approved()
+  for (let mask = 0; mask < 32; mask++) {
+    let plan = base
+    IDS.forEach((id, i) => { plan = step(plan, 'setObjectiveActive', id, Boolean(mask & (1 << i))) })
+    const want = IDS.filter((_, i) => mask & (1 << i))
+    assert.deepEqual(plan.objectives.map(o => o.id), want, `mask ${mask}`)
+    const stages = computeStages(plan).rows
+    const lead = stages.find(s => s.id === 'objectives')
+    if (want.length === 0) assert.equal(lead.status === 'done', false, 'empty subset is never done without support')
+    assert.equal(analyse(plan).summary.errors > 0 || want.length > 0, true)
+  }
+})
+test('an empty plan is never ready; support or personal points make it valid', () => {
+  let plan = step(step(step(step(step(approved(), 'setObjectiveActive', 'capital', false), 'setObjectiveActive', 'spire-1', false), 'setObjectiveActive', 'spire-2', false), 'setObjectiveActive', 'spire-3', false), 'setObjectiveActive', 'spire-4', false)
+  assert.equal(hasScope(plan), false)
+  assert.ok(analyse(plan).exceptions.some(e => e.key === 'strategy:empty' && e.severity === 'error'))
+  plan = step(plan, 'setSupport', { personalPoints: true })
+  assert.ok(hasScope(plan))
+  assert.equal(analyse(plan).exceptions.some(e => e.key === 'strategy:empty'), false)
+  const st = computeStages(plan).rows
+  assert.ok(st.find(s => s.id === 'objectives').criteria[0].met, 'support-only plan needs no leaders')
+  assert.throws(() => step(plan, 'setSupport', { nonsense: true }), /Unknown support/)
+})
+test('capital-only and four-spires-only plans', () => {
+  const cap = step(approved(), 'setSpires', [])
+  assert.deepEqual(cap.objectives.map(o => o.id), ['capital'])
+  const four = step(step(approved(), 'setCapital', false), 'setSpires', [1, 2, 3, 4])
+  assert.deepEqual(four.objectives.map(o => o.id), ['spire-1', 'spire-2', 'spire-3', 'spire-4'])
+})
+test('removal preview, cancel, confirm archives, and re-enabling restores safely', () => {
+  let plan = apply(approved(), suggestLeaders(approved()).proposals)
+  const lead = plan.leaders['spire-2'].primary
+  const impact = objectiveImpact(plan, 'spire-2')
+  assert.ok(impact.freedLeaders.includes(lead))
+  const before = JSON.stringify(plan)
+  objectiveImpact(plan, 'spire-2')
+  assert.equal(JSON.stringify(plan), before, 'preview/cancel change nothing')
+  const off = step(plan, 'setObjectiveActive', 'spire-2', false)
+  assert.equal(off.leaders['spire-2'], undefined)
+  assert.equal(off.teams[lead], undefined)
+  assert.ok(off.inactive['spire-2'])
+  const on = step(off, 'setObjectiveActive', 'spire-2', true)
+  assert.equal(on.leaders['spire-2'].primary, lead)
+  assert.ok(on.teams[lead])
+  assert.equal(on.inactive['spire-2'], undefined)
+  // If the old leader now leads elsewhere, they are not restored over that job.
+  const moved = step(off, 'assignLeader', { objectiveId: 'spire-1', leaderId: lead, role: 'primary' })
+  const again = step(moved, 'setObjectiveActive', 'spire-2', true)
+  assert.equal(again.leaders['spire-2'].primary, null)
+  assert.equal(again.leaders['spire-1'].primary, lead)
+})
+test('Tyrant candidate who does not lead the Capital raises an ackable warning', () => {
+  let plan = apply(approved(), suggestLeaders(approved()).proposals)
+  const other = plan.leaders['spire-1'].primary
+  plan = step(plan, 'setTyrantCandidate', other)
+  const w = analyse(plan).exceptions.find(e => e.key === `tyrant:${other}`)
+  assert.ok(w && w.ackable && w.severity === 'warning')
+  plan = step(plan, 'setTyrantCandidate', plan.leaders.capital.primary)
+  assert.equal(analyse(plan).exceptions.some(e => e.key.startsWith('tyrant:')), false)
+  assert.throws(() => step(plan, 'setTyrantCandidate', 'nobody'), /approved participant/)
 })

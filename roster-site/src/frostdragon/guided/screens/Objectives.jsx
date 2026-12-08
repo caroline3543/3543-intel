@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { usePlan } from '../context.js'
 import { DropZone, Page, PlayerRow, SelectionTray, SlotStrip, useMover, Chip } from '../ui.jsx'
+import { OBJECTIVE_CATALOG, objectiveImpact } from '../plan.js'
 import { suggestLeaders, substitutesFor, coverageGaps } from '../suggest.js'
 import { activeLeaderAt, availabilityFor } from '../readiness.js'
 import { battleSlots, clock, clockRange, mergeWindows, SLOT } from '../time.js'
@@ -27,6 +28,52 @@ function Timeline({ plan, objective }) {
   </div>
 }
 
+const SUPPORT = [
+  ['dragonite', 'Dragonite', 'Someone handles Dragonite for the alliance.'],
+  ['reinforcements', 'Reinforcements', 'Players garrison and reinforce instead of leading.'],
+  ['flexible', 'Flexible support', 'Players fill gaps wherever needed.'],
+  ['personalPoints', 'Personal points only', 'Players who just score personal points. Needs no rally leader.'],
+]
+
+// Step 0: what are we doing? Every objective is independent. Switching one off keeps its work so it can come back.
+function Strategy({ plan, act, byId, say }) {
+  const [pending, setPending] = useState(null)
+  const active = new Set(plan.objectives.map(o => o.id))
+  const toggle = id => {
+    if (!active.has(id)) return act('setObjectiveActive', id, true)
+    const impact = objectiveImpact(plan, id)
+    if (impact.hasWork) setPending({ id, impact }); else act('setObjectiveActive', id, false)
+  }
+  const nameOf = id => byId.get(id)?.username ?? id
+  const impact = pending?.impact
+  const spireAlliance = id => { const lead = plan.leaders[id]?.primary; return lead ? plan.teams[lead]?.alliance ?? null : null }
+  const none = plan.objectives.length === 0 && !SUPPORT.some(([k]) => plan.support[k])
+  return <section className="f27-card f27-setup" aria-label="What are you attacking?">
+    <h3>First: what is the plan?</h3>
+    <p className="f27-muted">Switch on any mix of objectives. The Capital is optional, and so is every spire. The strongest leader is proposed for the Capital when it is on, then the next strongest for each spire.</p>
+    <div className="f27-spires" role="group" aria-label="Objectives to attack">
+      {OBJECTIVE_CATALOG.map(o => { const on = active.has(o.id); return <button key={o.id} type="button" aria-pressed={on} onClick={() => toggle(o.id)}>{on ? '✓ ' : ''}{o.name}</button> })}
+    </div>
+    {OBJECTIVE_CATALOG.map(o => active.has(o.id) && <details key={o.id} className="f27-muted"><summary>About {o.name}</summary>
+      <ul style={{ paddingLeft: 18 }}><li><b>Buff:</b> {o.buff}</li><li><b>Duration:</b> {o.duration}</li><li><b>Who benefits:</b> {o.beneficiary}</li><li><b>Why:</b> {o.purpose}</li>
+        {o.kind === 'spire' && <li><b>Potential buff for:</b> {spireAlliance(o.id) ?? 'not known until its leader team is placed in an alliance'}. Potential only: buffs are not guaranteed or simultaneous.</li>}</ul>
+      <small>Provisional: these details come from the V2.6 handover and are not yet verified in the game.</small></details>)}
+    <fieldset className="f27-support"><legend>Support jobs (optional)</legend>
+      {SUPPORT.map(([k, label, hint]) => <label key={k} className="f27-check"><input type="checkbox" checked={plan.support[k]} onChange={ev => act('setSupport', { [k]: ev.target.checked })}/> <b>{label}</b> <small className="f27-muted">{hint}</small></label>)}
+    </fieldset>
+    {active.has('capital') && <label>Tyrant candidate (optional){' '}<select value={plan.tyrant?.candidateId ?? ''} onChange={ev => act('setTyrantCandidate', ev.target.value || null)}>
+      <option value="">No candidate yet</option>{plan.selection.participants.map(id => <option key={id} value={id}>{nameOf(id)}</option>)}</select>
+      <small className="f27-muted"> Occupation credit goes to the rally captain, so the candidate should lead the Capital.</small></label>}
+    <small role="status">{none ? 'Nothing is planned yet. Choose an objective or a support job.' : `${plan.objectives.length} objective${plan.objectives.length === 1 ? '' : 's'}, ${plan.objectives.length} primary leader${plan.objectives.length === 1 ? '' : 's'} needed.`}</small>
+    {pending && <div className="f27-card" role="alertdialog" aria-label="Switch off this objective?"><b>Switch off {plan.objectives.find(o => o.id === pending.id)?.name}?</b>
+      <ul style={{ paddingLeft: 18 }}><li>{impact.leaders.length} leader assignment{impact.leaders.length === 1 ? '' : 's'}: {impact.leaders.map(nameOf).join(', ') || 'none'}</li>
+        <li>{impact.members.length} team member{impact.members.length === 1 ? '' : 's'} return to unallocated</li><li>Alliances affected: {impact.alliances.join(', ') || 'none'}</li></ul>
+      <small className="f27-muted">Nothing is deleted. Switching it back on restores whoever is still free.</small>
+      <div className="f27-actions"><button type="button" className="f27-btn" onClick={() => setPending(null)}>Cancel</button>
+        <button type="button" className="f27-btn f27-primary" onClick={() => { act('setObjectiveActive', pending.id, false); setPending(null) }}>Switch off</button></div></div>}
+  </section>
+}
+
 export function Objectives({ stage }) {
   const { plan, act, actFn, say, derived, analysis, scores, mode, open, reading, setReading, reduce } = usePlan()
   const [pickRole, setPickRole] = useState({})
@@ -44,7 +91,6 @@ export function Objectives({ stage }) {
   const promotable = plan.selection.participants.filter(id => !derived.leaderIds.has(id) && !byId.get(id).potentialLeader && !plan.extraLeaders.includes(id)).map(id => byId.get(id))
   const gaps = analysis.exceptions.filter(x => x.stage === 'objectives')
   const approvedSel = plan.selection.approved
-  const spireNums = plan.objectives.filter(o => o.kind === 'spire').map(o => Number(o.id.split('-')[1])).filter(Number.isInteger)
   const slotSelected = mover.selected.length === 1 ? mover.selected[0] : null
 
   const suggest = () => {
@@ -87,16 +133,7 @@ export function Objectives({ stage }) {
     locked={plan.locks.players.includes(id)} onLock={() => act('setLock', 'players', id, !plan.locks.players.includes(id))}>{extra}{!derived.leaderIds.has(id) && canCover(id).map(({ o, g }) => <div key={o.id + g.from} className="f27-cover">✓ Can cover {o.name} {clockRange({ start: g.from, end: g.to })} UTC</div>)}{assignBar(id)}<SlotStrip plan={plan} windows={mergeWindows(p.availability, e.battle)} label={`${p.username} availability by half hour`}/></PlayerRow> }
 
   return <Page id="objectives" stageNumber={2} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} criteria={stage.criteria}>
-    <section className="f27-card f27-setup" aria-label="What are you attacking?">
-      <h3>First: what are you attacking?</h3>
-      <p className="f27-muted">The Capital is always attacked. Choose which spires too. The strongest leader (highest Tier Troop Power) is proposed for the Capital, then the next strongest for each spire in order.</p>
-      <div className="f27-spires" role="group" aria-label="Spires to attack">
-        <button type="button" className="is-fixed" aria-pressed="true" aria-disabled="true" aria-label="Capital, always attacked" onClick={() => say('The Capital is always attacked.')}>Capital ✓ always</button>
-        {[1, 2, 3, 4, 5, 6].map(n => { const on = spireNums.includes(n); return <button key={n} type="button" aria-pressed={on}
-          onClick={() => act('setSpires', on ? spireNums.filter(x => x !== n) : [...spireNums, n].sort((a, b) => a - b))}>{on ? '✓ ' : ''}Spire {n}</button> })}
-      </div>
-      <small>{spireNums.length ? `${spireNums.length} spire${spireNums.length === 1 ? '' : 's'} + Capital = ${plan.objectives.length} objectives, ${plan.objectives.length} primary leaders needed.` : `Capital only: 1 primary leader needed.`}</small>
-    </section>
+    <Strategy plan={plan} act={act} byId={byId} say={say}/>
     <h3 style={{ margin: '14px 0 6px' }}>Then: put a leader on each one</h3>
     {why.length > 0 && <details className="f27-card" open><summary><b>Why these leaders?</b> ({why.length} suggestions)</summary>
       <ul style={{ paddingLeft: 18 }}>{why.map((p, i) => <li key={i}><b>{plan.objectives.find(o => o.id === p.objectiveId)?.name ?? p.objectiveId}</b> · {byId.get(p.leaderId)?.username} ({p.role === 'handover' ? `replacement ${clockRange({ start: p.from, end: p.to })} UTC` : p.role}): {p.reason}</li>)}</ul>

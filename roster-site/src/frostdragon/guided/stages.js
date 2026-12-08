@@ -1,5 +1,5 @@
 import { analyse } from './readiness.js'
-import { derive } from './plan.js'
+import { derive, hasScope } from './plan.js'
 import { clock } from './time.js'
 
 export const STAGE_INFO = [
@@ -43,6 +43,7 @@ export function computeStages(plan, analysis = analyse(plan)) {
   const slotsCount = Object.keys(plan.leaders).length
   const chosen = new Set([...plan.selection.participants, ...plan.selection.reserves, ...plan.selection.excluded])
   const noReservesLeft = plan.players.every(p => chosen.has(p.id))
+  const teamsReady = hasScope(plan) && (plan.objectives.length === 0 || Object.keys(plan.teams).length > 0)
   const criteria = {
     selection: [
       { text: `${plan.selection.participants.length} participants chosen`, met: plan.selection.participants.length > 0 },
@@ -51,21 +52,21 @@ export function computeStages(plan, analysis = analyse(plan)) {
       { text: 'Participants and reserves approved', met: plan.selection.approved },
     ],
     objectives: [
-      { text: `${plan.objectives.filter(o => plan.leaders[o.id]?.primary).length} of ${plan.objectives.length} objectives have a primary leader`, met: plan.objectives.length > 0 && plan.objectives.every(o => plan.leaders[o.id]?.primary) },
-      { text: 'Gaps in leader coverage reviewed', met: slotsCount > 0 && open('objectives').length === 0 },
+      { text: `${plan.objectives.filter(o => plan.leaders[o.id]?.primary).length} of ${plan.objectives.length} objectives have a primary leader`, met: hasScope(plan) && plan.objectives.every(o => plan.leaders[o.id]?.primary) },
+      { text: 'Gaps in leader coverage reviewed', met: hasScope(plan) && (plan.objectives.length === 0 || slotsCount > 0) && open('objectives').length === 0 },
     ],
     teams: [
-      { text: `${d.unallocated.length} selected players still unallocated`, met: Object.keys(plan.teams).length > 0 && d.unallocated.length === 0 },
-      { text: 'Team shortages reviewed', met: Object.keys(plan.teams).length > 0 && open('teams', ['warning', 'verify']).length === 0 },
+      { text: `${d.unallocated.length} selected players still unallocated`, met: teamsReady && d.unallocated.length === 0 },
+      { text: 'Team shortages reviewed', met: teamsReady && open('teams', ['warning', 'verify']).length === 0 },
     ],
     alliances: [
-      { text: `${Object.values(plan.teams).filter(t => t.alliance).length} of ${Object.keys(plan.teams).length} teams placed`, met: Object.keys(plan.teams).length > 0 && Object.values(plan.teams).every(t => t.alliance) },
+      { text: `${Object.values(plan.teams).filter(t => t.alliance).length} of ${Object.keys(plan.teams).length} teams placed`, met: teamsReady && Object.values(plan.teams).every(t => t.alliance) },
       { text: 'Every shared player has an alliance', met: Object.values(plan.shared).every(Boolean) },
       { text: 'No alliance is over capacity', met: Object.values(d.allianceStats).every(s => !s.overCapacity) },
     ],
     readiness: [
-      { text: `${analysis.summary.errors} blocking errors`, met: Object.keys(plan.teams).length > 0 && analysis.summary.errors === 0 },
-      { text: `${analysis.summary.unresolved} warnings still to review`, met: Object.keys(plan.teams).length > 0 && analysis.summary.unresolved === 0 },
+      { text: `${analysis.summary.errors} blocking errors`, met: teamsReady && analysis.summary.errors === 0 },
+      { text: `${analysis.summary.unresolved} warnings still to review`, met: teamsReady && analysis.summary.unresolved === 0 },
     ],
     approval: [{ text: 'Battle plan approved', met: Boolean(plan.approval) && plan.approval.editing !== true }],
   }

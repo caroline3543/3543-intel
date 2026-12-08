@@ -1,4 +1,4 @@
-import { derive, assignedLeaderIds } from './plan.js'
+import { derive, assignedLeaderIds, hasScope } from './plan.js'
 import { availabilityAt, battleSlots, clock, clockRange, mergeWindows } from './time.js'
 import { healingScore } from './scoring.js'
 
@@ -73,6 +73,14 @@ export function analyse(plan) {
   const exceptions = []
   const push = e => exceptions.push({ ackable: e.severity !== 'error', ...e, acknowledged: plan.acks.find(a => a.key === e.key) ?? null })
   const name = id => d.byId.get(id)?.username ?? id
+  if (!hasScope(plan)) push({ key: 'strategy:empty', severity: 'error', stage: 'objectives', title: 'Nothing is planned yet',
+    why: 'A battle plan needs at least one objective or support responsibility.', action: 'Choose an objective, or a support job such as personal points.' })
+  const tyrantId = plan.tyrant?.candidateId
+  const capitalLead = plan.leaders.capital?.primary
+  if (tyrantId && plan.objectives.some(o => o.id === 'capital') && tyrantId !== capitalLead) push({ key: `tyrant:${tyrantId}`, severity: 'warning', stage: 'objectives', title: `${name(tyrantId)} is the Tyrant candidate but does not lead the Capital rally`,
+    why: 'Occupation credit goes to the rally captain, so the candidate should lead the Capital.', action: `Make ${name(tyrantId)} the Capital primary leader, or accept this.` })
+  if (tyrantId && !plan.objectives.some(o => o.id === 'capital')) push({ key: `tyrant:${tyrantId}`, severity: 'warning', stage: 'objectives', title: 'A Tyrant candidate is set but the Capital is not being attacked',
+    why: 'The Tyrant path needs the Capital.', action: 'Switch the Capital on, or clear the candidate.' })
 
   // --- Structural errors -------------------------------------------------------------------
   for (const [alliance, s] of Object.entries(d.allianceStats)) {

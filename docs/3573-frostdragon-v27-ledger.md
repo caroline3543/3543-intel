@@ -88,3 +88,19 @@ Open:
 - 100-650 tab stops per list screen (about five per player). The skip link and Move-to selects help, but a keyboard user still tabs far; a roving-focus list would fix it.
 - Drag has no keyboard form, but every drag has an equivalent (card Enter + sheet, Move-to select), so 2.1.1 is met by alternative.
 - Toasts disappear after 5-7 s; Undo remains in the header (2.2.1 not fully met for a user who needs longer).
+
+## Round 4: V2.6 strategy reconciliation
+
+V2.6 handover read in full and merged where it does not conflict with V2.7. All V2.6 game mechanics (spire names Life/Shield/Dragonbane/Blade, buffs, durations, beneficiaries, Tyrant credit rule) are **provisional and unverified**; the UI labels them so.
+
+| V2.6 requirement | Code | Test |
+|---|---|---|
+| Capital optional; exactly four spires; any of 32 subsets, including none | `plan.js` `OBJECTIVE_CATALOG`, `setObjectiveActive`, `setCapital`, `setSpires` (1-4) | leaders.test: "all 32 objective subsets", "capital-only and four-spires-only" |
+| Each objective shows buff, duration, beneficiary, purpose (provisional) | `Objectives.jsx` `Strategy` "About" details | browser: strategy checks |
+| Support jobs: Dragonite, reinforcements, flexible, personal points | `plan.support`, `setSupport`, `hasScope` | "empty plan never ready; support or personal points valid" |
+| Empty plan never ready; support-only needs no leaders/teams | `readiness.js` `strategy:empty` error; `stages.js` `teamsReady` | same |
+| Removal shows impact, cancel changes nothing, confirm archives, re-enable restores safely | `objectiveImpact`, `plan.inactive` | "removal preview, cancel, confirm archives..." + browser (5 checks) |
+| Tyrant candidate warning when not Capital primary (ackable) | `plan.tyrant`, `setTyrantCandidate`, `tyrant:<id>` exception | "Tyrant candidate ... ackable warning" |
+| Potential spire buff beneficiary from the primary's team alliance, not guaranteed | `Strategy` details | manual |
+
+Not done / open: V2.6 describes seven stages starting with Strategy; V2.7 has six and says it supersedes conflicting navigation. I kept six stages and put Strategy at the top of the Leaders page. A separate seventh stage needs a user decision. Combined buff summary stays at Approval (not built). A Dragonite message template is not built. Results: 810/810 unit tests, 57/57 browser checks, Monte Carlo 0 invariant violations.
