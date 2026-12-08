@@ -1,4 +1,4 @@
-import { derive, assignedLeaderIds, hasScope } from './plan.js'
+import { derive, assignedLeaderIds, hasScope, reduce } from './plan.js'
 import { availabilityAt, battleSlots, clock, clockRange, mergeWindows } from './time.js'
 import { healingScore } from './scoring.js'
 
@@ -16,7 +16,7 @@ export function activeLeaderAt(plan, objectiveId, slot) {
 function windowsOf(plan, player) { return mergeWindows(player.availability, plan.event.battle) }
 export function availabilityFor(plan, player, slot) { return availabilityAt(windowsOf(plan, player), slot) }
 
-// Unique concurrent Norah matching. Candidates are tried regular → dedicated → shared, but the
+// Unique concurrent Norah matching. Candidates are the rally team's joiners, and the
 // matching is a global maximum (augmenting paths), so a greedy dead end can never hide a valid assignment.
 export function matchNorah(plan, d, rallies, slot) {
   const byAlliance = new Map()
@@ -26,7 +26,6 @@ export function matchNorah(plan, d, rallies, slot) {
   }
   const results = []
   for (const [alliance, group] of [...byAlliance].sort(([a], [b]) => a.localeCompare(b))) {
-    const sharedPool = Object.entries(plan.shared).filter(([, a]) => a === alliance).map(([id]) => id).sort()
     const slots = []
     const leaders = new Set(group.map(r => r.leaderId))
     const ok = id => {
@@ -34,11 +33,9 @@ export function matchNorah(plan, d, rallies, slot) {
       return p && p.norahL5 === true && !leaders.has(id) && availabilityFor(plan, p, slot) === 'full'
     }
     for (const rally of group.sort((a, b) => a.objectiveId.localeCompare(b.objectiveId))) {
-      const team = plan.teams[rally.leaderId] ?? { joiners: [], dedicated: [] }
+      const team = plan.teams[rally.leaderId] ?? { joiners: [] }
       const candidates = [
         ...team.joiners.filter(ok).map(id => ({ id, source: 'regular' })),
-        ...team.dedicated.filter(ok).map(id => ({ id, source: 'dedicated' })),
-        ...sharedPool.filter(ok).map(id => ({ id, source: 'shared' })),
       ]
       for (let k = 0; k < plan.event.norahPerRally; k++) slots.push({ rally, candidates, taken: null })
     }
@@ -58,7 +55,7 @@ export function matchNorah(plan, d, rallies, slot) {
     for (const rally of group) {
       const mine = slots.filter(s => s.rally === rally)
       const matched = mine.filter(s => s.taken).map(s => s.taken)
-      const unconfirmed = [...(plan.teams[rally.leaderId]?.joiners ?? []), ...(plan.teams[rally.leaderId]?.dedicated ?? []), ...sharedPool]
+      const unconfirmed = [...(plan.teams[rally.leaderId]?.joiners ?? [])]
         .filter(id => { const p = d.byId.get(id); return p && p.norahL5 == null && availabilityFor(plan, p, slot) === 'full' })
       results.push({ ...rally, alliance, matched, shortage: plan.event.norahPerRally - matched.length, unconfirmed })
     }
@@ -87,7 +84,7 @@ export function analyse(plan) {
     if (s.overCapacity) push({ key: `capacity:${alliance}`, severity: 'error', stage: 'teams', alliance,
       title: `${alliance} has ${s.count} players but only ${s.capacity} places`,
       why: 'An alliance cannot field more than its capacity, so some players could not take part.',
-      action: 'Move a team or a shared player to another alliance, or swap someone out.' })
+      action: 'Move a team to another alliance, or swap someone out.' })
   }
   for (const [leaderId, t] of Object.entries(plan.teams)) {
     if (!t.alliance) push({ key: `unplaced:${leaderId}`, severity: 'error', stage: 'teams',
@@ -96,15 +93,11 @@ export function analyse(plan) {
   }
   const seenPlace = new Map()
   for (const [leaderId, t] of Object.entries(plan.teams)) {
-    for (const id of [...t.joiners, ...t.dedicated]) {
+    for (const id of t.joiners) {
       if (seenPlace.has(id) || assignedLeaderIds(plan).has(id)) push({ key: `duplicate:${id}`, severity: 'error', stage: 'teams',
         title: `${name(id)} is in more than one place`, why: 'One player cannot take two assignments.', action: 'Remove one of the assignments.' })
       seenPlace.set(id, leaderId)
     }
-  }
-  for (const id of Object.keys(plan.shared)) if (seenPlace.has(id) || assignedLeaderIds(plan).has(id)) {
-    push({ key: `duplicate:${id}`, severity: 'error', stage: 'teams', title: `${name(id)} is both in a team and in a shared pool`,
-      why: 'Shared support must be separate from teams.', action: 'Remove one of the assignments.' })
   }
 
   // --- Objectives over time ---------------------------------------------------------------
@@ -183,7 +176,7 @@ export function analyse(plan) {
 
   // --- Participants, resources, preferences --------------------------------------------------
   if (d.unallocated.length) push({ key: 'unallocated', severity: 'warning', stage: 'teams', title: `${d.unallocated.length} selected players are not on a team`,
-    why: 'They would not know what to do in the battle.', action: 'Add them to a team or a shared pool.', names: d.unallocated.slice(0, 8).map(name) })
+    why: 'They would not know what to do in the battle.', action: 'Add them to a team.', names: d.unallocated.slice(0, 8).map(name) })
   for (const alliance of plan.event.alliances) {
     const members = [...d.placement].filter(([, p]) => p.alliance === alliance).map(([id]) => d.byId.get(id)).filter(Boolean)
     const low = members.filter(m => { const h = healingScore(m, plan.healingTargets); return h != null && h < 50 })
@@ -195,7 +188,7 @@ export function analyse(plan) {
     const stat = d.allianceStats[alliance]
     if (plan.event.supportMinimum && alliance !== plan.event.primary && stat.count < plan.event.supportMinimum) {
       push({ key: `support:${alliance}`, severity: 'warning', stage: 'teams', alliance, title: `${alliance} has ${stat.count} players, below its support minimum of ${plan.event.supportMinimum}`,
-        why: 'Support alliances need enough players to do their job.', action: 'Move a team or shared players here.' })
+        why: 'Support alliances need enough players to do their job.', action: 'Move a team here.' })
     }
   }
   if (plan.event.joinersPerTeam > 0) {
@@ -261,20 +254,21 @@ export function norahRepairs(plan, exception, apply, limit = 6) {
   for (const t of baseline.timeline) if (slotsInRange.some(s => s.start === t.slot.start)) for (const r of t.norah) for (const m of r.matched) used.add(m.id)
   for (const p of plan.players) {
     if (p.norahL5 !== true || d.leaderIds.has(p.id) || plan.locks.players.includes(p.id)) continue
-    if (!d.participants.has(p.id) && !d.reserves.has(p.id)) continue
+    if (!d.participants.has(p.id) && !d.waitlist.has(p.id)) continue
     if (!slotsInRange.every(s => availabilityFor(plan, p, s) === 'full')) continue
     const place = d.placement.get(p.id)
-    if (place && (place.leaderId === exception.leaderId) && place.kind !== 'shared') continue
+    if (place && place.leaderId === exception.leaderId) continue
     if (place?.alliance && place.alliance !== target.alliance) continue
-    const source = !place ? (d.reserves.has(p.id) ? 'reserve' : 'unallocated') : place.kind === 'shared' ? 'shared pool' : `${place.kind} on ${d.byId.get(place.leaderId)?.username}'s team`
+    const source = !place ? (d.waitlist.has(p.id) ? 'waitlist' : 'unallocated') : `${place.kind} on ${d.byId.get(place.leaderId)?.username}'s team`
     let next
-    try { next = apply(plan, p.id, exception.leaderId) } catch { continue }
+    // A waitlisted player is promoted first (a capacity-checked swap-in), so the preview matches what applying would do.
+    try { next = apply(d.waitlist.has(p.id) ? reduce(plan, { type: 'setParticipantState', args: [p.id, 'shortlisted'] }) : plan, p.id, exception.leaderId) } catch { continue }
     const after = analyse(next)
     const shortageAfter = after.timeline.filter(t => slotsInRange.some(s => s.start === t.slot.start)).reduce((max, t) => Math.max(max, ...t.norah.filter(r => r.leaderId === exception.leaderId && r.objectiveId === exception.objective).map(r => r.shortage), 0), 0)
     if (shortageAfter >= exception.shortage) continue
     const created = after.exceptions.filter(e => !baseKeys.has(e.key) && (e.severity === 'error' || e.severity === 'warning'))
     if (created.some(e => e.severity === 'error')) continue
-    const rank = { unallocated: 0, reserve: 1, 'shared pool': 2 }[source] ?? 3
+    const rank = { unallocated: 0, waitlist: 1 }[source] ?? 3
     results.push({ player: p, source, rank, needsTransfer: Boolean(p.homeAlliance && p.homeAlliance !== target.alliance), shortageAfter,
       donorImpact: created.map(e => e.title), plan: next })
   }

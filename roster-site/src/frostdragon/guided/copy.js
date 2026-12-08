@@ -29,9 +29,9 @@ export const GUIDES = {
     title: 'Registration',
     heading: 'Review applicants, shortlist joiners and choose rally leaders.',
     purpose: 'Review applicants, shortlist joiners and choose rally leaders.',
-    steps: ['Recommend a shortlist, or move applicants between Applied, Shortlisted, Reserves and Rejected yourself.', 'Review the reasons.', 'Approve joiners and reserves.', 'Open Rally leaders and give a shortlisted player each objective, or use the Rally leader menu on their row.', 'Schedule replacements for the exact times a leader is away.'],
-    defs: [['Applied', 'Signed up but not yet decided.'], ['Shortlisted', 'Chosen to fight.'], ['Reserve', 'A back-up who can replace someone.'], ['Rejected', 'Not taking part. Rejected players are kept out of later recommendations.'], ['Tier Troop Power', 'Quality of highest troop tiers, not troop quantities or guaranteed damage.'], ['Suitability', 'Individual weighted score, not collective value.'], ['Flexible support', 'Conditional assistance, not a scheduled takeover.']],
-    finished: 'Joiners and reserves are approved and every objective has a rally leader.',
+    steps: ['Recommend a shortlist, or set each applicant's status (Unreviewed, Shortlisted, Waitlisted, Rejected) yourself.', 'Review the reasons.', 'Approve the roster.', 'Open Rally leaders and give a shortlisted player each objective, or use the Rally leader menu on their row.', 'Schedule replacements for the exact times a leader is away.'],
+    defs: [['Unreviewed', 'Signed up but not yet decided.'], ['Shortlisted', 'Chosen to fight. Only shortlisted players are allocated.'], ['Waitlisted', 'An optional back-up. Takes no capacity until promoted.'], ['Rejected', 'Not taking part. Rejected players are kept out of later recommendations.'], ['Tier Troop Power', 'Quality of highest troop tiers, not troop quantities or guaranteed damage.'], ['Suitability', 'Individual weighted score, not collective value.'], ['Flexible support', 'Conditional assistance, not a scheduled takeover.']],
+    finished: 'The roster is approved and every objective has a rally leader.',
     next: 'Build teams and place them in alliances.',
   },
   teams: {
@@ -39,7 +39,7 @@ export const GUIDES = {
     heading: "Build each leader's team and place it in an alliance.",
     purpose: "Build each leader's team and place it in an alliance.",
     steps: ['Suggest teams.', 'Inspect Tier Troop Power and exact troops.', 'Drag players to adjust. On a phone, tap players and then a team.', 'Choose where each team fights from its card, or open Alliances to compare and suggest.'],
-    defs: [['Dedicated replacement', 'Reserved for one team. Moves with that team.'], ['Shared support', 'An eligible pool in one alliance. Stays in its alliance when teams move.'], ['Complete team', 'A leader, joiners and dedicated replacements always move together.'], ['Capacity', 'How many players an alliance can hold. 60 is provisional until verified.'], ['City Power', 'Broad development proxy.']],
+    defs: [['Complete team', 'A leader and joiners always move together.'], ['Capacity', 'Each alliance holds at most 60 players.'], ['City Power', 'Broad development proxy.']],
     finished: 'Joiners are on teams, shortages are reviewed and every team is in an alliance within capacity.',
     next: 'Check battle readiness.',
   },
@@ -82,8 +82,7 @@ export const GUIDES = {
 export const GLOSSARY = [
   ['Tier Troop Power', 'Quality of highest troop tiers, not troop quantities or guaranteed damage.'],
   ['City Power', 'Broad development proxy.'],
-  ['Dedicated replacement', 'Reserved for a team.'],
-  ['Shared support', 'Eligible same-alliance pool.'],
+  ['Waitlist', 'Optional back-ups. Not allocated until promoted.'],
   ['Flexible support', 'Conditional assistance, not scheduled takeover.'],
   ['Suitability', 'Individual weighted score, not collective value.'],
 ]

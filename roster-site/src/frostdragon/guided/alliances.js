@@ -21,23 +21,9 @@ function prepare(plan) {
   }
   const units = Object.entries(plan.teams).map(([leaderId, t]) => ({
     leaderId, locked: plan.locks.teams.includes(leaderId), fixed: null,
-    people: [leaderId, ...t.joiners, ...t.dedicated].map(person),
+    people: [leaderId, ...t.joiners].map(person),
   })).sort((a, b) => a.leaderId.localeCompare(b.leaderId))
-  const sharedPeople = Object.keys(plan.shared).map(id => ({ ...person(id), locked: plan.locks.players.includes(id), current: plan.shared[id] })).sort((a, b) => a.id.localeCompare(b.id))
-  return { d, slots, alliances, units, sharedPeople, capacity: plan.event.capacity, primary: plan.event.primary, supportMin: plan.event.supportMinimum }
-}
-
-function placeShared(ctx, counts, assignment) {
-  const free = Object.fromEntries(ctx.alliances.map(a => [a, ctx.capacity - (counts[a] ?? 0)]))
-  const out = {}
-  for (const p of ctx.sharedPeople) {
-    let target = p.locked && p.current ? p.current : null
-    if (!target && p.home && ctx.alliances.includes(p.home) && free[p.home] > 0) target = p.home
-    target ??= [...ctx.alliances].sort((a, b) => free[b] - free[a] || a.localeCompare(b))[0]
-    out[p.id] = target
-    free[target] -= 1
-  }
-  return out
+  return { d, slots, alliances, units, capacity: plan.event.capacity, primary: plan.event.primary, supportMin: plan.event.supportMinimum }
 }
 
 function evaluate(ctx, assignment, strategy) {
@@ -50,12 +36,6 @@ function evaluate(ctx, assignment, strategy) {
     counts[a] += u.people.length
     members[a].push(...u.people)
     transfers += u.people.filter(p => p.home && p.home !== a).length
-  }
-  const sharedPlacement = placeShared(ctx, counts, assignment)
-  for (const p of ctx.sharedPeople) {
-    const a = sharedPlacement[p.id]
-    counts[a] += 1; members[a].push(p)
-    if (p.home && p.home !== a) transfers += 1
   }
   let overflow = 0
   for (const a of ctx.alliances) overflow += Math.max(0, counts[a] - ctx.capacity)
@@ -79,7 +59,7 @@ function evaluate(ctx, assignment, strategy) {
     transfers: [...base, -transfers, allMinHead],
   }[strategy]
   return { tuple, counts, transfers, overflow, supportShort, minHead: Object.fromEntries(ctx.alliances.map(a => [a, minHead(a)])),
-    total: Object.fromEntries(ctx.alliances.map(a => [a, Math.round(total(a) * 10) / 10])), sharedPlacement }
+    total: Object.fromEntries(ctx.alliances.map(a => [a, Math.round(total(a) * 10) / 10])) }
 }
 
 const better = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false }
@@ -92,7 +72,7 @@ export function suggestAlliances(plan, strategy = plan.strategy, { budget = 4000
   const movable = ctx.units.filter(u => !fixedLocked(u))
   const start = Object.fromEntries(ctx.units.map(u => [u.leaderId, fixedLocked(u)]))
 
-  const need = ctx.units.reduce((n, u) => n + u.people.length, 0) + ctx.sharedPeople.length
+  const need = ctx.units.reduce((n, u) => n + u.people.length, 0)
   const infeasible = need > ctx.capacity * ctx.alliances.length
     ? [`There are ${need} players to place but only ${ctx.capacity * ctx.alliances.length} places across ${ctx.alliances.length} alliances.`] : []
 
@@ -138,7 +118,7 @@ export function suggestAlliances(plan, strategy = plan.strategy, { budget = 4000
   }
   const moves = ctx.units.filter(u => plan.teams[u.leaderId].alliance !== current[u.leaderId]).map(u => ({ leaderId: u.leaderId, from: plan.teams[u.leaderId].alliance, to: current[u.leaderId] }))
   return {
-    strategy, assignment: current, shared: score.sharedPlacement, moves,
+    strategy, assignment: current, moves,
     baseline: { tuple: baseline.tuple, ...summary(baseline) }, result: { tuple: score.tuple, ...summary(score) },
     beatsBaseline: better(score.tuple, baseline.tuple), evaluations,
     status: infeasible.length ? 'infeasible' : evaluations >= budget ? 'budget-reached' : 'local-optimum',
@@ -151,7 +131,6 @@ const summary = r => ({ counts: r.counts, transfers: r.transfers, minHead: r.min
 export function applyAllianceSuggestion(plan, suggestion) {
   const next = structuredClone(plan)
   for (const [leaderId, alliance] of Object.entries(suggestion.assignment)) if (next.teams[leaderId] && alliance) next.teams[leaderId].alliance = alliance
-  for (const [id, alliance] of Object.entries(suggestion.shared)) if (id in next.shared && !next.locks.players.includes(id)) next.shared[id] = alliance
   next.revision += 1
   next.audit = [...next.audit.slice(-199), { revision: next.revision, note: `Alliances suggested (${suggestion.strategy})` }]
   return next
@@ -167,7 +146,7 @@ export function previewTeamMove(plan, leaderId, toAlliance, reduceFn) {
     alliances: plan.event.alliances.map(a => ({ alliance: a, before: before[a], after: after[a],
       deltaTier: Math.round((after[a].tier.total - before[a].tier.total) * 10) / 10,
       deltaCity: after[a].cityPower - before[a].cityPower, deltaCount: after[a].count - before[a].count })),
-    transfers: t ? [...plan.teams[leaderId].joiners, ...plan.teams[leaderId].dedicated, leaderId].filter(id => { const h = derive(next).byId.get(id)?.homeAlliance; return h && h !== toAlliance }).length : 0,
+    transfers: t ? [...plan.teams[leaderId].joiners, leaderId].filter(id => { const h = derive(next).byId.get(id)?.homeAlliance; return h && h !== toAlliance }).length : 0,
     leaves: before[plan.teams[leaderId].alliance ?? ''] ? plan.teams[leaderId].alliance : null,
   }
 }

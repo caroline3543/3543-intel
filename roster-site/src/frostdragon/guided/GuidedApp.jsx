@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PlanContext } from './context.js'
-import { applyToHistory, createHistory, createPlan, redo, undo, reduce } from './plan.js'
+import { applyToHistory, createHistory, createPlan, migratePlan, redo, undo, reduce } from './plan.js'
 import { parseApplicantFile } from './fixture.js'
 import { scoreAll } from './scoring.js'
 import { analyse } from './readiness.js'
@@ -60,7 +60,17 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
     ;(async () => {
       try {
         const saved = read(`${KEY}:plan:${dataset}`, null)
-        if (saved?.version === 1 && saved.datasetKey === dataset && Array.isArray(saved.players)) { if (live) setHistory(createHistory(saved)); return }
+        if (saved?.version === 1 && saved.datasetKey === dataset && Array.isArray(saved.players)) {
+          // Non-destructive migration: keep the untouched legacy draft under a backup key before converting it.
+          const legacy = saved.selection?.reserves || Object.values(saved.teams ?? {}).some(t => t.dedicated) || saved.shared
+          let current = saved
+          if (legacy) {
+            try { localStorage.setItem(`${KEY}:plan:${dataset}:pre-v3`, JSON.stringify(saved)) } catch { /* backup is best effort */ }
+            const m = migratePlan(saved)
+            current = { ...m.plan, migrationNotes: m.notes }
+          } else if (saved.event && !saved.event.allianceOptions) current = migratePlan(saved).plan
+          if (live) setHistory(createHistory(current)); return
+        }
         const file = initialFile ?? (await DATASETS[dataset].load()).default
         if (live) setHistory(createHistory(freshPlan(file, dataset)))
       } catch (error) { if (live) setLoadError(error.message) }

@@ -34,7 +34,7 @@ function baseline(dataset, r) {
   let plan = createPlan(parsed, `applicants-${dataset}`)
   const scores = scoreAll(plan.players, plan.event.battle, plan.weights, plan.healingTargets)
   plan = step(plan, 'applyShortlist', recommendShortlist(plan.players, scores, { battle: plan.event.battle, targetParticipants: plan.event.targetParticipants,
-    targetLeaders: plan.event.targetLeaders, minNorah: plan.event.minNorah, capacityTotal: plan.event.capacity * plan.event.alliances.length, reservesTarget: plan.event.reservesTarget }))
+    targetLeaders: plan.event.targetLeaders, minNorah: plan.event.minNorah, capacityTotal: plan.event.capacity * plan.event.alliances.length, waitlistSize: 0 }))
   plan = step(plan, 'approveSelection')
   const k = Math.floor(r() * 5)
   return step(plan, 'setSpires', Array.from({ length: k }, (_, i) => i + 1))
@@ -57,7 +57,6 @@ export function naivePlan(plan) {
   leaders.forEach((id, i) => { next.teams[id].alliance = alliances[i % alliances.length] })
   const pool = derive(next).unallocated.slice().sort()
   pool.forEach((id, i) => { if (leaders.length) next.teams[leaders[i % leaders.length]].joiners.push(id) })
-  next.selection.reserves.forEach((id, i) => { next.shared[id] = alliances[i % alliances.length] })
   return next
 }
 
@@ -103,9 +102,9 @@ function invariants(plan) {
   const d = derive(plan)
   const placed = [...d.placement.keys()]
   if (new Set(placed).size !== placed.length) bad.push('player placed twice')
-  const want = new Set([...plan.selection.participants, ...plan.selection.reserves])
+  const want = new Set([...plan.selection.participants])
   for (const id of placed) if (!want.has(id)) bad.push('placed player is not selected')
-  for (const [lid, t] of Object.entries(plan.teams)) if (!d.leaderIds.has(lid) || [...t.joiners, ...t.dedicated].includes(lid)) bad.push('team/leader inconsistency')
+  for (const [lid, t] of Object.entries(plan.teams)) if (!d.leaderIds.has(lid) || t.joiners.includes(lid)) bad.push('team/leader inconsistency')
   return bad
 }
 

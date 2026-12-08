@@ -13,7 +13,7 @@ export function eligibility(player, battle) {
 // Recommend one complete shortlist. Deterministic; manual choices (locked, excluded, kept) are protected.
 // Returns the shortlist, the reason each player is in, and any target that cannot be met.
 export function recommendShortlist(players, scores, options) {
-  const { battle, targetParticipants, targetLeaders, minNorah, capacityTotal, reservesTarget = 0,
+  const { battle, targetParticipants, targetLeaders, minNorah, capacityTotal, waitlistSize = 0,
     keep = [], exclude = [] } = options
   const excluded = new Set(exclude)
   const kept = new Set([...keep, ...players.filter(p => p.locked).map(p => p.id)])
@@ -63,11 +63,12 @@ export function recommendShortlist(players, scores, options) {
   }
 
   const participants = rankByScore([...chosen.values()], scores)
-  const reserves = pool.filter(p => !chosen.has(p.id)).slice(0, reservesTarget)
-  for (const p of reserves) note(p.id, `Reserve: next best at rank ${rank.get(p.id)}.`)
+  // Waitlist suggestions are optional, never allocated, and never an auto-reject of anyone else.
+  const waitlist = pool.filter(p => !chosen.has(p.id)).slice(0, waitlistSize)
+  for (const p of waitlist) note(p.id, `Waitlist suggestion: next best at rank ${rank.get(p.id)}.`)
   const lowerRanked = participants.filter(p => rank.get(p.id) > size).map(p => p.id)
   return {
-    participants: participants.map(p => p.id), reserves: reserves.map(p => p.id),
+    participants: participants.map(p => p.id), waitlist: waitlist.map(p => p.id),
     reasons: Object.fromEntries([...reasons]), shortfalls, swaps, lowerRanked, rank: Object.fromEntries(rank),
   }
 }

@@ -18,7 +18,7 @@ function buildPlan(n) {
   let plan = createPlan(load(n), `applicants-${n}`)
   const scores = scoreAll(plan.players, plan.event.battle, plan.weights, plan.healingTargets)
   const short = recommendShortlist(plan.players, scores, { battle: plan.event.battle, targetParticipants: plan.event.targetParticipants,
-    targetLeaders: plan.event.targetLeaders, minNorah: plan.event.minNorah, capacityTotal: plan.event.capacity * plan.event.alliances.length, reservesTarget: plan.event.reservesTarget })
+    targetLeaders: plan.event.targetLeaders, minNorah: plan.event.minNorah, capacityTotal: plan.event.capacity * plan.event.alliances.length, waitlistSize: 5 })
   plan = step(plan, 'applyShortlist', short)
   plan = step(plan, 'approveSelection')
   const proposal = suggestLeaders(plan)
@@ -66,18 +66,16 @@ test('each strategy is deterministic and never worse than the greedy baseline', 
   }
 })
 
-test('moving a team carries dedicated replacements and leaves shared players in place', () => {
+test('moving a team carries its joiners with it', () => {
   let plan = buildPlan(180)
   plan = applyAllianceSuggestion(plan, suggestAlliances(plan, 'balanced'))
-  const leaderId = Object.keys(plan.teams).find(id => plan.teams[id].dedicated.length)
-  assert.ok(leaderId, 'fixture produces a team with dedicated replacements')
+  const leaderId = Object.keys(plan.teams).find(id => plan.teams[id].joiners.length)
+  assert.ok(leaderId, 'fixture produces a team with joiners')
   const t = plan.teams[leaderId]
   const target = plan.event.alliances.find(a => a !== t.alliance)
-  const sharedBefore = structuredClone(plan.shared)
   const moved = step(plan, 'setTeamAlliance', leaderId, target)
   const place = derive(moved).placement
-  for (const id of [leaderId, ...t.joiners, ...t.dedicated]) assert.equal(place.get(id).alliance, target)
-  assert.deepEqual(moved.shared, sharedBefore)
+  for (const id of [leaderId, ...t.joiners]) assert.equal(place.get(id).alliance, target)
   const preview = previewTeamMove(plan, leaderId, target, reduce)
   assert.equal(preview.alliances.length, plan.event.alliances.length)
 })
@@ -87,7 +85,7 @@ test('team totals sum verified scores including the leader and never double coun
   const d = derive(plan)
   const [leaderId, stat] = Object.entries(d.teamStats)[0]
   const t = plan.teams[leaderId]
-  const expected = [leaderId, ...t.joiners, ...t.dedicated].map(id => d.byId.get(id).tierScore ?? 0).reduce((a, b) => a + b, 0)
+  const expected = [leaderId, ...t.joiners].map(id => d.byId.get(id).tierScore ?? 0).reduce((a, b) => a + b, 0)
   assert.ok(Math.abs(stat.tier.total - expected) < 0.11)
 })
 
@@ -99,7 +97,7 @@ test('objective change preserves the team; unassigning returns members to the po
   const objective = plan.objectives.find(o => plan.leaders[o.id]?.primary !== leaderId && !plan.leaders[o.id]?.primary) ?? plan.objectives.at(-1)
   h = applyToHistory(h, { type: 'assignLeader', args: [{ objectiveId: objective.id, leaderId, role: 'primary' }] })
   assert.deepEqual(h.present.teams[leaderId].joiners, before.joiners)
-  const members = before.joiners.length + before.dedicated.length
+  const members = before.joiners.length
   h = applyToHistory(h, { type: 'unassignLeader', args: [leaderId] })
   assert.equal(h.present.teams[leaderId], undefined)
   assert.equal(derive(h.present).unallocated.length >= before.joiners.length, true)
@@ -132,12 +130,14 @@ test('locks protect players and teams from moves and swaps', () => {
 
 test('capacity overflow is a blocking error and capacity is enforced when suggesting', () => {
   let plan = buildPlan(56)
-  plan = step(plan, 'setEvent', { capacity: 10 })
+  assert.throws(() => step(plan, 'setEvent', { capacity: 10 }), /60/)
+  plan = buildPlan(180)
   for (const leaderId of Object.keys(plan.teams)) plan = step(plan, 'setTeamAlliance', leaderId, plan.event.alliances[0])
   const a = analyse(plan)
-  assert.ok(a.exceptions.some(e => e.severity === 'error' && e.key.startsWith('capacity:')))
+  assert.ok(a.exceptions.some(e => e.severity === 'error' && e.key.startsWith('capacity:')), 'everyone in one alliance overflows 60')
   const s = suggestAlliances(plan, 'coverage')
-  assert.equal(s.status, 'infeasible')
+  assert.notEqual(s.status, 'infeasible')
+  for (const n of Object.values(s.result.counts)) assert.ok(n <= 60, 'suggestion respects 60 per alliance')
 })
 
 test('exact handover gap: leader leaves at 16:30 with no replacement produces a named gap', () => {
@@ -156,7 +156,7 @@ test('Norah repair candidates are simulated, ranked by least disruption and neve
   const shortage = a.exceptions.find(e => e.key.startsWith('norah:'))
   if (!shortage) return
   const before = JSON.stringify(plan)
-  const repairs = norahRepairs(plan, shortage, (p, id, leaderId) => step(p, 'moveToTeam', { ids: [id], leaderId, role: 'dedicated' }))
+  const repairs = norahRepairs(plan, shortage, (p, id, leaderId) => step(p, 'moveToTeam', { ids: [id], leaderId }))
   assert.equal(JSON.stringify(plan), before, 'plan untouched')
   for (const r of repairs) { assert.ok(r.shortageAfter < shortage.shortage); assert.ok(r.player.norahL5 === true) }
 })
@@ -187,7 +187,7 @@ test('upstream changes mark finished stages for review without deleting work', (
   const before = computeStages(plan).rows.map(r => r.status)
   assert.ok(before.includes('done'))
   const extra = plan.selection.participants.find(id => !derive(plan).leaderIds.has(id))
-  const changed = step(plan, 'setParticipantState', extra, 'reserve')
+  const changed = step(plan, 'setParticipantState', extra, 'waitlisted')
   const after = computeStages(changed).rows
   assert.ok(after.some(r => r.status === 'review' || r.status === 'progress'))
   assert.equal(Object.keys(changed.teams).length, Object.keys(plan.teams).length, 'teams survive an upstream edit')

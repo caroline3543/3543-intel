@@ -7,15 +7,15 @@ import { clock, clockRange } from '../time.js'
 import { fixed1 } from '../ui.jsx'
 
 function Repairs({ exception, plan, act, actFn, say, reduce, onDone }) {
-  const [list] = useState(() => norahRepairs(plan, exception, (p, id, leaderId) => reduce(p, { type: 'moveToTeam', args: [{ ids: [id], leaderId, role: 'dedicated' }] })))
-  if (!list.length) return <p className="f27-muted" role="status">No eligible player can fix this without creating a blocking problem. Add a reserve with Norah L5 who is free then, or accept the risk.</p>
+  const [list] = useState(() => norahRepairs(plan, exception, (p, id, leaderId) => reduce(p, { type: 'moveToTeam', args: [{ ids: [id], leaderId }] })))
+  if (!list.length) return <p className="f27-muted" role="status">No eligible player can fix this without creating a blocking problem. Promote a waitlisted player with Norah L5 who is free then, or accept the risk.</p>
   return <div className="f27-list" role="list" aria-label="Replacement candidates">
     {list.map(r => <div key={r.player.id} className="f27-impact" role="listitem">
       <div className="f27-card-line"><b>{r.player.username}</b><span className="f27-ttp"><b>{r.player.tierScore == null ? '—' : fixed1(r.player.tierScore)}</b><small>Tier Troop Power</small></span>
         <Chip>INF {r.player.troops.infantry} · LAN {r.player.troops.lancer} · MM {r.player.troops.marksman}</Chip></div>
       <small>Now: {r.source}. Fixes the shortage ({exception.shortage} → {r.shortageAfter}).{r.needsTransfer ? ` Home alliance ${r.player.homeAlliance}: needs a transfer.` : ' Already in the right alliance.'}</small>
       {r.donorImpact.length ? <small className="f27-delta-down">Takes cover from elsewhere: {r.donorImpact.join('; ')}</small> : <small className="f27-delta-up">No new problems appear.</small>}
-      <div><button type="button" className="f27-btn" onClick={() => { if (act('moveToTeam', { ids: [r.player.id], leaderId: exception.leaderId, role: 'dedicated' })) { say(`${r.player.username} added as a dedicated replacement.`, 'ok', true); onDone() } }}>Add as dedicated replacement</button></div>
+      <div><button type="button" className="f27-btn" onClick={() => { if (act('moveToTeam', { ids: [r.player.id], leaderId: exception.leaderId })) { say(`${r.player.username} added as a dedicated replacement.`, 'ok', true); onDone() } }}>Add as dedicated replacement</button></div>
     </div>)}
   </div>
 }
@@ -66,7 +66,7 @@ function ExceptionCard({ x, ctx }) {
     </div>
     {mode === 'repair' && <Repairs exception={x} plan={plan} act={act} actFn={ctx.actFn} say={say} reduce={ctx.reduce} onDone={() => setMode(null)}/>}
     {mode === 'ack' && <form className="f27-actions" onSubmit={ev => { ev.preventDefault(); if (act('acknowledge', { key: x.key, reason })) setMode(null) }}>
-      <label style={{ flex: '1 1 240px' }}>Why is this acceptable?<input type="text" value={reason} onChange={ev => setReason(ev.target.value)} placeholder="e.g. Reserve will cover on the day" autoFocus/></label>
+      <label style={{ flex: '1 1 240px' }}>Why is this acceptable?<input type="text" value={reason} onChange={ev => setReason(ev.target.value)} placeholder="e.g. Waitlisted player will cover on the day" autoFocus/></label>
       <button type="submit" className="f27-btn" style={{ alignSelf: 'end' }} disabled={!reason.trim()}>Save reason</button></form>}
   </article>
 }
@@ -118,6 +118,6 @@ export function Readiness({ stage }) {
         {plan.objectives.map(o => <tr key={o.id}><th scope="row">{o.name}</th>{timeline.map(t => { const r = t.norah.find(n => n.objectiveId === o.id); const gap = t.gaps.find(g => g.objectiveId === o.id)
           return <td key={t.slot.start}>{r ? <span className={r.shortage ? 'f27-delta-down' : 'f27-delta-up'}>{plan.event.norahPerRally - r.shortage}/{plan.event.norahPerRally}</span> : <span className="f27-muted">{gap ? 'no leader' : '—'}</span>}</td> })}</tr>)}
       </tbody></table></div>
-      <small>Each number is unique Norah L5 joiners matched to that rally, from its own team, its dedicated replacements, then shared support in the same alliance. No player is used twice in one half hour.</small></details>
+      <small>Each number is unique Norah L5 joiners matched to that rally, from its own team. No player is used twice in one half hour.</small></details>
   </Page>
 }

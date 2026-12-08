@@ -1,18 +1,30 @@
 import { coveredMs, mergeWindows } from './time.js'
 
-export const DEFAULT_WEIGHTS = { lab: 30, tier: 25, availability: 20, city: 10, healing: 10, attendance: 5, norah: 0, voice: 0 }
+// Five weighted metrics. Strategic qualifications (leader suitability, Norah, voice, troop qualifications) stay out of the score.
+export const DEFAULT_WEIGHTS = { lab: 30, tier: 25, availability: 20, healing: 10, city: 10 }
 // Healing targets are configurable and independent. These defaults are illustrative, not game rules.
-export const DEFAULT_HEALING_TARGETS = { meat: 1_000_000_000, wood: 1_000_000_000 }
+// Stored in plain units (1M = 1,000,000; 1B = 1,000,000,000). Organisers set their own targets.
+export const DEFAULT_HEALING_TARGETS = { meat: 500_000_000, wood: 500_000_000 }
+export const UNIT = { K: 1e3, M: 1e6, B: 1e9 }
+// Parse "500M", "1.5B", "750000000" into plain units; null when invalid.
+export function parseAmount(text) {
+  const m = /^\s*([0-9]+(?:\.[0-9]+)?)\s*([kKmMbB]?)\s*$/.exec(String(text ?? ''))
+  if (!m) return null
+  const v = Number(m[1]) * (m[2] ? UNIT[m[2].toUpperCase()] : 1)
+  return Number.isFinite(v) ? Math.round(v) : null
+}
+export function formatAmount(n) {
+  if (n == null) return '—'
+  const trim = x => String(Math.round(x * 100) / 100)
+  return n >= 1e9 ? `${trim(n / 1e9)}B` : n >= 1e6 ? `${trim(n / 1e6)}M` : n >= 1e3 ? `${trim(n / 1e3)}K` : String(n)
+}
 
 export const METRICS = [
   { key: 'lab', label: 'Lab performance', help: 'Lab score. Rank is shown but never counted twice.' },
   { key: 'tier', label: 'Tier Troop Power', help: 'Quality of highest troop tiers, not quantities.' },
   { key: 'availability', label: 'Availability', help: 'Share of the battle with confirmed availability.' },
-  { key: 'city', label: 'City Power', help: 'Broad development proxy.' },
-  { key: 'healing', label: 'Healing readiness', help: 'Meat and wood against your targets. Extra gives no bonus.' },
-  { key: 'attendance', label: 'Attendance', help: 'Past attendance, when known.' },
-  { key: 'norah', label: 'Norah L5', help: 'Confirmed Norah level 5 joiner skill.' },
-  { key: 'voice', label: 'Voice chat', help: 'Confirmed voice chat.' },
+  { key: 'healing', label: 'Healing resources', help: 'Meat and wood against your targets. Extra gives no bonus.' },
+  { key: 'city', label: 'City power', help: 'Broad development proxy.' },
 ]
 
 const TIER_MIN = 66
@@ -29,15 +41,34 @@ export function normaliseWeights(weights) {
 
 export function validateHealingTargets(targets) {
   for (const key of ['meat', 'wood']) {
-    if (!Number.isSafeInteger(targets?.[key]) || targets[key] <= 0) throw new RangeError(`The ${key} target must be a whole number above zero.`)
+    if (!Number.isFinite(targets?.[key]) || targets[key] <= 0) throw new RangeError(`The ${key} target must be a number above zero.`)
   }
   return targets
 }
 
-// Healing = 100 * min(1, meat/targetMeat, wood/targetWood). Unknown resources give null, never zero.
+// Healing suitability: average of meat and wood attainment, each min(1, amount/target) and capped at 100%.
+// A confirmed zero counts as 0% attainment. Missing data is never zero: the player is incomplete and the
+// missing resource is named. Full precision is kept; callers round for display only.
+export function healingDetail(player, targets = DEFAULT_HEALING_TARGETS) {
+  const part = (amount, target) => {
+    if (amount == null) return { amount: null, target, attainment: null, shortfall: null, missing: true }
+    if (!Number.isFinite(amount) || amount < 0) return { amount, target, attainment: null, shortfall: null, missing: true, invalid: true }
+    return { amount, target, attainment: Math.min(1, amount / target), shortfall: Math.max(0, target - amount), missing: false }
+  }
+  const meat = part(player.meat, targets.meat)
+  const wood = part(player.wood, targets.wood)
+  const missing = [meat.missing && 'meat', wood.missing && 'wood'].filter(Boolean)
+  const known = [meat, wood].filter(x => !x.missing)
+  // Documented policy: an incomplete pair earns no healing points and lowers coverage; it is never treated as zero.
+  const suitability = missing.length ? null : (meat.attainment + wood.attainment) / 2
+  return { meat, wood, missing, complete: !missing.length, suitability, known: known.length,
+    status: missing.length ? 'incomplete' : meat.attainment >= 1 && wood.attainment >= 1 ? 'met' : meat.attainment < 1 && wood.attainment < 1 ? 'below-both' : meat.attainment < 1 ? 'below-meat' : 'below-wood' }
+}
+
+// 0–100, or null when either resource is missing.
 export function healingScore(player, targets = DEFAULT_HEALING_TARGETS) {
-  if (player.meat == null || player.wood == null) return null
-  return 100 * Math.min(1, player.meat / targets.meat, player.wood / targets.wood)
+  const d = healingDetail(player, targets)
+  return d.suitability == null ? null : 100 * d.suitability
 }
 
 export function poolContext(players) {
@@ -58,9 +89,6 @@ export function metricValues(player, ctx, battle, healingTargets) {
     availability: windows ? 100 * coveredMs(windows) / (battle.end - battle.start) : null,
     city: player.cityPower != null ? 100 * player.cityPower / ctx.maxCity : null,
     healing: healingScore(player, healingTargets),
-    attendance: player.attendancePercent,
-    norah: player.norahL5 == null ? null : player.norahL5 ? 100 : 0,
-    voice: player.voice == null ? null : player.voice ? 100 : 0,
   }
 }
 

@@ -21,7 +21,6 @@ function Impact({ preview, onConfirm, onCancel, name, to }) {
 function Pane({ alliance, plan, derived, mover, active, onPreview, byId }) {
   const stat = derived.allianceStats[alliance]
   const teams = Object.entries(plan.teams).filter(([, t]) => t.alliance === alliance).map(([id]) => id)
-  const shared = Object.entries(plan.shared).filter(([, a]) => a === alliance).map(([id]) => byId.get(id))
   const idx = plan.event.alliances.indexOf(alliance)
   const kind = ['blue', 'pink', 'green', 'yellow'][idx % 4]
   return <DropZone id={alliance} over={mover.over} props={mover.zoneProps(alliance, { alliance })} title={`${alliance}${alliance === plan.event.primary ? ' · primary' : ' · support'}`} className={active ? '' : 'f27-hide-narrow'}
@@ -44,14 +43,12 @@ function Pane({ alliance, plan, derived, mover, active, onPreview, byId }) {
               <b>{leader.username}'s team</b> <small>· {s.size} players</small></button>
             <button type="button" className="f27-btn f27-quiet" aria-pressed={locked} onClick={() => mover.setLock(id, !locked)}>{locked ? '🔒 Locked' : 'Lock'}</button>
           </div>
-          <div className="f27-card-line"><span className="f27-ttp"><b>{fixed1(s.tier.total)}</b><small>Tier Troop Power</small></span><Chip>{s.regularCount + 1} regular</Chip><Chip>{s.dedicatedCount} dedicated · moves with team</Chip><Chip kind={s.norah >= plan.event.norahPerRally ? 'ok' : 'warn'}>{s.norah} Norah L5</Chip><Chip>City {billions(s.cityPower)}</Chip></div>
+          <div className="f27-card-line"><span className="f27-ttp"><b>{fixed1(s.tier.total)}</b><small>Tier Troop Power</small></span><Chip>{s.regularCount + 1} on team</Chip><Chip kind={s.norah >= plan.event.norahPerRally ? 'ok' : 'warn'}>{s.norah} Norah L5</Chip><Chip>City {billions(s.cityPower)}</Chip></div>
           <label>Move team to<select value="" aria-label={`Move ${leader.username}'s team to`} onChange={ev => ev.target.value && onPreview(id, ev.target.value)}><option value="">Choose alliance…</option>{plan.event.alliances.filter(a => a !== alliance).map(a => <option key={a} value={a}>{a}</option>)}</select></label>
         </article>
       })}
       {!teams.length && <p className="f27-empty">No teams here yet.</p>}
     </div>
-    <details className="f27-more"><summary>Shared support staying in {alliance} ({shared.length})</summary>
-      {shared.length ? <ul style={{ paddingLeft: 18, paddingBottom: 8 }}>{shared.map(p => <li key={p.id}>{p.username} <small>· stays when teams move</small></li>)}</ul> : <p className="f27-empty">No shared players.</p>}</details>
   </DropZone>
 }
 

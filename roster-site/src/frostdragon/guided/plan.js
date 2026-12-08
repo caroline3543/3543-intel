@@ -15,6 +15,7 @@ export const OBJECTIVE_CATALOG = [
   { id: 'spire-4', name: 'Blade Spire', kind: 'spire', stat: 'Attack', color: '#d6b77c', blurb: 'Increase troop attack.', detail: 'Useful for offensive rallies.', buff: '+20% Attack', duration: '30 min', beneficiary: 'alliance-wide', purpose: 'Potential alliance-wide buff.' },
 ]
 export const DEFAULT_OBJECTIVES = OBJECTIVE_CATALOG.slice(0, 4).map(({ id, name, kind }) => ({ id, name, kind }))
+export const CAPACITY_PER_ALLIANCE = 60 // fixed event rule: maximum players one alliance can field
 export const SUPPORT_KEYS = ['dragonite', 'reinforcements', 'flexible', 'personalPoints']
 
 export function createPlan(parsed, datasetKey) {
@@ -23,14 +24,14 @@ export function createPlan(parsed, datasetKey) {
     version: 1, revision: 0, datasetKey,
     event: {
       applicantId: e.applicantId, date: e.date, battle: e.battle, alliances: e.alliances, primary: e.alliances[0],
-      capacity: e.capacityPerAlliance, targetParticipants: e.targetParticipants, targetLeaders: e.targetLeaders,
+      capacity: CAPACITY_PER_ALLIANCE, allianceOptions: [...e.alliances], targetParticipants: e.targetParticipants, targetLeaders: e.targetLeaders,
       minNorah: Math.min(e.targetParticipants, 3 * Math.max(1, e.targetLeaders)), norahPerRally: 3,
-      reservesTarget: Math.max(4, Math.round(e.targetParticipants * 0.1)), joinersPerTeam: 0, supportMinimum: 0,
+      joinersPerTeam: 0, supportMinimum: 0,
       deadlines: { signup: e.battle.start - 6 * 86400000, dispatch: e.battle.start - 86400000, battle: e.battle.start },
     },
     players: parsed.players,
     weights: { ...DEFAULT_WEIGHTS }, healingTargets: { ...DEFAULT_HEALING_TARGETS }, strategy: 'primary',
-    selection: { participants: [], reserves: [], reasons: {}, approved: false, kept: [], excluded: [] },
+    selection: { participants: [], waitlist: [], reasons: {}, approved: false, kept: [], excluded: [] },
     objectives: DEFAULT_OBJECTIVES.map(o => ({ ...o })),
     spireTargets: {},     // spire objectiveId -> target alliance (who the spire buff is for)
     locations: { map: {}, evidence: '' }, // optional verified compass positions; never defaulted
@@ -39,8 +40,7 @@ export function createPlan(parsed, datasetKey) {
     tyrant: { primaryAlliance: e.alliances[0], candidateId: null },
     leaders: {},          // objectiveId -> { primary, handovers:[{leaderId,from,to}], flexible:[] }
     extraLeaders: [],     // participants promoted to leader who are not flagged potentialLeader
-    teams: {},            // leaderId -> { joiners:[], dedicated:[], alliance }
-    shared: {},           // playerId -> alliance (shared support pools stay in their alliance)
+    teams: {},            // leaderId -> { joiners:[], alliance }
     locks: { players: [], teams: [] },
     acks: [], reviewed: {}, baselines: {}, approval: null, scenarios: [], attendance: {}, audit: [],
   }
@@ -72,7 +72,7 @@ export function objectiveImpact(plan, objectiveId) {
   const elsewhere = new Set()
   for (const [oid, s] of Object.entries(plan.leaders)) if (oid !== objectiveId) { if (s.primary) elsewhere.add(s.primary); s.handovers.forEach(h => elsewhere.add(h.leaderId)); s.flexible.forEach(i => elsewhere.add(i)) }
   const freed = ids.filter(id => !elsewhere.has(id))
-  const members = freed.flatMap(id => plan.teams[id] ? [...plan.teams[id].joiners, ...plan.teams[id].dedicated] : [])
+  const members = freed.flatMap(id => plan.teams[id] ? plan.teams[id].joiners : [])
   const alliances = [...new Set(freed.map(id => plan.teams[id]?.alliance).filter(Boolean))]
   return { leaders: ids, freedLeaders: freed, members, alliances, hasWork: ids.length > 0 }
 }
@@ -103,16 +103,14 @@ function dissolveIfUnassigned(plan, leaderId) {
   if (assignedLeaderIds(plan).has(leaderId)) return 0
   const team = plan.teams[leaderId]
   delete plan.teams[leaderId]
-  return team ? team.joiners.length + team.dedicated.length : 0
+  return team ? team.joiners.length : 0
 }
 
 function removeFromTeams(plan, ids) {
   const set = new Set(ids)
   for (const team of Object.values(plan.teams)) {
     team.joiners = team.joiners.filter(id => !set.has(id))
-    team.dedicated = team.dedicated.filter(id => !set.has(id))
   }
-  for (const id of ids) delete plan.shared[id]
 }
 
 export const actions = {
@@ -120,10 +118,11 @@ export const actions = {
     assertEditable(plan)
     const next = clone(plan)
     const e = { ...next.event, ...patch }
-    for (const key of ['capacity', 'targetParticipants', 'targetLeaders', 'minNorah', 'norahPerRally', 'reservesTarget', 'joinersPerTeam', 'supportMinimum']) {
+    for (const key of ['targetParticipants', 'targetLeaders', 'minNorah', 'norahPerRally', 'joinersPerTeam', 'supportMinimum']) {
       if (!Number.isSafeInteger(e[key]) || e[key] < 0) fail('Counts must be whole numbers, zero or more.')
     }
-    if (e.capacity < 1 || e.norahPerRally < 1) fail('Capacity and Norah per rally must be at least 1.')
+    if (e.capacity !== CAPACITY_PER_ALLIANCE) fail(`Each alliance holds ${CAPACITY_PER_ALLIANCE} players. This is fixed.`)
+    if (e.norahPerRally < 1) fail('Norah per rally must be at least 1.')
     if (!e.alliances.includes(e.primary)) fail('The primary alliance must be one of the participating alliances.')
     if (new Set(e.alliances).size !== e.alliances.length || e.alliances.length < 1) fail('List each participating alliance once.')
     next.event = e
@@ -145,46 +144,67 @@ export const actions = {
     assertEditable(plan)
     const next = clone(plan)
     const was = new Set(next.selection.participants)
-    next.selection = { ...next.selection, participants: [...shortlist.participants], reserves: [...shortlist.reserves],
+    next.selection = { ...next.selection, participants: [...shortlist.participants], waitlist: [...(shortlist.waitlist ?? [])],
       reasons: { ...shortlist.reasons }, approved: false, basis: shortlist.basis ?? null, shortfalls: shortlist.shortfalls ?? [] }
     // Anyone who left the shortlist leaves every leadership role and team; others keep their work.
     const now = new Set(shortlist.participants)
-    const reserve = new Set(shortlist.reserves)
     const leaving = [...was].filter(id => !now.has(id))
     for (const id of leaving) clearLeader(next, id)
     removeFromTeams(next, leaving)
     for (const id of Object.keys(next.teams)) if (!now.has(id)) dissolveIfUnassigned(next, id)
-    for (const id of Object.keys(next.shared)) if (!now.has(id) && !reserve.has(id)) delete next.shared[id]
     return bumpAfter(next, 'Shortlist recommended')
   },
-  setParticipantState(plan, id, state) { // 'participant' (shortlisted) | 'reserve' | 'out' (rejected) | 'applied' (undecided)
+  // States: 'shortlisted' | 'waitlisted' | 'rejected' | 'unreviewed' (old names participant/reserve/out/applied still accepted).
+  setParticipantState(plan, id, state) {
     assertEditable(plan)
     playerOf(plan, id)
-    if (plan.locks.players.includes(id) && (state === 'out' || state === 'applied')) fail('Unlock this player before removing them.')
+    state = { participant: 'shortlisted', reserve: 'waitlisted', out: 'rejected', applied: 'unreviewed' }[state] ?? state
+    if (!['shortlisted', 'waitlisted', 'rejected', 'unreviewed'].includes(state)) fail('Choose shortlisted, waitlisted, rejected or unreviewed.')
+    if (plan.locks.players.includes(id) && state !== 'shortlisted') fail('Unlock this player before changing their status.')
     const next = clone(plan)
     const s = next.selection
+    if (state === 'shortlisted' && !s.participants.includes(id)) {
+      const cap = next.event.alliances.length * CAPACITY_PER_ALLIANCE
+      if (s.participants.length >= cap) fail(`The roster is full: ${next.event.alliances.length} ${next.event.alliances.length === 1 ? 'alliance holds' : 'alliances hold'} ${cap} players. Waitlist or reject someone first.`)
+    }
     s.participants = s.participants.filter(x => x !== id)
-    s.reserves = s.reserves.filter(x => x !== id)
+    s.waitlist = s.waitlist.filter(x => x !== id)
     s.kept = s.kept.filter(x => x !== id)
     s.excluded = s.excluded.filter(x => x !== id)
-    if (state === 'participant') { s.participants.push(id); s.kept.push(id); s.reasons[id] = ['Added by you.'] }
-    if (state === 'reserve') { s.reserves.push(id); s.reasons[id] = ['Reserve chosen by you.'] }
-    if (state === 'out') { s.excluded.push(id); delete s.reasons[id] }
-    if (state === 'applied') delete s.reasons[id]
-    if (state !== 'participant') {
+    if (state === 'shortlisted') { s.participants.push(id); s.kept.push(id); s.reasons[id] = ['Shortlisted by you.'] }
+    else if (state === 'waitlisted') { s.waitlist.push(id); s.kept.push(id); s.reasons[id] = ['Waitlisted by you.'] }
+    else if (state === 'rejected') { s.excluded.push(id); delete s.reasons[id] }
+    else delete s.reasons[id]
+    if (state !== 'shortlisted') {
       clearLeader(next, id)
       removeFromTeams(next, [id])
       dissolveIfUnassigned(next, id)
-      if (state === 'out' || state === 'applied') delete next.shared[id]
     }
     s.approved = false
     return bumpAfter(next, `Player ${id} set to ${state}`)
+  },
+  // Swap a shortlisted player for a waitlisted one. The newcomer takes the same team place.
+  replacePlayer(plan, { outId, inId }) {
+    assertEditable(plan)
+    if (!isParticipant(plan, outId)) fail('Only shortlisted players can be replaced.')
+    if (!plan.selection.waitlist.includes(inId)) fail('Only waitlisted players can come in.')
+    if (assignedLeaderIds(plan).has(outId)) fail('Rally leaders are replaced from Registration, because their team and objectives change too.')
+    if (plan.locks.players.includes(outId)) fail(`${playerOf(plan, outId).username} is locked. Unlock to replace.`)
+    const next = clone(plan)
+    const s = next.selection
+    s.participants = s.participants.map(x => x === outId ? inId : x)
+    s.waitlist = [...s.waitlist.filter(x => x !== inId), outId]
+    s.kept = [...s.kept.filter(x => x !== outId && x !== inId), inId]
+    for (const t of Object.values(next.teams)) t.joiners = t.joiners.map(x => x === outId ? inId : x)
+    s.reasons[inId] = [`Replaced ${playerOf(plan, outId).username} from the waitlist.`]
+    delete s.reasons[outId]
+    return bumpAfter(next, `${inId} replaced ${outId}`)
   },
   approveSelection(plan) {
     const next = clone(plan)
     if (!next.selection.participants.length) fail('Choose participants before approving.')
     next.selection.approved = true
-    return bumpAfter(next, 'Participants and reserves approved')
+    return bumpAfter(next, 'Roster approved')
   },
   promoteLeader(plan, id) {
     assertEditable(plan)
@@ -228,11 +248,11 @@ export const actions = {
         for (const id of cfg.flexible) if (ok(id)) { slot.flexible.push(id); restored++ }
         for (const [leaderId, team] of Object.entries(saved.teams)) {
           if (!assignedLeaderIds(next).has(leaderId) || next.teams[leaderId]) continue
-          const free = id => isParticipant(next, id) || next.selection.reserves.includes(id)
-          const used = new Set([...Object.values(next.teams).flatMap(t => [...t.joiners, ...t.dedicated]), ...Object.keys(next.shared), ...assignedLeaderIds(next)])
-          next.teams[leaderId] = { alliance: team.alliance, joiners: team.joiners.filter(id => free(id) && !used.has(id)), dedicated: team.dedicated.filter(id => free(id) && !used.has(id)) }
+          const free = id => isParticipant(next, id)
+          const used = new Set([...Object.values(next.teams).flatMap(t => t.joiners), ...assignedLeaderIds(next)])
+          next.teams[leaderId] = { alliance: team.alliance, joiners: team.joiners.filter(id => free(id) && !used.has(id)) }
         }
-        for (const id of assignedLeaderIds(next)) next.teams[id] ??= { joiners: [], dedicated: [], alliance: null }
+        for (const id of assignedLeaderIds(next)) next.teams[id] ??= { joiners: [], alliance: null }
       }
       return bumpAfter(next, `${std.name} switched on${restored ? `; ${restored} earlier assignment${restored === 1 ? '' : 's'} restored` : ''}`)
     }
@@ -348,7 +368,7 @@ export const actions = {
       slot.handovers.sort((a, b) => a.from - b.from)
       for (let i = 1; i < slot.handovers.length; i++) if (slot.handovers[i].from < slot.handovers[i - 1].to) fail('Two handovers on one objective cannot overlap.')
     } else fail('Choose primary, scheduled replacement or flexible support.')
-    next.teams[leaderId] ??= { joiners: [], dedicated: [], alliance: null }
+    next.teams[leaderId] ??= { joiners: [], alliance: null }
     // Keep any previously-displaced leader's team only if they remain assigned somewhere.
     for (const id of before) if (!assignedLeaderIds(next).has(id)) dissolveIfUnassigned(next, id)
     removeFromTeams(next, [leaderId])
@@ -362,34 +382,20 @@ export const actions = {
     const returned = dissolveIfUnassigned(next, leaderId)
     return bumpAfter(next, `Leader ${leaderId} unassigned; ${returned} team members returned`)
   },
-  // Move players into a team as regular joiners or dedicated replacements, or to the unallocated pool.
-  moveToTeam(plan, { ids, leaderId, role = 'joiner' }) {
+  // Move shortlisted players into a team as joiners.
+  moveToTeam(plan, { ids, leaderId }) {
     assertEditable(plan)
     if (!plan.teams[leaderId]) fail('That team does not exist. Assign the leader to an objective first.')
     const moving = ids.filter(id => id !== leaderId)
     for (const id of moving) {
-      if (!isParticipant(plan, id) && !plan.selection.reserves.includes(id)) fail('Only approved participants and reserves can join a team.')
+      if (!isParticipant(plan, id)) fail('Only shortlisted players can join a team. Promote waitlisted players first.')
       if (plan.locks.players.includes(id)) fail(`${playerOf(plan, id).username} is locked. Unlock to move.`)
       if (assignedLeaderIds(plan).has(id)) fail(`${playerOf(plan, id).username} leads a team and cannot join another.`)
-      if (role === 'joiner' && plan.selection.reserves.includes(id)) fail('Reserves can be dedicated or shared replacements, not regular joiners.')
     }
     const next = clone(plan)
     removeFromTeams(next, moving)
-    next.teams[leaderId][role === 'dedicated' ? 'dedicated' : 'joiners'].push(...moving)
-    return bumpAfter(next, `${moving.length} moved to team ${leaderId} as ${role}`)
-  },
-  moveToShared(plan, { ids, alliance }) {
-    assertEditable(plan)
-    if (alliance !== null && !plan.event.alliances.includes(alliance)) fail('Choose a participating alliance.')
-    for (const id of ids) {
-      if (assignedLeaderIds(plan).has(id)) fail(`${playerOf(plan, id).username} leads a team and cannot join a shared pool.`)
-      if (plan.locks.players.includes(id)) fail(`${playerOf(plan, id).username} is locked. Unlock to move.`)
-      if (!isParticipant(plan, id) && !plan.selection.reserves.includes(id)) fail('Only approved participants and reserves can join a shared pool.')
-    }
-    const next = clone(plan)
-    removeFromTeams(next, ids)
-    for (const id of ids) next.shared[id] = alliance
-    return bumpAfter(next, `${ids.length} moved to the ${alliance} shared pool`)
+    next.teams[leaderId].joiners.push(...moving)
+    return bumpAfter(next, `${moving.length} moved to team ${leaderId}`)
   },
   unallocate(plan, ids) {
     assertEditable(plan)
@@ -398,25 +404,16 @@ export const actions = {
     removeFromTeams(next, ids)
     return bumpAfter(next, `${ids.length} returned to unallocated`)
   },
-  // Atomic swap of two players' placements (team/role or shared pool), preserving each one's lock check.
+  // Atomic swap of two players' team places, preserving each one's lock check.
   swapPlayers(plan, aId, bId) {
     assertEditable(plan)
     for (const id of [aId, bId]) if (plan.locks.players.includes(id)) fail(`${playerOf(plan, id).username} is locked. Unlock to swap.`)
     const next = clone(plan)
-    const place = id => {
-      for (const [leaderId, t] of Object.entries(next.teams)) {
-        if (t.joiners.includes(id)) return { kind: 'joiner', leaderId }
-        if (t.dedicated.includes(id)) return { kind: 'dedicated', leaderId }
-      }
-      return next.shared[id] ? { kind: 'shared', alliance: next.shared[id] } : { kind: 'none' }
-    }
+    const place = id => { for (const [leaderId, t] of Object.entries(next.teams)) if (t.joiners.includes(id)) return leaderId; return null }
     const [pa, pb] = [place(aId), place(bId)]
-    const put = (id, p) => {
-      if (p.kind === 'joiner' || p.kind === 'dedicated') next.teams[p.leaderId][p.kind === 'joiner' ? 'joiners' : 'dedicated'].push(id)
-      else if (p.kind === 'shared') next.shared[id] = p.alliance
-    }
     removeFromTeams(next, [aId, bId])
-    put(aId, pb); put(bId, pa)
+    if (pb) next.teams[pb].joiners.push(aId)
+    if (pa) next.teams[pa].joiners.push(bId)
     return bumpAfter(next, `Swapped ${aId} and ${bId}`)
   },
   setTeamAlliance(plan, leaderId, alliance) {
@@ -428,11 +425,23 @@ export const actions = {
     next.teams[leaderId].alliance = alliance
     return bumpAfter(next, `Team ${leaderId} placed in ${alliance ?? 'no alliance'}`)
   },
-  setSharedAlliance(plan, id, alliance) {
+  // How many alliances enter. Teams placed in an alliance that drops out become unplaced, so that needs confirming.
+  setAllianceCount(plan, count, confirmed = false) {
     assertEditable(plan)
-    if (!(id in plan.shared)) fail('That player is not in a shared pool.')
-    const next = clone(plan); next.shared[id] = alliance
-    return bumpAfter(next, `Shared player ${id} placed in ${alliance}`)
+    const options = plan.event.allianceOptions ?? plan.event.alliances
+    if (!Number.isSafeInteger(count) || count < 1 || count > options.length) fail(`Choose between 1 and ${options.length} alliances.`)
+    const keep = options.slice(0, count)
+    const hit = Object.entries(plan.teams).filter(([, t]) => t.alliance && !keep.includes(t.alliance)).map(([id]) => id)
+    if (hit.length && !confirmed) fail(`${hit.length} ${hit.length === 1 ? 'team is' : 'teams are'} placed in an alliance that would leave. Confirm to move ${hit.length === 1 ? 'it' : 'them'} back to unplaced.`)
+    const cap = count * CAPACITY_PER_ALLIANCE
+    if (plan.selection.participants.length > cap && !confirmed) fail(`${plan.selection.participants.length} players are shortlisted but ${count} ${count === 1 ? 'alliance holds' : 'alliances hold'} ${cap}. Confirm to keep them while you reduce the roster.`)
+    const next = clone(plan)
+    next.event.alliances = keep
+    if (!keep.includes(next.event.primary)) next.event.primary = keep[0]
+    if (!keep.includes(next.tyrant.primaryAlliance)) next.tyrant.primaryAlliance = keep[0]
+    for (const [k, v] of Object.entries(next.spireTargets ?? {})) if (!keep.includes(v)) delete next.spireTargets[k]
+    for (const id of hit) next.teams[id].alliance = null
+    return bumpAfter(next, `${count} ${count === 1 ? 'alliance' : 'alliances'} entering`)
   },
   setLock(plan, kind, id, locked) { // kind 'players' | 'teams'
     const next = clone(plan)
@@ -510,30 +519,27 @@ export function reduce(plan, action) {
 export function derive(plan) {
   const byId = new Map(plan.players.map(p => [p.id, p]))
   const participants = new Set(plan.selection.participants)
-  const reserves = new Set(plan.selection.reserves)
+  const waitlist = new Set(plan.selection.waitlist)
   const leaderIds = assignedLeaderIds(plan)
   const placement = new Map() // id -> { kind, leaderId?, alliance }
   for (const leaderId of leaderIds) placement.set(leaderId, { kind: 'leader', leaderId, alliance: plan.teams[leaderId]?.alliance ?? null })
   for (const [leaderId, t] of Object.entries(plan.teams)) {
     for (const id of t.joiners) if (!placement.has(id)) placement.set(id, { kind: 'joiner', leaderId, alliance: t.alliance })
-    for (const id of t.dedicated) if (!placement.has(id)) placement.set(id, { kind: 'dedicated', leaderId, alliance: t.alliance })
   }
-  for (const [id, alliance] of Object.entries(plan.shared)) if (!placement.has(id)) placement.set(id, { kind: 'shared', alliance })
 
   const unallocated = plan.selection.participants.filter(id => !placement.has(id) && !leaderIds.has(id))
   const unassignedLeaders = plan.selection.participants.filter(id => {
     const p = byId.get(id); return p && isLeaderCandidate(plan, p) && !leaderIds.has(id)
   })
-  const unusedReserves = plan.selection.reserves.filter(id => !placement.has(id))
 
   const teamStats = {}
   for (const [leaderId, t] of Object.entries(plan.teams)) {
-    const memberIds = [leaderId, ...t.joiners, ...t.dedicated]
+    const memberIds = [leaderId, ...t.joiners]
     const members = memberIds.map(id => byId.get(id)).filter(Boolean)
     const regular = [byId.get(leaderId), ...t.joiners.map(id => byId.get(id))].filter(Boolean)
     teamStats[leaderId] = {
       leaderId, alliance: t.alliance, size: memberIds.length,
-      regularCount: t.joiners.length, dedicatedCount: t.dedicated.length,
+      regularCount: t.joiners.length,
       tier: sumTierPower(members), cityPower: [...new Map(members.map(m => [m.id, m.cityPower ?? 0])).values()].reduce((a, b) => a + b, 0),
       norah: members.filter(m => m.norahL5 === true).length, norahUnknown: members.filter(m => m.norahL5 == null).length,
       helios: heliosByType(members), regularIds: regular.map(m => m.id),
@@ -549,12 +555,11 @@ export function derive(plan) {
     allianceStats[alliance] = {
       alliance, count: unique.length, capacity: plan.event.capacity, free: plan.event.capacity - unique.length,
       overCapacity: unique.length > plan.event.capacity, teams,
-      sharedCount: unique.filter(m => placement.get(m.id)?.kind === 'shared').length,
       tier: sumTierPower(unique), cityPower: unique.reduce((s, m) => s + (m.cityPower ?? 0), 0),
       norah: unique.filter(m => m.norahL5 === true).length, helios: heliosByType(unique),
     }
   }
-  return { byId, participants, reserves, leaderIds, placement, unallocated, unassignedLeaders, unusedReserves, teamStats, allianceStats }
+  return { byId, participants, waitlist, leaderIds, placement, unallocated, unassignedLeaders, teamStats, allianceStats }
 }
 
 function heliosByType(players) {
@@ -587,4 +592,38 @@ export function undo(history) {
 export function redo(history) {
   if (!history.future.length) return history
   return { present: history.future[0], past: [...history.past, history.present], future: history.future.slice(1) }
+}
+
+// Bring a saved plan from the old model (reserves, dedicated replacements, shared pools, eight weighted metrics)
+// to the current one without losing anyone. Former reserves become the waitlist; former dedicated replacements who
+// were shortlisted stay on their team as joiners; shared-pool players stay shortlisted and become unallocated.
+export function migratePlan(plan) {
+  const next = structuredClone(plan)
+  const notes = []
+  const sel = next.selection
+  const wait = new Set(sel.waitlist ?? [])
+  if (sel.reserves) {
+    for (const id of sel.reserves) wait.add(id)
+    if (sel.reserves.length) notes.push(`${sel.reserves.length} former ${sel.reserves.length === 1 ? 'reserve is' : 'reserves are'} now on the waitlist.`)
+    delete sel.reserves
+  }
+  const inTeam = new Set(Object.values(next.teams).flatMap(t => t.joiners))
+  let movedDedicated = 0
+  for (const [leaderId, t] of Object.entries(next.teams)) {
+    for (const id of t.dedicated ?? []) {
+      if (sel.participants.includes(id) && !inTeam.has(id)) { t.joiners.push(id); inTeam.add(id); movedDedicated++ } else if (!sel.participants.includes(id)) wait.add(id)
+    }
+    delete t.dedicated
+  }
+  if (movedDedicated) notes.push(`${movedDedicated} dedicated ${movedDedicated === 1 ? 'replacement is' : 'replacements are'} now regular ${movedDedicated === 1 ? 'joiner' : 'joiners'} on their team.`)
+  const shared = Object.keys(next.shared ?? {}).filter(id => sel.participants.includes(id) && !inTeam.has(id))
+  if (shared.length) notes.push(`${shared.length} shared-pool ${shared.length === 1 ? 'player is' : 'players are'} unallocated and need a team.`)
+  delete next.shared
+  for (const id of sel.participants) wait.delete(id)
+  sel.waitlist = [...wait]
+  delete next.event.reservesTarget
+  next.event.capacity = CAPACITY_PER_ALLIANCE
+  next.event.allianceOptions ??= [...next.event.alliances]
+  for (const k of ['attendance', 'norah', 'voice']) delete next.weights?.[k]
+  return { plan: next, notes }
 }

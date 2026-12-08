@@ -30,8 +30,7 @@ const idOf = (plan, name) => plan.players.find(p => p.username === name).id
 const place = (plan, leaderName, joinerNames, alliance, dedicatedNames = []) => {
   let p = plan
   p = step(p, 'assignLeader', { objectiveId: p.objectives.find(o => !p.leaders[o.id]?.primary).id, leaderId: idOf(p, leaderName), role: 'primary' })
-  p = step(p, 'moveToTeam', { ids: joinerNames.map(n => idOf(p, n)), leaderId: idOf(p, leaderName), role: 'joiner' })
-  if (dedicatedNames.length) p = step(p, 'moveToTeam', { ids: dedicatedNames.map(n => idOf(p, n)), leaderId: idOf(p, leaderName), role: 'dedicated' })
+  p = step(p, 'moveToTeam', { ids: joinerNames.map(n => idOf(p, n)), leaderId: idOf(p, leaderName) })
   return step(p, 'setTeamAlliance', idOf(p, leaderName), alliance)
 }
 const norah = (name, o = {}) => person(name, { norahL5: true, ...o })
@@ -39,12 +38,13 @@ const norah = (name, o = {}) => person(name, { norahL5: true, ...o })
 test('A06: two simultaneous rallies with five unique Norah players always leave a shortage of at least one', () => {
   const people = [person('L1', { potentialLeader: true }), person('L2', { potentialLeader: true }), ...['n1', 'n2', 'n3', 'n4', 'n5'].map(n => norah(n))]
   let plan = scenario({ people })
-  // Both rallies list all five Norah players through a shared pool in the same alliance.
+  // Each rally can only use its own team's joiners: three on L1's team, two on L2's.
   plan = step(plan, 'assignLeader', { objectiveId: 'capital', leaderId: idOf(plan, 'L1'), role: 'primary' })
   plan = step(plan, 'assignLeader', { objectiveId: 'spire-1', leaderId: idOf(plan, 'L2'), role: 'primary' })
   plan = step(plan, 'setTeamAlliance', idOf(plan, 'L1'), 'ARC')
   plan = step(plan, 'setTeamAlliance', idOf(plan, 'L2'), 'ARC')
-  plan = step(plan, 'moveToShared', { ids: ['n1', 'n2', 'n3', 'n4', 'n5'].map(n => idOf(plan, n)), alliance: 'ARC' })
+  plan = step(plan, 'moveToTeam', { ids: ['n1', 'n2', 'n3'].map(n => idOf(plan, n)), leaderId: idOf(plan, 'L1') })
+  plan = step(plan, 'moveToTeam', { ids: ['n4', 'n5'].map(n => idOf(plan, n)), leaderId: idOf(plan, 'L2') })
   const slot = { start: utcMs('2026-12-13', '12:00'), end: utcMs('2026-12-13', '12:30') }
   const rallies = ['capital', 'spire-1'].map((o, i) => ({ objectiveId: o, leaderId: idOf(plan, i ? 'L2' : 'L1'), alliance: 'ARC' }))
   const result = matchNorah(plan, derive(plan), rallies, slot)
@@ -71,24 +71,22 @@ test('A06: six Norah players in two closed teams cannot cover one another rallie
   assert.equal(short.reduce((s, r) => s + r.shortage, 0), 2)
 })
 
-test('A06: non-overlapping rallies may reuse a player; other alliances and unknown Norah are never counted', () => {
+test('A06: non-overlapping rallies may reuse a player; unknown Norah is never counted', () => {
   // Capital is led 12:00–15:00 by X and 15:00–18:00 by Y, so one pool serves both without double use.
   const people = [person('X', { potentialLeader: true, availabilityUTC: [['12:00', '15:00']] }), person('Y', { potentialLeader: true, availabilityUTC: [['15:00', '18:00']] }),
     norah('n1'), norah('n2'), norah('n3'), norah('far', { homeAlliance: 'HOT' }), person('maybe', { norahL5: null })]
   let plan = scenario({ people, objectives: ['capital'] })
   plan = place(plan, 'X', ['n1', 'n2', 'n3'], 'ARC')
   plan = step(plan, 'assignLeader', { objectiveId: 'capital', leaderId: idOf(plan, 'Y'), role: 'handover', from: utcMs('2026-12-13', '15:00'), to: utcMs('2026-12-13', '18:00') })
-  plan = step(plan, 'moveToShared', { ids: [idOf(plan, 'n1'), idOf(plan, 'n2'), idOf(plan, 'n3')].slice(0, 0), alliance: 'ARC' })
   plan = step(plan, 'setTeamAlliance', idOf(plan, 'Y'), 'ARC')
-  plan = step(plan, 'moveToShared', { ids: [idOf(plan, 'far')], alliance: 'HOT' })
-  plan = step(plan, 'moveToShared', { ids: [idOf(plan, 'maybe')], alliance: 'ARC' })
+  plan = step(plan, 'moveToTeam', { ids: [idOf(plan, 'maybe')], leaderId: idOf(plan, 'Y') })
   const a = analyse(plan)
   const morning = a.timeline[0].norah.find(r => r.leaderId === idOf(plan, 'X'))
   assert.equal(morning.shortage, 0)
   const afternoon = a.timeline.at(-1).norah.find(r => r.leaderId === idOf(plan, 'Y'))
-  // Y's own team is empty and X's regular joiners cannot cross teams, so afternoon has only shared Norah: none in ARC.
+  // Y's own team is empty and X's regular joiners cannot cross teams, so afternoon has no confirmed Norah.
   assert.equal(afternoon.shortage, 3)
-  assert.deepEqual(afternoon.matched, [], 'HOT shared Norah is never used in ARC; unknown Norah is never counted')
+  assert.deepEqual(afternoon.matched, [], 'unknown Norah is never counted')
   assert.ok(afternoon.unconfirmed.includes(idOf(plan, 'maybe')), 'unknown Norah is flagged as unconfirmed')
   assert.ok(a.exceptions.find(e => e.key.startsWith('norah:') && e.title.includes('15:00–18:00')))
 })
@@ -138,19 +136,19 @@ test('donor impact: repairing one team from another is simulated, and a repair t
   plan = place(plan, 'L2', ['b1', 'b2', 'b3'], 'ARC')
   const spareId = idOf(plan, 'spare')
   plan.selection.participants = plan.selection.participants.filter(id => id !== spareId)
-  plan.selection.reserves = [spareId]
+  plan.selection.waitlist = [spareId]
   const a = analyse(plan)
   const shortage = a.exceptions.find(e => e.key.startsWith('norah:') && e.leaderId === idOf(plan, 'L1'))
   assert.match(shortage.title, /needs one more Norah joiner 16:00–18:00 UTC/)
   assert.match(shortage.why, /One leaves at 16:00: a2/)
   const before = JSON.stringify(plan)
-  const repairs = norahRepairs(plan, shortage, (p, id, leaderId) => step(p, 'moveToTeam', { ids: [id], leaderId, role: 'dedicated' }))
+  const repairs = norahRepairs(plan, shortage, (p, id, leaderId) => step(p, 'moveToTeam', { ids: [id], leaderId }))
   assert.equal(JSON.stringify(plan), before, 'nothing applied')
   const names = repairs.map(r => r.player.username)
-  assert.ok(names.includes('spare'), 'reserve Norah player offered')
+  assert.ok(names.includes('spare'), 'waitlisted Norah player offered')
   const spare = repairs.find(r => r.player.username === 'spare')
   assert.equal(spare.shortageAfter, 0)
-  assert.equal(spare.source, 'reserve')
+  assert.equal(spare.source, 'waitlist')
   assert.equal(spare.needsTransfer, true, 'home alliance differs from the battle alliance')
   const fixed = spare.plan
   assert.equal(analyse(fixed).exceptions.filter(e => e.key.startsWith('norah:')).length, 0)

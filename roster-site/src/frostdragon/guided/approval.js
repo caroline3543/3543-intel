@@ -3,7 +3,7 @@ import { computeStages } from './stages.js'
 import { derive } from './plan.js'
 import { clock } from './time.js'
 
-const SNAPSHOT_KEYS = ['event', 'selection', 'objectives', 'leaders', 'teams', 'shared', 'acks', 'weights', 'healingTargets']
+const SNAPSHOT_KEYS = ['event', 'selection', 'objectives', 'leaders', 'teams', 'acks', 'weights', 'healingTargets']
 
 export function approvalBlockers(plan) {
   const a = analyse(plan)
@@ -44,11 +44,10 @@ export function changesFromApproved(plan) {
     for (const [leaderId, t] of Object.entries(src.teams)) {
       if (leaderId === id) return `leader · ${src.teams[leaderId].alliance ?? 'unplaced'}`
       if (t.joiners.includes(id)) return `${name(leaderId)}'s team · ${t.alliance ?? 'unplaced'}`
-      if (t.dedicated.includes(id)) return `${name(leaderId)}'s replacements · ${t.alliance ?? 'unplaced'}`
     }
-    return src.shared[id] !== undefined ? `shared · ${src.shared[id] ?? 'unplaced'}` : 'unallocated'
+    return 'unallocated'
   }
-  const ids = new Set([...approved.selection.participants, ...approved.selection.reserves, ...plan.selection.participants, ...plan.selection.reserves])
+  const ids = new Set([...approved.selection.participants, ...(approved.selection.waitlist ?? approved.selection.reserves ?? []), ...plan.selection.participants, ...plan.selection.waitlist])
   const changes = []
   for (const id of [...ids].sort()) {
     const was = where(approved, id)
@@ -68,9 +67,7 @@ export function allocationTable(plan) {
   for (const [leaderId, t] of Object.entries(source.teams)) {
     rows.push({ id: leaderId, role: 'Rally leader', team: leaderId, alliance: t.alliance })
     for (const id of t.joiners) rows.push({ id, role: 'Joiner', team: leaderId, alliance: t.alliance })
-    for (const id of t.dedicated) rows.push({ id, role: 'Dedicated replacement', team: leaderId, alliance: t.alliance })
   }
-  for (const [id, alliance] of Object.entries(source.shared)) rows.push({ id, role: 'Shared support', team: null, alliance })
   return rows.map(r => ({ ...r, player: byId.get(r.id), name: byId.get(r.id)?.username ?? r.id, home: byId.get(r.id)?.homeAlliance ?? '' }))
 }
 
@@ -119,7 +116,7 @@ export function teamMessage(plan, leaderId, template = DEFAULT_TEMPLATES) {
   })
   const t = source.teams[leaderId]
   return renderTemplate(template.team, { leader: name(leaderId), objectives: objectives.join(', ') || 'no objective',
-    joiners: t.joiners.map(name).join(', ') || 'none', replacements: t.dedicated.map(name).join(', ') || 'none', alliance: t.alliance })
+    joiners: t.joiners.map(name).join(', ') || 'none', alliance: t.alliance })
 }
 
 export function dragoniteMessage(plan, template = DEFAULT_TEMPLATES) {

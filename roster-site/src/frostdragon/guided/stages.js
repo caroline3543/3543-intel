@@ -17,8 +17,8 @@ const sorted = a => [...a].sort()
 function ownedData(plan) {
   return {
     strategy: [plan.objectives.map(o => o.id), plan.support, plan.tyrant, plan.spireTargets ?? {}],
-    selection: [sorted(plan.selection.participants), sorted(plan.selection.reserves), plan.leaders, plan.extraLeaders],
-    teams: [Object.entries(plan.teams).map(([id, t]) => [id, sorted(t.joiners), sorted(t.dedicated), t.alliance]).sort(), Object.entries(plan.shared).sort()],
+    selection: [sorted(plan.selection.participants), sorted(plan.selection.waitlist), plan.event.alliances, plan.leaders, plan.extraLeaders],
+    teams: [Object.entries(plan.teams).map(([id, t]) => [id, sorted(t.joiners), t.alliance]).sort()],
     readiness: [plan.acks.map(a => a.key).sort()],
     approval: [],
   }
@@ -39,18 +39,15 @@ export function computeStages(plan, analysis = analyse(plan)) {
   const d = analysis.derived
   const open = (stage, severity) => analysis.exceptions.filter(e => e.stage === stage && !e.acknowledged && (!severity || severity.includes(e.severity)))
   const slotsCount = Object.keys(plan.leaders).length
-  const chosen = new Set([...plan.selection.participants, ...plan.selection.reserves, ...plan.selection.excluded])
-  const noReservesLeft = plan.players.every(p => chosen.has(p.id))
+  const chosen = new Set([...plan.selection.participants, ...plan.selection.waitlist, ...plan.selection.excluded])
   const teamsReady = hasScope(plan) && (plan.objectives.length === 0 || Object.keys(plan.teams).length > 0)
   const criteria = {
     strategy: [
       { text: plan.objectives.length ? `${plan.objectives.length} objective${plan.objectives.length === 1 ? '' : 's'} chosen` : 'Choose an objective or a support job', met: hasScope(plan) },
     ],
     selection: [
-      { text: `${plan.selection.participants.length} participants chosen`, met: plan.selection.participants.length > 0 },
-      { text: noReservesLeft ? 'No spare applicants are left to hold in reserve' : `${plan.selection.reserves.length} reserves chosen`,
-        met: plan.selection.reserves.length > 0 || plan.event.reservesTarget === 0 || noReservesLeft },
-      { text: 'Joiners and reserves approved', met: plan.selection.approved },
+      { text: `${plan.selection.participants.length} of ${plan.event.targetParticipants ?? '—'} shortlisted`, met: plan.selection.participants.length > 0 },
+      { text: 'Roster approved', met: plan.selection.approved },
       { text: `${plan.objectives.filter(o => plan.leaders[o.id]?.primary).length} of ${plan.objectives.length} objectives have a rally leader`, met: hasScope(plan) && plan.objectives.every(o => plan.leaders[o.id]?.primary) },
       { text: 'Gaps in leader coverage reviewed', met: hasScope(plan) && (plan.objectives.length === 0 || slotsCount > 0) && open('selection').length === 0 },
     ],
@@ -58,7 +55,6 @@ export function computeStages(plan, analysis = analyse(plan)) {
       { text: `${d.unallocated.length} selected players still unallocated`, met: teamsReady && d.unallocated.length === 0 },
       { text: 'Team shortages reviewed', met: teamsReady && open('teams', ['warning', 'verify']).length === 0 },
       { text: `${Object.values(plan.teams).filter(t => t.alliance).length} of ${Object.keys(plan.teams).length} teams placed in an alliance`, met: teamsReady && Object.values(plan.teams).every(t => t.alliance) },
-      { text: 'Every shared player has an alliance', met: Object.values(plan.shared).every(Boolean) },
       { text: 'No alliance is over capacity', met: Object.values(d.allianceStats).every(s => !s.overCapacity) },
     ],
     readiness: [
@@ -75,7 +71,7 @@ export function computeStages(plan, analysis = analyse(plan)) {
     const hasWork = {
       strategy: hasScope(plan),
       selection: plan.selection.participants.length > 0 || d.leaderIds.size > 0,
-      teams: Object.values(plan.teams).some(t => t.joiners.length || t.dedicated.length || t.alliance) || Object.keys(plan.shared).length > 0,
+      teams: Object.values(plan.teams).some(t => t.joiners.length || t.alliance),
       readiness: Object.keys(plan.teams).length > 0 && plan.acks.length > 0,
       approval: Boolean(plan.approval),
     }[info.id]

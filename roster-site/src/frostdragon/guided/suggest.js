@@ -99,25 +99,16 @@ export function applyLeaderProposals(plan, proposals, reduceFn) {
   return proposals.reduce((current, p) => reduceFn(current, { type: 'assignLeader', args: [p] }), plan)
 }
 
-// Deal joiners to teams: Norah-eligible players first (so every team can staff rallies), then by
-// Tier Troop Power in snake order so teams stay balanced. Locked players and teams stay where they are.
-// Reserves become dedicated replacements that cover each team's Norah gaps first, then shared support.
-export function suggestTeams(plan, { dedicatedPerTeam = 1 } = {}) {
+// Deal shortlisted joiners to teams: Norah-eligible players first (so every team can staff rallies), then by
+// Tier Troop Power in snake order so teams stay balanced. Locked players stay where they are. The waitlist is
+// never allocated; only shortlisted players are placed.
+export function suggestTeams(plan) {
   const d = derive(plan)
   const leaders = [...d.leaderIds].filter(id => plan.teams[id]).sort()
-  if (!leaders.length) return { teams: {}, shared: {}, notes: ['Assign rally leaders first.'] }
+  if (!leaders.length) return { teams: {}, notes: ['Assign rally leaders first.'] }
   const locked = new Set(plan.locks.players)
-  const lockedTeam = new Set(plan.locks.teams)
-  const teams = Object.fromEntries(leaders.map(id => [id, { joiners: [], dedicated: [], alliance: plan.teams[id].alliance }]))
-  const shared = {}
-  for (const id of leaders) {
-    if (lockedTeam.has(id) || true) {
-      teams[id].joiners = plan.teams[id].joiners.filter(x => locked.has(x))
-      teams[id].dedicated = plan.teams[id].dedicated.filter(x => locked.has(x))
-    }
-  }
-  for (const [id, a] of Object.entries(plan.shared)) if (locked.has(id)) shared[id] = a
-  const placed = new Set([...leaders, ...Object.values(teams).flatMap(t => [...t.joiners, ...t.dedicated]), ...Object.keys(shared)])
+  const teams = Object.fromEntries(leaders.map(id => [id, { joiners: plan.teams[id].joiners.filter(x => locked.has(x)), alliance: plan.teams[id].alliance }]))
+  const placed = new Set([...leaders, ...Object.values(teams).flatMap(t => t.joiners)])
   const pool = plan.selection.participants.filter(id => !placed.has(id)).map(id => d.byId.get(id)).sort((a, b) => (b.tierScore ?? -1) - (a.tierScore ?? -1) || byId(a, b))
   const cap = plan.event.joinersPerTeam > 0 ? plan.event.joinersPerTeam : Math.ceil((pool.length + leaders.reduce((n, id) => n + teams[id].joiners.length, 0)) / leaders.length)
   const stats = id => {
@@ -138,45 +129,16 @@ export function suggestTeams(plan, { dedicatedPerTeam = 1 } = {}) {
     teams[pick].joiners.push(player.id)
     return true
   }
-  const norahFirst = pool.filter(p => p.norahL5 === true)
-  const rest = pool.filter(p => p.norahL5 !== true)
   const left = []
-  for (const p of [...norahFirst, ...rest]) if (!place(p)) left.push(p)
-
-  // Reserves: dedicated replacements first (best coverage of the team's thin slots), remainder shared.
-  const reserves = plan.selection.reserves.filter(id => !placed.has(id)).map(id => d.byId.get(id)).sort(byId)
-  const slots = battleSlots(plan.event.battle)
-  const leftover = [...left, ...reserves]
-  for (const leaderId of leaders) {
-    for (let n = teams[leaderId].dedicated.length; n < dedicatedPerTeam; n++) {
-      const members = [leaderId, ...teams[leaderId].joiners].map(id => d.byId.get(id))
-      const full = s => members.filter(m => availabilityFor(plan, m, s) === 'full')
-      const peak = Math.max(...slots.map(s => full(s).length))
-      let best = null
-      for (const c of leftover) {
-        // A replacement is worth most where the team's Norah cover is thin, then where headcount dips.
-        const gain = slots.reduce((sum, s) => {
-          if (availabilityFor(plan, c, s) !== 'full') return sum
-          const thinNorah = c.norahL5 === true && full(s).filter(m => m.norahL5 === true).length < plan.event.norahPerRally
-          return sum + (thinNorah ? 2 : 0) + (full(s).length < peak ? 1 : 0)
-        }, 0)
-        if (gain > 0 && (!best || gain > best.gain || (gain === best.gain && byId(c, best.c) < 0))) best = { c, gain }
-      }
-      if (!best) break
-      teams[leaderId].dedicated.push(best.c.id)
-      leftover.splice(leftover.indexOf(best.c), 1)
-    }
-  }
-  for (const c of leftover) shared[c.id] = c.homeAlliance && plan.event.alliances.includes(c.homeAlliance) ? c.homeAlliance : null
-  return { teams, shared, notes: [] }
+  for (const p of [...pool.filter(p => p.norahL5 === true), ...pool.filter(p => p.norahL5 !== true)]) if (!place(p)) left.push(p)
+  return { teams, notes: left.length ? [`${left.length} shortlisted players did not fit the team size.`] : [] }
 }
 
 export function applyTeamSuggestion(plan, suggestion) {
   const next = structuredClone(plan)
   for (const [leaderId, t] of Object.entries(suggestion.teams)) {
-    next.teams[leaderId] = { ...next.teams[leaderId], joiners: t.joiners, dedicated: t.dedicated }
+    next.teams[leaderId] = { ...next.teams[leaderId], joiners: t.joiners }
   }
-  next.shared = { ...suggestion.shared }
   next.revision += 1
   next.audit = [...next.audit.slice(-199), { revision: next.revision, note: 'Teams suggested' }]
   return next

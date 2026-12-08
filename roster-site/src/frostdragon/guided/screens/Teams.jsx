@@ -12,41 +12,35 @@ export function Teams({ stage }) {
   const [view, setView] = useState('teams')
   const [collapsed, setCollapsed] = useState({})
   const [attention, setAttention] = useState(false)
-  const [dedicated, setDedicated] = useState(1)
   const refs = useRef({})
   const e = plan.event
   const byId = derived.byId
   const leaders = Object.keys(plan.teams).sort((a, b) => byId.get(a).username.localeCompare(byId.get(b).username))
   const mover = useMover((ids, dest) => {
     if (dest.kind === 'pool') return act('unallocate', ids)
-    if (dest.kind === 'shared') return act('moveToShared', { ids, alliance: dest.alliance })
-    return act('moveToTeam', { ids, leaderId: dest.leaderId, role: dest.role })
+    return act('moveToTeam', { ids, leaderId: dest.leaderId })
   })
   const needs = new Set(analysis.exceptions.filter(x => !x.acknowledged && x.leaderId).map(x => x.leaderId))
   for (const x of analysis.exceptions) if (!x.acknowledged && x.key.startsWith('short-team:')) needs.add(x.key.split(':')[1])
   const shown = attention ? leaders.filter(id => needs.has(id)) : leaders
-  const unplacedReserves = derived.unusedReserves.map(id => byId.get(id))
+  const waitlisted = plan.selection.waitlist.map(id => byId.get(id)).filter(Boolean)
+  const swappable = plan.selection.participants.filter(id => !derived.leaderIds.has(id) && !plan.locks.players.includes(id)).map(id => byId.get(id)).filter(Boolean)
   const [showPool, setShowPool] = useState(false)
   const unallocated = derived.unallocated.map(id => byId.get(id))
-  const sharedBy = alliance => Object.entries(plan.shared).filter(([, a]) => a === alliance).map(([id]) => byId.get(id))
   const destinations = useMemo(() => [
     { value: 'pool', label: 'Unallocated' },
-    ...leaders.flatMap(id => [{ value: `j:${id}`, label: `${byId.get(id).username} · joiner` }, { value: `d:${id}`, label: `${byId.get(id).username} · replacement` }]),
-    ...[...e.alliances, ''].map(a => ({ value: `s:${a}`, label: `Shared pool · ${a || 'alliance later'}` })),
+    ...leaders.map(id => ({ value: `j:${id}`, label: `${byId.get(id).username}'s team` })),
   ], [leaders, e.alliances])
   const sheetDestinations = useMemo(() => [
-    ...leaders.flatMap(id => { const tm = plan.teams[id]; const n = byId.get(id).username; return [
-      { group: `${n}'s team${tm.alliance ? ` · ${tm.alliance}` : ''}`, label: 'Regular joiners', hint: `${tm.joiners.length} now`, dest: { leaderId: id, role: 'joiner' } },
-      { group: `${n}'s team${tm.alliance ? ` · ${tm.alliance}` : ''}`, label: 'Dedicated replacements', hint: `${tm.dedicated.length} now · move with the team`, dest: { leaderId: id, role: 'dedicated' } }] }),
-    ...[...e.alliances, ''].map(a => ({ group: 'Shared support (stays in its alliance)', label: a || 'Alliance not set yet', dest: { kind: 'shared', alliance: a || null } })),
+    ...leaders.map(id => { const tm = plan.teams[id]; const n = byId.get(id).username
+      return { group: `${n}'s team${tm.alliance ? ` · ${tm.alliance}` : ''}`, label: 'Joiners', hint: `${tm.joiners.length} now`, dest: { leaderId: id } } }),
     { group: 'Not placed', label: 'Unallocated pool', dest: { kind: 'pool' } },
   ], [leaders, e.alliances, plan.teams, byId])
   const route = (id, value) => {
     const [k, rest] = value === 'pool' ? ['pool', ''] : [value[0], value.slice(2)]
     mover.setSelected(s => s.filter(x => x !== id))
     if (k === 'pool') return act('unallocate', [id])
-    if (k === 's') return act('moveToShared', { ids: [id], alliance: rest || null })
-    return act('moveToTeam', { ids: [id], leaderId: rest, role: k === 'd' ? 'dedicated' : 'joiner' })
+    return act('moveToTeam', { ids: [id], leaderId: rest })
   }
   const card = (p, current) => <PlayerRow key={p.id} player={p} battle={e.battle} score={scores.get(p.id)} selected={mover.selected.includes(p.id)} onToggle={() => mover.toggle(p.id)} rowProps={mover.rowProps(p.id)}
     locked={plan.locks.players.includes(p.id)} onLock={() => act('setLock', 'players', p.id, !plan.locks.players.includes(p.id))}>
@@ -54,7 +48,7 @@ export function Teams({ stage }) {
   </PlayerRow>
 
   const suggest = () => {
-    const s = suggestTeams(plan, { dedicatedPerTeam: dedicated })
+    const s = suggestTeams(plan)
     if (s.notes.length) return say(s.notes[0], 'error')
     actFn(p => applyTeamSuggestion(p, s), 'Teams suggested. Locked players stayed where they were.')
   }
@@ -80,7 +74,6 @@ export function Teams({ stage }) {
     <div className="f27-filters">
       <label>Jump to team<select value="" aria-label="Jump to team" onChange={ev => { const el = refs.current[ev.target.value]; if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.focus?.() } }}><option value="">Choose a team…</option>{leaders.map(id => <option key={id} value={id}>{byId.get(id).username}</option>)}</select></label>
       <label className="f27-check"><input type="checkbox" checked={attention} onChange={ev => setAttention(ev.target.checked)}/>Needs attention ({needs.size})</label>
-      <label>Replacements per team<select value={dedicated} onChange={ev => setDedicated(Number(ev.target.value))}>{[0, 1, 2, 3].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
       <button type="button" className="f27-btn" onClick={() => setCollapsed(Object.fromEntries(leaders.map(id => [id, true])))}>Collapse all</button>
       <button type="button" className="f27-btn" onClick={() => setCollapsed({})}>Expand all</button>
     </div>
@@ -91,10 +84,7 @@ export function Teams({ stage }) {
         <DropZone id="pool" over={mover.over} props={mover.zoneProps('pool', { kind: 'pool' })} title="Unallocated" count={unallocated.length} empty="Everyone selected is on a team.">
           {unallocated.length ? <div className="f27-list">{(showPool ? unallocated : unallocated.slice(0, 12)).map(p => card(p, 'pool'))}
             {unallocated.length > 12 && <button type="button" className="f27-btn f27-quiet" onClick={() => setShowPool(v => !v)}>{showPool ? 'Show fewer' : `Show ${unallocated.length - 12} more`}</button>}</div> : null}</DropZone>
-        {unplacedReserves.length > 0 && <DropZone id="reserves" over={mover.over} props={mover.zoneProps('reserves', { kind: 'pool' })} title="Reserves not yet used" count={unplacedReserves.length}>
-          <div className="f27-list">{unplacedReserves.map(p => card(p, 'pool'))}</div></DropZone>}
-        {[...e.alliances, ''].map(a => <DropZone key={a || 'later'} id={`shared:${a}`} over={mover.over} props={mover.zoneProps(`shared:${a}`, { kind: 'shared', alliance: a || null })} title={`Shared support · ${a || 'alliance not set'}`} count={sharedBy(a || null).length} empty={a ? 'Stays in this alliance when teams move.' : null}>
-          {sharedBy(a || null).length ? <div className="f27-list">{sharedBy(a || null).map(p => card(p, `s:${a}`))}</div> : null}</DropZone>)}
+        <WaitlistPanel waitlisted={waitlisted} swappable={swappable} byId={byId} battle={e.battle} scores={scores} act={act} plan={plan}/>
       </div>
 
       <div className="f27-list">
@@ -113,19 +103,16 @@ export function Teams({ stage }) {
             </header>
             <div className="f27-card-line" aria-label="Team totals">
               <span className="f27-ttp"><b>{fixed1(stat.tier.total)}</b><small>Team Tier Troop Power{stat.tier.unknown ? ` · ${stat.tier.unknown} unscored` : ''}</small></span>
-              <Chip>{stat.regularCount + 1} regular</Chip><Chip>{stat.dedicatedCount} dedicated</Chip>
+              <Chip>{stat.regularCount + 1} on team</Chip>
               <Chip kind={stat.norah >= e.norahPerRally ? 'ok' : 'warn'}>{stat.norah} Norah L5</Chip>
               <Chip title="Players with Helios troops">Helios INF {stat.helios.INF} · LAN {stat.helios.LAN} · MM {stat.helios.MM}</Chip>
               <Chip title="Broad development proxy; unique members only">City {(stat.cityPower / 1e9).toFixed(1)}B</Chip>
             </div>
             {!closed && <>
               <PlayerRow player={leader} battle={e.battle} score={scores.get(leaderId)} selected={false} onToggle={() => {}} badge={<Chip kind="info">Leader</Chip>}/>
-              <DropZone id={`${leaderId}:joiner`} over={mover.over} props={mover.zoneProps(`${leaderId}:joiner`, { leaderId, role: 'joiner' })} title="Regular joiners" count={t.joiners.length} empty="Drop players here, or select them and use the bar below."
-                actions={mover.selected.length > 0 && <button type="button" className="f27-btn" onClick={() => mover.moveSelected({ leaderId, role: 'joiner' })}>Move selected here</button>}>
+              <DropZone id={`${leaderId}:joiner`} over={mover.over} props={mover.zoneProps(`${leaderId}:joiner`, { leaderId })} title="Joiners" count={t.joiners.length} empty="Drop players here, or select them and use the bar below."
+                actions={mover.selected.length > 0 && <button type="button" className="f27-btn" onClick={() => mover.moveSelected({ leaderId })}>Move selected here</button>}>
                 {t.joiners.length ? <div className="f27-list">{t.joiners.map(id => card(byId.get(id), `j:${leaderId}`))}</div> : null}</DropZone>
-              <DropZone id={`${leaderId}:dedicated`} over={mover.over} props={mover.zoneProps(`${leaderId}:dedicated`, { leaderId, role: 'dedicated' })} title="Dedicated replacements" count={t.dedicated.length} empty="Reserved for this team. They move with it."
-                actions={mover.selected.length > 0 && <button type="button" className="f27-btn" onClick={() => mover.moveSelected({ leaderId, role: 'dedicated' })}>Move selected as replacement</button>}>
-                {t.dedicated.length ? <div className="f27-list">{t.dedicated.map(id => card(byId.get(id), `d:${leaderId}`))}</div> : null}</DropZone>
             </>}
           </section>
         })}
@@ -134,8 +121,22 @@ export function Teams({ stage }) {
     </div>
     </div>
     <SelectionTray selected={mover.selected} names={mover.selected.map(id => byId.get(id)?.username)} onClear={mover.clear}
-      destinations={sheetDestinations.map(d => d.dest.role === 'joiner' && mover.selected.some(id => plan.selection.reserves.includes(id)) ? { ...d, disabled: true, hint: 'Reserves can only be replacements, not regular joiners' } : d)} onPick={d => mover.moveSelected(d)} moveTitle="Move to a team…">
+      destinations={sheetDestinations} onPick={d => mover.moveSelected(d)} moveTitle="Move to a team…">
       <button type="button" className="f27-btn" onClick={() => mover.moveSelected({ kind: 'pool' })}>Unallocate</button>
     </SelectionTray>
   </Page>
+}
+
+// Waitlisted players are never allocated. Promotion is a capacity-safe swap with a shortlisted joiner.
+function WaitlistPanel({ waitlisted, swappable, byId, battle, scores, act, plan }) {
+  const [pick, setPick] = useState({})
+  return <section className="f27-card" aria-label="Waitlist">
+    <header><h3>Waitlist <small>({waitlisted.length})</small></h3><small>Waitlisted players are not on a team. Swap one in for a shortlisted joiner so the roster size stays the same.</small></header>
+    {!waitlisted.length ? <p className="f27-muted">No one is waitlisted. That is fine — the waitlist is optional.</p>
+      : <div className="f27-list">{waitlisted.map(p => <PlayerRow key={p.id} player={p} battle={battle} score={scores.get(p.id)} selected={false} onToggle={() => {}}>
+        <label>Swap in for<select value={pick[p.id] ?? ''} aria-label={`Swap ${p.username} in for`} onChange={ev => setPick(s => ({ ...s, [p.id]: ev.target.value }))}>
+          <option value="">Choose a shortlisted player…</option>{swappable.map(o => <option key={o.id} value={o.id}>{o.username}{plan.teams && Object.values(plan.teams).some(t => t.joiners.includes(o.id)) ? '' : ' · unallocated'}</option>)}</select></label>
+        <button type="button" className="f27-btn" disabled={!pick[p.id]} onClick={() => { if (act('replacePlayer', { outId: pick[p.id], inId: p.id })) setPick(s => ({ ...s, [p.id]: '' })) }}>Swap in</button>
+      </PlayerRow>)}</div>}
+  </section>
 }

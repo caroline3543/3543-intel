@@ -117,7 +117,7 @@ function focusFor(row, plan, derived, analysis) {
     case 'strategy': return { heading: 'Define your battle strategy', body: 'Choose which objectives to attack and any support jobs the alliance needs.', cta: row.status === 'todo' ? 'Define strategy' : 'Continue strategy' }
     case 'selection':
       if (!sel.participants.length) return { heading: 'Choose your battle roster', body: `Review ${plan.players.length} applicants and select the players who will execute your strategy.`, cta: 'Review applicants' }
-      if (!sel.approved) return { heading: 'Continue participant selection', body: `${sel.participants.length} shortlisted · ${sel.reserves.length} in reserve. Approve the roster when you are happy with it.`, cta: 'Continue selection' }
+      if (!sel.approved) return { heading: 'Continue participant selection', body: `${sel.participants.length} shortlisted · ${sel.waitlist.length} waitlisted. Approve the roster when you are happy with it.`, cta: 'Continue selection' }
       return { heading: 'Confirm rally leaders', body: `${led} of ${objectives} objectives have a rally leader. Choose a leader for each one.`, cta: 'Confirm rally leaders' }
     case 'teams':
       if (!teams.length) return { heading: 'Build rally teams', body: 'Give each rally leader a team of joiners and replacements.', cta: 'Build teams' }
