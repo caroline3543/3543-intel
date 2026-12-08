@@ -654,3 +654,40 @@ body.f27-dragging *{cursor:grabbing!important}
 .f27-assess{font-size:14px}
 .f27-page[data-page=selection]{max-width:720px}
 @media(min-width:900px){.f27-prog b{font-size:28px}}
+
+/* ---- Scale pass 2: match the production app's compact scale (12-14px body, 16px headings) ---- */
+.f27-sec h3{font-size:16px}
+.f27 .f27-sec{padding:14px 0;gap:10px}
+.f27-title{font-size:24px;line-height:28px}
+.f27-purpose{font-size:13px}
+.f27-q,.f27-criteria-list,.f27-assess{font-size:13px}
+.f27-tile{font-size:14px}
+.f27-capcard{padding:12px 14px}
+.f27-capnum b{font-size:22px}
+.f27-capnum span,.f27-capnum em,.f27-capbars span{font-size:12px}
+.f27-pillfield{font-size:12px;gap:6px}
+.f27-pillfield input,.f27-field.f27-pillfield input{font-size:13px;padding:0 14px}
+.f27-pillfield small{font-size:11.5px}
+.f27-pillbtn,.f27-bdtoggle,.f27-viewtabs button,.f27-sortrow select{font-size:13px}
+.f27 .f27-searchrow input[type=search]{font-size:13px}
+.f27-wlegend{font-size:13px;gap:8px}
+.f27-prog b{font-size:20px}
+.f27-prog i,.f27-prog span{font-size:12px}
+.f27-cta2{font-size:14px;min-height:44px}
+.f27-tabs button{font-size:12px}
+.f27-undo2{font-size:12px}
+.f27 .f27-acard{padding:12px;gap:10px;border-radius:14px}
+.f27-aname b{font-size:14px}
+.f27-aname small{font-size:11.5px}
+.f27-ascore b{font-size:20px}
+.f27-ascore i,.f27-ascore small{font-size:11px}
+.f27-agrid{gap:8px 12px}
+.f27-agrid dt{font-size:11.5px}
+.f27-agrid dd{font-size:13px}
+.f27-tchip{font-size:12px;min-height:32px;padding:0 10px}
+.f27-quals{font-size:12px}
+.f27-brow>div{font-size:12px}
+.f27-hdetail,.f27-why{font-size:11.5px}
+.f27-acard-actions label{font-size:11px}
+.f27-acard-actions select,.f27-acard-actions .f27-lock{font-size:12px}
+@media(min-width:900px){.f27-prog b{font-size:22px}}
