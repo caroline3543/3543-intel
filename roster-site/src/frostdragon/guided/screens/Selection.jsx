@@ -109,7 +109,7 @@ export function Selection({ stage }) {
   const reasonRows = id => sel.reasons[id] ?? []
   const destination = { applied: 'applied', participants: 'participant', reserves: 'reserve', rejected: 'out' }
 
-  return <Page id="selection" stageNumber={1} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} secondary={secondary} criteria={stage.criteria}>
+  return <Page id="selection" stageNumber={2} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} secondary={secondary} criteria={stage.criteria}>
     {stale && <div className="f27-banner" role="status"><span><b>Your priorities or targets changed.</b> The shortlist below was made with the old ones and has not changed.</span><button type="button" className="f27-btn" onClick={recommend}>Recommend again</button></div>}
     <section className="f27-card" aria-label="Shortlist summary">
       <Meter label="Participants" value={summary.count} target={e.targetParticipants}/>

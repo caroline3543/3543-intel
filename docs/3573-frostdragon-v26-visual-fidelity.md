@@ -36,3 +36,31 @@ Measured mobile page heights (390px): participants 51,325 to 3,473px; leadership
 Tests: 813 unit tests, 67 browser checks, no console errors, no horizontal overflow at 390/430/768/1280.
 
 Not done, and why: a shareable read-only plan link and server persistence need a backend and your approval (the plan still lives only in this browser); real-device, Safari/Firefox and screen-reader testing need hardware I do not have; on desktop the Teams page is still about 21,000px because every team stays open for drag and drop; the "Why these leaders" panel is still open and tall after Suggest leaders; the header still has Undo/Redo above the tabs.
+
+## Round 7: Overview redesign against the supplied reference (IMG_0143)
+
+Rendered evidence: `docs/frostdragon-v27-screenshots/visual/after-{mobile,mobile430,tablet,desktop}-00-overview.png` and `…-overview-after-roster.png` (390, 430, 768, 1280). Browser checks at 320/375/390/430/768/1024/1440 confirm no horizontal overflow and no content outside the viewport.
+
+| Reference element | Implemented | Notes |
+|---|---|---|
+| Compact header: back, title, "13 December · ARC & HOT", overflow menu | Yes | Back shows only when the host app supplies it (the preview has none). Demo data is marked in gold in the subtitle. |
+| Three open stats, no cards (56 / 0 / 0/6) | Yes | Denominator only on Leaders, and it equals the number of objectives in the chosen strategy (the reference's "6" is a hardcoded assumption; ours follows the strategy). Selected has no denominator. |
+| Transfer deadline with clock icon, gold countdown ("4 days"), UTC date | Yes | Local time is added only when the viewer's clock is not UTC, and is labelled "your time". A second quiet row gives the battle date and window. |
+| "Battle plan · 1 of 5 completed" and five-segment bar | Yes | Completion is derived from validated stage state, not navigation. |
+| Completed row (green ring check), current focal card, future rows (grey dot) | Yes | No status pills. One primary action. Stale stages show "Needs another look". |
+| Gold full-width action with arrow | Yes | Label and heading adapt: Define strategy, Review applicants, Continue selection, Confirm rally leaders, Build teams, Place teams, Resolve issues, Review and approve, Share instructions. |
+| "Planning tools" collapsed with chevron | Yes | Applicant directory, Opponent intelligence, Battle day (states when it becomes available). |
+
+Intentional deviations
+- The reference's step names ("Battle strategy", "Battle readiness") are used for rows; page titles keep the longer wording ("Define battle strategy").
+- Settings, demo-data switching and reset moved into the overflow menu; reset needs a second explicit confirmation and only touches the browser's saved demo plan.
+- Stage pages keep a slim five-step bar (numbers only, current step labelled on phones) because organisers move between steps while working; the overview has no step bar.
+- Undo/Redo now sit with the page controls on stage pages and are absent from the overview.
+- Fixed while testing: the plan was saved 400 ms after the last edit, so a reload inside that window lost the change. It is now also saved on `pagehide` and when the tab is hidden.
+
+Review against a documented rubric (self-assessment by the implementer, not an external review)
+- Restraint and hierarchy: one focal card, no pills, no per-stat cards, gold only for the current action and countdown, green only for completion. Met.
+- Task clarity: the next action is named in words on the overview, and the same numbering (1–5) is used on the overview, step bar and page eyebrow. Met.
+- Progressive disclosure: guide, settings, tools and details are one tap away and closed by default. Met on the overview; the Registration list and Teams page are still long.
+- Accessibility: touch targets at least 44px on all four captured viewports (0 failures), dialogs close with Escape and restore focus, menu items have roles. Not tested with a screen reader or on a physical iPhone.
+- Not scored numerically: a number from the same author who built it would not be independent. Remaining weaknesses are listed above and in the ledger.

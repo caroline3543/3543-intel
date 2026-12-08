@@ -84,7 +84,7 @@ export function Approval({ stage }) {
     ? <button type="button" className="f27-btn f27-primary" onClick={() => open('battle')}>Next: Battle day →</button>
     : <button type="button" className="f27-btn f27-primary" onClick={approve} disabled={blockers.length > 0} aria-describedby="why-blocked">{draft ? 'Re-approve changed plan' : 'Approve battle plan'}</button>
   const secondary = approved ? <button type="button" className="f27-btn" onClick={() => actFn(p => startDraftRepair(p), 'Draft repair started. The approved plan stays exactly as it is.')}>Start a draft repair</button> : null
-  return <Page id="approval" stageNumber={6} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} secondary={secondary} criteria={stage.criteria}>
+  return <Page id="approval" stageNumber={5} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} secondary={secondary} criteria={stage.criteria}>
     {!approved && <section className="f27-card" aria-label="Before you approve">
       <h3>{blockers.length ? 'Before you can approve' : 'Ready to approve'}</h3>
       <p id="why-blocked">{blockers.length ? '' : 'Approving freezes a copy. Later changes happen in a draft and need approval again.'}</p>

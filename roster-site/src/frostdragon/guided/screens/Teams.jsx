@@ -70,7 +70,7 @@ export function Teams({ stage }) {
   const secondary = leaders.length && teamsDone ? <button type="button" className="f27-btn" onClick={suggest}>Suggest teams again</button> : null
 
   const total = derived.unallocated.length
-  return <Page id="teams" stageNumber={2} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} secondary={secondary} criteria={stage.criteria}>
+  return <Page id="teams" stageNumber={3} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} secondary={secondary} criteria={stage.criteria}>
     <div className="f27-seg" role="group" aria-label="Teams and allocation view">
       <button type="button" aria-pressed={view === 'teams'} onClick={() => setView('teams')}>Teams</button>
       <button type="button" aria-pressed={view === 'alliances'} onClick={() => setView('alliances')}>Alliances {unplacedTeams.length > 0 ? `· ${unplacedTeams.length} to place` : ''}</button>

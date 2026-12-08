@@ -88,7 +88,7 @@ export function Readiness({ stage }) {
       ? <button type="button" className="f27-btn f27-primary" onClick={() => open('approval')}>Next: Approve and share →</button>
       : <button type="button" className="f27-btn f27-primary" onClick={() => document.querySelector('.f27-exception:not([data-ack=true]) button')?.focus()}>Fix the first problem ({summary.errors + summary.unresolved} to go)</button>
   const maxOf = a => Math.max(1, ...coverage[a].bars.map(b => metric === 'headcount' ? b.headcount : metric === 'tier' ? b.tier : b.norah))
-  return <Page id="readiness" stageNumber={5} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} criteria={stage.criteria}>
+  return <Page id="readiness" stageNumber={4} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} criteria={stage.criteria}>
     <section aria-label="Problems" className="f27-list">
       <h3>{shown.length ? `${summary.errors} blocking · ${summary.unresolved} to review · ${summary.acknowledged} accepted` : 'No problems found'}</h3>
       {!shown.length && Object.keys(plan.teams).length > 0 && <p className="f27-delta-up">✓ The plan works for the whole battle on the evidence you have.</p>}

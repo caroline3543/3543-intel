@@ -64,7 +64,7 @@ export function Strategy({ stage }) {
     <button type="button" className="f27-btn f27-primary f27-wide f27-cta" disabled={none} aria-describedby={none ? 'f27-strategy-why' : undefined} onClick={() => open('selection')}>Confirm battle strategy →</button>
     {none && <p id="f27-strategy-why" className="f27-muted" role="status">Choose at least one objective or additional responsibility to continue.</p>}
   </>
-  return <Page id="strategy" stageNumber={0} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} criteria={stage.criteria} primaryBelow>
+  return <Page id="strategy" stageNumber={1} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} criteria={stage.criteria} primaryBelow>
     <div className="f27-chips" role="group" aria-label="Starting points (you can change everything afterwards)">
       {PRESETS.map(([k, label]) => <button key={k} type="button" className="f27-chip" onClick={() => preset(k)}>{label}</button>)}
     </div>

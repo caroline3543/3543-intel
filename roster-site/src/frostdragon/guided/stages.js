@@ -3,11 +3,11 @@ import { derive, hasScope } from './plan.js'
 import { clock } from './time.js'
 
 export const STAGE_INFO = [
-  { id: 'strategy', number: 0, name: 'Define battle strategy', short: 'Strategy', purpose: 'Choose your objectives and support jobs.' },
-  { id: 'selection', number: 1, name: 'Registration', short: 'Registration', purpose: 'Review applicants, shortlist joiners and choose rally leaders.' },
-  { id: 'teams', number: 2, name: 'Teams and allocation', short: 'Teams', purpose: 'Build each leader\'s team and place it in an alliance.' },
-  { id: 'readiness', number: 3, name: 'Check battle readiness', short: 'Readiness', purpose: 'Make sure the plan works throughout battle.' },
-  { id: 'approval', number: 4, name: 'Approve and share', short: 'Approval', purpose: 'Approve and communicate responsibilities.' },
+  { id: 'strategy', number: 1, name: 'Battle strategy', short: 'Strategy', purpose: 'Choose your objectives and support jobs.' },
+  { id: 'selection', number: 2, name: 'Registration', short: 'Registration', purpose: 'Review applicants, shortlist joiners and choose rally leaders.' },
+  { id: 'teams', number: 3, name: 'Teams and allocation', short: 'Teams', purpose: 'Build each leader\'s team and place it in an alliance.' },
+  { id: 'readiness', number: 4, name: 'Battle readiness', short: 'Readiness', purpose: 'Make sure the plan works throughout battle.' },
+  { id: 'approval', number: 5, name: 'Approve and share', short: 'Approval', purpose: 'Approve and communicate responsibilities.' },
 ]
 
 const hash = text => { let h = 5381; for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0; return (h >>> 0).toString(36) }

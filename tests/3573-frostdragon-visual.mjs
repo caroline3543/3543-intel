@@ -19,6 +19,7 @@ for (const [label, w, h] of VIEWS) {
   await page.goto(`${BASE}/frostdragon-preview.html?dataset=180`); await page.evaluate(() => localStorage.clear()); await page.reload()
   const tab = name => page.locator('.f27-stepper button', { hasText: name }).first()
   const shot = async (name, full = true) => { await page.waitForTimeout(150); await page.screenshot({ path: `${OUT}/${TAG}-${label}-${name}.png`, fullPage: full }) }
+  const home = async name => { await page.click('.f27-nav button:has-text("Overview")'); await shot(name); await page.click('.f27-cta') }
   const gates = async name => {
     const g = await page.evaluate(() => {
       const de = document.documentElement
@@ -29,7 +30,7 @@ for (const [label, w, h] of VIEWS) {
   }
   await page.screenshot({ path: `${OUT}/${TAG}-${label}-00-overview.png`, fullPage: true })
   // Stage 0 empty-ish: Capital + spires off
-  await tab('Strategy').click()
+  await page.click('.f27-jrow:has-text("Battle strategy")')
   await shot('00-strategy'); await gates('Strategy')
   await page.click('.f27-line:has-text("Life Spire") summary, details:near(:text("Life Spire")) >> nth=0').catch(() => {})
   await page.locator('.f27-capital .f27-disc summary').click(); await page.locator('.f27-spire .f27-disc summary').first().click(); await shot('00-strategy-expanded', false)
@@ -44,6 +45,7 @@ for (const [label, w, h] of VIEWS) {
   await page.click('button:has-text("Confirm battle strategy")')
   await page.click('button:has-text("Recommend shortlist")'); await page.click('button:has-text("Approve joiners and reserves")')
   await shot('01-registration'); await gates('Registration')
+  await page.click('.f27-nav button:has-text("Overview")'); await shot('overview-after-roster'); await gates('Overview'); await page.click('.f27-cta')
   await tab('Registration').click(); await page.click('.f27-seg button:has-text("Rally leaders")'); await page.click('button:has-text("Suggest leaders")'); await page.waitForSelector('text=Why these leaders')
   await shot('02-rally-leaders'); await gates('Rally leaders')
   await tab('Teams').click(); await page.click('button:has-text("Suggest teams")').catch(() => {})

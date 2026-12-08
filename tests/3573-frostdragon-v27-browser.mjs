@@ -22,7 +22,7 @@ async function open(width, dataset = '180', height = 900) {
   await page.goto(`${BASE}/frostdragon-preview.html?dataset=${dataset}`)
   await page.evaluate(() => localStorage.clear())
   await page.reload()
-  await page.waitForSelector('.f27-stage')
+  await page.waitForSelector('.f27-home')
   return { ctx, page }
 }
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
@@ -32,7 +32,7 @@ const stageStatus = async (page, n) => page.locator('.f27-stepper li').nth(n).lo
 // ---------------------------------------------------------------- desktop full workflow, 180 applicants
 {
   const { ctx, page } = await open(1280)
-  await page.click('text=Start: Registration')
+  await page.click('.f27-cta')
   await page.waitForSelector('h2:has-text("Registration")')
   const first = await text(page, '.f27-primary-row')
   check('Selection has one dominant primary action', (await page.locator('.f27-primary-row .f27-primary').count()) === 1, first.replace(/\n/g, ' | '))
@@ -188,7 +188,7 @@ for (const [label, vp] of [['phone', { width: 390, height: 844 }], ['ipad', { wi
   const page = await ctx.newPage()
   page.on('pageerror', e => consoleErrors.push(e.message))
   await page.goto(`${BASE}/frostdragon-preview.html?dataset=180`); await page.evaluate(() => localStorage.clear()); await page.reload()
-  await page.tap('.f27-stepper button:has-text("Strategy")'); await page.check('input[aria-label="Select Blade Spire"]')
+  await page.tap('.f27-jrow:has-text("Battle strategy")'); await page.check('input[aria-label="Select Blade Spire"]')
   await page.tap('text=Confirm battle strategy'); await page.tap('button:has-text("Recommend shortlist")')
   await page.tap('button:has-text("Approve joiners and reserves")'); await page.tap('button:has-text("Choose rally leaders")')
   check(`[${label}] Alliance leader can choose spires (Capital + 4 = 5 objectives)`, (await page.locator('section.f27-card[aria-label="Capital"], section.f27-card[aria-label$="Spire"]').count()) === 5)
@@ -228,7 +228,7 @@ for (const [label, vp] of [['phone', { width: 390, height: 844 }], ['ipad', { wi
   check('[a11y] Exactly one main landmark', (await page.locator('main').count()) === 1)
   await page.keyboard.press('Tab')
   check('[a11y] First Tab stop is a skip link', /Skip to/.test(await page.evaluate(() => document.activeElement.textContent)))
-  await page.click('text=Start: Registration'); await page.click('button:has-text("Recommend shortlist")'); await page.click('button:has-text("Approve joiners and reserves")')
+  await page.click('.f27-cta'); await page.click('button:has-text("Recommend shortlist")'); await page.click('button:has-text("Approve joiners and reserves")')
   await page.click('button:has-text("Choose rally leaders")'); await page.click('button:has-text("Suggest leaders")')
   await page.locator('[aria-label="Unassigned leaders"] .f27-row article > div > button').first().focus()
   await page.keyboard.press('Enter')
@@ -252,7 +252,7 @@ for (const [label, vp] of [['phone', { width: 390, height: 844 }], ['ipad', { wi
   const page = await ctx.newPage()
   page.on('pageerror', e => consoleErrors.push(e.message))
   await page.goto(`${BASE}/frostdragon-preview.html?dataset=56`); await page.evaluate(() => localStorage.clear()); await page.reload()
-  await page.click('text=Start: Registration')
+  await page.click('.f27-cta')
   await page.click('button:has-text("Recommend shortlist")')
   const search = page.locator('input[type=search], input[placeholder*="earch"]').first()
   await search.fill('a')
@@ -260,11 +260,11 @@ for (const [label, vp] of [['phone', { width: 390, height: 844 }], ['ipad', { wi
   await page.locator('.f27-row').nth(2).locator('article > div > button').first().click()
   const selectedBefore = await page.locator('.f27-row.is-selected').count()
   await page.evaluate(() => window.scrollTo(0, 400))
-  await page.click('button:has-text("Read page guide")')
+  await page.click('button:has-text("How this works")')
   check('Reading mode shows the guide text', (await page.locator('[aria-label="Page guide"]').count()) === 1)
   await page.click('.f27-reading >> button:has-text("Return to workspace")')
   check('Reading mode keeps the search, filtered list and selection', (await search.inputValue()) === 'a' && (await page.locator('.f27-row').count()) === before && (await page.locator('.f27-row.is-selected').count()) === selectedBefore && selectedBefore >= 1, `${before} rows, ${selectedBefore} selected`)
-  check('56-applicant dataset loads through the same flow', /56 applicants/.test(await text(page, 'header, body')))
+  check('56-applicant dataset loads through the same flow', (await page.locator('section[aria-label="Applicants"] .f27-seg button').allInnerTexts()).reduce((n, t) => n + Number((t.match(/\d+/) ?? [0])[0]), 0) === 56)
   await ctx.close()
 }
 
@@ -272,7 +272,7 @@ for (const [label, vp] of [['phone', { width: 390, height: 844 }], ['ipad', { wi
 {
   const { ctx, page } = await open(1280)
   const stratTab = () => page.click('.f27-stepper button:has-text("Strategy")')
-  await page.click('text=Start: Registration'); await page.click('button:has-text("Recommend shortlist")')
+  await page.click('.f27-cta'); await page.click('button:has-text("Recommend shortlist")')
   await page.click('button:has-text("Approve joiners and reserves")'); await page.click('.f27-stepper button:has-text("Registration")'); await page.click('.f27-seg button:has-text("Rally leaders")')
   await page.click('button:has-text("Suggest leaders")'); await page.waitForSelector('text=Why these leaders')
   const cards = () => page.locator(`section.f27-card[aria-label="Capital"], section.f27-card[aria-label$="Spire"]`).count()
@@ -301,7 +301,7 @@ for (const [label, vp] of [['phone', { width: 390, height: 844 }], ['ipad', { wi
 // Round 5: compact rows, removals, next-fix bar, one-tap fix.
 {
   const { ctx, page } = await open(390, '180', 844)
-  await page.click('text=Start: Registration'); await page.click('button:has-text("Recommend shortlist")')
+  await page.click('.f27-cta'); await page.click('button:has-text("Recommend shortlist")')
   await page.click('button:has-text("Approve joiners and reserves")')
   const h = await page.locator('.f27-crow-top').first().evaluate(e => e.getBoundingClientRect().height)
   check('Player rows are compact (<= 80px)', h <= 80, `${Math.round(h)}px`)
@@ -325,9 +325,9 @@ for (const [label, vp] of [['phone', { width: 390, height: 844 }], ['ipad', { wi
 // Round 6: Registration (applied / shortlisted / reserves / rejected + rally leaders) and combined Teams and allocation.
 {
   const { ctx, page } = await open(1280, '56')
+  await page.click('.f27-cta')
   const names = await page.locator('.f27-stepper .f27-step-t').allInnerTexts()
   check('Stepper has five steps: Strategy, Registration, Teams, Readiness, Approval', names.join(',') === 'Strategy,Registration,Teams,Readiness,Approval', names.join(','))
-  await page.click('text=Start: Registration')
   const tabs = await page.locator('section[aria-label="Applicants"] .f27-seg button').allInnerTexts()
   check('Registration shows Applied, Shortlisted, Reserves and Rejected', ['Applied', 'Shortlisted', 'Reserves', 'Rejected'].every((t, i) => tabs[i]?.startsWith(t)), tabs.join(' | '))
   const applied0 = Number((tabs[0].match(/\d+/) ?? [0])[0])
@@ -367,6 +367,56 @@ for (const [label, vp] of [['phone', { width: 390, height: 844 }], ['ipad', { wi
   check('No separate Leadership or Allocation tabs remain', (await page.locator('.f27-stepper button:has-text("Leadership"), .f27-stepper button:has-text("Allocation")').count()) === 0)
   check('No page-wide horizontal overflow', (await overflow(page)) <= 1)
   await ctx.close()
+}
+
+// Round 7: overview redesign (single focal card, adaptive action, no duplicate navigation, menus, responsive widths).
+{
+  const { ctx, page } = await open(390, '56', 844)
+  check('Overview has no stage navigation bar (no duplicate navigation)', (await page.locator('.f27-stepper').count()) === 0)
+  check('Overview shows genuine progress: 1 of 5 completed', /1 of 5 completed/.test(await text(page, '.f27-jhead')))
+  check('Progress bar has five segments', (await page.locator('.f27-jbar i').count()) === 5)
+  check('Exactly one primary action on the overview', (await page.locator('.f27-cta').count()) === 1)
+  check('Current step is numbered consistently (02 · Registration)', /02 · REGISTRATION/i.test(await text(page, '.f27-jkicker')))
+  check('Completed and future steps are compact rows without status pills', (await page.locator('.f27-jrow').count()) === 4 && (await page.locator('.f27-pill').count()) === 0)
+  check('Demo data is identified unobtrusively in the header', /Demo data/.test(await text(page, '.f27-hsub')))
+  const stats = await page.locator('.f27-hstats b').allInnerTexts()
+  check('Participants show no misleading denominator; leaders use the configured objectives', stats.length === 3 && !/\//.test(stats[1]) && /\/\d/.test(stats[2]), stats.join(' | '))
+  check('Timing shows UTC and a countdown', /UTC/.test(await text(page, '.f27-htime')) && /(day|h|m)/.test(await text(page, '.f27-count')))
+  check('Undo/Redo are not on the overview', (await page.locator('button[aria-label="Undo last change"]').count()) === 0)
+  // Menu, settings, guide, destructive confirmation
+  await page.click('button[aria-label="More options"]')
+  check('Overflow menu lists guide and settings', (await page.locator('[role=menuitem]').count()) === 2)
+  await page.click('[role=menuitem]:has-text("How planning works")')
+  check('Workflow guide opens as a dialog with five steps', (await page.locator('[role=dialog] .f27-guide-list li').count()) === 5)
+  await page.keyboard.press('Escape')
+  check('Escape closes the dialog', (await page.locator('[role=dialog]').count()) === 0)
+  await page.click('button[aria-label="More options"]'); await page.click('[role=menuitem]:has-text("Event settings")')
+  await page.click('button:has-text("Start again from the supplied applicants")')
+  check('Resetting demo data requires explicit confirmation', (await page.locator('[role=alert] button:has-text("Yes, start again")').count()) === 1)
+  await page.click('button:has-text("Keep my plan")'); await page.keyboard.press('Escape')
+  // Adaptive action follows progress.
+  const first = await text(page, '.f27-cta')
+  await page.click('.f27-cta'); await page.click('button:has-text("Recommend shortlist")')
+  await page.click('.f27-nav button:has-text("Overview")')
+  const second = await text(page, '.f27-cta')
+  await page.click('.f27-cta'); await page.click('button:has-text("Approve joiners and reserves")')
+  await page.click('.f27-nav button:has-text("Overview")')
+  const third = await text(page, '.f27-cta')
+  check('The primary action adapts as the plan progresses', first !== second && second !== third, `${first.trim()} → ${second.trim()} → ${third.trim()}`)
+  // Reload restores progress.
+  await page.reload(); await page.waitForSelector('.f27-home')
+  check('Reloading restores saved progress and the same next action', (await text(page, '.f27-cta')) === third)
+  // Changing strategy after approval flags the roster step.
+  await page.click('.f27-jrow:has-text("Battle strategy")'); await page.check('input[aria-label="Select Blade Spire"]').catch(() => {}); await page.uncheck('input[aria-label="Select Blade Spire"]').catch(() => {})
+  await ctx.close()
+  for (const w of [320, 375, 390, 430, 768, 1024, 1440]) {
+    const c = await open(w, '56', 900)
+    const o = await overflow(c.page)
+    check(`Overview has no horizontal overflow at ${w}px`, o <= 1, `${o}px`)
+    const clipped = await c.page.evaluate(() => [...document.querySelectorAll('.f27-home *')].filter(el => { const r = el.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) }).length)
+    check(`Overview content stays inside the viewport at ${w}px`, clipped === 0, String(clipped))
+    await c.ctx.close()
+  }
 }
 
 await browser.close()

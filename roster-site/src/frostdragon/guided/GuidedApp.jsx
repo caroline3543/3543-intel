@@ -6,7 +6,7 @@ import { scoreAll } from './scoring.js'
 import { analyse } from './readiness.js'
 import { computeStages, syncBaselines } from './stages.js'
 import { StepperBar, Toast } from './ui.jsx'
-import { Home } from './screens/Home.jsx'
+import { Home, HomeHeader } from './screens/Home.jsx'
 import { Registration } from './screens/Registration.jsx'
 import { Selection } from './screens/Selection.jsx'
 import { Strategy } from './screens/Strategy.jsx'
@@ -74,10 +74,13 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
   useEffect(() => {
     if (!plan) return
     setSaveState('saving')
-    const t = setTimeout(() => {
-      try { localStorage.setItem(`${KEY}:plan:${dataset}`, JSON.stringify(plan)); setSaveState('saved') } catch { setSaveState('failed') }
-    }, 400)
-    return () => clearTimeout(t)
+    const write = () => { try { localStorage.setItem(`${KEY}:plan:${dataset}`, JSON.stringify(plan)); setSaveState('saved') } catch { setSaveState('failed') } }
+    const t = setTimeout(write, 400)
+    // Never lose the last change when the page is closed, reloaded or backgrounded inside the debounce window.
+    const flush = () => { clearTimeout(t); try { localStorage.setItem(`${KEY}:plan:${dataset}`, JSON.stringify(plan)) } catch { /* reported by the normal save */ } }
+    const hide = () => { if (document.visibilityState === 'hidden') flush() }
+    window.addEventListener('pagehide', flush); document.addEventListener('visibilitychange', hide)
+    return () => { clearTimeout(t); window.removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', hide) }
   }, [plan, dataset])
 
   const analysis = useMemo(() => plan ? analyse(plan) : null, [plan])
@@ -116,7 +119,7 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
   if (loadError) return <div className="f27"><p role="alert" className="f27-error">{loadError}</p></div>
   if (!plan) return <div className="f27"><p role="status">Opening Frostdragon Tyrant…</p></div>
 
-  const ctx = { plan, history, act, actFn, say, analysis, scores, stages, derived: analysis.derived, mode, open, view, reading, setReading, resetDemo, replacePlan, dataset, datasetLabel: DATASETS[dataset]?.label, saveState, reduce, setDataset, allowDatasetSwitch, datasets: Object.entries(DATASETS).map(([k, v]) => [k, v.label]) }
+  const ctx = { undo: () => setHistory(undo), redo: () => setHistory(redo), canUndo: history.past.length > 0, canRedo: history.future.length > 0, plan, history, act, actFn, say, analysis, scores, stages, derived: analysis.derived, mode, open, view, reading, setReading, resetDemo, replacePlan, dataset, datasetLabel: DATASETS[dataset]?.label, saveState, reduce, setDataset, allowDatasetSwitch, datasets: Object.entries(DATASETS).map(([k, v]) => [k, v.label]) }
   const stage = stages.rows.find(r => r.id === view)
   const screens = { home: Home, strategy: Strategy, registration: Registration, selection: Selection, teams: Teams, readiness: Readiness, approval: Approval, battle: Battle, intelligence: Intelligence }
   const Screen = screens[view] ?? Home
@@ -124,20 +127,10 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
   return <PlanContext.Provider value={ctx}>
     <div className="f27">
       <a className="f27-skip" href="#f27-content" onClick={ev => { ev.preventDefault(); document.getElementById('f27-content')?.focus() }}>Skip to the planning workspace</a>
-      <header className="f27-header">
-        <div className="f27-brand">
-          <div>
-            <h1>Frostdragon Tyrant</h1>
-            <small><span aria-hidden="true">♛</span> {plan.players.find(p => p.id === plan.event.applicantId)?.username ?? 'Applicant'} · {plan.event.primary} · {plan.players.length} applicants · demo data</small>
-          </div>
-          <div className="f27-brand-actions">
-            {onBack && <button type="button" className="f27-btn f27-quiet" onClick={onBack}>{backLabel}</button>}
-            <button type="button" className="f27-btn f27-quiet f27-compact" disabled={!history.past.length} onClick={() => setHistory(undo)} aria-label="Undo last change">↶ Undo</button>
-            <button type="button" className="f27-btn f27-quiet f27-compact" disabled={!history.future.length} onClick={() => setHistory(redo)} aria-label="Redo">↷ Redo</button>
-          </div>
-        </div>
+      {view === 'home' ? <HomeHeader onBack={onBack} backLabel={backLabel}/> : <header className="f27-header">
+        <h1 className="f27-sr">Frostdragon Tyrant</h1>
         <StepperBar rows={stages.rows} current={view} onOpen={open}/>
-      </header>
+      </header>}
       <NextFix analysis={analysis} view={view} open={open}/>
       {/* The page shell already provides the single <main> landmark. */}
       <div id="f27-content" tabIndex={-1} aria-label="Planning workspace" role="region">

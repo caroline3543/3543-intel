@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { usePlan } from './context.js'
 import { GUIDES, GLOSSARY, guideText, fullGuideText } from './copy.js'
 import { clockRange, mergeWindows, battleSlots, availabilityAt } from './time.js'
 
@@ -231,6 +232,14 @@ export function Meter({ label, value, target, unit = '' }) {
   return <Bar label={label} value={value} max={Math.max(target, value)} text={value > target ? `${value}${unit} (target ${target})` : `${value} of ${target}${unit}`} kind={kind}/>
 }
 
+function UndoRedo() {
+  const ctx = usePlan()
+  if (!ctx?.undo) return null
+  return <span className="f27-undo" role="group" aria-label="Edit history">
+    <button type="button" className="f27-icon-btn" disabled={!ctx.canUndo} onClick={ctx.undo} aria-label="Undo last change">↶</button>
+    <button type="button" className="f27-icon-btn" disabled={!ctx.canRedo} onClick={ctx.redo} aria-label="Redo">↷</button></span>
+}
+
 export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onReading, mode, onMode, primary, secondary, status, children, criteria, hideGuideButtons, primaryBelow }) {
   const g = GUIDES[id]
   const scroll = useRef(0)
@@ -243,10 +252,11 @@ export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onR
   return <div className="f27-page" data-page={id}>
     {id !== 'home' && <nav className="f27-nav" aria-label="Page">
       <button type="button" className="f27-btn f27-quiet" onClick={onOverview}>← Overview</button>
-      {!hideGuideButtons && <button type="button" className="f27-btn f27-quiet f27-link" aria-pressed={reading} onClick={toggleReading}>{reading ? 'Return to workspace' : 'Read page guide'}</button>}
+      <UndoRedo/>
+      {!hideGuideButtons && <button type="button" className="f27-btn f27-quiet f27-link" aria-pressed={reading} onClick={toggleReading}>{reading ? 'Return to workspace' : 'How this works'}</button>}
     </nav>}
     {id === 'home' && <p className="f27-eyebrow">Overview</p>}
-    {stageNumber != null && <p className="f27-eyebrow">Step {stageNumber} of 4{status ? ` · ${status}` : ''}</p>}
+    {stageNumber != null && <p className="f27-eyebrow">Step {stageNumber} of 5{status ? ` · ${status}` : ''}</p>}
     <h2 className="f27-title">{g.title}</h2>
     {mode === 'guided' && <p className="f27-purpose">{g.purpose}</p>}
     {reading
@@ -289,7 +299,7 @@ export function StepperBar({ rows, current, onOpen }) {
   const ref = useRef(null)
   useEffect(() => { ref.current?.querySelector('[aria-current=step]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' }) }, [current])
   return <ol className="f27-stepper" aria-label="Planning steps" ref={ref}>
-    {rows.map(r => <li key={r.id}><button type="button" aria-current={current === r.id ? 'step' : undefined} data-status={r.status} onClick={() => onOpen(r.id)}>
+    {rows.map(r => <li key={r.id}><button type="button" aria-label={`${r.number}. ${r.short}${r.status === 'done' ? ', done' : r.status === 'review' ? ', needs review' : ''}`} aria-current={current === r.id ? 'step' : undefined} data-status={r.status} onClick={() => onOpen(r.id)}>
       <span className="f27-step-n" aria-hidden="true">{r.status === 'done' ? '✓' : r.number}</span><span className="f27-step-t">{r.short}</span>
       <span className="f27-sr"> {r.status === 'done' ? 'done' : r.status === 'review' ? 'needs review' : ''}</span></button></li>)}
   </ol>

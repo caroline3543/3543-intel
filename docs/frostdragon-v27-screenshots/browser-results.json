@@ -409,6 +409,156 @@
       "name": "No page-wide horizontal overflow",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "Overview has no stage navigation bar (no duplicate navigation)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Overview shows genuine progress: 1 of 5 completed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Progress bar has five segments",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Exactly one primary action on the overview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Current step is numbered consistently (02 · Registration)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Completed and future steps are compact rows without status pills",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Demo data is identified unobtrusively in the header",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Participants show no misleading denominator; leaders use the configured objectives",
+      "ok": true,
+      "detail": "56 | 0 | 0/4"
+    },
+    {
+      "name": "Timing shows UTC and a countdown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Undo/Redo are not on the overview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Overflow menu lists guide and settings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Workflow guide opens as a dialog with five steps",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Escape closes the dialog",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Resetting demo data requires explicit confirmation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "The primary action adapts as the plan progresses",
+      "ok": true,
+      "detail": "Review applicants → Continue selection → Confirm rally leaders"
+    },
+    {
+      "name": "Reloading restores saved progress and the same next action",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Overview has no horizontal overflow at 320px",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "Overview content stays inside the viewport at 320px",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "Overview has no horizontal overflow at 375px",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "Overview content stays inside the viewport at 375px",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "Overview has no horizontal overflow at 390px",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "Overview content stays inside the viewport at 390px",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "Overview has no horizontal overflow at 430px",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "Overview content stays inside the viewport at 430px",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "Overview has no horizontal overflow at 768px",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "Overview content stays inside the viewport at 768px",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "Overview has no horizontal overflow at 1024px",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "Overview content stays inside the viewport at 1024px",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "Overview has no horizontal overflow at 1440px",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "Overview content stays inside the viewport at 1440px",
+      "ok": true,
+      "detail": "0"
     }
   ],
   "consoleErrors": []
