@@ -159,3 +159,14 @@ test('spire target alliance and optional locations are validated, never assumed'
   assert.throws(() => step(plan, 'setLocations', { map: { 'spire-1': 'North' }, evidence: '' }), /evidence/)
   assert.equal(step(plan, 'setLocations', { map: { 'spire-1': 'North' }, evidence: 'map v1' }).locations.map['spire-1'], 'North')
 })
+
+test('strategy summary and Dragonite instructions belong to Approval and reflect the plan', async () => {
+  const { strategySummary, dragoniteMessage } = await import('../roster-site/src/frostdragon/guided/approval.js')
+  let plan = apply(approved(), suggestLeaders(approved()).proposals)
+  assert.equal(dragoniteMessage(plan), null)
+  plan = step(plan, 'setSupport', { dragonite: true })
+  assert.match(dragoniteMessage(plan), /Dragonite duty/)
+  const s = strategySummary(plan)
+  assert.ok(s.lines.some(l => l.startsWith('Capital:')))
+  assert.ok(s.lines.some(l => /Additional responsibilities: Dragonite/.test(l)))
+})

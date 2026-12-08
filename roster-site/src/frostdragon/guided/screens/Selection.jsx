@@ -125,7 +125,7 @@ export function Selection({ stage }) {
       {visible.slice(0, limit).map(p => {
         const score = scores.get(p.id)
         const reasons = reasonRows(p.id)
-        return <PlayerRow key={p.id} player={p} battle={e.battle} score={score} selected={mover.selected.includes(p.id)} onToggle={() => mover.toggle(p.id)}
+        return <PlayerRow tuck key={p.id} player={p} battle={e.battle} score={score} selected={mover.selected.includes(p.id)} onToggle={() => mover.toggle(p.id)}
           locked={plan.locks.players.includes(p.id)} onLock={() => act('setLock', 'players', p.id, !plan.locks.players.includes(p.id))}
           lead={<Chip kind="info" title="Individual weighted score. Not collective value.">Suitability {fixed1(score.score)}{!score.comparable ? ' · limited data' : ''}</Chip>}>
           <details className="f27-more"><summary>Why{reasons.length ? `: ${reasons[0]}` : ''}</summary>

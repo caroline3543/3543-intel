@@ -269,3 +269,32 @@ body.f27-dragging *{cursor:grabbing!important}
 .f27-line.f27-static .f27-value.is-none{font-size:15px;font-weight:500;color:var(--muted)}
 .f27 details.f27-card>summary{min-height:44px;display:flex;align-items:center}
 .f27 label:has(>input[type=checkbox]){display:flex;flex-direction:row;align-items:center;gap:10px;font-size:14px;color:var(--text);min-height:44px}
+/* Compact roster row */
+.f27-crow article{background:var(--card);border-radius:10px;margin:0;display:grid}
+.f27-crow.is-selected article{outline:2px solid var(--gold)}
+.f27-crow-top{display:flex;align-items:stretch}
+.f27 .f27-crow-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:66px;padding:8px 6px 8px 12px;border:0;background:transparent;text-align:left;cursor:pointer;border-radius:10px;color:inherit}
+.f27-avatar{width:36px;height:36px;border-radius:50%;background:var(--btn);display:grid;place-items:center;font-weight:700;flex:none}
+.f27-crow-name{flex:1;min-width:0;display:grid;gap:2px}
+.f27-crow-name b,.f27-crow-name small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.f27-crow-name small{font-size:12px}
+.f27-crow .f27-ttp{display:grid;justify-items:end;text-align:right;flex:none}
+.f27-crow .f27-ttp b{font-size:17px;color:var(--gold)}
+.f27-crow .f27-ttp small{font-size:11px;white-space:nowrap}
+.f27 .f27-crow-more{flex:none;width:44px;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:18px}
+.f27-crow-detail{padding:0 12px 10px;display:grid;gap:8px;border-top:1px solid var(--line)}
+.f27-crow-detail .f27-card-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:8px}
+.f27-gloss{font-size:12px}
+.f27-kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px;margin:0}
+.f27-kv dt{color:var(--muted)}.f27-kv dd{margin:0}
+.f27-crow-actions{padding:0 12px 10px;display:grid;gap:8px}
+.f27-crow-actions .f27-more{border:0}
+@media(max-width:640px){.f27-crow .f27-ttp small{display:none}}
+
+.f27-nextfix{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border-left:3px solid var(--bad);border-radius:8px;padding:4px 4px 4px 12px;margin:8px 0;font-size:13px}
+.f27-nextfix span{min-width:0}
+@media(max-width:640px){
+  .f27-primary-row{position:sticky;bottom:0;z-index:15;background:linear-gradient(transparent,var(--canvas) 30%);padding:12px 0 calc(8px + env(safe-area-inset-bottom));margin-inline:-4px}
+  .f27-bottom-cta{position:static;background:none}
+}
+.f27 details.f27-card>summary{gap:6px}

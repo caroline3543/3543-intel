@@ -106,13 +106,13 @@ export function Alliances({ stage }) {
   const cmp = (r) => r ? `${r.transfers} transfers · lowest half-hour headcount ${Math.min(...Object.values(r.minHead))}` : ''
 
   return <Page id="alliances" stageNumber={4} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={primary} secondary={secondary} criteria={stage.criteria}>
-    <section className="f27-card" aria-label="Choose what matters most">
-      <h3>Choose what matters most</h3>
+    <details className="f27-how" aria-label="Choose what matters most"><summary>Balance priority: {strategy.label} (change)</summary>
+      <div style={{ display: 'grid', gap: 10, paddingBottom: 12 }}>
       <div className="f27-seg" role="group" aria-label="Strategy" style={{ gridAutoFlow: 'row', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
         {STRATEGIES.map(s => <button key={s.id} type="button" aria-pressed={plan.strategy === s.id} onClick={() => { act('setStrategy', s.id); setSuggestion(null) }}>{s.label}</button>)}
       </div>
-      <p className="f27-muted">{strategy.plain}</p>
-    </section>
+      <p className="f27-muted">{strategy.plain}</p></div>
+    </details>
 
     {suggestion && <section className="f27-card" aria-label="Suggested alliances" role="region">
       <h3>Suggestion: {strategy.label}</h3>

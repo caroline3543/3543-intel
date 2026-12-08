@@ -298,6 +298,30 @@ for (const [label, vp] of [['phone', { width: 390, height: 844 }], ['ipad', { wi
   await ctx.close()
 }
 
+// Round 5: compact rows, removals, next-fix bar, one-tap fix.
+{
+  const { ctx, page } = await open(390, '180', 844)
+  await page.click('text=Start: Select participants'); await page.click('button:has-text("Recommend shortlist")')
+  await page.click('button:has-text("Approve participants and reserves")')
+  const h = await page.locator('.f27-crow-top').first().evaluate(e => e.getBoundingClientRect().height)
+  check('Player rows are compact (<= 80px)', h <= 80, `${Math.round(h)}px`)
+  check('Row details are collapsed until asked', (await page.locator('.f27-crow-detail').count()) === 0)
+  await page.locator('.f27-crow-more').first().click()
+  check('Row details expand on request and explain the jargon', /Tier Troop Power rates/.test(await text(page, '.f27-crow-detail')))
+  check('"How this works" boxes are gone', (await page.locator('summary:has-text("How this works")').count()) === 0)
+  check('Compact/Guided toggle is gone', (await page.locator('button:has-text("Compact mode")').count()) === 0)
+  await page.click('.f27-stepper button:has-text("Leadership")'); await page.click('button:has-text("Suggest leaders")'); await page.waitForSelector('text=Why these leaders')
+  check('A next-fix bar points at the next problem from any stage', /to fix/.test(await text(page, '.f27-nextfix')))
+  check('Replacements and flexible support are tucked away until needed', (await page.locator('details.f27-lead-more').count()) >= 1)
+  await page.click('.f27-nextfix button')
+  await page.click('.f27-stepper button:has-text("Readiness")')
+  const auto = page.locator('button:has-text("automatically")')
+  check('Grouped blocking errors offer a one-tap fix', (await auto.count()) === 1)
+  await auto.click(); await page.waitForTimeout(300)
+  check('The one-tap fix places every team', (await page.locator('button:has-text("automatically")').count()) === 0)
+  await ctx.close()
+}
+
 await browser.close()
 const failed = results.filter(r => !r.ok)
 writeFileSync(`${OUT}/browser-results.json`, JSON.stringify({ results, consoleErrors }, null, 2))

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { PlayerCard } from '../../../../src/components/players/PlayerCard.jsx'
 import { GUIDES, GLOSSARY, guideText, fullGuideText } from './copy.js'
 import { clockRange, mergeWindows, battleSlots, availabilityAt } from './time.js'
 
@@ -37,36 +36,46 @@ export function NorahChip({ value }) {
       : <Chip kind="warn" title="Not told yet. Unknown is not a no.">? Norah unknown</Chip>
 }
 
-// Compact Members card, reused from production, with Tier Troop Power first and details on demand.
-export function PlayerRow({ player, battle, selected, onToggle, rowProps, score, lead, locked, onLock, children, badge }) {
+// Compact roster row (about 66px): name, one status line and the key metric. Everything else is one tap away.
+// Built here so the shared production PlayerCard stays untouched.
+export function PlayerRow({ player, battle, selected, onToggle, rowProps, score, lead, locked, onLock, children, badge, tuck }) {
   const av = availabilityText(player, battle)
-  const detail = <div className="f27-card-detail">
-    <div className="f27-card-line">
-      <span className="f27-ttp"><b>{player.tierScore == null ? '—' : fixed1(player.tierScore)}</b><small>Tier Troop Power</small></span>
-      {player.labRank != null && <Chip title={`Lab score ${player.labScore ?? 'unknown'}`}>Lab #{player.labRank}</Chip>}
-      <NorahChip value={player.norahL5}/>
-      <Chip kind={av.kind === 'full' ? 'ok' : av.kind === 'partial' ? 'info' : 'warn'}>{av.text}</Chip>
-      {badge}
-      {lead}
-      {onLock && <button type="button" className="f27-lock" aria-pressed={locked} aria-label={`${locked ? 'Unlock' : 'Lock'} ${player.username}`} onClick={onLock}>{locked ? '🔒 Locked' : 'Lock'}</button>}
-    </div>
-    <details className="f27-more">
-      <summary>Details</summary>
-      <dl>
-        <dt>City Power</dt><dd>{player.cityPower == null ? 'Not shared' : player.cityPower.toLocaleString('en-US')}</dd>
-        <dt>Suitability</dt><dd>{score ? `${fixed1(score.score)} · ${Math.round(score.coverage * 100)}% of the weighting has evidence${score.comparable ? '' : ' · not fully comparable'}` : '—'}</dd>
-        <dt>Meat · Wood</dt><dd>{money(player.meat)} · {money(player.wood)}</dd>
-        <dt>Voice</dt><dd>{player.voice == null ? 'Not told' : player.voice ? 'Yes' : 'No'}</dd>
-        <dt>Languages</dt><dd>{player.languages.join(', ') || 'Not told'}</dd>
-        <dt>Home alliance</dt><dd>{player.homeAlliance || 'Unknown'}</dd>
-        <dt>Exact windows</dt><dd>{player.availability == null ? 'Not confirmed' : player.availability.length ? player.availability.map(clockRange).join(', ') + ' UTC' : 'None'}</dd>
-        <dt>Game ID</dt><dd>{player.id}</dd>
-      </dl>
-    </details>
-    {children}
-  </div>
-  return <div className={`f27-row${selected ? ' is-selected' : ''}${locked ? ' is-locked' : ''}`} {...rowProps} data-player={player.id}>
-    <PlayerCard player={toCardPlayer(player)} allocationMode isSelected={selected} onClick={onToggle} detail={detail}/>
+  const [open, setOpen] = useState(false)
+  const role = player.potentialLeader ? 'Rally leader' : null
+  const status = [player.homeAlliance && `[${player.homeAlliance}]`, player.furnaceLevel && `FC${String(player.furnaceLevel).replace(/^FC/, '')}`, role, av.text].filter(Boolean).join(' · ')
+  return <div className={`f27-row f27-crow${selected ? ' is-selected' : ''}${locked ? ' is-locked' : ''}`} {...rowProps} data-player={player.id}>
+    <article>
+      <div className="f27-crow-top">
+        <button type="button" className="f27-crow-main" aria-pressed={selected} onClick={onToggle}>
+          <span className="f27-avatar" aria-hidden="true">{(player.username || '?')[0].toUpperCase()}</span>
+          <span className="f27-crow-name"><b>{player.username}{locked ? ' 🔒' : ''}</b><small>{status}</small></span>
+          <span className="f27-ttp"><b>{player.tierScore == null ? '—' : fixed1(player.tierScore)}</b><small>Tier Troop Power</small></span>
+        </button>
+        <button type="button" className="f27-crow-more" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} details for ${player.username}`} onClick={() => setOpen(v => !v)}>{open ? '⌃' : '⌄'}</button>
+      </div>
+      {open && <div className="f27-crow-detail">
+        <div className="f27-card-line">
+          {player.labRank != null && <Chip title={`Lab score ${player.labScore ?? 'unknown'}`}>Lab #{player.labRank}</Chip>}
+          <NorahChip value={player.norahL5}/>
+          <Chip kind={av.kind === 'full' ? 'ok' : av.kind === 'partial' ? 'info' : 'warn'}>{av.text}</Chip>
+          {badge}{lead}
+          {onLock && <button type="button" className="f27-lock" aria-pressed={locked} aria-label={`${locked ? 'Unlock' : 'Lock'} ${player.username}`} onClick={onLock}>{locked ? '🔒 Locked' : 'Lock'}</button>}
+        </div>
+        <p className="f27-muted f27-gloss">Tier Troop Power rates the quality of the best troop tiers, not how many troops they have. Norah L5 is a skill some rallies need.</p>
+        <dl className="f27-kv">
+          <dt>Troops</dt><dd>INF {player.troops?.infantry ?? '—'} · LAN {player.troops?.lancer ?? '—'} · MM {player.troops?.marksman ?? '—'}</dd>
+          <dt>City Power</dt><dd>{player.cityPower == null ? 'Not shared' : player.cityPower.toLocaleString('en-US')}</dd>
+          <dt>Suitability</dt><dd>{score ? `${fixed1(score.score)} · ${Math.round(score.coverage * 100)}% of the weighting has evidence${score.comparable ? '' : ' · not fully comparable'}` : '—'}</dd>
+          <dt>Meat · Wood</dt><dd>{money(player.meat)} · {money(player.wood)}</dd>
+          <dt>Voice</dt><dd>{player.voice == null ? 'Not told' : player.voice ? 'Yes' : 'No'}</dd>
+          <dt>Languages</dt><dd>{player.languages.join(', ') || 'Not told'}</dd>
+          <dt>Exact windows</dt><dd>{player.availability == null ? 'Not confirmed' : player.availability.length ? player.availability.map(clockRange).join(', ') + ' UTC' : 'None'}</dd>
+          <dt>Game ID</dt><dd>{player.id}</dd>
+        </dl>
+        {tuck && children && <div className="f27-crow-actions">{children}</div>}
+      </div>}
+      {!tuck && children && <div className="f27-crow-actions">{children}</div>}
+    </article>
   </div>
 }
 
@@ -259,7 +268,6 @@ export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onR
     {/* The workspace stays mounted while reading so scroll, filters, selection and edits survive. */}
     <div hidden={reading}>
       {!primaryBelow && (primary || secondary) && <div className="f27-actions f27-primary-row">{primary}{secondary}</div>}
-      {mode === 'guided' && !hideHow && <details className="f27-how"><summary>How this works</summary><ol>{g.steps.map(s => <li key={s}>{s}</li>)}</ol></details>}
       {criteria && <details className="f27-criteria"><summary>Finished when: {g.finished}</summary>
         <ul>{criteria.map(c => <li key={c.text} data-met={c.met}><span aria-hidden="true">{c.met ? '✓' : '○'}</span> {c.text}<span className="f27-sr"> {c.met ? 'done' : 'not yet'}</span></li>)}</ul></details>}
       {children}
@@ -278,7 +286,9 @@ export function Toast({ toast, onUndo, onClose }) {
 }
 
 export function StepperBar({ rows, current, onOpen }) {
-  return <ol className="f27-stepper" aria-label="Planning steps">
+  const ref = useRef(null)
+  useEffect(() => { ref.current?.querySelector('[aria-current=step]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' }) }, [current])
+  return <ol className="f27-stepper" aria-label="Planning steps" ref={ref}>
     {rows.map(r => <li key={r.id}><button type="button" aria-current={current === r.id ? 'step' : undefined} data-status={r.status} onClick={() => onOpen(r.id)}>
       <span className="f27-step-n" aria-hidden="true">{r.status === 'done' ? '✓' : r.number}</span><span className="f27-step-t">{r.short}</span>
       <span className="f27-sr"> {r.status === 'done' ? 'done' : r.status === 'review' ? 'needs review' : ''}</span></button></li>)}

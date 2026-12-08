@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { usePlan } from '../context.js'
 import { Bar, Chip, Page } from '../ui.jsx'
 import { norahRepairs } from '../readiness.js'
+import { applyAllianceSuggestion, suggestAlliances } from '../alliances.js'
 import { clock, clockRange } from '../time.js'
 import { fixed1 } from '../ui.jsx'
 
@@ -30,7 +31,8 @@ function GroupCard({ items, ctx }) {
     <p><b>Why it matters:</b> {x.why}</p>
     <p><b>What to do:</b> {x.action}</p>
     <details className="f27-disc"><summary>Show all {items.length}</summary><ul>{items.map(i => <li key={i.key}>{i.title}</li>)}</ul></details>
-    <div className="f27-actions"><button type="button" className="f27-btn" onClick={() => ctx.open(x.stage)}>Open {STAGE_WORD[x.stage] ?? x.stage}</button></div>
+    <div className="f27-actions">{x.key.startsWith('unplaced:') && <button type="button" className="f27-btn f27-primary" onClick={() => ctx.actFn(p => applyAllianceSuggestion(p, suggestAlliances(p, p.strategy)), 'Teams placed automatically. Undo restores the previous arrangement.')}>Place all {items.length} automatically</button>}
+      <button type="button" className="f27-btn" onClick={() => ctx.open(x.stage)}>Open {STAGE_WORD[x.stage] ?? x.stage}</button></div>
   </article>
 }
 function groupErrors(list) {

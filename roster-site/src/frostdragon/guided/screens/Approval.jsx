@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { usePlan } from '../context.js'
 import { Chip, Page, fixed1 } from '../ui.jsx'
-import { DEFAULT_TEMPLATES, allocationTable, approvalBlockers, approvePlan, approvedPlan, changesFromApproved, startDraftRepair, teamMessage, transferGroups, transferMessage } from '../approval.js'
+import { DEFAULT_TEMPLATES, allocationTable, approvalBlockers, approvePlan, approvedPlan, changesFromApproved, startDraftRepair, dragoniteMessage, strategySummary, teamMessage, transferGroups, transferMessage } from '../approval.js'
 import { clock } from '../time.js'
 
 const when = ms => `${new Date(ms).toISOString().slice(0, 10)} ${clock(ms)} UTC`
@@ -65,6 +65,8 @@ function Instructions({ plan }) {
   const all = leaders.map(id => teamMessage(plan, id, templates)).join('\n\n')
   return <section className="f27-list" aria-label="Team instructions">
     <div className="f27-actions"><button type="button" className="f27-btn" onClick={() => copy(all, 'all')}>{copied === 'all' ? 'Copied' : 'Copy all team instructions'}</button></div>
+    {dragoniteMessage(plan, templates) && <article className="f27-card"><p style={{ whiteSpace: 'pre-wrap' }}>{dragoniteMessage(plan, templates)}</p>
+      <div><button type="button" className="f27-btn" onClick={() => copy(dragoniteMessage(plan, templates), 'dragonite')}>{copied === 'dragonite' ? 'Copied' : 'Copy Dragonite instructions'}</button></div></article>}
     {leaders.map(id => <article key={id} className="f27-card"><p style={{ whiteSpace: 'pre-wrap' }}>{teamMessage(plan, id, templates)}</p>
       <div><button type="button" className="f27-btn" onClick={() => copy(teamMessage(plan, id, templates), id)}>{copied === id ? 'Copied' : 'Copy'}</button></div></article>)}
   </section>
@@ -100,6 +102,11 @@ export function Approval({ stage }) {
       {tab === 'teams' && <Instructions plan={plan}/>}
       {tab === 'roster' && <div className="f27-scroll"><table className="f27-table"><thead><tr><th>Player</th><th>Role</th><th>Alliance</th><th>Home</th></tr></thead><tbody>{allocationTable(plan).map(r => <tr key={r.id}><td>{r.name}</td><td>{r.role}</td><td>{r.alliance}</td><td>{r.home || '—'}</td></tr>)}</tbody></table></div>}
     </>}
+    <section className="f27-card" aria-label="Strategy summary"><h3>Strategy summary</h3>
+      <ul style={{ paddingLeft: 18 }}>{strategySummary(plan).lines.map(l => <li key={l}>{l}</li>)}</ul>
+      {strategySummary(plan).buffLine && <small className="f27-muted">{strategySummary(plan).buffLine}</small>}</section>
+    <details className="f27-how"><summary>Change history ({plan.audit.length})</summary>
+      <ol reversed style={{ paddingLeft: 22, paddingBottom: 12, display: 'grid', gap: 4 }}>{[...plan.audit].reverse().slice(0, 40).map(a => <li key={a.revision}>{a.note}</li>)}</ol></details>
     {!approved && <section className="f27-card"><h3>The plan at a glance</h3>
       {plan.event.alliances.map(a => { const s = derived.allianceStats[a]; return <p key={a}><b>{a}</b> · {s.count}/{s.capacity} players · Tier Troop Power {fixed1(s.tier.total)} · {s.norah} Norah L5</p> })}
       {plan.objectives.map(o => <p key={o.id}><b>{o.name}</b>: {plan.leaders[o.id]?.primary ? derived.byId.get(plan.leaders[o.id].primary).username : <span className="f27-delta-down">no leader</span>}{plan.leaders[o.id]?.handovers.length ? ` · ${plan.leaders[o.id].handovers.length} replacement(s)` : ''}</p>)}</section>}

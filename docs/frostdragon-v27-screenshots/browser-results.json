@@ -38,12 +38,12 @@
     {
       "name": "Suggest teams places everyone",
       "ok": true,
-      "detail": "120 of 120 selected players are on a team or in a pool."
+      "detail": "9 to fix. Next: humberfloob's team is not in an alliance\nOpen Allocation"
     },
     {
       "name": "Drag moves a player between teams",
       "ok": true,
-      "detail": "13->12, 12->13 · 120 of 120 selected players are on a team or in a pool."
+      "detail": "13->12, 12->13 · 9 to fix. Next: humberfloob's team is not in an alliance\nOpen Allocation"
     },
     {
       "name": "Undo restores the move",
@@ -287,6 +287,51 @@
     },
     {
       "name": "V2.6 an empty plan blocks Confirm and explains why",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Player rows are compact (<= 80px)",
+      "ok": true,
+      "detail": "66px"
+    },
+    {
+      "name": "Row details are collapsed until asked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Row details expand on request and explain the jargon",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "\"How this works\" boxes are gone",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Compact/Guided toggle is gone",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A next-fix bar points at the next problem from any stage",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Replacements and flexible support are tucked away until needed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Grouped blocking errors offer a one-tap fix",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "The one-tap fix places every team",
       "ok": true,
       "detail": ""
     }

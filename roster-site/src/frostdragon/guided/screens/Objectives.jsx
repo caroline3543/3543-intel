@@ -115,6 +115,8 @@ export function Objectives({ stage }) {
             <DropZone id={`${o.id}:primary`} over={mover.over} props={mover.zoneProps(`${o.id}:primary`, { objectiveId: o.id, role: 'primary' })} title="Primary leader" empty="Drop or tap a leader, then choose Make primary."
               actions={slotSelected && <button type="button" className="f27-btn" onClick={() => mover.moveSelected({ objectiveId: o.id, role: 'primary' })}>Make primary</button>}>
               {cfg.primary ? leaderCard(cfg.primary) : null}</DropZone>
+            <details className="f27-disc f27-lead-more" open={cfg.handovers.length > 0 || cfg.flexible.length > 0 || mine.length > 0 || slotSelected}>
+              <summary>Replacements and flexible support ({cfg.handovers.length + cfg.flexible.length})</summary>
             <DropZone id={`${o.id}:handover`} over={mover.over} props={mover.zoneProps(`${o.id}:handover`, { objectiveId: o.id, role: 'handover' })} title="Scheduled replacements" count={cfg.handovers.length} empty="No handovers. Add one for any time the primary is away."
               actions={slotSelected && <div className="f27-actions">
                 <select aria-label="Replacement starts" value={w.from} onChange={ev => setPickRole(r => ({ ...r, [o.id]: { ...w, from: Number(ev.target.value) } }))} style={{ width: 90 }}>{times(e.battle).slice(0, -1).map(t => <option key={t} value={t}>{clock(t)}</option>)}</select>
@@ -124,6 +126,7 @@ export function Objectives({ stage }) {
             <DropZone id={`${o.id}:flex`} over={mover.over} props={mover.zoneProps(`${o.id}:flex`, { objectiveId: o.id, role: 'flexible' })} title="Flexible support" count={cfg.flexible.length} empty="Optional. Conditional help, not a scheduled takeover."
               actions={slotSelected && <button type="button" className="f27-btn" onClick={() => mover.moveSelected({ objectiveId: o.id, role: 'flexible' })}>Add flexible support</button>}>
               {cfg.flexible.length ? cfg.flexible.map(id => leaderCard(id)) : null}</DropZone>
+            </details>
           </section>
         })}
         <AddObjective onAdd={name => act('addObjective', name)}/>

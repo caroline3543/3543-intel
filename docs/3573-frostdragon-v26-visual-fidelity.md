@@ -28,3 +28,11 @@ Scope: Quiet Precision supplement (visual-fidelity zip) and the **revised** Stra
 
 ## Simulated design review
 I did not award 95/100 scores. A numeric score would have to come from a rubric I defined and then applied to myself, which the directive forbids presenting as evidence. What the evidence supports: hierarchy and clarity of the Strategy page match the revised reference closely at 390 and 1280; mobile usability gates pass; density on Leadership, Teams and Participants is not yet at reference level (see above), so those dimensions should not be scored as passing.
+
+## Round 5: improvements applied after the UX review
+Removed or demoted: inline "How this works" boxes (the guide lives behind Read page guide), the Compact/Guided toggle, the four always-visible allocation strategies (one summary line, change on demand), the Registration/Battle day/Intelligence tiles on Overview (now under "More tools"), and the always-open replacements and flexible-support zones (open only when they hold something, a gap exists, or a leader is selected).
+Added: a new compact roster row (66px measured, built inside the guided code; the shared production PlayerCard is untouched) with details, jargon explanation and Lock one tap away; a next-fix bar on every stage; a one-tap "Place all N automatically" for grouped unplaced-team errors; a Strategy summary, Dragonite instructions and a Change history at Approval; the tab strip scrolls the current step into view; on phones the primary action sticks to the bottom with safe-area padding.
+Measured mobile page heights (390px): participants 51,325 to 3,473px; leadership 11,752 to 6,337; teams 58,549 to 10,280; readiness 3,314 to 1,638.
+Tests: 813 unit tests, 67 browser checks, no console errors, no horizontal overflow at 390/430/768/1280.
+
+Not done, and why: a shareable read-only plan link and server persistence need a backend and your approval (the plan still lives only in this browser); real-device, Safari/Firefox and screen-reader testing need hardware I do not have; on desktop the Teams page is still about 21,000px because every team stays open for drag and drop; the "Why these leaders" panel is still open and tall after Suggest leaders; the header still has Undo/Redo above the tabs.

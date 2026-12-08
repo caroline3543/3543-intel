@@ -32,12 +32,23 @@ function freshPlan(file, key) {
   return createPlan(parsed, key)
 }
 
+const STAGE_WORD = { objectives: 'Leadership', alliances: 'Allocation', selection: 'Participants', strategy: 'Strategy', teams: 'Teams', readiness: 'Readiness' }
+// One thing to fix next, visible from every stage so nobody has to open Readiness to learn what is wrong.
+function NextFix({ analysis, view, open }) {
+  if (view === 'home' || view === 'readiness') return null
+  const todo = analysis.exceptions.filter(x => !x.acknowledged && (x.severity === 'error' || x.severity === 'warning') && x.stage !== view)
+  const first = todo.find(x => x.severity === 'error') ?? todo[0]
+  if (!first) return null
+  return <div className="f27-nextfix" role="status"><span><b>{todo.length} to fix.</b> Next: {first.title}</span>
+    <button type="button" className="f27-btn f27-quiet" onClick={() => open(first.stage)}>Open {STAGE_WORD[first.stage] ?? first.stage}</button></div>
+}
+
 export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, backLabel = 'Back', allowDatasetSwitch = true, initialFile }) {
   const [dataset, setDataset] = useState(initialDataset)
   const [history, setHistory] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [view, setView] = useState(() => read(`${KEY}:view`, 'home'))
-  const [mode, setMode] = useState(() => read(`${KEY}:mode`, 'guided'))
+  const [mode, setMode] = useState('guided')
   const [reading, setReading] = useState(false)
   const [toast, setToast] = useState(null)
   const [saveState, setSaveState] = useState('saved')
@@ -125,12 +136,11 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
             {onBack && <button type="button" className="f27-btn f27-quiet" onClick={onBack}>{backLabel}</button>}
             <button type="button" className="f27-btn f27-quiet f27-compact" disabled={!history.past.length} onClick={() => setHistory(undo)} aria-label="Undo last change">↶ Undo</button>
             <button type="button" className="f27-btn f27-quiet f27-compact" disabled={!history.future.length} onClick={() => setHistory(redo)} aria-label="Redo">↷ Redo</button>
-            <button type="button" className="f27-btn f27-quiet f27-compact" aria-pressed={mode === 'compact'} onClick={() => setMode(mode === 'guided' ? 'compact' : 'guided')}
-              title="Compact mode hides optional explanation. Every feature stays.">{mode === 'guided' ? 'Compact mode' : 'Guided mode'}</button>
           </div>
         </div>
         <StepperBar rows={stages.rows} current={view} onOpen={open}/>
       </header>
+      <NextFix analysis={analysis} view={view} open={open}/>
       {/* The page shell already provides the single <main> landmark. */}
       <div id="f27-content" tabIndex={-1} aria-label="Planning workspace" role="region">
         <Screen stage={stage}/>

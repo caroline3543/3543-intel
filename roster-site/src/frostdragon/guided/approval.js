@@ -88,6 +88,7 @@ export function transferGroups(plan) {
 export const DEFAULT_TEMPLATES = {
   transfer: 'Hello {names}. Please move from {from} to {to} before {deadline} UTC so you can fight with {to} in the Frostdragon Tyrant battle on {date}. Reply here when you have moved.',
   stay: 'Hello {names}. You stay in {to} for the Frostdragon Tyrant battle on {date}. Please be online from {start} UTC.',
+  dragonite: 'Dragonite duty for the Frostdragon Tyrant battle on {date}: collect resources for the alliance crystal skills. Start from {start} UTC.',
   team: '{leader} leads {objectives}. Joiners: {joiners}. Replacements: {replacements}. Alliance: {alliance}.',
 }
 
@@ -119,4 +120,27 @@ export function teamMessage(plan, leaderId, template = DEFAULT_TEMPLATES) {
   const t = source.teams[leaderId]
   return renderTemplate(template.team, { leader: name(leaderId), objectives: objectives.join(', ') || 'no objective',
     joiners: t.joiners.map(name).join(', ') || 'none', replacements: t.dedicated.map(name).join(', ') || 'none', alliance: t.alliance })
+}
+
+export function dragoniteMessage(plan, template = DEFAULT_TEMPLATES) {
+  if (!plan.support?.dragonite) return null
+  return renderTemplate(template.dragonite ?? DEFAULT_TEMPLATES.dragonite, { date: new Date(plan.event.battle.start).toISOString().slice(0, 10), start: clock(plan.event.battle.start) })
+}
+
+// Consolidated strategy summary, owned by Approval. Buffs are potential only, never guaranteed or simultaneous.
+export function strategySummary(plan) {
+  const lines = []
+  const name = id => plan.players.find(p => p.id === id)?.username ?? id
+  for (const o of plan.objectives) {
+    const lead = plan.leaders[o.id]?.primary
+    const alliance = lead ? plan.teams[lead]?.alliance ?? 'alliance not set' : null
+    lines.push(`${o.name}: ${lead ? `${name(lead)}, ${alliance}` : 'no leader yet'}`)
+  }
+  const jobs = [['dragonite', 'Dragonite'], ['reinforcements', 'Reinforcements'], ['flexible', 'Flexible support'], ['personalPoints', 'Personal points']].filter(([k]) => plan.support?.[k]).map(([, l]) => l)
+  if (jobs.length) lines.push(`Additional responsibilities: ${jobs.join(', ')}`)
+  if (plan.tyrant?.candidateId) lines.push(`Preferred Tyrant candidate: ${name(plan.tyrant.candidateId)}`)
+  const buffs = {}
+  for (const o of plan.objectives) if (o.id.startsWith('spire-')) { const lead = plan.leaders[o.id]?.primary; const al = lead ? plan.teams[lead]?.alliance : null; if (al) (buffs[al] ??= []).push(`+20% ${({ 'spire-1': 'Health', 'spire-2': 'Defence', 'spire-3': 'Lethality', 'spire-4': 'Attack' })[o.id]}`) }
+  const buffLine = Object.entries(buffs).map(([al, b]) => `${al}: ${b.join(', ')}`).join('; ')
+  return { lines, buffLine: buffLine ? `Potential buffs (not guaranteed or necessarily simultaneous): ${buffLine}` : null }
 }
