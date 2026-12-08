@@ -174,5 +174,21 @@ for (const w of [320, 375, 390, 430, 768, 1024, 1440]) {
   check('Low-resource players are flagged', (await page.locator('.f27-flag').count()) > 0)
   await ctx.close()
 }
+{ // Live-site entry: no demo data, validated file import, saved plan resume
+  const { tmpdir } = await import('node:os'); const { writeFileSync, readFileSync } = await import('node:fs'); const { join } = await import('node:path')
+  const dir = tmpdir(); const good = join(dir, 'fd-good.json'), bad = join(dir, 'fd-bad.json')
+  writeFileSync(good, readFileSync('roster-site/src/frostdragon/guided/fixtures/applicants-56.json')); writeFileSync(bad, '{"nope":1}')
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const page = await ctx.newPage()
+  await page.goto(`${BASE}/frostdragon-preview.html?live=1`); await page.evaluate(() => localStorage.clear()); await page.reload()
+  await page.waitForSelector('[aria-label="Frostdragon planner"]')
+  check('Live entry starts empty: no demo players are loaded', (await page.locator('.f27-home').count()) === 0)
+  await page.setInputFiles('input[type=file]', bad); await page.waitForTimeout(200)
+  check('A file that is not an applicant export is refused with a plain message', (await page.locator('[role=alert]').count()) === 1)
+  await page.setInputFiles('input[type=file]', good); await page.waitForSelector('.f27-home')
+  check('A valid applicant file opens the planner', Number(await page.locator('.f27-hstats b').first().innerText()) === 56)
+  await page.reload(); await page.waitForSelector('[aria-label="Frostdragon planner"]')
+  check('The saved plan can be continued after a reload', (await page.locator('button:has-text("Continue the saved plan")').count()) === 1)
+  await ctx.close()
+}
 console.log(`\n${pass}/${pass + fail} passed; page errors: ${errors.length}`, errors.slice(0, 3))
 await browser.close(); process.exit(fail || errors.length ? 1 : 0)
