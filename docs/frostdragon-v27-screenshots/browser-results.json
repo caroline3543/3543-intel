@@ -158,7 +158,7 @@
     {
       "name": "[phone] Job sheet buttons are large touch targets",
       "ok": true,
-      "detail": "77px"
+      "detail": "75px"
     },
     {
       "name": "[phone] Choosing from the sheet assigns and closes it",
@@ -193,7 +193,7 @@
     {
       "name": "[ipad] Job sheet buttons are large touch targets",
       "ok": true,
-      "detail": "59px"
+      "detail": "56px"
     },
     {
       "name": "[ipad] Choosing from the sheet assigns and closes it",

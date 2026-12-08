@@ -691,3 +691,38 @@ body.f27-dragging *{cursor:grabbing!important}
 .f27-acard-actions label{font-size:11px}
 .f27-acard-actions select,.f27-acard-actions .f27-lock{font-size:12px}
 @media(min-width:900px){.f27-prog b{font-size:22px}}
+
+/* ---- Compact scale (app-wide): 12-14px body, 16-20px headings, 44px tap targets ---- */
+.f27{font-size:13px}
+.f27-hback,.f27-nav .f27-back,.f27-nav .f27-help,.f27-menu-pop button{font-size:13px}
+.f27 .f27-hhead h1{font-size:clamp(22px,6vw,24px)}
+.f27-hsub,.f27-hstats span,.f27-jhead span,.f27-purpose,.f27-jbody{font-size:13px}
+.f27-hstats b{font-size:clamp(22px,6vw,26px)}
+.f27-hstats span{margin-top:4px}
+.f27-tlabel,.f27-count{font-size:14px}
+.f27-tval,.f27-tsub,.f27-jwarn,.f27-jnote,.f27-jkicker{font-size:12px}
+.f27 .f27-jhead h2{font-size:18px}
+.f27 .f27-jcurrent h3{font-size:clamp(18px,5vw,20px)}
+.f27-jname small,.f27-tlist small{font-size:12px}
+.f27-jrow{min-height:48px;gap:12px}
+.f27-cta{min-height:48px;border-radius:12px;font-size:14px}
+.f27-tools summary{font-size:15px;min-height:48px}
+.f27-tlist button{min-height:52px;font-size:14px}
+.f27 .f27-dialog h2{font-size:18px}
+.f27-sstats b{font-size:clamp(20px,5.5vw,24px)}
+.f27-sstats span{font-size:12px}
+.f27-title{font-size:22px;line-height:26px}
+.f27-stats b{font-size:22px}
+.f27-section{font-size:16px;margin:16px 0 4px}
+.f27-value{font-size:18px}
+.f27-stats2 dd{font-size:14px}
+.f27-stats2 dt,.f27-kv,.f27-owner,.f27 label.f27-owner{font-size:12px}
+.f27-field,.f27 label.f27-field,.f27 label.f27-support,.f27-support,.f27 .f27-line,.f27 label.f27-line{font-size:13px}
+.f27-line small,.f27 label.f27-support small,.f27-disc p,.f27-disc ul,.f27-spire p{font-size:12px}
+.f27-disc dl,.f27-disc summary,.f27-subs summary,.f27-seg button,.f27-check,.f27 label:has(>input[type=checkbox]),.f27-btn,.f27-btn.f27-compact,.f27-btn.f27-link{font-size:13px}
+.f27-zone h3{font-size:15px}
+.f27-ttp b,.f27-crow .f27-ttp b{font-size:16px}
+.f27-reading{font-size:15px}.f27-reading h3{font-size:17px}
+.f27-ghost{font-size:13px}
+.f27 .f27-ascore b{font-size:20px}
+.f27-tabs button,.f27-viewtabs button{font-size:12px}
