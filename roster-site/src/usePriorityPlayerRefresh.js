@@ -70,8 +70,6 @@ export function usePriorityPlayerRefresh({sync,retry,blocked,retainSnapshots,mer
       if(!succeeded.length)throw Object.assign(Error('Missing refresh receipt'),{category:'unverified'});
       const unavailable=tags.filter(tag=>!succeeded.includes(tag));
       setRefreshProgress(Object.fromEntries(tags.map(tag=>[tag,succeeded.includes(tag)?'Received':'Unavailable'])));
-      failedAlliances.current=unavailable;
-      setRefreshResult(unavailable.length?'partial':null);
       const failureCategory=result.retrieval?.results?.find(item=>item.category)?.category;
       let local='shared',extra='';
       if(result.persistence==='pending'){
@@ -93,6 +91,10 @@ export function usePriorityPlayerRefresh({sync,retry,blocked,retainSnapshots,mer
       }
       const remote=result.retrieval?.remote??(local==='shared'?'saved':'unavailable');
       setLocalStatus(local);
+      // Publish the retry state only once persistence has finished; the Retry
+      // button must not appear while this refresh still holds the in-flight guard.
+      failedAlliances.current=unavailable;
+      setRefreshResult(unavailable.length?'partial':null);
       const described=describeOutcome({requested:tags,succeeded,unavailable,local,remote,found:result.found,failureCategory});
       const detail=described.summary+extra;
       setRefreshNotice(detail);
@@ -104,7 +106,9 @@ export function usePriorityPlayerRefresh({sync,retry,blocked,retainSnapshots,mer
       setRefreshResult(kind);
       if(kind==='expired')window.dispatchEvent(new Event('roster:locked'));
       setRefreshProgress(current=>Object.fromEntries(Object.entries(current).map(([tag,state])=>[tag,state==='Checking'?'Unconfirmed':state])));
-      const summary=(error.category||kind==='limit'?describeFailure({category:error.category,kind}):systemMessage(kind).description+' Your existing roster is unchanged.');
+      const summary=(kind==='limit'
+        ?systemMessage('limit').description+' Your existing roster is unchanged.'
+        :error.category?describeFailure({category:error.category,kind}):systemMessage(kind).description+' Your existing roster is unchanged.');
       setRefreshNotice(summary);
       setRefreshTimes(recordRefreshTimes({at:startedAt,succeeded:[]}));
       recordRefresh(historyEntry({at:at(),summary,retrieval:error.retrieval,category:error.category??kind,correlationId:error.correlationId}));

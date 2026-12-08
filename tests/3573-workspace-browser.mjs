@@ -120,6 +120,8 @@ try{
     await page.screenshot({path:output+'/workspace-'+width+'-progress.png'});
     await page.evaluate(()=>window.finishFixtureRefresh());
     await panel.getByRole('button',{name:'Retry failed alliances'}).click();
+    // The cross-tab refresh lock is acquired asynchronously, so the request follows the click.
+    await page.waitForFunction(()=>window.fixtureTags.length>=2);
     assert.deepEqual(await page.evaluate(()=>window.fixtureTags[1]),['LUN']);
     revision++;
     await page.evaluate(()=>window.finishFixtureRefresh());

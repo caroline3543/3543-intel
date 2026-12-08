@@ -151,9 +151,12 @@ try {
   await navigation.getByRole('button', {name: 'Members', exact: true}).click();
   const again = await receiver.open();
   await again.getByRole('button', {name: 'Refresh player data', exact: true}).click();
-  await again.getByRole('status').filter({hasText:/Fresh game data is available in a temporary read-only view/}).waitFor();
+  // Retrieval is independent of shared storage: with the database and spreadsheet
+  // down the fresh data is merged into this device's own workspace, not parked in
+  // a temporary read-only view.
+  await again.getByRole('status').filter({hasText:/Player information saved locally\. Cross-device sync is unavailable\./}).waitFor();
   await again.getByRole('button', {name: 'Close Workspace'}).click();
-  await receiver.page.getByRole('region', {name: 'Temporary game data'}).waitFor();
+  assert.equal(await receiver.page.getByRole('region', {name: 'Temporary game data'}).count(), 0);
   await receiver.page.getByText('Fresh provider name', {exact: true}).first().waitFor();
   assert.equal(receiver.refreshes(), 1);
   assert.deepEqual(pageErrors, []);

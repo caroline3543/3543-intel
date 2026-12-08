@@ -100,9 +100,7 @@ const sentence=text=>text.charAt(0).toUpperCase()+text.slice(1);
  */
 export function describeOutcome({requested,succeeded,unavailable=[],local,remote,found,failureCategory}){
   const total=requested.length;
-  const head=succeeded.length===total
-    ? `${sentence(count(total))} of ${count(total)} alliance lists refreshed`
-    : `${sentence(count(succeeded.length))} of ${count(total)} alliances updated successfully`;
+  const head=`${succeeded.length} of ${total} alliance lists refreshed`;
   const players=Number.isFinite(found)?` · ${found} players found.`:'.';
   const retry=unavailable.length?` Retry ${unavailable.join(', ')} to check the remaining alliances.`:'';
   let where='';

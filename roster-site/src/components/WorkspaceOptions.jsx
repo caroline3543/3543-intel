@@ -71,7 +71,7 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
             {item.correlationId&&<p>Reference <code>{item.correlationId}</code></p>}
             {item.category&&<p>Category · {item.category}</p>}
             {item.local&&<p>Saved here · {item.local} · Shared sync · {item.remote??'unknown'}</p>}
-            {item.results?.length>0&&<ul>{item.results.map(r=><li key={r.tag}>{r.tag} · {r.category?r.category+(r.providerStatus?' (HTTP '+r.providerStatus+')':''):'verified'} · {r.accepted??0}/{r.received??'?'} players accepted · {r.attempts} {r.attempts===1?'try':'tries'} · {r.durationMs} ms</li>)}</ul>}
+            {item.results?.length>0&&<ul>{item.results.map(r=><li key={r.tag}>{r.tag} · {r.category?r.category+(r.providerStatus?' (HTTP '+r.providerStatus+')':''):'verified'} · {r.received===null||r.received===undefined?'no roster received':r.accepted+' of '+r.received+' players accepted'} · {r.attempts} {r.attempts===1?'try':'tries'} · {r.durationMs} ms</li>)}</ul>}
           </details>}</li>)}</ul>:
           <p>No refreshes recorded on this device yet.</p>}
       </details>

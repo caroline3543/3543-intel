@@ -127,7 +127,7 @@ test('18. portable JSON export and import are unchanged by a merged retrieval',(
 
 test('failure and outcome wording is plain, specific and never reports sync as retrieval',()=>{
   const partial=describeOutcome({requested:[...PRIORITY_ALLIANCES],succeeded:['ARC','HOT','RKG'],unavailable:['WAR','LUN'],local:'device',remote:'saved',found:120,failureCategory:'server_error'});
-  assert.match(partial.summary,/^Three of five alliances updated successfully/);
+  assert.match(partial.summary,/^3 of 5 alliance lists refreshed/);
   assert.match(partial.summary,/temporarily unavailable/);
   assert.match(partial.summary,/Retry WAR, LUN/);
   const localOnly=describeOutcome({requested:['ARC'],succeeded:['ARC'],local:'device',remote:'unavailable',found:3});
