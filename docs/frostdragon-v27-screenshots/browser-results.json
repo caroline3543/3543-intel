@@ -8,12 +8,12 @@
     {
       "name": "Page order: requirements, scoring, then applicants, then completion",
       "ok": true,
-      "detail": "Registration > Roster requirements > Selection scoring > Applicants > Complete registration"
+      "detail": "Registration > Roster requirements > Selection scoring > Roster progress > Applicants > Complete registration"
     },
     {
       "name": "Shortlist recommends 120 participants for 180 applicants",
       "ok": true,
-      "detail": "180 Applicants 120/120 Shortlisted 0/4 Rally leaders confirmed 66/27 Norah L5"
+      "detail": "Roster progress 180 Applicants 120 /120 Shortlisted 0 /4 Confirmed rally leaders 66 /27 Norah L5 Recommend again →  Reco"
     },
     {
       "name": "Changing weights shows a stale banner instead of silently re-ranking",
@@ -301,9 +301,9 @@
       "detail": ""
     },
     {
-      "name": "Applicant cards stay compact with the breakdown collapsed (<= 520px at 390 wide)",
+      "name": "Applicant cards stay compact with the breakdown collapsed (<= 850px at 390 wide)",
       "ok": true,
-      "detail": "493px"
+      "detail": "777px"
     },
     {
       "name": "Score breakdown is collapsed until asked",

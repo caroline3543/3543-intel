@@ -240,8 +240,9 @@ function UndoRedo() {
     <button type="button" className="f27-icon-btn" disabled={!ctx.canRedo} onClick={ctx.redo} aria-label="Redo">↷</button></span>
 }
 
-export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onReading, mode, onMode, primary, secondary, status, children, criteria, hideGuideButtons, primaryBelow }) {
+export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onReading, mode, onMode, primary, secondary, status, children, criteria, hideGuideButtons, primaryBelow, hideUndo }) {
   const g = GUIDES[id]
+  const ctx = usePlan()
   const scroll = useRef(0)
   useEffect(() => { window.scrollTo(0, reading ? 0 : scroll.current) }, [reading])
   const toggleReading = () => { if (!reading) scroll.current = window.scrollY; onReading(!reading) }
@@ -251,14 +252,16 @@ export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onR
   const copy = async (text, key) => { try { await navigator.clipboard.writeText(text); setCopied(key) } catch { setCopied('failed') } setTimeout(() => setCopied(''), 1800) }
   return <div className="f27-page" data-page={id}>
     {id !== 'home' && <nav className="f27-nav" aria-label="Page">
-      <button type="button" className="f27-btn f27-quiet" onClick={onOverview}>← Overview</button>
-      <UndoRedo/>
-      {!hideGuideButtons && <button type="button" className="f27-btn f27-quiet f27-link" aria-pressed={reading} onClick={toggleReading}>{reading ? 'Return to workspace' : 'How this works'}</button>}
+      <button type="button" className="f27-btn f27-quiet f27-back" onClick={onOverview}><span aria-hidden="true">‹</span> Battle plan<span className="f27-sr"> (overview)</span></button>
+      {!hideUndo && <UndoRedo/>}
+      {!hideGuideButtons && <button type="button" className="f27-btn f27-quiet f27-link f27-help" aria-pressed={reading} onClick={toggleReading}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="1.8"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2.9-1.2 1.8M12 16.6v.1" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg> <span>{reading ? 'Return to workspace' : 'Help'}</span><span className="f27-sr"> — how this works</span></button>}
     </nav>}
+    {stageNumber != null && ctx?.stages && <StepperBar rows={ctx.stages.rows} current={ctx.view} onOpen={ctx.open}/>}
     {id === 'home' && <p className="f27-eyebrow">Overview</p>}
-    {stageNumber != null && <p className="f27-eyebrow">Step {stageNumber} of 5{status ? ` · ${status}` : ''}</p>}
+    {stageNumber != null && <p className="f27-eyebrow">Step {String(stageNumber).padStart(2, '0')} / 05{status ? ` · ${status}` : ''}</p>}
     <h2 className="f27-title">{g.title}</h2>
     {mode === 'guided' && <p className="f27-purpose">{g.purpose}</p>}
+    {stageNumber != null && <hr className="f27-rule"/>}
     {reading
       ? <article className="f27-reading" aria-label="Page guide">
         <h3>What should I do?</h3>

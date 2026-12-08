@@ -19,7 +19,7 @@ for (const [label, w, h] of VIEWS) {
   await page.goto(`${BASE}/frostdragon-preview.html?dataset=180`); await page.evaluate(() => localStorage.clear()); await page.reload()
   const tab = name => page.locator('.f27-stepper button', { hasText: name }).first()
   const shot = async (name, full = true) => { await page.waitForTimeout(150); await page.screenshot({ path: `${OUT}/${TAG}-${label}-${name}.png`, fullPage: full }) }
-  const home = async name => { await page.click('.f27-nav button:has-text("Overview")'); await shot(name); await page.click('.f27-cta') }
+  const home = async name => { await page.click('.f27-nav button:has-text("Battle plan")'); await shot(name); await page.click('.f27-cta') }
   const gates = async name => {
     const g = await page.evaluate(() => {
       const de = document.documentElement
@@ -45,8 +45,8 @@ for (const [label, w, h] of VIEWS) {
   await page.click('button:has-text("Confirm battle strategy")')
   await page.click('button:has-text("Recommend shortlist")'); await page.waitForSelector('[aria-label="Roster assessment"]')
   await shot('01-registration'); await gates('Registration')
-  await page.click('.f27-nav button:has-text("Overview")'); await shot('overview-after-roster'); await gates('Overview'); await page.click('.f27-cta')
-  await tab('Registration').click(); await page.click('.f27-seg button:has-text("Rally leaders")'); await page.click('button:has-text("Suggest leaders")'); await page.waitForSelector('text=Why these leaders')
+  await page.click('.f27-nav button:has-text("Battle plan")'); await shot('overview-after-roster'); await gates('Overview'); await page.click('.f27-cta')
+  await tab('Registration').click(); await page.click('.f27-viewtabs button:has-text("Rally leaders")'); await page.click('button:has-text("Suggest leaders")'); await page.waitForSelector('text=Why these leaders')
   await shot('02-rally-leaders'); await gates('Rally leaders')
   await tab('Teams').click(); await page.click('button:has-text("Suggest teams")').catch(() => {})
   await shot('03-teams'); await gates('Teams')

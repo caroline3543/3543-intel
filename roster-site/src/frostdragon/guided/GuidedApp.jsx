@@ -139,7 +139,7 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
       <a className="f27-skip" href="#f27-content" onClick={ev => { ev.preventDefault(); document.getElementById('f27-content')?.focus() }}>Skip to the planning workspace</a>
       {view === 'home' ? <HomeHeader onBack={onBack} backLabel={backLabel}/> : <header className="f27-header">
         <h1 className="f27-sr">Frostdragon Tyrant</h1>
-        <StepperBar rows={stages.rows} current={view} onOpen={open}/>
+        {!stages.rows.some(r => r.id === view) && <StepperBar rows={stages.rows} current={view} onOpen={open}/>}
       </header>}
       <NextFix analysis={analysis} view={view} open={open}/>
       {/* The page shell already provides the single <main> landmark. */}

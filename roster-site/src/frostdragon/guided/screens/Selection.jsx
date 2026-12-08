@@ -17,16 +17,16 @@ const statusOf = (sel, id) => sel.participants.includes(id) ? 'shortlisted' : se
 const amount = n => n == null ? 'not shared' : formatAmount(n)
 
 // An integer field that commits on blur or Enter, so a half-typed number never triggers an error.
-function NumberField({ label, value, onCommit, hint, min = 0, max, id }) {
+function NumberField({ label, value, onCommit, hint, min = 0, max, id, action }) {
   const [draft, setDraft] = useState(String(value))
   const [shown, setShown] = useState(value)
   if (shown !== value) { setShown(value); setDraft(String(value)) }
   const n = Number(draft)
   const bad = draft.trim() === '' || !Number.isInteger(n) || n < min || (max != null && n > max)
   const commit = () => { if (!bad && n !== value) onCommit(n) }
-  return <label className="f27-field" htmlFor={id}>{label}
-    <input id={id} type="number" inputMode="numeric" min={min} max={max} step="1" value={draft} aria-invalid={bad} aria-describedby={`${id}-h`}
-      onChange={e => setDraft(e.target.value)} onBlur={commit} onKeyDown={e => e.key === 'Enter' && commit()}/>
+  return <label className="f27-field f27-pillfield" htmlFor={id}>{label}
+    <span className="f27-inrow"><input id={id} type="number" inputMode="numeric" min={min} max={max} step="1" value={draft} aria-invalid={bad} aria-describedby={`${id}-h`}
+      onChange={e => setDraft(e.target.value)} onBlur={commit} onKeyDown={e => e.key === 'Enter' && commit()}/>{action}</span>
     <small id={`${id}-h`} className={bad ? 'f27-error' : ''}>{bad ? `Enter a whole number${max != null ? ` from ${min} to ${max}` : ` of ${min} or more`}.` : hint}</small></label>
 }
 
@@ -46,33 +46,39 @@ function RosterRequirements({ plan, act, actFn, reduce, derived }) {
   if (e.targetParticipants > max) impossible.push(`The target of ${e.targetParticipants} is above the ${max} places ${count} ${count === 1 ? 'alliance holds' : 'alliances hold'}.`)
   if (e.targetLeaders > e.targetParticipants) impossible.push('There cannot be more rally leaders than participants. Rally leaders are counted inside the participants.')
   if (e.minNorah > e.targetParticipants) impossible.push('There cannot be more Norah L5 joiners than participants.')
-  return <section className="f27-card f27-req" aria-label="Roster requirements">
-    <header className="f27-actions" style={{ justifyContent: 'space-between' }}>
+  return <section className="f27-sec f27-req" aria-label="Roster requirements">
+    <header className="f27-sechead">
       <h3>Roster requirements</h3>
-      <button type="button" className="f27-btn f27-quiet" aria-expanded={open} onClick={() => setOpen(v => !v)}>{open ? 'Collapse' : 'Expand'}</button>
+      <button type="button" className="f27-iconbtn" aria-expanded={open} aria-label={open ? 'Collapse roster requirements' : 'Expand roster requirements'} onClick={() => setOpen(v => !v)}><Chev up={open}/></button>
     </header>
     {!open && <p className="f27-muted">{count} {count === 1 ? 'alliance' : 'alliances'} · {e.targetParticipants} participants · {e.targetLeaders} rally leaders · {e.minNorah} Norah L5</p>}
-    {open && <div style={{ display: 'grid', gap: 14 }}>
-      <label className="f27-field">How many alliances will be entering?
-        <select value={count} onChange={ev => changeCount(Number(ev.target.value))} aria-describedby="alliance-help">
-          {options.map((_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select>
-        <small id="alliance-help">One count for the whole plan. Up to {options.length} alliances are in this event.</small></label>
+    {open && <div className="f27-stack">
+      <div role="group" aria-labelledby="alliance-q" aria-describedby="alliance-help">
+        <p id="alliance-q" className="f27-q">How many alliances will be entering?</p>
+        <div className="f27-tiles" style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
+          {options.map((_, i) => <button key={i} type="button" className="f27-tile" aria-pressed={count === i + 1} onClick={() => i + 1 !== count && changeCount(i + 1)}>{i + 1}</button>)}</div>
+        <small id="alliance-help" className="f27-muted">One count for the whole plan. Up to {options.length} alliances are in this event.</small></div>
       {confirm && <div className="f27-banner" role="alertdialog" aria-label="Confirm alliance count"><span>{confirm.text}</span>
         <button type="button" className="f27-btn f27-primary" onClick={() => { actFn(p => reduce(p, { type: 'setAllianceCount', args: [confirm.n, true] })); setConfirm(null) }}>Confirm change</button>
         <button type="button" className="f27-btn" onClick={() => setConfirm(null)}>Keep {count}</button></div>}
-      <div><b>Maximum capacity: {max}</b> <small className="f27-muted">{count} × {CAPACITY_PER_ALLIANCE} places</small>
-        <div className="f27-capbar" role="img" aria-label={perAlliance.map(x => `${x.a} ${x.n} of ${CAPACITY_PER_ALLIANCE}`).join(', ')}>
-          {perAlliance.map(x => <span key={x.a} title={`${x.a}: ${x.n}/${CAPACITY_PER_ALLIANCE}`}><i style={{ width: `${Math.min(100, 100 * x.n / CAPACITY_PER_ALLIANCE)}%` }}/><em>{x.a} {x.n}/{CAPACITY_PER_ALLIANCE}</em></span>)}</div></div>
-      <div className="f27-weights">
-        <div><NumberField id="req-participants" label="Target participants" value={e.targetParticipants} min={1} max={max} hint={`Includes rally leaders. ${shortlisted} shortlisted now.`} onCommit={n => act('setEvent', { targetParticipants: n })}/>
-          <button type="button" className="f27-btn f27-quiet" disabled={e.targetParticipants === max} onClick={() => act('setEvent', { targetParticipants: max })}>Use maximum ({max})</button></div>
-        <NumberField id="req-leaders" label="Rally leaders" value={e.targetLeaders} min={0} max={e.targetParticipants} hint="Counted within the participants." onCommit={n => act('setEvent', { targetLeaders: n })}/>
-        <NumberField id="req-norah" label="Norah L5 joiners" value={e.minNorah} min={0} max={e.targetParticipants} hint="Counted within the participants, never twice." onCommit={n => act('setEvent', { minNorah: n })}/>
+      <div className="f27-capcard" role="group" aria-label={`Maximum roster capacity ${max}`}>
+        <span className="f27-muted">Maximum roster capacity</span>
+        <div className="f27-capnum"><b>{max}</b><span>players</span><em>{count} × {CAPACITY_PER_ALLIANCE} players</em></div>
+        <div className="f27-capbars" style={{ gridTemplateColumns: `repeat(${count}, 1fr)` }}>
+          {perAlliance.map(x => <div key={x.a}><i title={`${x.a}: ${x.n} of ${CAPACITY_PER_ALLIANCE} placed`}/><span>{CAPACITY_PER_ALLIANCE}</span>{x.n > 0 && <small>{x.a} · {x.n} placed</small>}</div>)}</div>
+      </div>
+      <NumberField id="req-participants" label="Target participants" value={e.targetParticipants} min={1} max={max} hint={`Includes rally leaders. ${shortlisted} shortlisted now.`} onCommit={n => act('setEvent', { targetParticipants: n })}
+        action={<button type="button" className="f27-pillbtn" disabled={e.targetParticipants === max} onClick={() => act('setEvent', { targetParticipants: max })}>Use maximum<span className="f27-sr"> ({max})</span></button>}/>
+      <div className="f27-two">
+        <NumberField id="req-leaders" label="Rally leaders" value={e.targetLeaders} min={0} max={e.targetParticipants} hint="Included in roster" onCommit={n => act('setEvent', { targetLeaders: n })}/>
+        <NumberField id="req-norah" label="Norah L5 joiners" value={e.minNorah} min={0} max={e.targetParticipants} hint="Minimum required" onCommit={n => act('setEvent', { minNorah: n })}/>
       </div>
       {impossible.map(t => <p key={t} role="alert" className="f27-error">{t}</p>)}
     </div>}
   </section>
 }
+
+function Chev({ up }) { return <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d={up ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg> }
 
 function Scoring({ plan, act, say }) {
   const [editing, setEditing] = useState(false)
@@ -87,21 +93,22 @@ function Scoring({ plan, act, say }) {
   const save = () => {
     if (act('setWeights', draft.weights, { meat: parseAmount(draft.meat), wood: parseAmount(draft.wood) })) { setEditing(false); say('Scoring saved. Scores updated; your manual choices were not changed.') }
   }
-  return <section className="f27-card" aria-label="Selection scoring">
-    <header className="f27-actions" style={{ justifyContent: 'space-between' }}><h3>Selection scoring</h3>
-      {!editing && <button type="button" className="f27-btn f27-quiet" onClick={start}>Edit weights</button>}</header>
+  return <section className="f27-sec" aria-label="Selection scoring">
+    <header className="f27-sechead"><h3>Selection scoring</h3>
+      {!editing && <button type="button" className="f27-textbtn" onClick={start}>Edit weights</button>}</header>
+    <p className="f27-muted">How applicants are evaluated and ranked.</p>
     <div className="f27-wbar" role="img" aria-label={METRICS.map(m => `${LABELS[m.key]} ${pct[m.key]}%`).join(', ')}>
       {METRICS.map((m, i) => <span key={m.key} className={`f27-w${i}`} style={{ flexGrow: Math.max(pct[m.key], 0.0001) }}/>)}</div>
-    <ul className="f27-wlegend">{METRICS.map((m, i) => <li key={m.key}><i className={`f27-w${i}`} aria-hidden="true"/>{LABELS[m.key]} <b>{pct[m.key]}%</b></li>)}</ul>
+    <ul className="f27-wlegend">{METRICS.map((m, i) => <li key={m.key}><i className={`f27-w${i}`} aria-hidden="true"/><span>{LABELS[m.key]}</span><b>{pct[m.key]}%</b></li>)}</ul>
     <p className="f27-muted"><small>Healing targets: {amount(plan.healingTargets.meat)} meat · {amount(plan.healingTargets.wood)} wood. Strategic qualifications (leader suitability, Norah, voice, troop qualifications) are shown separately and never weighted.</small></p>
-    {editing && draft && <div style={{ display: 'grid', gap: 12 }}>
+    {editing && draft && <div className="f27-stack">
       <div className="f27-weights">
-        {METRICS.map(m => <label key={m.key}>{LABELS[m.key]}{preview && <b style={{ color: 'var(--gold)' }}> {preview[m.key]}%</b>}
+        {METRICS.map(m => <label key={m.key} className="f27-pillfield">{LABELS[m.key]}{preview && <b style={{ color: 'var(--gold)' }}> {preview[m.key]}%</b>}
           <input type="number" min="0" step="1" inputMode="numeric" value={draft.weights[m.key]} aria-describedby={`w-${m.key}`}
             onChange={e => setDraft(d => ({ ...d, weights: { ...d.weights, [m.key]: e.target.value === '' ? '' : Number(e.target.value) } }))}/><small id={`w-${m.key}`}>{m.help}</small></label>)}
       </div>
       <div className="f27-weights">
-        {['meat', 'wood'].map(k => <label key={k}>{k === 'meat' ? 'Meat' : 'Wood'} target<input type="text" inputMode="decimal" value={draft[k]} onChange={e => setDraft(d => ({ ...d, [k]: e.target.value }))}/>
+        {['meat', 'wood'].map(k => <label key={k} className="f27-pillfield">{k === 'meat' ? 'Meat' : 'Wood'} target<input type="text" inputMode="decimal" value={draft[k]} onChange={e => setDraft(d => ({ ...d, [k]: e.target.value }))}/>
           <small>Use M or B, like 500M. A scoring threshold, not an entry rule. Above target earns no bonus.</small></label>)}
       </div>
       <p className="f27-muted"><small>Only the proportions matter. Lab score and rank are never both counted. Missing details add nothing and are never treated as zero.</small></p>
@@ -119,7 +126,7 @@ function Breakdown({ player, score, plan }) {
   const detail = healingDetail(player, plan.healingTargets)
   const row = c => <div key={c.key} className="f27-brow">
     <div><span>{LABELS[c.key]}</span><b>{c.missing ? 'incomplete' : `${fixed1(c.points ?? 0)}/${fixed1(c.weight * 100)}`}</b></div>
-    <span className="f27-bar-track"><span className={`f27-bar-fill ${c.key === 'healing' ? 'f27-fill-gold' : 'f27-fill-green'}`} style={{ width: `${c.value ?? 0}%`, opacity: c.missing ? 0.25 : 1 }}/></span>
+    <span className="f27-bar-track"><span className={`f27-bar-fill f27-w${METRICS.findIndex(m => m.key === c.key)}`} style={{ width: `${c.value ?? 0}%`, opacity: c.missing ? 0.25 : 1 }}/></span>
     {c.key === 'healing' && <ul className="f27-hdetail">
       {['meat', 'wood'].map(k => <li key={k}>{k === 'meat' ? 'Meat' : 'Wood'} · {amount(detail[k].amount)} / {amount(plan.healingTargets[k])} <b>{detail[k].attainment == null ? '—' : `${Math.round(detail[k].attainment * 100)}%`}</b></li>)}
       <li className={detail.complete ? 'f27-muted' : 'f27-warn'}>{detail.complete
@@ -131,6 +138,11 @@ function Breakdown({ player, score, plan }) {
     <small className="f27-muted">Evidence covers {Math.round(score.coverage * 100)}% of the weighting; best case {fixed1(score.ceiling)}.</small></div>
 }
 
+const Person = () => <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.7"/><path d="M5 20c.6-3.7 3.4-5.6 7-5.6s6.4 1.9 7 5.6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg>
+const Spark = () => <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 4l1.6 4.4L16 10l-4.4 1.6L10 16l-1.6-4.4L4 10l4.4-1.6zM18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/></svg>
+const Headset = () => <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/></svg>
+const Check = () => <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M8.2 12.3l2.6 2.6 5-5.4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
+
 function Applicant({ player, plan, score, status, derived, objective, onStatus, onLock, locked, onLeader, selected, onSelect, expanded, onExpand, reasons }) {
   const av = availabilityText(player, plan.event.battle)
   const tiers = [['INF', player.troops?.infantry], ['LAN', player.troops?.lancer], ['MM', player.troops?.marksman]]
@@ -138,26 +150,29 @@ function Applicant({ player, plan, score, status, derived, objective, onStatus, 
   const hid = `bd-${player.id}`
   return <article className={`f27-acard${selected ? ' is-selected' : ''}`} data-player={player.id} data-status={status}>
     <div className="f27-acard-top">
-      <label className="f27-pick"><input type="checkbox" checked={selected} onChange={onSelect} aria-label={`Select ${player.username}`}/></label>
-      <span className="f27-avatar" aria-hidden="true">{(player.username || '?')[0].toUpperCase()}</span>
+      <span className="f27-avatar f27-avatar-lg" aria-hidden="true"><Person/></span>
       <div className="f27-aname"><b>{player.username}{locked ? ' 🔒' : ''}</b><small>{[player.homeAlliance, objective ? `Leads ${objective.name}` : player.potentialLeader ? 'Rally leader candidate' : null].filter(Boolean).join(' · ') || 'No alliance given'}</small></div>
       <div className="f27-ascore" aria-label={`Suitability ${fixed1(score.score)} out of 100`}><b>{Math.round(score.score)}</b><i>/100</i><small>Suitability{!score.comparable ? ' · limited data' : ''}</small></div>
     </div>
     <dl className="f27-agrid">
       <div><dt>Lab rank</dt><dd>{player.labRank != null ? `#${player.labRank}` : player.labScore != null ? `Score ${player.labScore}` : 'not shared'}</dd></div>
       <div><dt>City power</dt><dd>{player.cityPower == null ? 'not shared' : formatAmount(player.cityPower)}</dd></div>
-      <div><dt>Availability</dt><dd className={av.kind === 'full' ? 'f27-ok' : ''}>{av.text}</dd></div>
-      <div><dt>Healing resources</dt><dd className={detail.complete ? '' : 'f27-warn'}>🥩 {amount(player.meat)} · 🪵 {amount(player.wood)}</dd></div>
+      <div><dt>Availability</dt><dd className={av.kind === 'full' ? 'f27-ok' : av.kind === 'partial' ? 'f27-gold' : 'f27-warn'}>{av.text}</dd></div>
+      <div><dt>Healing resources</dt><dd className={detail.complete ? 'f27-res' : 'f27-warn f27-res'}><span>🥩 {amount(player.meat)}</span><span>🪵 {amount(player.wood)}</span></dd></div>
     </dl>
-    <div className="f27-card-line">{tiers.map(([k, t]) => <Chip key={k} kind={isHelios(t) ? 'info' : 'plain'}>{isHelios(t) ? `Helios ${k}` : `${t ?? '—'} ${k}`}</Chip>)}</div>
+    <div className="f27-tierchips">{tiers.map(([k, t]) => isHelios(t) ? <span key={k} className="f27-tchip is-helios"><Spark/> Helios {k}</span> : <span key={k} className="f27-tchip">{t ?? '—'} {k}</span>)}</div>
     <p className="f27-quals">{player.norahL5 === true ? <span className="f27-ok">Norah L5</span> : player.norahL5 === false ? <span>No Norah L5</span> : <span className="f27-warn">Norah not confirmed</span>}
-      {' '}<span>{player.voice === true ? '🎧 Voice chat' : player.voice === false ? 'No voice chat' : 'Voice not told'}</span></p>
-    <button type="button" className="f27-bdtoggle" aria-expanded={expanded} aria-controls={hid} onClick={onExpand}>Score breakdown <span aria-hidden="true">{expanded ? '⌃' : '⌄'}</span></button>
-    {expanded && <div id={hid}><Breakdown player={player} score={score} plan={plan}/>{reasons.length > 0 && <ul className="f27-muted" style={{ paddingLeft: 18 }}>{reasons.map(r => <li key={r}>{r}</li>)}</ul>}</div>}
-    <div className="f27-actions f27-acard-actions">
+      {player.voice === true ? <span><Headset/> Voice chat</span> : <span>{player.voice === false ? 'No voice chat' : 'Voice not told'}</span>}
+      {av.kind === 'full' && <span className="f27-ok"><Check/> Full battle</span>}</p>
+    <div className="f27-acard-div">
+      <button type="button" className="f27-bdtoggle" aria-expanded={expanded} aria-controls={hid} onClick={onExpand}>Score breakdown <Chev up={expanded}/></button>
+      {expanded && <div id={hid}><Breakdown player={player} score={score} plan={plan}/>{reasons.length > 0 && <p className="f27-muted f27-why">{reasons.join(' ')}</p>}</div>}
+    </div>
+    <div className="f27-acard-actions">
       <label>Status<select value={status} onChange={ev => onStatus(ev.target.value)} aria-label={`Status for ${player.username}`}>{STATUSES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
       {status === 'shortlisted' && <label>Rally leader<select value={objective?.id ?? ''} onChange={ev => onLeader(ev.target.value)} aria-label={`Rally leader job for ${player.username}`}>
         <option value="">Not a rally leader</option>{plan.objectives.map(o => <option key={o.id} value={o.id}>Leads {o.name}</option>)}</select></label>}
+      <label className="f27-pick"><input type="checkbox" checked={selected} onChange={onSelect} aria-label={`Select ${player.username}`}/> Select</label>
       <button type="button" className="f27-lock" aria-pressed={locked} onClick={onLock}>{locked ? '🔒 Locked' : 'Lock'}</button>
     </div>
   </article>
@@ -258,25 +273,24 @@ export function Selection({ stage }) {
     { text: `Within capacity (${sel.participants.length}/${max})`, met: sel.participants.length <= max },
   ]
   const ready = criteria.every(c => c.met)
-  const next = <button type="button" className="f27-btn f27-primary" onClick={() => open('teams')}>Continue to Teams →</button>
+  const next = <button type="button" className="f27-cta2 f27-primary" onClick={() => open('teams')}><span>Continue to Teams</span><span aria-hidden="true">→</span></button>
   const scoresList = sel.participants.map(id => scores.get(id)?.score).filter(x => x != null)
   const topRef = useRef(null)
 
-  return <Page id="selection" stageNumber={2} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={null} criteria={null}>
+  return <Page id="selection" stageNumber={2} status={stage.status === 'done' ? 'Done' : undefined} mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading} primary={null} criteria={null} hideUndo>
     <RosterRequirements plan={plan} act={act} actFn={actFn} reduce={reduce} derived={derived}/>
     <Scoring plan={plan} act={act} say={say}/>
-    <section className="f27-hstats f27-sstats" aria-label="Roster progress">
-      {[['Applicants', counts.all, null], ['Shortlisted', sel.participants.length, e.targetParticipants], ['Rally leaders confirmed', confirmedLeaders, leaderNeed], ['Norah L5', summary.norah, e.minNorah]].map(([label, v, t]) =>
-        <div key={label}><b className={t != null && v >= t ? 'is-met' : ''}>{v}{t != null && <i>/{t}</i>}</b><span>{label}</span></div>)}
+    <section className="f27-sec" aria-label="Roster progress"><h3>Roster progress</h3>
+      <div className="f27-prog">{[['Applicants', counts.all, null], ['Shortlisted', sel.participants.length, e.targetParticipants], ['Confirmed rally leaders', confirmedLeaders, leaderNeed], ['Norah L5', summary.norah, e.minNorah]].map(([label, v, t]) =>
+        <div key={label}><b className={t != null && v >= t ? 'is-met' : ''}>{v}</b>{t != null && <i>/{t}</i>}<span>{label}</span></div>)}</div>
+      {stale && <div className="f27-banner" role="status"><span><b>Requirements or scoring changed.</b> The recommendation below used the old ones. Your manual and approved choices were not touched.</span><button type="button" className="f27-btn" onClick={askRecommend}>Recommend again</button></div>}
+      <button type="button" className="f27-cta2 f27-primary" onClick={askRecommend}><Spark/><span>{hasList ? 'Recommend again' : 'Recommend shortlist'}</span><span aria-hidden="true">→</span></button>
+      <p className="f27-muted">Recommendations must be reviewed before approval.</p>
+      {!hasList && feasibility.length > 0 && <ul className="f27-warnlist" aria-label="Before recommending">{feasibility.map(t => <li key={t}>{t}</li>)}</ul>}
+      {confirmRegen && <div className="f27-banner" role="alertdialog" aria-label="Confirm new recommendation"><span>This replaces the current recommendation. Players you set yourself ({sel.kept.length} kept, {sel.excluded.length} rejected) and locked players are kept as they are. Nothing is approved or rejected automatically.</span>
+        <button type="button" className="f27-btn f27-primary" onClick={recommend}>Recommend again</button><button type="button" className="f27-btn" onClick={() => setConfirmRegen(false)}>Cancel</button></div>}
     </section>
-    {stale && <div className="f27-banner" role="status"><span><b>Requirements or scoring changed.</b> The recommendation below used the old ones. Your manual and approved choices were not touched.</span><button type="button" className="f27-btn" onClick={askRecommend}>Recommend again</button></div>}
-    <div className="f27-actions" style={{ alignItems: 'center' }}>
-      <button type="button" className="f27-btn f27-primary" onClick={askRecommend}>{hasList ? 'Recommend again' : 'Recommend shortlist'}</button>
-      <small className="f27-muted">Recommendations must be reviewed before approval.</small></div>
-    {!hasList && feasibility.length > 0 && <ul className="f27-warnlist" aria-label="Before recommending">{feasibility.map(t => <li key={t}>{t}</li>)}</ul>}
-    {confirmRegen && <div className="f27-banner" role="alertdialog" aria-label="Confirm new recommendation"><span>This replaces the current recommendation. Players you set yourself ({sel.kept.length} kept, {sel.excluded.length} rejected) and locked players are kept as they are. Nothing is approved or rejected automatically.</span>
-      <button type="button" className="f27-btn f27-primary" onClick={recommend}>Recommend again</button><button type="button" className="f27-btn" onClick={() => setConfirmRegen(false)}>Cancel</button></div>}
-    {hasList && <section className="f27-card" aria-label="Roster assessment"><h3>Roster assessment</h3>
+    {hasList && <section className="f27-sec" aria-label="Roster assessment"><h3>Roster assessment</h3>
       <ul className="f27-assess">
         <li><b>{sel.participants.length}</b> shortlisted of {e.targetParticipants} · capacity {sel.participants.length}/{max}</li>
         {scoresList.length > 0 && <li>Suitability average <b>{fixed1(scoresList.reduce((a, b) => a + b, 0) / scoresList.length)}</b> · range {fixed1(Math.min(...scoresList))}–{fixed1(Math.max(...scoresList))}</li>}
@@ -285,23 +299,23 @@ export function Selection({ stage }) {
         {Object.values(sel.reasons).flat().filter(r => r.startsWith('Chosen over')).slice(0, 3).map(r => <li key={r} className="f27-muted">Compromise: {r}</li>)}
       </ul></section>}
 
-    <div className="f27-seg" role="group" aria-label="Registration view">
+    <div className="f27-viewtabs" role="group" aria-label="Registration view">
       <button type="button" aria-pressed={view === 'applicants'} onClick={() => setView('applicants')}>Applicants</button>
       <button type="button" aria-pressed={view === 'leaders'} onClick={() => setView('leaders')}>Rally leaders {confirmedLeaders}</button>
     </div>
     {view === 'leaders' && <Objectives stage={stage} embedded/>}
-    <section aria-label="Applicants" className="f27-list" hidden={view !== 'applicants'} ref={topRef}>
-      <div className="f27-actions" style={{ justifyContent: 'space-between', alignItems: 'center' }}><h3>Applicants</h3>
-        <span><button type="button" className="f27-btn f27-quiet" disabled={!canUndo} onClick={undo}>Undo</button><button type="button" className="f27-btn f27-quiet" disabled={!canRedo} onClick={redo}>Redo</button></span></div>
-      <div className="f27-seg" role="group" aria-label="Show applicants">
+    <section aria-label="Applicants" className="f27-sec f27-list" hidden={view !== 'applicants'} ref={topRef}>
+      <div className="f27-sechead"><h3>Applicants</h3>
+        <span className="f27-undopair"><button type="button" className="f27-pillbtn f27-undo2" disabled={!canUndo} onClick={undo}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -3)" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg> Undo</button><button type="button" className="f27-iconbtn" disabled={!canRedo} onClick={redo} aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0 0 12" transform="translate(0 -3)" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg></button></span></div>
+      <div className="f27-tabs" role="group" aria-label="Show applicants">
         {[['all', 'All'], ['shortlisted', 'Shortlisted'], ['waitlisted', 'Waitlisted'], ['rejected', 'Rejected']].map(([k, label]) => <button key={k} type="button" aria-pressed={nav === k} onClick={() => setNav(k)}>{label} {counts[k]}</button>)}
       </div>
       <div className="f27-searchrow">
         <input type="search" value={query} placeholder="Search players or alliances" aria-label="Search players or alliances" onChange={ev => setQuery(ev.target.value)}/>
-        <button type="button" className="f27-btn" aria-expanded={showFilters} aria-controls="f27-filterpanel" onClick={() => setShowFilters(v => !v)}>Filters{activeFilters.length ? ` · ${activeFilters.length}` : ''}</button>
+        <button type="button" className="f27-pillbtn f27-filterbtn" aria-expanded={showFilters} aria-controls="f27-filterpanel" onClick={() => setShowFilters(v => !v)}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg><span className="f27-sr">Filters</span>{activeFilters.length > 0 && <b className="f27-badge">{activeFilters.length}</b>}</button>
       </div>
-      <label className="f27-sortrow">Sort by<select value={sort} onChange={ev => setSort(ev.target.value)}>{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-      {showFilters && <div id="f27-filterpanel" className="f27-card f27-filterpanel">
+      <label className="f27-sortrow"><span className="f27-sr">Sort by</span><select value={sort} onChange={ev => setSort(ev.target.value)}>{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+      {showFilters && <div id="f27-filterpanel" className="f27-filterpanel">
         {[['unreviewed', `Unreviewed (${counts.unreviewed})`], ['potential', 'Potential rally leaders'], ['confirmed', 'Confirmed rally leaders'], ['norah', 'Norah L5'], ['helios', 'Helios troops'], ['full', 'Full battle'], ['missing', 'Missing information']].map(([k, l]) =>
           <label key={k} className="f27-check"><input type="checkbox" checked={filters[k]} onChange={ev => setFilters(f => ({ ...f, [k]: ev.target.checked }))}/>{l}</label>)}
         <label>Alliance<select value={filters.alliance} onChange={ev => setFilters(f => ({ ...f, alliance: ev.target.value }))}><option value="">Any</option>{alliancesAvailable.map(a => <option key={a}>{a}</option>)}</select></label>
@@ -321,11 +335,11 @@ export function Selection({ stage }) {
       {visible.length > limit && <button type="button" className="f27-btn" onClick={() => setLimit(l => l + 30)}>Show 30 more ({visible.length - limit} left)</button>}
     </section>
 
-    <section className="f27-card" aria-label="Complete registration"><h3>Complete registration</h3>
+    <section className="f27-sec" aria-label="Complete registration"><h3>Complete registration</h3>
       <ul className="f27-criteria-list">{criteria.map(c => <li key={c.text} data-met={c.met}><span aria-hidden="true">{c.met ? '✓' : '○'}</span> {c.text}<span className="f27-sr"> {c.met ? 'done' : 'not yet'}</span></li>)}</ul>
       <div className="f27-actions">
         {!sel.approved
-          ? <button type="button" className="f27-btn f27-primary" disabled={!ready} onClick={() => act('approveSelection') && say('Roster approved.')}>Approve roster</button>
+          ? <button type="button" className="f27-cta2 f27-primary" disabled={!ready} onClick={() => act('approveSelection') && say('Roster approved.')}><span>Approve roster</span><span aria-hidden="true">→</span></button>
           : next}
         {!sel.approved && !ready && <small className="f27-muted">Meet every requirement above to approve. An empty waitlist never blocks approval.</small>}
         {sel.approved && <small className="f27-muted">Roster approved. Changing a status, target or alliance count asks for approval again; teams are kept and marked for review.</small>}
