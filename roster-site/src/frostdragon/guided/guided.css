@@ -437,3 +437,4 @@ body.f27-dragging *{cursor:grabbing!important}
 .f27-acard-actions select{min-height:44px}
 .f27-bulk{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));background:var(--card2);padding:10px;border-radius:14px;z-index:5}
 .f27-criteria-list{list-style:none;padding:0;display:grid;gap:8px}.f27-criteria-list [data-met=true] span:first-child{color:var(--ok)}
+.f27-req .f27-weights{align-items:start}

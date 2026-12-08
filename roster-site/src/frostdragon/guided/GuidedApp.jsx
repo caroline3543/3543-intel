@@ -110,10 +110,10 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
 
   // Every change goes through here: invalid changes explain themselves and change nothing.
   const act = useCallback((type, ...args) => {
-    try { setHistory(applyToHistory(histRef.current, { type, args })); return true } catch (e) { say(e.message, 'error'); return false }
+    try { const h = applyToHistory(histRef.current, { type, args }); histRef.current = h; setHistory(h); return true } catch (e) { say(e.message, 'error'); return false }
   }, [say])
   const actFn = useCallback((fn, message) => {
-    try { setHistory(applyToHistory(histRef.current, { type: 'fn', args: [fn] })); if (message) say(message, 'ok', true); return true } catch (e) { say(e.message, 'error'); return false }
+    try { const h = applyToHistory(histRef.current, { type: 'fn', args: [fn] }); histRef.current = h; setHistory(h); if (message) say(message, 'ok', true); return true } catch (e) { say(e.message, 'error'); return false }
   }, [say])
 
   const open = useCallback(id => { setReading(false); setView(id); window.scrollTo(0, 0) }, [])

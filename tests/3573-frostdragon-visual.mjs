@@ -43,7 +43,7 @@ for (const [label, w, h] of VIEWS) {
   await page.uncheck('label:has-text("Personal points") input'); await shot('00-strategy-empty-invalid')
   await page.click('button.f27-chip:has-text("Capital + spires")'); await page.waitForTimeout(100)
   await page.click('button:has-text("Confirm battle strategy")')
-  await page.click('button:has-text("Recommend shortlist")'); await page.click('button:has-text("Approve joiners and reserves")')
+  await page.click('button:has-text("Recommend shortlist")'); await page.waitForSelector('[aria-label="Roster assessment"]')
   await shot('01-registration'); await gates('Registration')
   await page.click('.f27-nav button:has-text("Overview")'); await shot('overview-after-roster'); await gates('Overview'); await page.click('.f27-cta')
   await tab('Registration').click(); await page.click('.f27-seg button:has-text("Rally leaders")'); await page.click('button:has-text("Suggest leaders")'); await page.waitForSelector('text=Why these leaders')
