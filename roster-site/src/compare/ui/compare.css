@@ -128,3 +128,31 @@
 @container cmp (max-width:480px){
  .cmp-chart{padding-left:28px}.cmp-collabel{font-size:11.5px}.cmp-bars>span{max-width:16px}.cmp-big{font-size:23px}
 }
+/* Fidelity pass: header, toolbar, source chips, shortcut links, slim power bars */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cmp-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cmp-title h2{margin:0}.cmp-title p{margin:2px 0 0}
+.cmp-chips{display:flex;flex-wrap:wrap;gap:8px 10px;margin:12px 0 4px}
+.cmp-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--sel);border-radius:999px;padding:4px 12px;min-width:0;max-width:100%;background:var(--surface)}
+.cmp-chip small{color:var(--muted)}
+.cmp-fresh{margin:6px 0 0;font-size:13px}.cmp-fresh summary{cursor:pointer;color:var(--muted)}
+.cmp-nav a{font-size:14px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:10px 6px;display:inline-block}
+.cmp-nav{gap:2px 10px}
+.cmp-power{margin:12px 0}
+.cmp-power .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.cmp-track.thin{height:8px;margin:5px 0}
+.cmp-col{border-color:transparent!important}
+.cmp-col[aria-pressed=true]{border-color:transparent!important;background:rgba(48,68,89,.35)}
+.cmp-bars>span{max-width:34px}
+.cmp-sub h3{font-size:16px;margin:14px 0 8px}
+.cmp-tile .sr{position:absolute}
+/* Fidelity: open chart, band highlight, large axis labels */
+.cmp .cmp-col{background:none!important;border:0!important;box-shadow:none;border-radius:0}
+.cmp .cmp-col[aria-pressed=true]{background:rgba(120,150,190,.12)!important}
+.cmp-axis i span{font-size:15px;top:-11px;width:30px;background:none}
+.cmp-collabel{font-size:15px}
+.cmp-axis i{border-color:rgba(131,184,165,.22)}
+.cmp-bars{gap:6px}.cmp-bars>span{max-width:30px}
+.cmp-chips2{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.cmp .cmp-chips2 button{min-height:44px;padding:6px 14px}
+.cmp details>summary{cursor:pointer;color:var(--gold)}

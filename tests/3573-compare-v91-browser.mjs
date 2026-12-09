@@ -48,14 +48,14 @@ const snap=async(page,name)=>{if(SHOTS)await page.screenshot({path:`${SHOTS}/${n
  await page.getByRole('button',{name:'Change alliances'}).click();
  await page.locator('dialog label.cmp-opt',{hasText:'HOT'}).click();
  await page.getByRole('button',{name:'Cancel'}).click();
- check(await page.locator('.cmp-source').count()===2,'cancelling a draft does not modify the comparison');
+ check(await page.locator('.cmp-chip').count()===2,'cancelling a draft does not modify the comparison');
  // Furnace
  const bins=await page.locator('.cmp-col .cmp-collabel').allInnerTexts();
  check(JSON.stringify(bins)===JSON.stringify(['Pre-FC','FC1–4','FC5','FC6','FC7','FC8']),'exactly six furnace categories');
  await page.locator('.cmp-col',{hasText:'FC8'}).click();
  check(await page.locator('.cmp-col[aria-pressed=true]').innerText().then(t=>t.includes('FC8')),'category selection highlights FC8');
- check(await page.getByRole('heading',{name:/FC8 · selected group/}).isVisible(),'selected category shows quantities');
- await page.getByText('Full furnace breakdown').click();
+ check(await page.getByRole('heading',{name:/FC8 · Roster distribution/}).isVisible(),'selected category shows quantities');
+ await page.getByText('Furnace breakdown').click();
  check(await page.locator('table caption',{hasText:'furnace level'}).isVisible(),'furnace breakdown table opens');
  // Helios
  check(await page.locator('[data-testid=helios-totals] .cmp-big').count()===2,'permanent Helios totals for each alliance');
@@ -98,7 +98,7 @@ const snap=async(page,name)=>{if(SHOTS)await page.screenshot({path:`${SHOTS}/${n
  await page.locator('nav[aria-label="Main navigation"] button[aria-label="Members"]').click();
  await page.locator('nav[aria-label="Main navigation"] button[aria-label="Compare"]').click();
  await page.waitForSelector('#cmp-furnace');
- check(await page.locator('.cmp-source').count()===2,'comparison preserved after navigating away');
+ check(await page.locator('.cmp-chip').count()===2,'comparison preserved after navigating away');
  // four sources via external lookup, max four
  await page.getByRole('button',{name:'Change alliances'}).click();
  await page.getByText('Find another alliance').click();
@@ -114,8 +114,8 @@ const snap=async(page,name)=>{if(SHOTS)await page.screenshot({path:`${SHOTS}/${n
  check(await page.locator('dialog input[type=checkbox]:checked').count()===4,'looked-up alliances are added to the draft until four are chosen');
  check(await page.locator('dialog input[type=checkbox]:not(:checked)').first().isDisabled(),'a fifth source cannot be chosen');
  await page.getByRole('button',{name:'Compare 4'}).click();await page.waitForSelector('#cmp-furnace');
- check(await page.locator('.cmp-source').count()===4,'four sources compared');
- check(await page.locator('.cmp-source',{hasText:'Current alliance · looked up'}).count()===2,'looked-up sources labelled as current alliances');
+ check(await page.locator('.cmp-chip').count()===4,'four sources compared');
+ check((await page.locator('.cmp-fresh summary').click(),await page.locator('.cmp-fresh div',{hasText:'Current alliance · looked up'}).count())===2,'looked-up sources labelled as current alliances');
  check(await page.getByText('No troop information recorded').count()>=2,'looked-up alliances show troop information as unknown, not zero');
  await snap(page,'four-1280');
  check(errors.length===0,'no console errors ('+errors.slice(0,2).join(' | ')+')');
@@ -127,7 +127,7 @@ const snap=async(page,name)=>{if(SHOTS)await page.screenshot({path:`${SHOTS}/${n
  await page.locator('nav[aria-label="Main navigation"] button[aria-label="Members"]').click();
  await page.getByRole('button',{name:/Compare \d loaded alliances/}).click();
  await page.waitForSelector('#cmp-furnace');
- check(await page.locator('.cmp-source').count()===2,'Members opens Compare with its alliances already chosen');
+ check(await page.locator('.cmp-chip').count()===2,'Members opens Compare with its alliances already chosen');
  await ctx.close();
 }
 // 3. Responsive sweep, both sidebar states.

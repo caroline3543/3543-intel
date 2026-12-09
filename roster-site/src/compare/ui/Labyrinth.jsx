@@ -25,15 +25,15 @@ export function Labyrinth({rows,labWarnings,uiState,setUi}){
  const view=uiState.labView;
  const ranking=useMemo(()=>combinedRanking(rows.map(r=>({source:r.source.short,entries:r.lab.all}))),[rows]);
  const statusText=r=>r.lab.status==='verified'?'Verified top 10':r.lab.status==='partial'?r.lab.available+' of '+TOP+' scores available · positions '+(r.lab.available+1)+'–'+TOP+' unavailable':'No individual scores available';
- return <section id="cmp-lab" className="cmp-sec" aria-labelledby="cmp-lab-h">
+ return <section id="cmp-lab" className="cmp-sec" aria-labelledby="cmp-lab-h" tabIndex={-1}>
   <header><h2 id="cmp-lab-h">Top 10 Labyrinth</h2>
    <div className="seg" role="group" aria-label="Labyrinth view">{[['side','Side by side'],['all','All ranked'],['chart','Chart']].map(([id,t])=><button type="button" key={id} aria-pressed={view===id} onClick={()=>setUi({labView:id})}>{t}</button>)}</div></header>
   {labWarnings.map((w,i)=><div className="cmp-notice" key={i} role="note">{w}</div>)}
   {view==='side'&&<div className="cmp-scroll cmp-sticky cmp-lab" tabIndex={0} role="region" aria-label="Top 10 Labyrinth scores, scrollable"><table>
    <caption>Highest verified individual scores in each selected roster. Scores are exact.</caption>
-   <thead><tr><th scope="col">Rank</th>{rows.map((r,i)=><th scope="col" key={r.source.id}><Id source={r.source} i={i}/></th>)}</tr></thead>
+   <thead><tr><th scope="col"><span aria-hidden="true">#</span><span className="sr">Rank</span></th>{rows.map((r,i)=><th scope="col" key={r.source.id}><Id source={r.source} i={i}/></th>)}</tr></thead>
    <tbody>{Array.from({length:TOP},(_,p)=><tr key={p}><th scope="row" style={{fontWeight:500,color:'var(--text)'}}>{p+1}</th>{rows.map(r=>{const e=r.lab.positions[p];
-    return e?<td key={r.source.id}><span className="who" title={e.name}>{e.name}</span><b>{exactNumber(e.score)}</b></td>:<td key={r.source.id} className="na">Unavailable</td>;})}</tr>)}</tbody></table></div>}
+    return e?<td key={r.source.id}><span className="who" title={e.name}>{e.name}</span><b>{exactNumber(e.score)}</b></td>:<td key={r.source.id} className="na"><span className="who">Unavailable</span>—</td>;})}</tr>)}</tbody></table></div>}
   {view==='all'&&<div className="cmp-scroll cmp-sticky cmp-lab long" tabIndex={0} role="region" aria-label="All ranked Labyrinth scores, scrollable"><table>
    <caption>Every available individual score, once per player. If a player is in more than one selected roster, the highest score is ranked and the others are listed with their source and date.</caption>
    <thead><tr><th scope="col">Rank</th><th scope="col" style={{textAlign:'left'}}>Player</th><th scope="col">Score</th></tr></thead>
@@ -41,7 +41,7 @@ export function Labyrinth({rows,labWarnings,uiState,setUi}){
     <td style={{textAlign:'left'}}><b>{r.name}</b><small style={{display:'block'}}>{r.source} · {dateOnly(r.at)}</small>{r.others.map((o,i)=><small key={i} style={{display:'block',color:'var(--warn)'}}>Also in {o.source}: {exactNumber(o.score)} · {dateOnly(o.at)}</small>)}</td>
     <td><b>{exactNumber(r.score)}</b></td></tr>):<tr><td colSpan={3} className="na">No individual scores available.</td></tr>}</tbody></table></div>}
   {view==='chart'&&<LabChart rows={rows}/>}
-  <div style={{marginTop:10}}>{rows.map((r,i)=><div key={r.source.id}><small><Id source={r.source} i={i}/> · {statusText(r)}</small></div>)}</div>
-  <small className="muted" style={{display:'block',marginTop:6}}>Individual scores come from published state rankings, so a player outside the published list has no score here. Missing scores are never shown as zero.</small>
+  <p className="muted" style={{marginTop:8,fontSize:12.5}}>{rows.map(r=>r.source.short+': '+statusText(r)).join(' · ')}</p>
+  <details><summary>About these scores</summary><p className="muted">Individual scores come from published state rankings, so a player outside the published list has no score here. Missing scores are never shown as zero.</p></details>
  </section>;
 }

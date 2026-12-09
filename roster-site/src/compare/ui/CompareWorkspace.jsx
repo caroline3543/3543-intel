@@ -21,7 +21,7 @@ const memory={external:{},ui:{furnaceMode:'players',furnaceBin:4,helios:DEFAULT_
 const SECTIONS=[['cmp-furnace','Furnace'],['cmp-helios','Helios'],['cmp-power','City power'],['cmp-lab','Labyrinth']];
 const plain=e=>e?.status===429?'The game service is busy right now.':'The game service could not be reached.';
 
-export function CompareWorkspace({players=[],plan=null,request=mightpulseRequest}){
+export function CompareWorkspace({players=[],plan=null,request=mightpulseRequest,onStates=null}){
  const {api,store,ready,loadError}=useIntelligence();
  const sel=useSyncExternalStore(compareState.subscribe,compareState.get,compareState.get);
  const [ui,setUiState]=useState(memory.ui);
@@ -91,27 +91,36 @@ export function CompareWorkspace({players=[],plan=null,request=mightpulseRequest
  return <div className="cmp" data-testid="compare-workspace">
   {!sel.persisted&&<div className="cmp-notice" role="status">This device can’t remember your comparison. It will stay while this page is open.</div>}
   {loadError&&!ready&&<div className="cmp-notice error" role="alert">Saved intelligence could not be opened, so tracked alliances and saved teams are not available. Our alliances still work.</div>}
-  {!resolved.length||resolved.length<MIN_SOURCES&&!usable.length?<EmptyState onChoose={()=>openPicker(sel.ids)} recents={sel.recents} onRecent={ids=>apply(ids)} names={id=>[...catalogue.own,...catalogue.tracked,...catalogue.saved].find(s=>s.id===id)?.label||id}/>:<>
-   <div className="cmp-bar">
+  <div className="cmp-title">
+   <div><h2>Compare</h2><p className="muted">Compare alliance and battle team strength.</p></div>
+   {analysis&&<button type="button" className="gold" onClick={()=>setSharing(true)}>Share report</button>}
+  </div>
+  <div className="cmp-bar">
+   {onStates&&<button type="button" aria-pressed="false" onClick={onStates}>States</button>}
+   <button type="button" aria-pressed="true" aria-current="page" disabled>Alliances</button>
+   {resolved.length>=MIN_SOURCES&&<>
     <button type="button" onClick={()=>openPicker(sel.ids)}>Change alliances</button>
     <button type="button" onClick={refresh} disabled={busy||!refreshable} aria-busy={busy} title={refreshable?undefined:'Our alliances refresh from Members, and saved teams do not change.'}>{busy?'Refreshing…':'Refresh data'}</button>
-    <button type="button" className="gold" onClick={()=>setSharing(true)} disabled={usable.length<MIN_SOURCES}>Share report</button>
-   </div>
+   </>}
+  </div>
+  {resolved.length<MIN_SOURCES?<EmptyState onChoose={()=>openPicker(sel.ids)} recents={sel.recents} onRecent={ids=>apply(ids)} names={id=>[...catalogue.own,...catalogue.tracked,...catalogue.saved].find(s=>s.id===id)?.label||id}/>:<>
    {busy&&<div role="status" aria-live="polite"><small>Refreshing data. This can take a few seconds.</small><div className="cmp-progress"><i/></div></div>}
    {outcome&&<Outcome outcome={outcome} onRetry={refresh} busy={busy}/>}
-   <div className="cmp-sources" aria-label="Selected alliances">{resolved.map((s,i)=><div className="cmp-source" style={slotStyle(i)} key={s.id}>
-    <Id source={s} i={i}/><div><span className={'kind'+(s.current?' current':'')}>{s.kindLabel}</span></div>
-    <small>State {s.state||'unknown'} · <b className="num">{s.rosterSize}</b> {s.rosterSize===1?'player':'players'}</small>
-    {s.subtitle&&<small>{s.subtitle}</small>}
-    <small>{freshnessText(s)}</small>
-    {s.association&&<small>Saved membership unchanged · {s.association.elsewhere} now in other alliances</small>}
-    {s.duplicates>0&&<small>{s.duplicates} duplicate entries combined</small>}
-    {s.missing&&<small className="cmp-flag">{s.note}</small>}
+   <div className="cmp-chips" aria-label="Selected alliances">{resolved.map((s,i)=><div className="cmp-chip" style={slotStyle(i)} key={s.id}>
+    <b><span className={'cmp-mark k'+(i%4)} aria-hidden="true"/>{s.short}{s.state&&!String(s.short).includes('S'+s.state)?' · S'+s.state:''}</b>
+    <small>{s.rosterSize} {s.rosterSize===1?'player':'players'} · {s.current?'Current alliance':s.kindLabel.split(' · ')[0]}</small>
    </div>)}</div>
+   <details className="cmp-fresh"><summary>Source dates and details</summary>
+    {resolved.map((s,i)=><div key={s.id} style={{margin:'8px 0'}}><Id source={s} i={i}/> <small>· {s.kindLabel}{s.subtitle?' · '+s.subtitle:''}</small>
+     <small style={{display:'block'}}>{freshnessText(s)}</small>
+     {s.association&&<small style={{display:'block'}}>Saved membership unchanged · {s.association.elsewhere} of {s.rosterSize} now in other alliances</small>}
+     {s.duplicates>0&&<small style={{display:'block'}}>{s.duplicates} duplicate entries combined</small>}
+     {s.missing&&<small className="cmp-flag" style={{display:'block'}}>{s.note}</small>}</div>)}
+   </details>
    {unavailable.length>0&&<div className="cmp-notice" role="status">{unavailable.map(s=>s.short||s.label).join(', ')} {unavailable.length===1?'is':'are'} not available and left out.{needsLookup.length?' Use Refresh data to look '+(needsLookup.length===1?'it':'them')+' up again.':' Use Change alliances to replace '+(unavailable.length===1?'it':'them')+'.'}</div>}
    {analysis?<>
     {(analysis.sizeNote||analysis.typeNote)&&<div className="cmp-notice" role="note">{[analysis.typeNote,analysis.sizeNote].filter(Boolean).join(' ')}</div>}
-    <nav className="cmp-nav" aria-label="Jump to section">{SECTIONS.map(([id,t])=><button type="button" key={id} onClick={()=>go(id)}>{t} ↓</button>)}</nav>
+    <nav className="cmp-nav" aria-label="Jump to section">{SECTIONS.map(([id,t])=><a href={'#'+id} key={id} onClick={e=>{e.preventDefault();go(id);}}>{t} ↓</a>)}</nav>
     <Furnace rows={analysis.rows} uiState={ui} setUi={setUi}/>
     <Helios rows={analysis.rows} uiState={ui} setUi={setUi}/>
     <Power rows={analysis.rows}/>

@@ -38,10 +38,12 @@ export function SvsComparison({players=[],plan=null,lastLabSummary=null,onLabSum
   setErrors(results.flatMap((r,i)=>r.status==='rejected'?[states[i]+': '+(r.reason?.message||'Could not load Labyrinth')]:[]));setBusy('');
  };
  return <section style={{padding:'12px 16px 35px',color:'#F2F7FD'}}>
-  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:14}}><div><h2 style={{fontSize:23,letterSpacing:'-.5px',margin:'0 0 3px'}}>Compare</h2><div style={{fontSize:12,color:'#A7BED4'}}>Battle intelligence</div></div><button style={{...btn,background:'transparent',border:0}} onClick={()=>setAboutData(v=>!v)}>ⓘ About data</button></div>
+  {mode==='state'&&<>
+ <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:14}}><div><h2 style={{fontSize:23,letterSpacing:'-.5px',margin:'0 0 3px'}}>Compare</h2><div style={{fontSize:12,color:'#A7BED4'}}>Battle intelligence</div></div><button style={{...btn,background:'transparent',border:0}} onClick={()=>setAboutData(v=>!v)}>ⓘ About data</button></div>
   {aboutData&&<div style={{...panel,fontSize:12,color:'#A8BFD5',lineHeight:1.5,marginBottom:12}}>Lab rankings show the published top 100, not every player. Alliance statistics use available roster records and exclude missing values. The chart shows Pre-FC through FC8. Lab results are saved after a successful lookup; refreshing does not modify Members or TAL.</div>}
   <div style={{background:'#15273A',borderRadius:14,padding:4,display:'grid',gridTemplateColumns:'1fr 1fr',gap:5,marginBottom:12}}>{[['state','States'],['alliances','Alliances']].map(([id,label])=><button key={id} aria-pressed={mode===id} onClick={()=>{setMode(id);setErrors([])}} style={{...btn,border:0,background:mode===id?'#416181':'transparent'}}>{label}</button>)}</div>
-  {mode==='alliances'&&<CompareWorkspace players={players} plan={plan}/>}
+  </>}
+ {mode==='alliances'&&<CompareWorkspace players={players} plan={plan} onStates={()=>setMode('state')}/>}
   {mode==='state'&&<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:9}}>
    {[0,1].map(i=><div key={i} style={{minWidth:0}}><label style={{color:i?'#EBC18A':'#89C4FF',fontSize:11,fontWeight:700}}>{i?'OPPONENT':'YOUR SIDE'}</label><input style={{...field,marginTop:7}} aria-label={i?'Opponent state':'Your state'} inputMode="numeric" placeholder="State ID" value={i?theirState:ourState} onChange={e=>i?setTheirState(e.target.value):setOurState(e.target.value)}/></div>)}
   </div>}
