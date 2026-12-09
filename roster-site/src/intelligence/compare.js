@@ -2,13 +2,14 @@ import {known,ms,furnaceRank,exactNumber} from './core.js';
 import {combinedMembers,isArchived} from './snapshots.js';
 import {labyrinth} from '../tal/labyrinth.js';
 import {plannedMemberIds} from '../../../src/services/talRosterService.js';
+import {troopProfile} from '../compare/troops.js';
 // Compare adapters. Each source becomes a flat list of members with exact values and
 // their observation times, so the existing Compare workspace can treat live alliances,
 // snapshots, combined snapshots, checkpoints and our own teams uniformly.
 // Own-team sources are READ-ONLY views of own-state records; nothing here writes back.
 
-const live=(store,f)=>{const l=store.players[f]?.latest||{};return {fid:f,name:l.name?.value||'Unknown',power:l.power?.value??null,powerAt:l.power?.at||null,lab:l.lab?.value.score??null,labAt:l.lab?.at||null,furnace:l.furnace?.value||null,troopPower:l.troop?.value?.power??null,observedAt:l.seenAt||null};};
-const cap=m=>({fid:m.fid,name:m.name,power:m.power??null,powerAt:m.powerAt||null,lab:m.lab?.score??null,labAt:m.lab?.at||null,furnace:m.furnace||null,troopPower:m.troopPower??null,observedAt:m.observedAt||null});
+const live=(store,f)=>{const p=store.players[f],l=p?.latest||{};return {fid:f,name:l.name?.value||'Unknown',power:l.power?.value??null,powerAt:l.power?.at||null,lab:l.lab?.value.score??null,labAt:l.lab?.at||null,labScope:l.lab?.value.scope||null,furnace:l.furnace?.value||null,troopPower:l.troop?.value?.power??null,troops:troopProfile(p?.manual?.troops),troopsAt:p?.manual?.troops?.updatedAt||null,observedAt:l.seenAt||null};};
+const cap=m=>({fid:m.fid,name:m.name,power:m.power??null,powerAt:m.powerAt||null,lab:m.lab?.score??null,labAt:m.lab?.at||null,labScope:m.lab?.scope||null,furnace:m.furnace||null,troopPower:m.troopPower??null,troops:troopProfile(m.troopTiers),troopsAt:m.troopTiers?.at||null,observedAt:m.observedAt||null});
 
 export function sourceMembers(store,src,{players=[],plan=null}={}){
  switch(src.type){
@@ -35,7 +36,7 @@ export function sourceMembers(store,src,{players=[],plan=null}={}){
    if(!team)return {label:'Team',members:[],kind:'own-team'};
    const ids=plannedMemberIds(team);
    const mem=players.filter(p=>ids.has(p.id)).map(p=>{const l=labyrinth(p);return {fid:String(p.fid||p.id),name:p.username||p.alias||'Unknown',power:known(p.power)?Number(p.power):known(p.providerStats?.power)?Number(p.providerStats.power):null,
-    lab:l.score,labAt:p.providerRankings?.labyrinth?.retrievedAt||null,furnace:p.furnaceLevel||null,troopPower:null,observedAt:p.providerRankings?.labyrinth?.retrievedAt||p.profileLastUpdated||null};});
+    lab:l.score,labAt:p.providerRankings?.labyrinth?.retrievedAt||null,labScope:l.score!=null?'state:3573':null,furnace:p.furnaceLevel||null,troopPower:null,troops:troopProfile(p.troops),observedAt:p.providerRankings?.labyrinth?.retrievedAt||p.profileLastUpdated||null};});
    return {label:'Our team · '+(team.host||'')+' Legion '+(team.number??''),members:mem,observedAt:null,kind:'own-team'};
   }
   default:return {label:'Unknown source',members:[],kind:'unknown'};
