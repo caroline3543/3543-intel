@@ -1,0 +1,1837 @@
+{
+  "schemaVersion": 1,
+  "synthetic": true,
+  "event": {
+    "applicantId": "35730000",
+    "date": "2026-12-13",
+    "battleUTC": [
+      "12:00",
+      "18:00"
+    ],
+    "alliances": [
+      "ARC",
+      "HOT"
+    ],
+    "targetParticipants": 56,
+    "targetLeaders": 6,
+    "capacityPerAlliance": 60
+  },
+  "players": [
+    {
+      "id": "35730000",
+      "username": "humberfloob",
+      "potentialLeader": true,
+      "homeAlliance": "ARC",
+      "furnace": 8,
+      "tiers": {
+        "INF": "T10 FC8",
+        "LAN": "H8",
+        "MM": "H8"
+      },
+      "labScore": 2000,
+      "labRank": 1,
+      "cityPower": 2450000000,
+      "norahL5": false,
+      "voice": false,
+      "meat": 1136000000,
+      "wood": 2087000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": null,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": true
+    },
+    {
+      "id": "35730001",
+      "username": "Aurelius",
+      "potentialLeader": true,
+      "homeAlliance": "HOT",
+      "furnace": 8,
+      "tiers": {
+        "INF": "H8",
+        "LAN": "H8",
+        "MM": "T10 FC8"
+      },
+      "labScore": 1991,
+      "labRank": 2,
+      "cityPower": 1407000000,
+      "norahL5": false,
+      "voice": true,
+      "meat": 1835000000,
+      "wood": 1812000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 70,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730002",
+      "username": "Valkyrie",
+      "potentialLeader": true,
+      "homeAlliance": "RKG",
+      "furnace": 8,
+      "tiers": {
+        "INF": "H8",
+        "LAN": "T10 FC8",
+        "MM": "H8"
+      },
+      "labScore": 1982,
+      "labRank": 3,
+      "cityPower": 1649000000,
+      "norahL5": false,
+      "voice": true,
+      "meat": 426000000,
+      "wood": 2042000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 88,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730003",
+      "username": "Northstar",
+      "potentialLeader": true,
+      "homeAlliance": "WAR",
+      "furnace": 8,
+      "tiers": {
+        "INF": "T10 FC8",
+        "LAN": "H8",
+        "MM": "H8"
+      },
+      "labScore": 1973,
+      "labRank": 4,
+      "cityPower": 1477000000,
+      "norahL5": false,
+      "voice": true,
+      "meat": 978000000,
+      "wood": 1121000000,
+      "availabilityUTC": [
+        [
+          "14:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 78,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730004",
+      "username": "Sovereign",
+      "potentialLeader": true,
+      "homeAlliance": "LUN",
+      "furnace": 8,
+      "tiers": {
+        "INF": "H8",
+        "LAN": "H8",
+        "MM": "T10 FC8"
+      },
+      "labScore": 1964,
+      "labRank": 5,
+      "cityPower": 1222000000,
+      "norahL5": false,
+      "voice": true,
+      "meat": 2047000000,
+      "wood": 1698000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 81,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730005",
+      "username": "Frostwolf",
+      "potentialLeader": true,
+      "homeAlliance": "ARC",
+      "furnace": 8,
+      "tiers": {
+        "INF": "H8",
+        "LAN": "T10 FC8",
+        "MM": "H8"
+      },
+      "labScore": 1955,
+      "labRank": 6,
+      "cityPower": 690000000,
+      "norahL5": false,
+      "voice": false,
+      "meat": 1201000000,
+      "wood": 1194000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 68,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730006",
+      "username": "Luna",
+      "potentialLeader": false,
+      "homeAlliance": "HOT",
+      "furnace": 7,
+      "tiers": {
+        "INF": "T10 FC7",
+        "LAN": "H7",
+        "MM": "H7"
+      },
+      "labScore": 1946,
+      "labRank": 7,
+      "cityPower": 1337000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 768000000,
+      "wood": 1561000000,
+      "availabilityUTC": [
+        [
+          "14:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 97,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730007",
+      "username": "Sascha",
+      "potentialLeader": false,
+      "homeAlliance": "RKG",
+      "furnace": 8,
+      "tiers": {
+        "INF": "H8",
+        "LAN": "H8",
+        "MM": "T10 FC8"
+      },
+      "labScore": 1937,
+      "labRank": 8,
+      "cityPower": 849000000,
+      "norahL5": false,
+      "voice": true,
+      "meat": 637000000,
+      "wood": 887000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "15:15"
+        ],
+        [
+          "16:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 75,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730008",
+      "username": "Atlas",
+      "potentialLeader": false,
+      "homeAlliance": "WAR",
+      "furnace": 5,
+      "tiers": {
+        "INF": "H5",
+        "LAN": "T10 FC5",
+        "MM": "H5"
+      },
+      "labScore": 1928,
+      "labRank": 9,
+      "cityPower": 1440000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 385000000,
+      "wood": 1386000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 68,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730009",
+      "username": "Maverick",
+      "potentialLeader": false,
+      "homeAlliance": "LUN",
+      "furnace": 6,
+      "tiers": {
+        "INF": "T10 FC6",
+        "LAN": "H6",
+        "MM": "H6"
+      },
+      "labScore": 1919,
+      "labRank": 10,
+      "cityPower": 577000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 2005000000,
+      "wood": 1223000000,
+      "availabilityUTC": [
+        [
+          "14:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 92,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730010",
+      "username": "Isco",
+      "potentialLeader": false,
+      "homeAlliance": "ARC",
+      "furnace": 7,
+      "tiers": {
+        "INF": "H7",
+        "LAN": "H7",
+        "MM": "T10 FC7"
+      },
+      "labScore": 1910,
+      "labRank": 11,
+      "cityPower": 341000000,
+      "norahL5": false,
+      "voice": false,
+      "meat": 1198000000,
+      "wood": 1863000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 96,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730011",
+      "username": "Azul",
+      "potentialLeader": false,
+      "homeAlliance": "HOT",
+      "furnace": 8,
+      "tiers": {
+        "INF": "H8",
+        "LAN": "T10 FC8",
+        "MM": "H8"
+      },
+      "labScore": 1901,
+      "labRank": 12,
+      "cityPower": 1221000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 1229000000,
+      "wood": 431000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 67,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730012",
+      "username": "Henny",
+      "potentialLeader": false,
+      "homeAlliance": "RKG",
+      "furnace": 5,
+      "tiers": {
+        "INF": "T10 FC5",
+        "LAN": "H5",
+        "MM": "H5"
+      },
+      "labScore": 1892,
+      "labRank": 13,
+      "cityPower": 710000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 1049000000,
+      "wood": 221000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 97,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730013",
+      "username": "Raven",
+      "potentialLeader": false,
+      "homeAlliance": "WAR",
+      "furnace": 6,
+      "tiers": {
+        "INF": "H6",
+        "LAN": "H6",
+        "MM": "T10 FC6"
+      },
+      "labScore": 1883,
+      "labRank": 14,
+      "cityPower": 1598000000,
+      "norahL5": false,
+      "voice": true,
+      "meat": 256000000,
+      "wood": 962000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 99,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730014",
+      "username": "Meli",
+      "potentialLeader": false,
+      "homeAlliance": "LUN",
+      "furnace": 7,
+      "tiers": {
+        "INF": "H7",
+        "LAN": "T10 FC7",
+        "MM": "H7"
+      },
+      "labScore": 1874,
+      "labRank": 15,
+      "cityPower": 557000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 287000000,
+      "wood": 1298000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "15:15"
+        ],
+        [
+          "16:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 82,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730015",
+      "username": "Compagno",
+      "potentialLeader": false,
+      "homeAlliance": "ARC",
+      "furnace": 8,
+      "tiers": {
+        "INF": "T10 FC8",
+        "LAN": "H8",
+        "MM": "H8"
+      },
+      "labScore": 1865,
+      "labRank": 16,
+      "cityPower": 623000000,
+      "norahL5": true,
+      "voice": false,
+      "meat": 1394000000,
+      "wood": 1973000000,
+      "availabilityUTC": [
+        [
+          "14:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 100,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730016",
+      "username": "Pip",
+      "potentialLeader": false,
+      "homeAlliance": "HOT",
+      "furnace": 5,
+      "tiers": {
+        "INF": "H5",
+        "LAN": "H5",
+        "MM": "T10 FC5"
+      },
+      "labScore": 1856,
+      "labRank": 17,
+      "cityPower": 1249000000,
+      "norahL5": false,
+      "voice": true,
+      "meat": 720000000,
+      "wood": 1410000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 67,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730017",
+      "username": "Ari",
+      "potentialLeader": false,
+      "homeAlliance": "RKG",
+      "furnace": 6,
+      "tiers": {
+        "INF": "H6",
+        "LAN": "T10 FC6",
+        "MM": "H6"
+      },
+      "labScore": 1847,
+      "labRank": 18,
+      "cityPower": 731000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 1936000000,
+      "wood": 563000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": null,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730018",
+      "username": "Tacoma",
+      "potentialLeader": false,
+      "homeAlliance": "WAR",
+      "furnace": 7,
+      "tiers": {
+        "INF": "T10 FC7",
+        "LAN": "H7",
+        "MM": "H7"
+      },
+      "labScore": 1838,
+      "labRank": 19,
+      "cityPower": 710000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 214000000,
+      "wood": 1210000000,
+      "availabilityUTC": [
+        [
+          "14:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 92,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730019",
+      "username": "Wizard",
+      "potentialLeader": false,
+      "homeAlliance": "LUN",
+      "furnace": 8,
+      "tiers": {
+        "INF": "H8",
+        "LAN": "H8",
+        "MM": "T10 FC8"
+      },
+      "labScore": 1829,
+      "labRank": 20,
+      "cityPower": 1220000000,
+      "norahL5": null,
+      "voice": true,
+      "meat": 1260000000,
+      "wood": 1065000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 94,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730020",
+      "username": "Saine",
+      "potentialLeader": false,
+      "homeAlliance": "ARC",
+      "furnace": 5,
+      "tiers": {
+        "INF": "H5",
+        "LAN": "T10 FC5",
+        "MM": "H5"
+      },
+      "labScore": 1820,
+      "labRank": 21,
+      "cityPower": 1258000000,
+      "norahL5": true,
+      "voice": false,
+      "meat": 1369000000,
+      "wood": 1656000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 73,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730021",
+      "username": "Drogo",
+      "potentialLeader": false,
+      "homeAlliance": "HOT",
+      "furnace": 6,
+      "tiers": {
+        "INF": "T10 FC6",
+        "LAN": "H6",
+        "MM": "H6"
+      },
+      "labScore": 1811,
+      "labRank": 22,
+      "cityPower": 1777000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 2173000000,
+      "wood": 2036000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "15:15"
+        ],
+        [
+          "16:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 82,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730022",
+      "username": "Luis",
+      "potentialLeader": false,
+      "homeAlliance": "RKG",
+      "furnace": 7,
+      "tiers": {
+        "INF": "H7",
+        "LAN": "H7",
+        "MM": "T10 FC7"
+      },
+      "labScore": 1802,
+      "labRank": 23,
+      "cityPower": 369000000,
+      "norahL5": false,
+      "voice": true,
+      "meat": 2130000000,
+      "wood": 1973000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 94,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730023",
+      "username": "Nova",
+      "potentialLeader": false,
+      "homeAlliance": "WAR",
+      "furnace": 8,
+      "tiers": {
+        "INF": "H8",
+        "LAN": "T10 FC8",
+        "MM": "H8"
+      },
+      "labScore": 1793,
+      "labRank": 24,
+      "cityPower": 700000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": null,
+      "wood": 1371000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 100,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730024",
+      "username": "Jasper",
+      "potentialLeader": false,
+      "homeAlliance": "LUN",
+      "furnace": 5,
+      "tiers": {
+        "INF": "T10 FC5",
+        "LAN": "H5",
+        "MM": "H5"
+      },
+      "labScore": 1784,
+      "labRank": 25,
+      "cityPower": 978000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 1436000000,
+      "wood": 1643000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 67,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730025",
+      "username": "Kairo",
+      "potentialLeader": false,
+      "homeAlliance": "ARC",
+      "furnace": 6,
+      "tiers": {
+        "INF": "H6",
+        "LAN": "H6",
+        "MM": "T10 FC6"
+      },
+      "labScore": 1775,
+      "labRank": 26,
+      "cityPower": 1655000000,
+      "norahL5": false,
+      "voice": false,
+      "meat": 1190000000,
+      "wood": 1712000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 94,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730026",
+      "username": "Echo",
+      "potentialLeader": false,
+      "homeAlliance": "HOT",
+      "furnace": 7,
+      "tiers": {
+        "INF": "H7",
+        "LAN": "T10 FC7",
+        "MM": "H7"
+      },
+      "labScore": 1766,
+      "labRank": 27,
+      "cityPower": 775000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 2101000000,
+      "wood": 572000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 74,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730027",
+      "username": "Freya",
+      "potentialLeader": false,
+      "homeAlliance": "RKG",
+      "furnace": 8,
+      "tiers": {
+        "INF": "T10 FC8",
+        "LAN": "H8",
+        "MM": "H8"
+      },
+      "labScore": 1757,
+      "labRank": 28,
+      "cityPower": 367000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 687000000,
+      "wood": 1210000000,
+      "availabilityUTC": [
+        [
+          "14:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 95,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730028",
+      "username": "Ragnar",
+      "potentialLeader": false,
+      "homeAlliance": "WAR",
+      "furnace": 5,
+      "tiers": {
+        "INF": "H5",
+        "LAN": "H5",
+        "MM": "T10 FC5"
+      },
+      "labScore": 1748,
+      "labRank": 29,
+      "cityPower": 1308000000,
+      "norahL5": false,
+      "voice": true,
+      "meat": 410000000,
+      "wood": 1600000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 79,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730029",
+      "username": "Sora",
+      "potentialLeader": false,
+      "homeAlliance": "LUN",
+      "furnace": 6,
+      "tiers": {
+        "INF": "H6",
+        "LAN": "T10 FC6",
+        "MM": "H6"
+      },
+      "labScore": 1739,
+      "labRank": 30,
+      "cityPower": 945000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 1717000000,
+      "wood": 838000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 75,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730030",
+      "username": "Nox",
+      "potentialLeader": false,
+      "homeAlliance": "ARC",
+      "furnace": 7,
+      "tiers": {
+        "INF": "T10 FC7",
+        "LAN": "H7",
+        "MM": "H7"
+      },
+      "labScore": 1730,
+      "labRank": 31,
+      "cityPower": 589000000,
+      "norahL5": true,
+      "voice": false,
+      "meat": 2010000000,
+      "wood": 341000000,
+      "availabilityUTC": [
+        [
+          "14:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 75,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730031",
+      "username": "Mika",
+      "potentialLeader": false,
+      "homeAlliance": "HOT",
+      "furnace": 8,
+      "tiers": {
+        "INF": "H8",
+        "LAN": "H8",
+        "MM": "T10 FC8"
+      },
+      "labScore": 1721,
+      "labRank": 32,
+      "cityPower": 1722000000,
+      "norahL5": false,
+      "voice": true,
+      "meat": 726000000,
+      "wood": 1652000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 89,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730032",
+      "username": "Orion",
+      "potentialLeader": false,
+      "homeAlliance": "RKG",
+      "furnace": 5,
+      "tiers": {
+        "INF": "H5",
+        "LAN": "T10 FC5",
+        "MM": "H5"
+      },
+      "labScore": 1712,
+      "labRank": 33,
+      "cityPower": 1731000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 2010000000,
+      "wood": 1342000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 98,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730033",
+      "username": "Akira",
+      "potentialLeader": false,
+      "homeAlliance": "WAR",
+      "furnace": 6,
+      "tiers": {
+        "INF": "T10 FC6",
+        "LAN": "H6",
+        "MM": "H6"
+      },
+      "labScore": 1703,
+      "labRank": 34,
+      "cityPower": 1414000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 449000000,
+      "wood": 416000000,
+      "availabilityUTC": [
+        [
+          "14:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 74,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730034",
+      "username": "Hector",
+      "potentialLeader": false,
+      "homeAlliance": "LUN",
+      "furnace": 7,
+      "tiers": {
+        "INF": "H7",
+        "LAN": "H7",
+        "MM": "T10 FC7"
+      },
+      "labScore": 1694,
+      "labRank": 35,
+      "cityPower": 1667000000,
+      "norahL5": false,
+      "voice": true,
+      "meat": 2040000000,
+      "wood": 1374000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": null,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730035",
+      "username": "Elara",
+      "potentialLeader": false,
+      "homeAlliance": "ARC",
+      "furnace": 8,
+      "tiers": {
+        "INF": "H8",
+        "LAN": "T10 FC8",
+        "MM": "H8"
+      },
+      "labScore": 1685,
+      "labRank": 36,
+      "cityPower": 1135000000,
+      "norahL5": true,
+      "voice": false,
+      "meat": 339000000,
+      "wood": 1805000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "15:15"
+        ],
+        [
+          "16:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 92,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730036",
+      "username": "Phoenix",
+      "potentialLeader": false,
+      "homeAlliance": "HOT",
+      "furnace": 5,
+      "tiers": {
+        "INF": "T10 FC5",
+        "LAN": "H5",
+        "MM": "H5"
+      },
+      "labScore": 1676,
+      "labRank": 37,
+      "cityPower": 1710000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 585000000,
+      "wood": 1142000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 72,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730037",
+      "username": "Koda",
+      "potentialLeader": false,
+      "homeAlliance": "RKG",
+      "furnace": 6,
+      "tiers": {
+        "INF": "H6",
+        "LAN": "H6",
+        "MM": "T10 FC6"
+      },
+      "labScore": 1667,
+      "labRank": 38,
+      "cityPower": 993000000,
+      "norahL5": false,
+      "voice": true,
+      "meat": 1334000000,
+      "wood": 272000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 82,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730038",
+      "username": "Iris",
+      "potentialLeader": false,
+      "homeAlliance": "WAR",
+      "furnace": 7,
+      "tiers": {
+        "INF": "H7",
+        "LAN": "T10 FC7",
+        "MM": "H7"
+      },
+      "labScore": 1658,
+      "labRank": 39,
+      "cityPower": 1625000000,
+      "norahL5": null,
+      "voice": true,
+      "meat": 1488000000,
+      "wood": 390000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 74,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730039",
+      "username": "Nyx",
+      "potentialLeader": false,
+      "homeAlliance": "LUN",
+      "furnace": 8,
+      "tiers": {
+        "INF": "T10 FC8",
+        "LAN": "H8",
+        "MM": "H8"
+      },
+      "labScore": 1649,
+      "labRank": 40,
+      "cityPower": 740000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 2012000000,
+      "wood": 2116000000,
+      "availabilityUTC": [
+        [
+          "14:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 73,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730040",
+      "username": "Artemis",
+      "potentialLeader": false,
+      "homeAlliance": "ARC",
+      "furnace": 5,
+      "tiers": {
+        "INF": "H5",
+        "LAN": "H5",
+        "MM": "T10 FC5"
+      },
+      "labScore": 1640,
+      "labRank": 41,
+      "cityPower": 749000000,
+      "norahL5": false,
+      "voice": false,
+      "meat": 1765000000,
+      "wood": 881000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 92,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730041",
+      "username": "Juno",
+      "potentialLeader": false,
+      "homeAlliance": "HOT",
+      "furnace": 6,
+      "tiers": {
+        "INF": "H6",
+        "LAN": "T10 FC6",
+        "MM": "H6"
+      },
+      "labScore": 1631,
+      "labRank": 42,
+      "cityPower": 527000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 1436000000,
+      "wood": 1724000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 82,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730042",
+      "username": "Kai",
+      "potentialLeader": false,
+      "homeAlliance": "RKG",
+      "furnace": 7,
+      "tiers": {
+        "INF": "T10 FC7",
+        "LAN": "H7",
+        "MM": "H7"
+      },
+      "labScore": 1622,
+      "labRank": 43,
+      "cityPower": 1026000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 2177000000,
+      "wood": 848000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "15:15"
+        ],
+        [
+          "16:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 94,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730043",
+      "username": "Astrid",
+      "potentialLeader": false,
+      "homeAlliance": "WAR",
+      "furnace": 8,
+      "tiers": {
+        "INF": "H8",
+        "LAN": "H8",
+        "MM": "T10 FC8"
+      },
+      "labScore": 1613,
+      "labRank": 44,
+      "cityPower": 1586000000,
+      "norahL5": false,
+      "voice": true,
+      "meat": 1834000000,
+      "wood": 1391000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 72,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730044",
+      "username": "Zenith",
+      "potentialLeader": false,
+      "homeAlliance": "LUN",
+      "furnace": 5,
+      "tiers": {
+        "INF": "H5",
+        "LAN": "T10 FC5",
+        "MM": "H5"
+      },
+      "labScore": 1604,
+      "labRank": 45,
+      "cityPower": 871000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 508000000,
+      "wood": 961000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 97,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730045",
+      "username": "Rowan",
+      "potentialLeader": false,
+      "homeAlliance": "ARC",
+      "furnace": 6,
+      "tiers": {
+        "INF": "T10 FC6",
+        "LAN": "H6",
+        "MM": "H6"
+      },
+      "labScore": 1595,
+      "labRank": 46,
+      "cityPower": 540000000,
+      "norahL5": true,
+      "voice": false,
+      "meat": 1318000000,
+      "wood": 2197000000,
+      "availabilityUTC": [
+        [
+          "14:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 92,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730046",
+      "username": "Caspian",
+      "potentialLeader": false,
+      "homeAlliance": "HOT",
+      "furnace": 7,
+      "tiers": {
+        "INF": "H7",
+        "LAN": "H7",
+        "MM": "T10 FC7"
+      },
+      "labScore": 1586,
+      "labRank": 47,
+      "cityPower": 690000000,
+      "norahL5": false,
+      "voice": true,
+      "meat": null,
+      "wood": 1888000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 90,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730047",
+      "username": "Ember",
+      "potentialLeader": false,
+      "homeAlliance": "RKG",
+      "furnace": 8,
+      "tiers": {
+        "INF": "H8",
+        "LAN": "T10 FC8",
+        "MM": "H8"
+      },
+      "labScore": 1577,
+      "labRank": 48,
+      "cityPower": 778000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 318000000,
+      "wood": 2000000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 92,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730048",
+      "username": "Dante",
+      "potentialLeader": false,
+      "homeAlliance": "WAR",
+      "furnace": 5,
+      "tiers": {
+        "INF": "T10 FC5",
+        "LAN": "H5",
+        "MM": "H5"
+      },
+      "labScore": 1568,
+      "labRank": 49,
+      "cityPower": 1473000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 423000000,
+      "wood": 1944000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 65,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730049",
+      "username": "Skye",
+      "potentialLeader": false,
+      "homeAlliance": "LUN",
+      "furnace": 6,
+      "tiers": {
+        "INF": "H6",
+        "LAN": "H6",
+        "MM": "T10 FC6"
+      },
+      "labScore": 1559,
+      "labRank": 50,
+      "cityPower": 531000000,
+      "norahL5": false,
+      "voice": true,
+      "meat": 1914000000,
+      "wood": 683000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "15:15"
+        ],
+        [
+          "16:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 67,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730050",
+      "username": "Lyra",
+      "potentialLeader": false,
+      "homeAlliance": "ARC",
+      "furnace": 7,
+      "tiers": {
+        "INF": "H7",
+        "LAN": "T10 FC7",
+        "MM": "H7"
+      },
+      "labScore": 1550,
+      "labRank": 51,
+      "cityPower": 1493000000,
+      "norahL5": true,
+      "voice": false,
+      "meat": 2087000000,
+      "wood": 375000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 99,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730051",
+      "username": "Silas",
+      "potentialLeader": false,
+      "homeAlliance": "HOT",
+      "furnace": 8,
+      "tiers": {
+        "INF": "T10 FC8",
+        "LAN": "H8",
+        "MM": "H8"
+      },
+      "labScore": 1541,
+      "labRank": 52,
+      "cityPower": 958000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 1164000000,
+      "wood": 2108000000,
+      "availabilityUTC": [
+        [
+          "14:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": null,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730052",
+      "username": "Rhea",
+      "potentialLeader": false,
+      "homeAlliance": "RKG",
+      "furnace": 5,
+      "tiers": {
+        "INF": "H5",
+        "LAN": "H5",
+        "MM": "T10 FC5"
+      },
+      "labScore": 1532,
+      "labRank": 53,
+      "cityPower": 545000000,
+      "norahL5": false,
+      "voice": true,
+      "meat": 1103000000,
+      "wood": 404000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 69,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730053",
+      "username": "Aster",
+      "potentialLeader": false,
+      "homeAlliance": "WAR",
+      "furnace": 6,
+      "tiers": {
+        "INF": "H6",
+        "LAN": "T10 FC6",
+        "MM": "H6"
+      },
+      "labScore": 1523,
+      "labRank": 54,
+      "cityPower": 1518000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 280000000,
+      "wood": 1861000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 88,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730054",
+      "username": "Rune",
+      "potentialLeader": false,
+      "homeAlliance": "LUN",
+      "furnace": 7,
+      "tiers": {
+        "INF": "T10 FC7",
+        "LAN": "H7",
+        "MM": "H7"
+      },
+      "labScore": 1514,
+      "labRank": 55,
+      "cityPower": 487000000,
+      "norahL5": true,
+      "voice": true,
+      "meat": 1150000000,
+      "wood": 1794000000,
+      "availabilityUTC": [
+        [
+          "14:00",
+          "18:00"
+        ]
+      ],
+      "attendancePercent": 76,
+      "languages": [
+        "English",
+        "Korean"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    },
+    {
+      "id": "35730055",
+      "username": "Sol",
+      "potentialLeader": false,
+      "homeAlliance": "ARC",
+      "furnace": 8,
+      "tiers": {
+        "INF": "H8",
+        "LAN": "H8",
+        "MM": "T10 FC8"
+      },
+      "labScore": 1505,
+      "labRank": 56,
+      "cityPower": 413000000,
+      "norahL5": false,
+      "voice": false,
+      "meat": 1838000000,
+      "wood": 506000000,
+      "availabilityUTC": [
+        [
+          "12:00",
+          "16:30"
+        ]
+      ],
+      "attendancePercent": 87,
+      "languages": [
+        "English",
+        "Arabic"
+      ],
+      "preferredTeammateId": null,
+      "locked": false
+    }
+  ]
+}

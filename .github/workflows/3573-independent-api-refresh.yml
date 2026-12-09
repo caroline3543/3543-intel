@@ -1,0 +1,37 @@
+name: 3573 independent API refresh
+on:
+  push:
+    branches: [fix/3573-independent-api-refresh]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --test tests/3573-independent-api-refresh.test.js tests/3573-independent-api-budget.test.js tests/3573-independent-lookup.test.js tests/3573-shared-provider-budget.test.js
+      - name: Test atomic reservations against real local Redis
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y redis-server
+          redis-server --version
+          redis-server --port 16379 --save "" --appendonly no --daemonize yes
+          node --test tests/3573-shared-provider-redis.integration.mjs
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Build actual 3573 application
+        run: npx vite build roster-site
+      - name: Install browser test tooling
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Build isolated browser fixtures
+        working-directory: roster-site
+        run: BUILD_PROFILE_FIXTURE=1 ../node_modules/.bin/vite build
+      - name: Existing planner browser regression
+        run: node tests/3573-event-planner-browser.mjs
+      - name: Temporary data outage browser regression
+        run: node tests/3573-offline-browser.mjs

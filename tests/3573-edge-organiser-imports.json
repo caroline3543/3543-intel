@@ -1,0 +1,5 @@
+{
+  "imports": {
+    "https://esm.sh/@supabase/supabase-js@2": "./fixtures/3573-edge-organiser-database.js"
+  }
+}

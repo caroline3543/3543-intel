@@ -1,0 +1,1141 @@
+{
+  "edgeFunctions": [
+    {
+      "bundleMatchCount": 0,
+      "bundleProvenance": null,
+      "directoryAtAnyTip": true,
+      "entryMatchCount": 21,
+      "entryPointProvenance": {
+        "commit": "47a95efdcb5cc05a03739b51a7bc58f67190da32",
+        "ref": "origin/work/3573-castle-rally-teams"
+      },
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/caroline3573/index.ts",
+          "sha256": "a8bb78a27797d47665944c63f4ba85313ab75e8efa39fccf55b5f2f63ccfd201"
+        },
+        {
+          "matchesServingGit": false,
+          "path": "src/services/verifiedPlayerLocation.js",
+          "sha256": "5cf05d55a9b7a39f16e5060feb3b7c1664805986ef1c5ef42812ed1b7cbf9e44"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "supabase/functions/caroline3573/playerDetails.js",
+          "sha256": "e4a6add6692f15d5360334f21f03b216357121fe345a632938e4c17a7725b764"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "supabase/functions/caroline3573/rankings.js",
+          "sha256": "3091882c50e1b76205153546237cd082d3392907b36f85ea5635f849d7e8d2ed"
+        }
+      ],
+      "privateSourceArchive": true,
+      "providerBundleSha256": "e34c7f1f7b7e2b0f25b0bea4274936e2d344be3f8e9a1a5278255841ca43d8db",
+      "purpose": "state-3573",
+      "slug": "caroline3573",
+      "verifyJwt": true,
+      "version": 13
+    },
+    {
+      "bundleMatchCount": 0,
+      "bundleProvenance": null,
+      "directoryAtAnyTip": true,
+      "entryMatchCount": 0,
+      "entryPointProvenance": null,
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/caroline3573-attendance-qa/index.ts",
+          "sha256": "4bcde1c13bc877e822915f0984fc555edae015f91738f750533b206a61363dc4"
+        }
+      ],
+      "privateSourceArchive": true,
+      "providerBundleSha256": "7d92528d1db306eb1e61343d5020d34dc173ae16f9a81300ba004e5f0725f2d8",
+      "purpose": "qa",
+      "slug": "caroline3573-attendance-qa",
+      "verifyJwt": true,
+      "version": 3
+    },
+    {
+      "bundleMatchCount": 0,
+      "bundleProvenance": null,
+      "directoryAtAnyTip": false,
+      "entryMatchCount": 0,
+      "entryPointProvenance": null,
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/caroline3573-membership-diagnostic/index.ts",
+          "sha256": "7cf5083d3967e3643074e30eb89ef615b86a00693a303ead6e2a1cb48420f828"
+        }
+      ],
+      "privateSourceArchive": true,
+      "providerBundleSha256": "e23d0d64c378688c10d176766c6d25e2f8cfb018b42cdd4ee45741ebb9442bc8",
+      "purpose": "closed-diagnostic",
+      "slug": "caroline3573-membership-diagnostic",
+      "verifyJwt": false,
+      "version": 17
+    },
+    {
+      "bundleMatchCount": 3,
+      "bundleProvenance": {
+        "commit": "47a95efdcb5cc05a03739b51a7bc58f67190da32",
+        "ref": "origin/work/3573-castle-rally-teams"
+      },
+      "directoryAtAnyTip": true,
+      "entryMatchCount": 4,
+      "entryPointProvenance": {
+        "commit": "47a95efdcb5cc05a03739b51a7bc58f67190da32",
+        "ref": "origin/work/3573-castle-rally-teams"
+      },
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/caroline3573-membership-worker/index.ts",
+          "sha256": "a78dcf5fc4c64afead5074a1bf2568ccbf1439ba675b70b2158309ad9c71403d"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/automaticMembershipWorker.js",
+          "sha256": "466dff54d833f6956fb03f90a7590fda08f06e88fe0114c4d66fea3cd7d0ccf5"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/automaticMembershipPolicy.js",
+          "sha256": "b49036a8e00545659ba9fedccd9701f8696d3335efa4bf57e33778b2cf1b5b0a"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/state3573Alliances.js",
+          "sha256": "aedabb852d65a57dd6b6eb18e75b1f98bc5c27c02e09e311f4855aa111a9b5e8"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/manualMembershipRefresh.js",
+          "sha256": "021bdc68d9dcb12a9ff616a6b3d3b232488de7b443d68be871d8f835f49eca7b"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/verifiedPlayerLocation.js",
+          "sha256": "72cc2d5d39bf71cf5d40a0ab5c9047d19e333660653c466091fbdc43ec504e3f"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/allianceRankService.js",
+          "sha256": "49bfae7e255be667494a89a7ebb5857549a8964bf05871679ffa6bd339dafd8e"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/automaticMembershipQueueAdapter.js",
+          "sha256": "df28edaaf80afc099eb897e2de3b810bf58ad8471e5a34d6bd7b36bb1fd153e8"
+        }
+      ],
+      "privateSourceArchive": false,
+      "providerBundleSha256": "c4695784d7a9ac5516fa1b11b3794190eeb7f45a41b20abb00726bdd5ba20e0c",
+      "purpose": "state-3573",
+      "slug": "caroline3573-membership-worker",
+      "verifyJwt": false,
+      "version": 13
+    },
+    {
+      "bundleMatchCount": 1,
+      "bundleProvenance": {
+        "commit": "47a95efdcb5cc05a03739b51a7bc58f67190da32",
+        "ref": "origin/work/3573-castle-rally-teams"
+      },
+      "directoryAtAnyTip": true,
+      "entryMatchCount": 1,
+      "entryPointProvenance": {
+        "commit": "47a95efdcb5cc05a03739b51a7bc58f67190da32",
+        "ref": "origin/work/3573-castle-rally-teams"
+      },
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/caroline3573-workspace/index.ts",
+          "sha256": "6d4b8cfe7588fa8ab6ee7000ed462347b53fbcca09ccdcd4e272acc66cd7c727"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/castleRally.js",
+          "sha256": "b2c1f41912dfb14f58621461d36a69ddb8db967f3d4316fbbaff857138b001b4"
+        },
+        {
+          "matchesServingGit": false,
+          "path": "src/services/castleJoiners.js",
+          "sha256": "9b5079acce5de80f853733e8841499c60207c2b42e422fe783c67abe119fb8c5"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "supabase/functions/caroline3573-workspace/workspace.js",
+          "sha256": "f6bd107b9969d66fc22e15f8de6b7bb761fc30017bad23802179acc611b089d0"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "roster-site/server/castleOperation.js",
+          "sha256": "4d8901f3c5641f9ef505cdb8ae30beefcaac315f0fac0d87644a09f88ad0892d"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "roster-site/server/castleRallyOperation.js",
+          "sha256": "1640b2117c4a3f61594e0920e0c0d1b20d0387e97685502eb5ea0b373b184227"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "roster-site/server/priorityRosterRefresh.js",
+          "sha256": "2d734d7a468b35f32d75b2675e1f10cea0a02f99f9d9a7cddb53dec915f6a6c9"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/state3573Alliances.js",
+          "sha256": "aedabb852d65a57dd6b6eb18e75b1f98bc5c27c02e09e311f4855aa111a9b5e8"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/allianceImportService.js",
+          "sha256": "72e6eabecd0fad5144e4c7d696d19bb77d0ea94d63dd705d243d97585423801e"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/allianceRankService.js",
+          "sha256": "49bfae7e255be667494a89a7ebb5857549a8964bf05871679ffa6bd339dafd8e"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/allianceRosterValidation.js",
+          "sha256": "33b01d818848b708d940147039131a0a5e66ce270010e17e53cd49e833e0a167"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/gameLanguageService.js",
+          "sha256": "0384eec8e0d0e507c135b44dfe25a995ff91fefd6683d089da545681029685dd"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/playerObservationService.js",
+          "sha256": "6f8d2509afff26a33b517f4e48168da5727d20812952b32dc3555192e9a47a2d"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/data/playerSchema.js",
+          "sha256": "d290c72b3d62b94b73e58c1a18de299dbaeff7defe0019585e760df1c4b7261c"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/utils/dates.js",
+          "sha256": "703beb4a0401890cf9228bcd341be85b4082e6751cc3f9d9f0abe007cf9f3e31"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/providerProfileService.js",
+          "sha256": "d9b56e6d23a6ea94cde660ae8c27d406e976427eee4f069b5acb011922777724"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/playerAvatarService.js",
+          "sha256": "def5623719bb910610d9b5125a1d205db0f266e34c625e2921d0f399fafbd5c7"
+        },
+        {
+          "matchesServingGit": false,
+          "path": "src/services/rosterViewService.js",
+          "sha256": "1bae24fe6d7ba4bfc5550e4e6ecbce965cdb05bc20a8e7f98aa52505bfbaab78"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/playerNames.js",
+          "sha256": "baeb9d8a74c6c406da5ea285319f652a93739c5d647dde028eb0fc01d1420d66"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/utils/normalize.js",
+          "sha256": "d999c6edc7fec3522647d1ae28371255f594976a050abcd0b598b75344ec724b"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "src/services/verifiedPlayerLocation.js",
+          "sha256": "72cc2d5d39bf71cf5d40a0ab5c9047d19e333660653c466091fbdc43ec504e3f"
+        }
+      ],
+      "privateSourceArchive": false,
+      "providerBundleSha256": "4c7b9cc9501b339ac9d6d7414bc385d91c4fef543ceb4b7220fbb518e2595c6d",
+      "purpose": "state-3573",
+      "slug": "caroline3573-workspace",
+      "verifyJwt": false,
+      "version": 20
+    },
+    {
+      "bundleMatchCount": 0,
+      "bundleProvenance": null,
+      "directoryAtAnyTip": false,
+      "entryMatchCount": 0,
+      "entryPointProvenance": null,
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/caroline3739-roster/index.ts",
+          "sha256": "65d6c0d4207d43ef68b3b815f7db9281bd9b27f0b88bdb5747d9793b7ef1de84"
+        },
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/caroline3739-roster/playerDetails.js",
+          "sha256": "e4a6add6692f15d5360334f21f03b216357121fe345a632938e4c17a7725b764"
+        },
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/caroline3739-roster/rankings.js",
+          "sha256": "3091882c50e1b76205153546237cd082d3392907b36f85ea5635f849d7e8d2ed"
+        }
+      ],
+      "privateSourceArchive": true,
+      "providerBundleSha256": "20f3b367b3cb4a323bd148ef7f086b182eb555ba08e2152134d97cccf2ca2512",
+      "purpose": "state-3739",
+      "slug": "caroline3739-roster",
+      "verifyJwt": false,
+      "version": 8
+    },
+    {
+      "bundleMatchCount": 0,
+      "bundleProvenance": null,
+      "directoryAtAnyTip": false,
+      "entryMatchCount": 0,
+      "entryPointProvenance": null,
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/caroline3739-seed/index.ts",
+          "sha256": "1c5943bef3464b7ea995f85674dcbdc774921e5be92d9dacfb8150c5f4d54179"
+        }
+      ],
+      "privateSourceArchive": true,
+      "providerBundleSha256": "0689f62c128f073702a299ef68462da3417534a674d48be4bf4daee9ff44c410",
+      "purpose": "state-3739",
+      "slug": "caroline3739-seed",
+      "verifyJwt": false,
+      "version": 8
+    },
+    {
+      "bundleMatchCount": 0,
+      "bundleProvenance": null,
+      "directoryAtAnyTip": false,
+      "entryMatchCount": 0,
+      "entryPointProvenance": null,
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/caroline3739-workspace/index.ts",
+          "sha256": "c50b946ef60069c6bd74ae3479241c5b29126127b72b49885d1477e6fdcd08a2"
+        },
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/caroline3739-workspace/workspace.js",
+          "sha256": "b8796f92af305ddecbd37b3f502490c5ea417f448a189064d4fa1c212a681d80"
+        }
+      ],
+      "privateSourceArchive": true,
+      "providerBundleSha256": "be7468a06afa646d58f2429270d693f949d9486ac649911b62a59e6adfec3927",
+      "purpose": "state-3739",
+      "slug": "caroline3739-workspace",
+      "verifyJwt": false,
+      "version": 9
+    },
+    {
+      "bundleMatchCount": 92,
+      "bundleProvenance": {
+        "commit": "8767d7163009fd5d5b28b6684a8bcb0e14be85ac",
+        "ref": "origin/main"
+      },
+      "directoryAtAnyTip": true,
+      "entryMatchCount": 92,
+      "entryPointProvenance": {
+        "commit": "47a95efdcb5cc05a03739b51a7bc58f67190da32",
+        "ref": "origin/work/3573-castle-rally-teams"
+      },
+      "files": [
+        {
+          "matchesServingGit": true,
+          "path": "supabase/functions/mightpulse/index.ts",
+          "sha256": "d8b8fc98cbf6bc929deac791214da4ea227caab9c687ef06c529bd9e214a9388"
+        }
+      ],
+      "privateSourceArchive": false,
+      "providerBundleSha256": "6a1f91e21210dd4668e40d3dcd6a01bdba5fd1038aa6c82e8f8a5b7ad994debd",
+      "purpose": "legacy-provider",
+      "slug": "mightpulse",
+      "verifyJwt": true,
+      "version": 23
+    },
+    {
+      "bundleMatchCount": 1,
+      "bundleProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "directoryAtAnyTip": true,
+      "entryMatchCount": 1,
+      "entryPointProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/sheets-apply-troop-import/index.ts",
+          "sha256": "bd13d33e6a6cff26b869c0e69cd532d8431be8b0179fc0367ca357a2f04271dd"
+        }
+      ],
+      "privateSourceArchive": false,
+      "providerBundleSha256": "677aaabf4cc88e93169402e4d1eced58d4dda147cb02400514f35530ad2989f1",
+      "purpose": "separate-sheets-integration",
+      "slug": "sheets-apply-troop-import",
+      "verifyJwt": false,
+      "version": 15
+    },
+    {
+      "bundleMatchCount": 1,
+      "bundleProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "directoryAtAnyTip": true,
+      "entryMatchCount": 1,
+      "entryPointProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/sheets-approve-review/index.ts",
+          "sha256": "30421b9edb313262266d01a3a479006a576a39b1ceb4bdeb3a676d5ff382a091"
+        }
+      ],
+      "privateSourceArchive": false,
+      "providerBundleSha256": "a238a34cf3e6a210c67c85e8027cfe1614de0d5d25bead6a748e669eb474f541",
+      "purpose": "separate-sheets-integration",
+      "slug": "sheets-approve-review",
+      "verifyJwt": false,
+      "version": 8
+    },
+    {
+      "bundleMatchCount": 1,
+      "bundleProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "directoryAtAnyTip": true,
+      "entryMatchCount": 1,
+      "entryPointProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/sheets-create-workbook/index.ts",
+          "sha256": "a89bdcaa9d95f58905f59a09c28e41f52665c4f641fb9dc2514e15330fd9c9a2"
+        }
+      ],
+      "privateSourceArchive": false,
+      "providerBundleSha256": "9f627434962328e16d23ec94a0c2a0289bccb0b07f7c5716641854dbc0aef0ab",
+      "purpose": "separate-sheets-integration",
+      "slug": "sheets-create-workbook",
+      "verifyJwt": false,
+      "version": 11
+    },
+    {
+      "bundleMatchCount": 1,
+      "bundleProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "directoryAtAnyTip": true,
+      "entryMatchCount": 1,
+      "entryPointProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/sheets-metadata/index.ts",
+          "sha256": "ad466e8fcc7f3a50b676e2b449cdee5174837549b67543bdeceadb002885b763"
+        }
+      ],
+      "privateSourceArchive": false,
+      "providerBundleSha256": "ddff24d690c9e6c393d84fa68d94260ac249f6c28e81f9987816b57f744e5632",
+      "purpose": "separate-sheets-integration",
+      "slug": "sheets-metadata",
+      "verifyJwt": false,
+      "version": 13
+    },
+    {
+      "bundleMatchCount": 1,
+      "bundleProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "directoryAtAnyTip": true,
+      "entryMatchCount": 1,
+      "entryPointProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/sheets-oauth/index.ts",
+          "sha256": "0ea2a1c3eb5902399f719cffb0284847f667b00ce6c39aa21cbccfa4ab890dd4"
+        }
+      ],
+      "privateSourceArchive": false,
+      "providerBundleSha256": "da5a9dbac6e06ee80222df650b98de674849b0c1296e89abed001bd0595fb60b",
+      "purpose": "separate-sheets-integration",
+      "slug": "sheets-oauth",
+      "verifyJwt": false,
+      "version": 15
+    },
+    {
+      "bundleMatchCount": 1,
+      "bundleProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "directoryAtAnyTip": true,
+      "entryMatchCount": 1,
+      "entryPointProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/sheets-record-review/index.ts",
+          "sha256": "c97ab37cc9b94491a04b191aa78fb883a73bd25a69de4a26fe8cd071d7353709"
+        }
+      ],
+      "privateSourceArchive": false,
+      "providerBundleSha256": "c8ab2467a1ee5726ad340c2a00d9f8837ffc01843612027d8031ec03616b6cd8",
+      "purpose": "separate-sheets-integration",
+      "slug": "sheets-record-review",
+      "verifyJwt": false,
+      "version": 8
+    },
+    {
+      "bundleMatchCount": 1,
+      "bundleProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "directoryAtAnyTip": true,
+      "entryMatchCount": 1,
+      "entryPointProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/sheets-rows-preview/index.ts",
+          "sha256": "a1e1ef62d5842d21d5c68ccc44156472b139d2732a9f5c8fe81f0eaff48330a9"
+        }
+      ],
+      "privateSourceArchive": false,
+      "providerBundleSha256": "9f7a0f14fc9e354c5cf74cf667d39b75ded2737c0f8a7c296b4080e0c6b432f3",
+      "purpose": "separate-sheets-integration",
+      "slug": "sheets-rows-preview",
+      "verifyJwt": false,
+      "version": 15
+    },
+    {
+      "bundleMatchCount": 1,
+      "bundleProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "directoryAtAnyTip": true,
+      "entryMatchCount": 1,
+      "entryPointProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/sheets-state-default/index.ts",
+          "sha256": "f214374d92c35468c580caf36cea615e17b1f3823c85115e1c6037cf2b4f471d"
+        }
+      ],
+      "privateSourceArchive": false,
+      "providerBundleSha256": "60f3987a522fafa7c03031fcbb6f2292868ca0d542c6df658290729379f3edbe",
+      "purpose": "separate-sheets-integration",
+      "slug": "sheets-state-default",
+      "verifyJwt": false,
+      "version": 8
+    },
+    {
+      "bundleMatchCount": 1,
+      "bundleProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "directoryAtAnyTip": true,
+      "entryMatchCount": 1,
+      "entryPointProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/sheets-status/index.ts",
+          "sha256": "8214cc84ab1410f8377b2a13f8ff9fad4b0c6a75ac3c003a3cbc0b21d80c9940"
+        }
+      ],
+      "privateSourceArchive": false,
+      "providerBundleSha256": "a552de72fb408bde05c9b1fea31371c8d636005deda026b1e79c9286b5d76332",
+      "purpose": "separate-sheets-integration",
+      "slug": "sheets-status",
+      "verifyJwt": false,
+      "version": 12
+    },
+    {
+      "bundleMatchCount": 1,
+      "bundleProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "directoryAtAnyTip": true,
+      "entryMatchCount": 1,
+      "entryPointProvenance": {
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/sheets-write-preflight/index.ts",
+          "sha256": "2f012ab3c5835a3ddc509e20ef66e42cb96420317a4fd2ec999f695a68bbc250"
+        }
+      ],
+      "privateSourceArchive": false,
+      "providerBundleSha256": "977fcd1dcde85c4a76642b1536958e724052fe7d0e9209fedd9c608e3be0c584",
+      "purpose": "separate-sheets-integration",
+      "slug": "sheets-write-preflight",
+      "verifyJwt": false,
+      "version": 9
+    },
+    {
+      "bundleMatchCount": 11,
+      "bundleProvenance": {
+        "commit": "c7780997721fb34c998a990a3bd44633e67b3c44",
+        "ref": "origin/feat/alliance-watchlist"
+      },
+      "directoryAtAnyTip": true,
+      "entryMatchCount": 11,
+      "entryPointProvenance": {
+        "commit": "c7780997721fb34c998a990a3bd44633e67b3c44",
+        "ref": "origin/feat/alliance-watchlist"
+      },
+      "files": [
+        {
+          "matchesServingGit": false,
+          "path": "supabase/functions/whiteoutstats/index.ts",
+          "sha256": "34538830d52b0fbc25b4e403c7912defd33e4d62a8dea65e66b30ebb8ae98fc9"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "supabase/functions/whiteoutstats/playerDetails.js",
+          "sha256": "e4a6add6692f15d5360334f21f03b216357121fe345a632938e4c17a7725b764"
+        },
+        {
+          "matchesServingGit": true,
+          "path": "supabase/functions/whiteoutstats/rankings.js",
+          "sha256": "3091882c50e1b76205153546237cd082d3392907b36f85ea5635f849d7e8d2ed"
+        }
+      ],
+      "privateSourceArchive": false,
+      "providerBundleSha256": "673cdc734babc911622ddf369232b07e8030600f46bdc3b2559ec91fc95698ae",
+      "purpose": "legacy-provider",
+      "slug": "whiteoutstats",
+      "verifyJwt": false,
+      "version": 18
+    }
+  ],
+  "migrationLedger": [
+    {
+      "gitProvenance": null,
+      "name": "restrict_intel_records_to_approved_officer",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "68143b15c9645da364248db4533c00d7",
+      "version": "20261020055611"
+    },
+    {
+      "gitProvenance": {
+        "blob": "45a0528160afc756eebdfc1c103aed7f3e265d8d",
+        "commit": "b513fb7a887975fd3d6072eff75abc915f92b6bb",
+        "path": "supabase/migrations/20261020000000_state_workspaces.sql",
+        "ref": "origin/claude/state-3573-phase-2-h0iv79"
+      },
+      "name": "state_workspaces",
+      "review": "matched-ledger-text",
+      "statement_count": 1,
+      "statement_digest": "832ffa0a33153a96780d5d5a53d00087",
+      "version": "20261020172907"
+    },
+    {
+      "gitProvenance": null,
+      "name": "public_lookup_limits",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "dc9c7c8cdc7a394ac5d0b69bff8514a2",
+      "version": "20261101001608"
+    },
+    {
+      "gitProvenance": null,
+      "name": "add_spreadsheet_sync_locked_tables",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "40f92a3a06ab125ba1fad0723ae27ee8",
+      "version": "20261101130541"
+    },
+    {
+      "gitProvenance": null,
+      "name": "sheet_troop_import_cas_v1",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "7e7fa3abb0c5459bb6f27411a99a1e8e",
+      "version": "20261102054935"
+    },
+    {
+      "gitProvenance": null,
+      "name": "sheet_troop_import_refresh_timestamp_v2",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "8bbe447116732f2a932472826f828f12",
+      "version": "20261102055127"
+    },
+    {
+      "gitProvenance": null,
+      "name": "sheet_new_player_atomic_v1",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "02e8aa3fc754d6f24af2006cc70814ff",
+      "version": "20261102055252"
+    },
+    {
+      "gitProvenance": null,
+      "name": "sheet_manual_event_fields_cas_v1",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "a47f071cf2fd8bda42d5ee79679b7b75",
+      "version": "20261102055517"
+    },
+    {
+      "gitProvenance": null,
+      "name": "sheet_joiner_heroes_merge_v1",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "af4b490e047200d6f730e25ddd7289ec",
+      "version": "20261102055837"
+    },
+    {
+      "gitProvenance": null,
+      "name": "sheet_special_row_cas_v1",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "5a15adde98f9a24aa894c3721c2f8ecc",
+      "version": "20261102061611"
+    },
+    {
+      "gitProvenance": null,
+      "name": "state_scoped_event_cloud_cas_v1",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "b022e22f47814fd107c20ef3d8310ce9",
+      "version": "20261102073731"
+    },
+    {
+      "gitProvenance": null,
+      "name": "spreadsheet_export_review_audit_read_only",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "3b764d66acb63aed6e110341efd8c547",
+      "version": "20261103053759"
+    },
+    {
+      "gitProvenance": {
+        "blob": "59322f90fa70c5265c433753758450756eb84b14",
+        "commit": "cb35d955f6537a643783f533eda7383660fb857c",
+        "path": "supabase/migrations/20261103124140_spreadsheet_export_approval_audit_only.sql",
+        "ref": "origin/feat/spreadsheet-sync-foundation"
+      },
+      "name": "spreadsheet_export_approval_audit_only",
+      "review": "matched-ledger-text",
+      "statement_count": 1,
+      "statement_digest": "f0bf91a837ccc67a56ef18b5e6d9a05e",
+      "version": "20261103124140"
+    },
+    {
+      "gitProvenance": null,
+      "name": "allow_full_alliance_profile_pull",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "6154d7a83f3e9f49a1d350bac3bebf40",
+      "version": "20261104052234"
+    },
+    {
+      "gitProvenance": null,
+      "name": "caroline_shared_workspace",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "6ced811aa5f863f42e0c809bcc257558",
+      "version": "20261107012946"
+    },
+    {
+      "gitProvenance": null,
+      "name": "backup_3573_before_e2851b6",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "57b03eb86ce887a6e4f5cb8813ac58a9",
+      "version": "20261121050502"
+    },
+    {
+      "gitProvenance": null,
+      "name": "deploy_3573_membership_schema_e2851b6",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "13ac8d40e1643585b41cfb3b290fd4b3",
+      "version": "20261121050531"
+    },
+    {
+      "gitProvenance": null,
+      "name": "restrict_3573_worker_database_access",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "0880a4cbc98c684d5f3eadf60a23a12d",
+      "version": "20261121224436"
+    },
+    {
+      "gitProvenance": null,
+      "name": "release_3573_automatic_membership_worker_functions",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "276c22ce6aee818ea0bfbe061ed85123",
+      "version": "20261122185216"
+    },
+    {
+      "gitProvenance": null,
+      "name": "release_3573_membership_atomic_commit",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "7bf4897bdf4d52fc60b5152d9403b5d9",
+      "version": "20261122185217"
+    },
+    {
+      "gitProvenance": null,
+      "name": "release_3573_membership_manual_refresh",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "2f3ef9053ee06ac06f3ce6617fc92c1d",
+      "version": "20261122191136"
+    },
+    {
+      "gitProvenance": null,
+      "name": "release_3573_membership_worker_role_access",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "bc695af4029a6ad2eb678d5d0c69fd51",
+      "version": "20261122191330"
+    },
+    {
+      "gitProvenance": null,
+      "name": "release_3573_membership_scheduler",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "5791f0bccf9c940902039371f67eb44e",
+      "version": "20261122191531"
+    },
+    {
+      "gitProvenance": null,
+      "name": "release_3573_priority_roster_refresh",
+      "review": "live-ledger-provenance-only",
+      "statement_count": 1,
+      "statement_digest": "3be1f6e357bbca5f1e7ae389406355fe",
+      "version": "20261122194836"
+    },
+    {
+      "gitProvenance": {
+        "blob": "99239ee43051ae82e8fd8cf7d8e54b6a8c4f0ac4",
+        "commit": "b513fb7a887975fd3d6072eff75abc915f92b6bb",
+        "path": "supabase/migrations/20261130000000_attendance_workspace_patch.sql",
+        "ref": "origin/claude/state-3573-phase-2-h0iv79"
+      },
+      "name": "attendance_workspace_patch",
+      "review": "matched-ledger-text",
+      "statement_count": 1,
+      "statement_digest": "c792531d6062585840e2db531627e6e0",
+      "version": "20261129203757"
+    },
+    {
+      "gitProvenance": {
+        "blob": "4e02ec65563d2cf8b03401efe2e4612f55e29b7c",
+        "commit": "b513fb7a887975fd3d6072eff75abc915f92b6bb",
+        "path": "supabase/migrations/20261130003000_attendance_qa_workspace.sql",
+        "ref": "origin/claude/state-3573-phase-2-h0iv79"
+      },
+      "name": "attendance_qa_workspace",
+      "review": "matched-ledger-text",
+      "statement_count": 1,
+      "statement_digest": "33374cfa6463e05f45c27b7a8371fe78",
+      "version": "20261129211437"
+    },
+    {
+      "gitProvenance": {
+        "blob": "5a69c38faa71bef7bfa5073b0000a885d857b935",
+        "commit": "b513fb7a887975fd3d6072eff75abc915f92b6bb",
+        "path": "supabase/migrations/20261201010000_3573_player_spreadsheet_lease.sql",
+        "ref": "origin/claude/state-3573-phase-2-h0iv79"
+      },
+      "name": "state_3573_player_spreadsheet_lease",
+      "review": "matched-ledger-text",
+      "statement_count": 1,
+      "statement_digest": "46c7b3e2256d7a3b9cfd8b45d0956349",
+      "version": "20261201092259"
+    },
+    {
+      "gitProvenance": {
+        "blob": "120c50847491166b0ec4e7a855e1766470f7574c",
+        "commit": "b513fb7a887975fd3d6072eff75abc915f92b6bb",
+        "path": "supabase/migrations/20261201011000_3573_verified_membership_usernames.sql",
+        "ref": "origin/claude/state-3573-phase-2-h0iv79"
+      },
+      "name": "state_3573_verified_membership_usernames",
+      "review": "matched-ledger-text",
+      "statement_count": 1,
+      "statement_digest": "398a5fce8b2f5d1185a13c402f8964dc",
+      "version": "20261201092301"
+    },
+    {
+      "gitProvenance": {
+        "blob": "a94dc6fa015c565d639d0bc9fbe01ff6d8e5d855",
+        "commit": "b513fb7a887975fd3d6072eff75abc915f92b6bb",
+        "path": "supabase/migrations/20261201012000_3573_retry_failed_memberships.sql",
+        "ref": "origin/claude/state-3573-phase-2-h0iv79"
+      },
+      "name": "state_3573_retry_failed_memberships",
+      "review": "matched-ledger-text",
+      "statement_count": 1,
+      "statement_digest": "29ade48809734f54a96bbe946b5ae5e3",
+      "version": "20261201092303"
+    },
+    {
+      "gitProvenance": {
+        "blob": "baa65e64f4cb15c8b2a3bcf68309ead3f8aaff28",
+        "commit": "b513fb7a887975fd3d6072eff75abc915f92b6bb",
+        "path": "supabase/migrations/20261201013000_3573_player_spreadsheet_projection.sql",
+        "ref": "origin/claude/state-3573-phase-2-h0iv79"
+      },
+      "name": "state_3573_player_spreadsheet_projection",
+      "review": "matched-ledger-text",
+      "statement_count": 1,
+      "statement_digest": "07f32ec39d666bbc591c0c6075ee62bb",
+      "version": "20261203125423"
+    },
+    {
+      "gitProvenance": {
+        "blob": "c5cc1f0c889029229448d37a3cec3e0c453019b8",
+        "commit": "47a95efdcb5cc05a03739b51a7bc58f67190da32",
+        "path": "supabase/migrations/20261205020000_3573_castle_readiness_patch.sql",
+        "ref": "origin/work/3573-castle-rally-teams"
+      },
+      "name": "3573_castle_readiness_patch",
+      "review": "matched-ledger-text",
+      "statement_count": 1,
+      "statement_digest": "163d8dcdc2a59f8a893e148a3e0891d2",
+      "version": "20261204130434"
+    }
+  ],
+  "observedAtUtc": "2026-12-06T18:18:34Z",
+  "production": {
+    "buildRoot": "roster-site",
+    "deployment": "dpl_Fzv6L4926aQcRwZMSPcp3SFrGWmA",
+    "gitRef": "work/3573-frontend-consolidation-8",
+    "gitSha": "239d352f6325c5d8c57add76fb448c8b37dcaf95",
+    "host": "3573-caroline.vercel.app",
+    "rollbackCandidate": "dpl_8guJgTmiJ4N1jTTTvWvUe4fAp26A"
+  },
+  "recoveredEdgeSource": {
+    "archiveName": "3573-edge-recovery-source.zip",
+    "archiveSha256": "7517368006791bf8e0ab49353f6e9c45d30fc4ab4a0a4f4e457ddfb3c6347723",
+    "scope": "six deployed bundles without an exact Git source match"
+  },
+  "referenceScan": {
+    "remoteTips": 97,
+    "uniqueMigrationPathAndBlobPairs": 14
+  },
+  "repository": "caroline3543/3543-intel",
+  "schemaVersion": 1,
+  "supabase": {
+    "activeMembershipDatabaseCron": true,
+    "githubSchedulerStateAtPhase0": "disabled_manually",
+    "planAtPhase0": "Free",
+    "postgres": "17.6",
+    "projectRef": "nrksysaynoklqzhyhnmd",
+    "rpcDefinitions": [
+      {
+        "anon_execute": false,
+        "args": "p_revision bigint, p_occurrence text, p_operation text, p_records jsonb, p_receipt jsonb, p_actor text",
+        "authenticated_execute": false,
+        "definition_md5": "a211da621774ed8db1cd353905521975",
+        "name": "caroline_3573_attendance_commit",
+        "security_definer": false,
+        "service_execute": true
+      },
+      {
+        "anon_execute": false,
+        "args": "p_slot text, p_occurrence text, p_operation text, p_bulk text",
+        "authenticated_execute": false,
+        "definition_md5": "c44bcd06d8c45e5dbdccb6c273e9922b",
+        "name": "caroline_3573_attendance_snapshot",
+        "security_definer": false,
+        "service_execute": true
+      },
+      {
+        "anon_execute": false,
+        "args": "p_players text[]",
+        "authenticated_execute": false,
+        "definition_md5": "215ba1e34370a4743d8d5a6fbe4a47f7",
+        "name": "caroline_3573_castle_batch_snapshot",
+        "security_definer": false,
+        "service_execute": true
+      },
+      {
+        "anon_execute": false,
+        "args": "p_revision bigint, p_active text, p_battle jsonb, p_actor text",
+        "authenticated_execute": false,
+        "definition_md5": "4529667e8ea7f1c3f231037988860210",
+        "name": "caroline_3573_castle_commit",
+        "security_definer": false,
+        "service_execute": true
+      },
+      {
+        "anon_execute": false,
+        "args": "p_revision bigint, p_workspace jsonb, p_missing text[], p_actor text",
+        "authenticated_execute": false,
+        "definition_md5": "09779b7de8cdfdde698652ed37bbdabe",
+        "name": "caroline_3573_commit_priority_refresh",
+        "security_definer": false,
+        "service_execute": true
+      },
+      {
+        "anon_execute": false,
+        "args": "p_start boolean",
+        "authenticated_execute": false,
+        "definition_md5": "e991dfde9ff110236521358d00da6007",
+        "name": "caroline_3573_manual_refresh",
+        "security_definer": false,
+        "service_execute": true
+      },
+      {
+        "anon_execute": false,
+        "args": "expected_revision bigint, changes jsonb, writer text",
+        "authenticated_execute": false,
+        "definition_md5": "6cb2a5fd00187abc455931bfd0fcb299",
+        "name": "caroline_3573_player_sheet_commit",
+        "security_definer": false,
+        "service_execute": true
+      },
+      {
+        "anon_execute": false,
+        "args": "operation text, lease_id uuid, scope text",
+        "authenticated_execute": false,
+        "definition_md5": "75a20430c6e7fe48454ba986c8cca0ed",
+        "name": "caroline_3573_player_sheet_lease",
+        "security_definer": true,
+        "service_execute": true
+      },
+      {
+        "anon_execute": false,
+        "args": "",
+        "authenticated_execute": false,
+        "definition_md5": "a20dfc424f6518f460d27c94d6c03cc5",
+        "name": "caroline_3573_player_sheet_snapshot",
+        "security_definer": false,
+        "service_execute": true
+      },
+      {
+        "anon_execute": false,
+        "args": "p_provider_used integer, p_provider_minute_used integer",
+        "authenticated_execute": false,
+        "definition_md5": "4124b5c56436d8847047fce654a69f96",
+        "name": "caroline_3573_reserve_proxy_credit",
+        "security_definer": false,
+        "service_execute": true
+      },
+      {
+        "anon_execute": false,
+        "args": "",
+        "authenticated_execute": false,
+        "definition_md5": "5522782a2fd7930b9194f4c4986798ea",
+        "name": "caroline_3573_retry_failed_memberships",
+        "security_definer": false,
+        "service_execute": true
+      },
+      {
+        "anon_execute": false,
+        "args": "p_limit integer, p_before_id bigint",
+        "authenticated_execute": false,
+        "definition_md5": "0b6da63d876259c7812bb8a6b9fc4282",
+        "name": "caroline_3573_transfer_feed",
+        "security_definer": false,
+        "service_execute": true
+      },
+      {
+        "anon_execute": false,
+        "args": "expected_revision bigint, new_data jsonb, writer text",
+        "authenticated_execute": false,
+        "definition_md5": "1feebcb3534d0334817f633a9dd4963d",
+        "name": "caroline_workspace_commit",
+        "security_definer": false,
+        "service_execute": true
+      },
+      {
+        "anon_execute": false,
+        "args": "",
+        "authenticated_execute": false,
+        "definition_md5": "a63c389785c4f79fa3846eea50c00013",
+        "name": "kick_worker",
+        "security_definer": false,
+        "service_execute": false
+      }
+    ],
+    "workspace": {
+      "json_bytes": 7381838,
+      "retained_revisions": 1,
+      "revision": 8548,
+      "updated_at": "2026-11-30 22:16:59.781181+00"
+    },
+    "workspaceAttributionProcessing": false,
+    "workspaceCompactAck": false,
+    "workspaceDeltas": false,
+    "workspaceGrants": [
+      {
+        "anon_read": false,
+        "authenticated_read": false,
+        "relation": "public.caroline_workspaces",
+        "rls": true,
+        "service_read": true
+      },
+      {
+        "anon_read": false,
+        "authenticated_read": false,
+        "relation": "public.caroline_workspace_revisions",
+        "rls": true,
+        "service_read": true
+      }
+    ]
+  }
+}

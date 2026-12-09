@@ -1,0 +1,183 @@
+name: 3573 implementation checks
+
+on:
+  pull_request:
+    branches:
+      - feat/3573-independent-tal-locks-alliance-moves
+      - release/3573-production
+  push:
+    branches:
+      - fix/3573-planner-layout
+      - fix/3573-attendance-preview
+      - fix/3573-event-reliability-preview
+      - work/3573-design-system-implementation
+      - work/3573-production-backlog-reconciliation
+      - release/3573-membership-integration
+      - work/3573-compare-live-data-redesign
+      - work/3573-workspace-player-sheets
+      - work/3573-frontend-consolidation-3
+      - work/3573-frontend-consolidation-4
+      - work/3573-frontend-consolidation-5
+      - work/3573-frontend-consolidation-6
+      - work/3573-frontend-consolidation-6-visual
+      - work/3573-frontend-consolidation-7
+      - work/3573-frontend-consolidation-8
+      - work/3573-backend-phase-2
+      - work/3573-backend-phase-3
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+      - id: install
+        run: npm ci
+      - name: Targeted 3573 regression tests
+        run: node --test tests/deletion-merge-safety.test.js tests/bulk-joiner-heroes.test.js tests/fuzzy-player-matching.test.js tests/roster-search-consistency.test.js tests/talPoll.test.js
+      - name: Install Redis for isolated integration tests
+        run: |
+          if ! command -v redis-server >/dev/null || ! command -v redis-cli >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y redis-server
+          fi
+      - name: Full repository regression suite
+        run: npm test
+      - name: Repository build
+        if: always() && steps.install.outcome == 'success'
+        run: npm run build
+      - name: 3573 roster-site production build
+        if: always() && steps.install.outcome == 'success'
+        run: npm run build --prefix roster-site
+
+      - name: Install isolated browser test dependencies
+        run: npm install --no-save --package-lock=false playwright@1.56.1 axe-core@4.10.3
+      - name: Install Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
+      - name: Browser acceptance smoke test
+        run: node tests/3573-browser-smoke.mjs
+
+      - name: Workspace redesign and mobile captures
+        run: node tests/3573-workspace-browser.mjs
+
+      - name: Adaptive navigation and player profile acceptance
+        run: |
+          ADAPTIVE_CAPTURE_DIR=adaptive-layout-captures node tests/3573-adaptive-layout-browser.mjs
+          node tests/3573-adaptive-layout-browser.mjs --webkit
+
+      - name: Upload adaptive layout browser captures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: 3573-adaptive-layout-captures
+          path: adaptive-layout-captures/
+          if-no-files-found: ignore
+
+      - name: Profile settings keyboard, accessibility and persistence
+        env:
+          PROFILE_AXE: '1'
+        run: |
+          node tests/3573-organiser-profile-browser.mjs
+          node tests/3573-organiser-profile-browser.mjs --webkit
+
+      - name: Portable sharing in independent browser sessions
+        run: node tests/3573-portable-leadership-browser.mjs
+
+      - name: Verify that player refresh preserves roster performance
+        run: node tests/3573-frontend-performance-browser.mjs
+
+      - name: Player management and saved views acceptance
+        run: |
+          PLAYER_MANAGEMENT_CAPTURE_DIR=player-management-captures node tests/3573-player-management-browser.mjs
+          node tests/3573-player-management-browser.mjs --webkit
+
+      - name: Upload player management browser captures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: 3573-player-management-captures
+          path: player-management-captures/
+          if-no-files-found: ignore
+
+      - name: Bulk import mobile and desktop interaction test
+        run: node tests/3573-bulk-import-browser.mjs
+
+      - name: State 3573 Soft Dark profile interaction and visual captures
+        run: |
+          BUILD_PROFILE_FIXTURE=1 npm run build --prefix roster-site
+          node tests/3573-soft-dark-profile-browser.mjs
+          node tests/3573-soft-dark-profile-browser.mjs --webkit
+
+      - name: Upload Soft Dark visual comparisons
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: 3573-soft-dark-profile-captures
+          path: profile-review-captures/
+          if-no-files-found: ignore
+
+      - name: Foundry and Canyon Clash mobile and desktop interactions
+        run: node tests/3573-event-planner-browser.mjs
+
+      - name: TAL substitute selection and registration locks
+        run: TAL_PLANNER_CAPTURES=tal-planner-captures node tests/3573-tal-planner-controls-browser.mjs
+
+      - name: Upload TAL planner captures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: 3573-tal-planner-captures
+          path: tal-planner-captures/
+          if-no-files-found: ignore
+
+      - name: Foundry and Canyon Clash paste and squad interactions
+        if: github.ref_name == 'work/3573-frontend-consolidation-7' || github.ref_name == 'work/3573-frontend-consolidation-5' || github.ref_name == 'fix/3573-planner-layout' || (github.ref_name == 'fix/3573-attendance-preview' || github.ref_name == 'fix/3573-event-reliability-preview')
+        run: node tests/3573-paste-squads-browser.mjs
+      - name: Foundry and Canyon Clash responsive layout and visual captures
+        if: github.ref_name == 'work/3573-frontend-consolidation-7' || github.ref_name == 'work/3573-frontend-consolidation-5' || github.ref_name == 'fix/3573-planner-layout' || (github.ref_name == 'fix/3573-attendance-preview' || github.ref_name == 'fix/3573-event-reliability-preview')
+        run: node tests/3573-planner-layout-browser.mjs
+      - name: Upload planner layout screenshots
+        if: always() && (github.ref_name == 'work/3573-frontend-consolidation-7' || github.ref_name == 'work/3573-frontend-consolidation-5' || github.ref_name == 'fix/3573-planner-layout' || (github.ref_name == 'fix/3573-attendance-preview' || github.ref_name == 'fix/3573-event-reliability-preview'))
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: 3573-planner-layout-captures
+          path: planner-layout-captures/
+          if-no-files-found: warn
+      - name: Attendance browser interactions and responsive captures
+        run: node tests/3573-attendance-browser.mjs
+      - name: Events Command Centre browser and responsive checks
+        env:
+          PLAN_ORGANISERS_AXE: '1'
+        run: node tests/3573-command-centre-browser.mjs
+      - name: Castle Battle Joiner Finder browser checks
+        run: node tests/3573-castle-joiners-browser.mjs
+      - name: Upload Castle Joiner Finder screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3573-castle-joiner-captures
+          path: castle-joiners-captures/
+          if-no-files-found: ignore
+      - name: Upload Command Centre screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: 3573-command-centre-captures
+          path: command-centre-captures/
+          if-no-files-found: warn
+      - name: Upload attendance screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: 3573-attendance-captures
+          path: attendance-captures/
+          if-no-files-found: warn

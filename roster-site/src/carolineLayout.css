@@ -1,0 +1,100 @@
+.caroline-shell {
+  margin:0 auto;
+  padding-bottom:calc(140px + env(safe-area-inset-bottom,0px));
+}
+.caroline-navigation {
+  position:fixed;
+  bottom:0;
+  left:50%;
+  transform:translateX(-50%);
+  width:100%;
+  max-width:480px;
+  z-index:90;
+  display:flex;
+  overflow-x:hidden;
+  background:#0c1929;
+  border-top:1px solid #2d4054;
+  padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px));
+}
+.caroline-navigation button {
+  min-height:52px;
+  min-width:0;
+  flex:1 1 0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  padding:5px 2px;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:#b8c8d5;
+  font-size:12px;
+  font-weight:500;
+  cursor:pointer;
+}
+.caroline-navigation button[aria-current=page] {
+  color:#F5A623;
+  font-weight:700;
+}
+.caroline-navigation span {text-align:center;line-height:1.1}
+.caroline-content {min-width:0}
+
+@media (min-width:768px) {
+  [data-caroline-app].caroline-shell {
+    width:100%;
+    max-width:1440px;
+    padding:12px max(16px,env(safe-area-inset-right)) 36px max(16px,env(safe-area-inset-left));
+  }
+  .caroline-shell [data-workspace-content]:has(>.caroline-navigation) {
+    display:grid;
+    grid-template-columns:clamp(136px,17vw,196px) minmax(0,1fr);
+    gap:clamp(10px,1.7vw,24px);
+    align-items:start;
+  }
+  .caroline-navigation {
+    z-index:auto;
+    position:sticky;
+    top:max(12px,env(safe-area-inset-top));
+    left:auto;
+    bottom:auto;
+    transform:none;
+    max-width:none;
+    flex-direction:column;
+    gap:4px;
+    padding:8px;
+    border:1px solid #2d4054;
+    border-radius:14px;
+  }
+  .caroline-navigation button {
+    flex:0 0 auto;
+    flex-direction:row;
+    justify-content:flex-start;
+    gap:8px;
+    min-height:44px;
+    padding:6px 8px;
+    font-size:14px;
+  }
+  .caroline-navigation button[aria-current=page] {background:#393529}
+  .caroline-navigation span {text-align:left}
+  .caroline-navigation svg {flex:none}
+  .caroline-roster-cards {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+    align-items:start;
+  }
+  .caroline-roster-cards > article {margin-bottom:0 !important}
+}
+
+@media (min-width:1024px) {
+  .caroline-roster-layout[data-player-open] {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(350px,38%);
+    gap:12px;
+    align-items:start;
+  }
+  .caroline-roster-layout[data-player-open] .caroline-roster-cards {grid-template-columns:minmax(0,1fr)}
+  .caroline-roster-layout[data-player-open] .caroline-roster-column {min-width:0}
+}

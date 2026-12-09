@@ -1,0 +1,73 @@
+.event-reliability { --reliability-track: #30465c; }
+.event-reliability > summary, .event-reliability .reliability-history > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.event-reliability summary::-webkit-details-marker { display: none; }
+.event-reliability summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-inline: 3px;
+  border: solid var(--profile-muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.event-reliability details[open] > summary::after, .event-reliability[open] > summary::after { transform: rotate(225deg); }
+.soft-profile .event-reliability { padding-block: 4px !important; }
+.reliability-overview { display: flex; align-items: center; gap: 14px; padding: 4px 0 12px; }
+.reliability-ring { display: grid; place-items: center; width: 76px; height: 76px; flex: 0 0 auto; }
+.reliability-ring > * { grid-area: 1 / 1; }
+.reliability-ring svg { width: 100%; fill: none; stroke: var(--reliability-track); stroke-width: 6px; }
+.reliability-ring circle + circle { stroke: var(--profile-accent); }
+.reliability-ring strong { font-size: 19px; font-variant-numeric: tabular-nums; }
+.reliability-muted { color: var(--profile-muted); font-size: 12px; }
+.reliability-limited { margin-top: 3px; color: var(--profile-accent); font-size: 12px; }
+.event-reliability [data-attendance] { --status-color: #b2c0d1; --status-fill: #203448; }
+.event-reliability [data-attendance="attended"] { --status-color: #9ce0c3; --status-fill: #203c3b; }
+.event-reliability [data-attendance="no-show"] { --status-color: #f5a6aa; --status-fill: #3b2d3e; }
+.event-reliability [data-attendance="excused"] { --status-color: #add5fc; --status-fill: #233e58; }
+.reliability-tiles { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-bottom: 7px; }
+.reliability-tiles > div { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 5px; padding: 7px 2px; border-radius: 10px; background: var(--status-fill); color: var(--status-color); }
+.reliability-tiles strong { font-size: 16px; }
+.reliability-tiles span { grid-column: 1 / -1; text-align: center; font-size: 12px; }
+.reliability-event { display: grid; grid-template-columns: auto minmax(0,1fr) 42px; align-items: start; gap: 8px; padding: 8px 0; }
+.reliability-event > svg { margin-top: 1px; color: var(--profile-accent); }
+.reliability-event > strong { text-align: right; }
+.reliability-track {
+  height: 5px;
+  margin-top: 5px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--reliability-track);
+}
+.reliability-fill {
+  display: block;
+  height: 100%;
+  background: var(--profile-accent);
+}
+.reliability-timeline { display: grid; gap: 4px; margin-bottom: 10px; }
+.reliability-occurrences { display: flex; overflow-x: auto; gap: 2px; padding: 2px 3px; }
+.reliability-occurrences button, .reliability-pagination button {
+  display: grid; place-items: center; flex: 0 0 44px; min-height: 44px; padding: 0;
+  border: 0; border-radius: 9px; background: var(--status-fill); color: var(--status-color); font: inherit; cursor: pointer;
+}
+.reliability-occurrences button[aria-expanded="true"] { box-shadow: inset 0 0 0 1px var(--status-color); }
+.reliability-pagination { display: flex; justify-content: end; gap: 12px; }
+.reliability-pagination button { flex-basis: auto; padding-inline: 8px; background: transparent; color: var(--profile-accent); }
+.reliability-occurrence-info { padding: 8px 10px; border-radius: 10px; background: var(--profile-control); }
+.reliability-occurrence-info > div { display: flex; flex-wrap: wrap; gap: 4px 8px; justify-content: space-between; }
+.reliability-occurrence-info time, .reliability-occurrence-info dt { color: var(--profile-muted); }
+.reliability-occurrence-info dl { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; margin: 5px 0 0; }
+.reliability-occurrence-info dd { margin: 0; overflow-wrap: anywhere; }
+.reliability-legend { display: flex; flex-wrap: wrap; gap: 5px 12px; padding-bottom: 8px; font-size: 12px; }
+.reliability-legend span { display: inline-flex; align-items: center; gap: 4px; color: var(--status-color); }
+.reliability-timeline, .reliability-occurrences { min-width: 0; }
