@@ -18,13 +18,14 @@ export const workspaceFixture = () => ({
 });
 export const respondents = (index = 0) => fixture.poll.answers[index].ids;
 
-export async function session(browser, origin, {width = 390, height = 844, data = workspaceFixture(), cpu = 1, outage = false} = {}) {
+export async function session(browser, origin, {width = 390, height = 844, data = workspaceFixture(), cpu = 1, outage = false, init = null, reducedMotion = false} = {}) {
   const ctl = {state: structuredClone(data), revision: 1, writes: [], outage, errors: []};
-  const context = await browser.newContext({viewport: {width, height}, hasTouch: width < 1100, isMobile: width < 600, deviceScaleFactor: 1});
+  const context = await browser.newContext({viewport: {width, height}, hasTouch: width < 1100, isMobile: width < 600, deviceScaleFactor: 1, reducedMotion: reducedMotion ? 'reduce' : 'no-preference'});
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   page.on('pageerror', error => ctl.errors.push(error.message));
   await page.addInitScript(() => localStorage.setItem('caroline3573_preferences_v1', JSON.stringify({tutorialSeen: true})));
+  if (init) await page.addInitScript(init);
   await page.route('**/api/**', async route => {
     const request = route.request(), {pathname} = new URL(request.url());
     if (pathname === '/api/session') return route.fulfill({json: {authenticated: true, role: 'leader', organiser: 'Example', draftScope: {workspace: '3573-leaders', principal: 'troop-poll-fixture'}}});

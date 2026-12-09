@@ -50,7 +50,7 @@ try{
       const label=button.querySelector('span');
       const textBox=label.getBoundingClientRect();
       return {fontSize:parseFloat(getComputedStyle(label).fontSize),width:bounds.width,height:bounds.height,
-        fits:textBox.left>=bounds.left&&textBox.right<=bounds.right&&textBox.top>=bounds.top&&textBox.bottom<=bounds.bottom};
+        fits:getComputedStyle(label).display==='none'||textBox.left>=bounds.left&&textBox.right<=bounds.right&&textBox.top>=bounds.top&&textBox.bottom<=bounds.bottom};
     }));
     assert.ok(navigationMetrics.every(button=>button.width>=44&&button.height>=44&&button.fits));
     if(!process.env.NAV_TYPE_BASELINE)assert.ok(navigationMetrics.every(button=>button.fontSize>=(width<768?12:14)));
@@ -64,9 +64,9 @@ try{
       const bar=await nav.boundingBox();
       assert.ok(Math.abs(bar.y+bar.height-height)<2);
     }else{
-      // The grid adapts its column count to the width beside the sidebar (cards are at least 360px wide).
+      // The grid adapts its column count to the Members column: <640px one, 640-1199 two, 1200+ three.
       const available=await page.locator('.caroline-roster-cards').evaluate(el=>el.getBoundingClientRect().width);
-      const columns=Math.max(1,Math.floor((available+8)/368));
+      const columns=available>=1200?3:available>=640?2:1;
       assert.equal(first.y===second.y,columns>=2,'columns '+columns+' at '+width);
       if(columns>=2)assert.ok(second.x>=first.x+first.width);
       else assert.ok(second.y>=first.y+first.height);

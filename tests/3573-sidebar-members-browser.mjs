@@ -40,7 +40,7 @@ try{
 
   // --- Desktop: own column, collapse, persistence, tooltips, reclaimed space ---
   {
-    const {page,errors,context}=await open(1300,800);
+    const {page,errors,context}=await open(1400,800);
     const nav=page.getByRole('navigation',{name:'Main navigation'});
     const toggle=nav.getByRole('button',{name:'Collapse sidebar'});
     const box=await nav.boundingBox();
@@ -69,7 +69,7 @@ try{
     const events=nav.getByRole('button',{name:'Events',exact:true});
     await events.hover();
     assert.equal(await events.evaluate(el=>getComputedStyle(el,'::after').content),'"Events"','tooltip shows the label');
-    await noOverflow(page,1300);
+    await noOverflow(page,1400);
     // preference persists
     await page.reload();
     await page.getByText('36 active players',{exact:true}).waitFor();
@@ -80,7 +80,7 @@ try{
       await nav.getByRole('button',{name,exact:true}).click();
       assert.equal(await nav.getByRole('button',{name:label,exact:true}).getAttribute('aria-current'),'page');
       const b=await nav.boundingBox();assert.equal(Math.round(b.width),64);assert.equal(b.x,0);
-      await noOverflow(page,1300);
+      await noOverflow(page,1400);
     }
     await nav.getByRole('button',{name:'Expand sidebar'}).click();
     await page.waitForFunction(()=>Math.round(document.querySelector('.caroline-navigation').getBoundingClientRect().width)===200);

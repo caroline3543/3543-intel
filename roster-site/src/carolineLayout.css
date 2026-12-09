@@ -55,7 +55,7 @@
     display:grid;
     grid-template-columns:200px minmax(0,1fr);
     align-items:start;
-    transition:grid-template-columns .22s ease;
+    transition:grid-template-columns .2s ease;
   }
   .caroline-shell [data-workspace-content]:has(>.caroline-navigation[data-collapsed=true]) {
     grid-template-columns:64px minmax(0,1fr);
@@ -83,55 +83,48 @@
     justify-content:flex-start;
     gap:4px;
     padding:10px 8px;
+    background:#0D1724;
     border:0;
-    border-right:1px solid #2d4054;
+    border-right:1px solid #263748;
     border-radius:0;
     overflow:visible;
+    box-shadow:none;
   }
-  .caroline-nav-head {
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:8px;
-    min-height:44px;
-    padding:0 4px 0 10px;
-    margin-bottom:10px;
-  }
-  .caroline-nav-brand {font-size:14px;font-weight:700;color:#b8c8d5;letter-spacing:.02em}
-  .caroline-navigation .caroline-nav-toggle {
-    flex:none;
-    width:44px;
-    min-width:44px;
-    min-height:44px;
-    padding:0;
-    justify-content:center;
-    gap:0;
-    border:1px solid #2d4054;
-    border-radius:10px;
-  }
+  .caroline-nav-head {display:block;margin-bottom:8px}
   .caroline-nav-items {display:flex;flex-direction:column;gap:4px}
+  /* Every rail control shares one geometry so icon centres sit on the same vertical line collapsed or expanded:
+     8px rail padding + 12.5px inset + 11px half icon = 31.5px = centre of the 63px content box. */
   .caroline-navigation button {
     position:relative;
     flex:0 0 auto;
+    width:100%;
     flex-direction:row;
     justify-content:flex-start;
     gap:12px;
     min-height:44px;
-    padding:6px 12px;
+    height:44px;
+    padding:0 8px 0 12.5px;
+    box-sizing:border-box;
+    border:0;
+    border-radius:10px;
+    background:transparent;
+    box-shadow:none;
+    color:#A5BDCF;
     font-size:14px;
+    font-weight:500;
     white-space:nowrap;
+    overflow:hidden;
   }
   .caroline-navigation button:hover {background:#162637}
-  .caroline-navigation button:focus-visible {outline:2px solid #F5A623;outline-offset:1px}
-  .caroline-navigation button[aria-current=page] {background:#393529}
+  .caroline-navigation button:focus-visible {outline:2px solid #FFB433;outline-offset:-2px}
+  .caroline-navigation button[aria-current=page] {background:#352E20;color:#FFB433;font-weight:600}
+  .caroline-navigation .caroline-nav-toggle {color:#A5BDCF}
   .caroline-navigation span {text-align:left}
   .caroline-navigation svg {flex:none}
-  .caroline-navigation[data-collapsed=true] {padding-inline:8px}
-  .caroline-navigation[data-collapsed=true] .caroline-nav-brand,
-  .caroline-navigation[data-collapsed=true] .caroline-nav-items button span {display:none}
-  .caroline-navigation[data-collapsed=true] .caroline-nav-head {justify-content:center;padding:0}
-  .caroline-navigation[data-collapsed=true] .caroline-nav-items button {justify-content:center;padding:6px 0}
+  .caroline-navigation[data-collapsed=true] .caroline-nav-items button span,
+  .caroline-navigation[data-collapsed=true] .caroline-nav-toggle span {display:none}
   /* Tooltip for icon-only buttons (the accessible name is the aria-label). */
+  .caroline-navigation button[data-tip] {overflow:visible}
   .caroline-navigation button[data-tip]:hover::after,
   .caroline-navigation button[data-tip]:focus-visible::after {
     content:attr(data-tip);
@@ -151,13 +144,23 @@
   @media (prefers-reduced-motion:reduce) {
     .caroline-shell [data-workspace-content]:has(>.caroline-navigation) {transition:none}
   }
-  .caroline-roster-cards {
-    display:grid;
-    grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));
-    gap:8px;
-    align-items:start;
-  }
-  .caroline-roster-cards > article {margin-bottom:0 !important}
+}
+
+/* Members card grid follows the width of the Members column (not the viewport), so the rail never starves it:
+   under 640px one column, 640-1199px two, 1200px and up three. */
+.caroline-roster-column {container:roster-members/inline-size}
+.caroline-roster-cards {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+  align-items:start;
+}
+.caroline-roster-cards > article {margin-bottom:0 !important;min-width:0}
+@container roster-members (min-width:640px) {
+  .caroline-roster-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container roster-members (min-width:1200px) {
+  .caroline-roster-cards {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
 @media (min-width:1024px) {
@@ -167,6 +170,5 @@
     gap:12px;
     align-items:start;
   }
-  .caroline-roster-layout[data-player-open] .caroline-roster-cards {grid-template-columns:minmax(0,1fr)}
   .caroline-roster-layout[data-player-open] .caroline-roster-column {min-width:0}
 }
