@@ -123,6 +123,7 @@ try{
       await overflow(page,w,where);await clipped(page,where);await small(page,where);
       if(shots&&!collapsed)await page.screenshot({path:shots+'/'+tab.toLowerCase()+'-'+w+'.png'});
     }
+    console.log('ok @'+w+(collapsed?' collapsed':''));
     assert.deepEqual(errors,[],'no console errors @'+w);
     await context.close();
   }
