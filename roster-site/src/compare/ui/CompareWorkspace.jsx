@@ -57,7 +57,7 @@ export function CompareWorkspace({players=[],plan=null,request=mightpulseRequest
    setExternal(memory.external);setLookup({busy:false,message:'Found '+tag+' in state '+state+' with '+plural(members.length,'player')+'.'});
    return id;
   }catch(e){
-   setLookup({busy:false,message:/does not match|different state|missing/i.test(e?.message||'')?'No alliance was found with that tag in that state. Check the spelling; capital letters matter.':plain(e)});
+   setLookup({busy:false,message:e?.status===404||/does not match|different state|missing|not found/i.test(e?.message||'')?'No alliance was found with that tag in that state. Check the spelling; capital letters matter.':plain(e)});
    return null;
   }
  },[request]);
