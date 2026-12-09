@@ -13,7 +13,7 @@ async function ready(){
   throw Error('Local 3573 preview server failed to start');
 }
 const player=(id,name)=>({id,username:name,fid:String(681766600+Number(id)),allianceTag:'HOT',cityPower:1000000,membershipObservedAt:new Date().toISOString(),providerStats:{capturedAt:new Date().toISOString()}});
-const fixture={players:[player('1','Caroline'),player('2','Carolinne'),player('3','Spicy')],events:[],customRoles:[],settings:{stateId:'3573',compareLabTop100:{stateId:'3573',board:'labyrinth',retrievedAt:'2026-11-18T12:00:00Z',counts:{ARC:3,HOT:2,RKG:1,LUN:0},other:{},noAlliance:0,unknown:0,total:6}}};
+const fixture={players:[player('1','Caroline'),player('2','Carolinne'),player('3','Spicy')],events:[],customRoles:[],settings:{stateId:'3573',compareLabTop100:{stateId:'3573',board:'labyrinth',retrievedAt:'2026-11-18T12:00:00Z',counts:{ARC:3,HOT:2,BAD:1,LUN:0},other:{},noAlliance:0,unknown:0,total:6}}};
 function record(page){
  page.on('pageerror',error=>errors.push(error.message));
 }

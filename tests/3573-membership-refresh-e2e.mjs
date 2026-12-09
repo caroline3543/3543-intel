@@ -22,13 +22,13 @@ const serverFetch=globalThis.fetch;
 const fixtureApi='https://isolated-fixture.invalid';
 const date=new Date(Date.now()-30000).toISOString();
 const fids=Array.from({length:649},(_,index)=>String(800000001+index));
-const tags=['ARC','HOT','RKG','WAR','LUN','FARM',''];
+const tags=['ARC','HOT','BAD','WAR','LUN','FARM',''];
 const fixture={players:fids.map((fid,index)=>({
   id:fid,fid,username:'Test player '+String(index+1).padStart(3,'0'),stateId:'3573',
   allianceTag:tags[index%tags.length],cityPower:1000000,furnaceLevel:'FC6',
   ...(index>=569?{membershipLastSuccessfulAt:date}:{}),
   ...(index===0?{notes:'Keep manual notes'}:{})
-})),events:[],customRoles:[],settings:{stateId:'3573',lastApiRefresh:{at:date,count:362,scope:'HOT, ARC, RKG, LUN'}}};
+})),events:[],customRoles:[],settings:{stateId:'3573',lastApiRefresh:{at:date,count:362,scope:'HOT, ARC, BAD, LUN'}}};
 const config={SESSION_SECRET:'isolated-browser-fixture-secret-with-adequate-length',ACCESS_PASSWORD_HASH:'fixture:hash',
   GAME_API_URL:fixtureApi,GAME_API_PUBLIC_KEY:'fixture',GAME_SITE_TOKEN:'fixture',
   VERCEL_ENV:'preview',STATE_3573_PREVIEW_API_ORIGIN:fixtureApi};
@@ -93,7 +93,7 @@ try{
       }
       if(url.pathname==='/api/priority-roster-refresh'){
         assert.equal(request.method(),'POST');
-        return route.fulfill({status:200,json:{succeeded:['ARC','HOT','RKG','WAR','LUN'],unavailable:[],found:465,missing:0,queued:0}});
+        return route.fulfill({status:200,json:{succeeded:['ARC','HOT','BAD','WAR','LUN'],unavailable:[],found:465,missing:0,queued:0}});
       }
       if(url.pathname==='/api/membership-refresh'){
         const response={

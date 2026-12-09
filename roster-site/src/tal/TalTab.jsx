@@ -790,7 +790,7 @@ export function TalTab({value,players,onChange,onOpenPlayer,onRefreshLegion,legi
       <strong style={{fontSize:14}}>Allocate to a legion</strong>
       <p style={muted}>Choose the host alliance and legion number.</p>
       <label style={{fontSize:12,color:C.icy,display:'block'}}>Host alliance<select aria-label="Host alliance" value={bulkHost} onChange={e=>{setBulkHost(e.target.value);setBulkReview(false)}} style={{...button,width:'100%',fontSize:15,margin:'5px 0 10px'}}>
-       {[...new Set(['HOT','ARC','BAD','RKG',...(value?.teams||[]).map(t=>String(t.host||'').toUpperCase()),...players.map(p=>String(p.allianceTag||'').toUpperCase())].filter(Boolean))].sort().map(a=><option key={a} value={a}>{a}</option>)}
+       {[...new Set(['HOT','ARC','BAD',...(value?.teams||[]).map(t=>String(t.host||'').toUpperCase()),...players.map(p=>String(p.allianceTag||'').toUpperCase())].filter(Boolean))].sort().map(a=><option key={a} value={a}>{a}</option>)}
       </select></label>
       <div style={{fontSize:12,color:C.icy,marginBottom:6}}>Legion number</div>
       <div role="group" aria-label="Choose legion number" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>{['1','2'].map(n=><button type="button" key={n} aria-pressed={bulkLegionNumber===n} style={{...button,color:bulkLegionNumber===n?C.gold:C.icy,borderColor:bulkLegionNumber===n?C.gold:C.border}} onClick={()=>{setBulkLegionNumber(n);setBulkReview(false)}}>{bulkLegionNumber===n?'✓ ':''}Legion {n}</button>)}</div>

@@ -26,6 +26,7 @@ import {EVENT_NAMES,updateEventPlanner,plannerKey,plannerSlot} from '../../src/s
 import {SvsComparison} from './svs/SvsComparison.jsx';
 import {applyBattleAction} from './battle/model.js';
 import {withAutomaticRoles} from './tal/autoRoles.js';
+import {renameFormerAlliances} from '../../src/services/formerAllianceNames.js';
 import {fetchMightpulsePlayer} from '../../src/services/mightpulseService.js';
 import {WorkspaceOptions} from './components/WorkspaceOptions.jsx';
 import {describeWorkspace,relativeTime} from './components/workspaceState.js';
@@ -358,7 +359,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     return {error:'Shared confirmation is pending. Check workspace sync before checking this save again.',pending:true};
   }
 
-  useEffect(()=>{if(sync.ready&&sync.joined&&!sync.conflicts?.length){const normalized=withAutomaticRoles(data);if(normalized!==data)setSharedData(normalized);}},[data,sync.ready,sync.joined,sync.conflicts?.length]);
+  useEffect(()=>{if(sync.ready&&sync.joined&&!sync.conflicts?.length){const normalized=renameFormerAlliances(withAutomaticRoles(data));if(normalized!==data)setSharedData(normalized);}},[data,sync.ready,sync.joined,sync.conflicts?.length]);
   const membership=useMembershipRefresh(sync.ready&&sync.joined);
   const [membershipReview,setMembershipReview]=useState(0);
   const [importing,setImporting]=useState(false),[deleting,setDeleting]=useState(null),[message,setMessage]=useState('');

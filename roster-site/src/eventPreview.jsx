@@ -44,7 +44,7 @@ const previewStorageKey = '3573-event-preview-fixture-v1' + (pilotMode?'-rkg':ta
 
 function readPilotRoster(data) {
   if (data.version !== 1 || !Array.isArray(data.players) || !data.players.length || data.players.length > 1000
-      || !Array.isArray(data.legion2) || data.legion2.length > 30) throw Error('Choose the RKG pilot roster file.');
+      || !Array.isArray(data.legion2) || data.legion2.length > 30) throw Error('Choose the BAD pilot roster file.');
   const players = data.players.map(row => {
     if (typeof row?.fid !== 'string' || !/^[1-9]\d+$/.test(row.fid)
         || typeof row.username !== 'string' || !row.username.trim()
@@ -56,11 +56,11 @@ function readPilotRoster(data) {
   const ids = new Set(players.map(player=>player.fid));
   if (ids.size!==players.length || new Set(data.legion2).size!==data.legion2.length
       || data.legion2.some(fid=>!ids.has(fid))) throw Error('The pilot roster has duplicate or missing player IDs.');
-  const key=plannerKey('canyon','RKG',2);
+  const key=plannerKey('canyon','BAD',2);
   const assigned=data.legion2.map(fid=>'pilot-'+fid);
-  const legion={...plannerSlot(null,'canyon','RKG',2),
+  const legion={...plannerSlot(null,'canyon','BAD',2),
     registrations:Object.fromEntries(assigned.map(id=>[id,'join'])),
-    registeredUnder:Object.fromEntries(assigned.map(id=>[id,'RKG']))};
+    registeredUnder:Object.fromEntries(assigned.map(id=>[id,'BAD']))};
   return {pilot:true,players,foundry:{eventPlans:{[key]:legion}}};
 }
 function previewWorkspace() {
@@ -110,16 +110,16 @@ function Preview(){
       if(file.size>1024*1024)throw Error('The pilot roster file must be under 1 MB.');
       const next=readPilotRoster(JSON.parse(await file.text()));
       sessionStorage.setItem(previewStorageKey,JSON.stringify(next));
-      localStorage.setItem('caroline3573_canyon_alliance','RKG');
+      localStorage.setItem('caroline3573_canyon_alliance','BAD');
       save(next);
     }catch(error){
-      setPilotError(error instanceof SyntaxError?'Choose the RKG pilot roster JSON file.':error.message);
+      setPilotError(error instanceof SyntaxError?'Choose the BAD pilot roster JSON file.':error.message);
     }
   }
   if(pilotMode&&!workspace.pilot)return <main style={{padding:'12px 16px'}}>
-    <h1>RKG iPhone pilot</h1>
+    <h1>BAD iPhone pilot</h1>
     <p>Load the roster file to test Canyon Clash. The roster and changes stay in this browser tab.</p>
-    <label style={{display:'grid',gap:8}}>Load RKG pilot roster<input type="file" accept=".json,application/json" onChange={loadPilot}/></label>
+    <label style={{display:'grid',gap:8}}>Load BAD pilot roster<input type="file" accept=".json,application/json" onChange={loadPilot}/></label>
     {pilotError&&<p role="alert">{pilotError}</p>}
   </main>;
   if(talMode)return <main style={{maxWidth:720,margin:'0 auto',paddingTop:10}}>
@@ -132,7 +132,7 @@ function Preview(){
   </main>;
   const profile=workspace.players.find(p=>p.id===opened);
   return <main>
-    <p style={{padding:'4px 16px',color:'#afc1d3'}}>{pilotMode?'RKG pilot roster · Changes are saved in this tab':'Sample roster · Roster imports are saved in this tab'}</p>
+    <p style={{padding:'4px 16px',color:'#afc1d3'}}>{pilotMode?'BAD pilot roster · Changes are saved in this tab':'Sample roster · Roster imports are saved in this tab'}</p>
     <nav aria-label="Choose event planner">
       <button aria-pressed={kind==='foundry'} onClick={()=>setKind('foundry')}>Foundry</button>
       <button aria-pressed={kind==='canyon'} onClick={()=>setKind('canyon')}>Canyon Clash</button>

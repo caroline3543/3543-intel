@@ -8,7 +8,7 @@ const output=process.env.WORKSPACE_CAPTURE_DIR||'workspace-captures';
 await mkdir(output,{recursive:true});
 const server=spawn('./node_modules/.bin/vite',['roster-site','--host','127.0.0.1','--port','4192','--strictPort'],{stdio:'ignore'});
 const errors=[];
-const players=['ARC','HOT','RKG','WAR','LUN'].map((allianceTag,index)=>({
+const players=['ARC','HOT','BAD','WAR','LUN'].map((allianceTag,index)=>({
   id:String(index+1),username:'Fixture '+(index+1),fid:String(820000001+index),allianceTag,notes:'',troops:{},
   membershipLastSuccessfulAt:new Date().toISOString()
 }));

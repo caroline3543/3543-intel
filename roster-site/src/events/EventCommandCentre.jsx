@@ -8,7 +8,7 @@ import {ShareReport} from './ShareReport.jsx';
 import './eventCommandCentre.css';
 
 const LeadershipReports = lazy(() => import('./LeadershipReports.jsx'));
-const priority = ['ARC','HOT','RKG','WAR','LUN'];
+const priority = ['ARC','HOT','BAD','WAR','LUN'];
 const filterKey = 'caroline3573-events-alliance';
 const monthFormat = new Intl.DateTimeFormat('en-NZ',{month:'short',timeZone:'UTC'});
 const localTime = new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});

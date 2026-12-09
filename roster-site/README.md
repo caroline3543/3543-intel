@@ -20,7 +20,7 @@ Sessions last eight hours and use Secure, HttpOnly, SameSite=Strict cookies. API
 
 The login attempt counter is per function instance; the generated high-entropy password is the primary brute-force protection. All game lookups additionally use durable server-side limits. Every current password holder has leader access to the same roster and TAL plan. Edits sync through the server; IndexedDB keeps pending edits and device backups.
 
-First-run setup offers ARC, RKG and LUN individually or together; no game API requests happen automatically on page open. The three-step tour can be replayed from Help. Preferences are stored per device under `caroline3573_preferences_v1`. Button vibration uses the supported Vibration API with a visual pressed state on all devices; unsupported vibration calls do not block actions.
+First-run setup offers ARC, BAD and LUN individually or together; no game API requests happen automatically on page open. The three-step tour can be replayed from Help. Preferences are stored per device under `caroline3573_preferences_v1`. Button vibration uses the supported Vibration API with a visual pressed state on all devices; unsupported vibration calls do not block actions.
 
 The header download icon exports the roster using the existing Excel exporter. The `.xlsx` file opens in Excel, Numbers, or Google Sheets; the export includes readable roster sheets and the existing structured data sheets.
 
@@ -63,7 +63,7 @@ Schema source: `supabase/schema/caroline_shared_workspace.sql`. It is applied as
 
 The import utility supplements API records by stable FID and retains the original Players row and provenance in `importedSheet`. Exact State Roster matches can recover blank IDs; duplicated source IDs require independent name, home alliance and rank corroboration. Unknown IDs stay blank. FCxT11 is stored as Helios FCx, while original tier strings stay in Spreadsheet details. Hero stars never imply expedition skill 5.
 
-Selected players with unspecified combatant/substitute roles use `member.role = 'pending'`, count toward the total 50 places and must choose a role before registration is confirmed. They do not count as combatants or substitutes. Source registration flags remain separately visible. Proposed, under-review and withdrawn entries live in `team.candidates`; they are not automatically suggested or silently promoted. Manual promotion chooses a real role and removes the candidate atomically. Planning labels such as RKG Legion 3 are preserved with an explicit in-game-number warning.
+Selected players with unspecified combatant/substitute roles use `member.role = 'pending'`, count toward the total 50 places and must choose a role before registration is confirmed. They do not count as combatants or substitutes. Source registration flags remain separately visible. Proposed, under-review and withdrawn entries live in `team.candidates`; they are not automatically suggested or silently promoted. Manual promotion chooses a real role and removes the candidate atomically. Planning labels such as BAD Legion 3 are preserved with an explicit in-game-number warning.
 
 Raw user data and source snapshots are not committed to this repository. The one-time shared import is validated and published using the workspace revision CAS function; existing shared data must be reviewed if the expected revision changes.
 

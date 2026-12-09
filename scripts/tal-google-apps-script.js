@@ -19,13 +19,14 @@ const TAL_READ_TABS={
   'State Roster':500,
   'HOT - Legion 1':100,
   'ARC - Legion 2':100,
-  'RKG - Legion 3':100,
+  'BAD - Legion 3':100,
+  'RKG - Legion 3':100, // former tab name, still accepted
   'Language Sources':500,
 };
 const TAL_MAX_COLUMNS={
   'Players':40,'Availability':12,'State Roster':22,
   'HOT - Legion 1':24,'ARC - Legion 2':9,
-  'RKG - Legion 3':9,'Language Sources':5,
+  'BAD - Legion 3':9,'RKG - Legion 3':9,'Language Sources':5,
 };
 function json_(data){
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);

@@ -1,11 +1,12 @@
 import {useMemo,useState} from 'react';
+import {currentAllianceTag} from '../../../src/services/formerAllianceNames.js';
 import {createPlannerUndo} from '../planner/plannerUndo.js';
 import {FoundryTab} from './FoundryTab.jsx';
 import {eventAssignments,plannerKey,plannerSlot,prepareEventRoles,sameRegistrationRoles} from '../../../src/services/eventPlanner.js';
 
 export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,onAttendanceUpdate,attendanceTarget,renderOrganisers,...props}) {
   const storageKey='caroline3573_'+kind+'_alliance';
-  const [alliance,setAlliance]=useState(()=>attendanceTarget?.alliance||localStorage.getItem(storageKey)||'ARC');
+  const [alliance,setAlliance]=useState(()=>currentAllianceTag(attendanceTarget?.alliance||localStorage.getItem(storageKey)||'ARC'));
   const [attendanceView,setAttendanceView]=useState(Boolean(attendanceTarget)&&(!attendanceTarget.view||attendanceTarget.view==='attendance'));
   const [legion,setLegion]=useState(attendanceTarget?.legion||1);
   const plan=plannerSlot(storage,kind,alliance,legion);

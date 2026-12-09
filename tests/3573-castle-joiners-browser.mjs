@@ -15,7 +15,7 @@ const make=(id,tag,keys,norah=false,membershipStatus)=>({id,username:'Player '+i
 const troops=['infantry','lancer','marksman'];
 const players=[make('a','HOT',troops,true),make('b','HOT',['infantry','marksman'],true),make('c','HOT',troops),
   make('d','HOT',['lancer','infantry']),make('e','HOT',['marksman']),make('f','hot',troops),
-  make('g','HOT',troops,true,'transferred_out'),make('h','HOT',[]),...['ARC','RKG','WAR','LUN'].map(tag=>make(tag,tag,[]))];
+  make('g','HOT',troops,true,'transferred_out'),make('h','HOT',[]),...['ARC','BAD','WAR','LUN'].map(tag=>make(tag,tag,[]))];
 let snapshot={revision:1,data:{players,events:[],customRoles:[],settings:{stateId:'3573'}}};
 let unavailable=false;
 const axePath=process.env.CASTLE_AXE ? createRequire(import.meta.url).resolve('axe-core/axe.min.js') : null;
@@ -231,6 +231,8 @@ try {
     const finder=await open(page);
     await alliances(finder,['HOT']);
     await count(finder,5).waitFor();
+    // The app is one dark blue theme: a light-mode device must not get a light castle page.
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('.castle-finder')).colorScheme),'dark',width+'-'+theme);
     await capture(page,width+'-'+theme);
     if(width===1440) await audit(page);
     await page.close();

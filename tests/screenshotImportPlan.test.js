@@ -146,7 +146,7 @@ test('OCR exact names cannot bypass roster-wide normalized identity collisions',
   {id:'b',name:'ＰＡＮＤＡ',alliance:'ARC'},
   {id:'b',name:'Panda!',alliance:'HOT'},
   {id:'b',name:'Different',searchFields:['P A N D A'],alliance:'HOT'},
-  {id:'b',name:'Pánda',alliance:'RKG'}
+  {id:'b',name:'Pánda',alliance:'BAD'}
  ]){
   const match=screenshotMatches('Panda',[a,b],'HOT');
   assert.equal(match.player,null);

@@ -4,6 +4,7 @@ import {useDeferredValue,useEffect,useMemo,useRef,useState} from 'react';
 import {C} from '../../../src/utils/constants.js';
 import {plannedMemberIds,legionLabel} from '../../../src/services/talRosterService.js';
 import {DEFAULT_TIMES} from './planner.js';
+import {currentAllianceTag} from '../../../src/services/formerAllianceNames.js';
 import {troopTierScore} from '../../../src/services/troopTierScore.js';
 
 const COLORS=[
@@ -60,7 +61,7 @@ function WeightSlider({metric,label,value,onCommit}){
 }
 const draftPrefix='caroline-3573-tal-teams-v1:';
 export function TalTeamsTab({value,players=[],cooperationPairs=[],cooperationGroups=[],drafts={},onDraftChange,syncReady=false,selectedLegionId}){
- const legions=(value?.teams||[]).filter(t=>t&&['HOT','ARC','BAD','RKG'].includes(String(t.host||'').toUpperCase()));
+ const legions=(value?.teams||[]).filter(t=>t&&['HOT','ARC','BAD'].includes(currentAllianceTag(String(t.host||'').toUpperCase())));
  const [legionId,setLegionId]=useState(()=>{
   try{return JSON.parse(window.localStorage.getItem('caroline-3573-last-tal-match')||'null')?.legion||legions[0]?.id||''}catch{return legions[0]?.id||''}
  });

@@ -67,7 +67,7 @@ try {
     await page.goto(origin+'/event-preview.html'+(process.env.EVENT_PREVIEW_QUERY||''));
     const foundry=page.getByRole('combobox',{name:'Foundry registration alliance'});
     await foundry.waitFor();
-    assert.deepEqual((await foundry.locator('option').allTextContents()).slice(0,4),['ARC','HOT','RKG','WAR']);
+    assert.deepEqual((await foundry.locator('option').allTextContents()).slice(0,4),['ARC','HOT','BAD','WAR']);
     assert.ok(await page.getByRole('button',{name:'Buildings',exact:true}).isVisible());
     const roster=page.locator('.legion-player');
     const participants=page.getByRole('combobox',{name:'Roster filter'});

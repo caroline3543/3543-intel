@@ -6,7 +6,7 @@ const matches=(p,patch={},search='')=>matchesRosterFilters(p,search,{...EMPTY_FI
 test('combined filters intersect alliance, joiner role, troop type, verified skill and game language',()=>{
   const filters={alliance:'HOT',role:'joiner',tier:'helios-infantry',hero:'Jessie',verified:true,language:'Korean'};
   assert.equal(matches(player,filters),true);
-  for(const patch of [{allianceTag:'RKG'},{roles:['Rally Lead']},{troops:{infantry:'FC6'}},{gameLanguage:'en'},{joinerHeroes:[{hero:'Jessie',skillLevel:4,verified:true}]},{joinerHeroes:[{hero:'Jessie',skillLevel:5,verified:false}]}])assert.equal(matches({...player,...patch},filters),false);
+  for(const patch of [{allianceTag:'BAD'},{roles:['Rally Lead']},{troops:{infantry:'FC6'}},{gameLanguage:'en'},{joinerHeroes:[{hero:'Jessie',skillLevel:4,verified:true}]},{joinerHeroes:[{hero:'Jessie',skillLevel:5,verified:false}]}])assert.equal(matches({...player,...patch},filters),false);
 });
 test('custom roles do not hide joiners and excluded players are not counted as joiners',()=>{
   assert.equal(matches(player,{role:'joiner'}),true);

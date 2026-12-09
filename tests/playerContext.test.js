@@ -37,7 +37,7 @@ test('relative activity uses the recorded timestamp, handles future times and ke
 
 test('rolling 72-hour membership review covers all alliances and survives manual acknowledgement',()=>{
  const now=Date.parse('2026-11-17T12:00:00Z');
- const p={allianceTag:'RKG',membershipStatus:'active',providerStats:{capturedAt:'2026-11-14T11:00:00Z'}};
+ const p={allianceTag:'BAD',membershipStatus:'active',providerStats:{capturedAt:'2026-11-14T11:00:00Z'}};
  assert.equal(suspectedTransferOut(p,now),true);
  assert.equal(suspectedTransferOut({...p,allianceTag:'FARM'},now),true);
  assert.equal(suspectedTransferOut({...p,providerStats:{capturedAt:'2026-11-17T11:00:00Z'}},now),false);
@@ -49,15 +49,15 @@ test('rolling 72-hour membership review covers all alliances and survives manual
 
 test('main-alliance membership reconciles only after explicit complete roster',async()=>{
  const {reconcileAllianceMembership,mergeAllianceProfiles}=await import('../src/services/allianceImportService.js');
- const old={id:'old',fid:'594023568',username:'Example',allianceTag:'RKG',membershipStatus:'confirmed',allianceHistory:[]};
- const missing=reconcileAllianceMembership([old],[], 'RKG','2026-11-17T00:00:00Z')[0];
+ const old={id:'old',fid:'594023568',username:'Example',allianceTag:'BAD',membershipStatus:'confirmed',allianceHistory:[]};
+ const missing=reconcileAllianceMembership([old],[], 'BAD','2026-11-17T00:00:00Z')[0];
  assert.equal(missing.membershipStatus,'unverified');
- assert.equal(missing.allianceTag,'RKG');
+ assert.equal(missing.allianceTag,'BAD');
  const rows=[{fid:'594023568',username:'Example',stateId:'3573',allianceTag:'MBT',retrievedAt:'2026-11-17T00:00:00Z',raw:{}}];
  const moved=mergeAllianceProfiles([missing],rows,'3573').players[0];
  assert.equal(moved.allianceTag,'MBT');
  assert.equal(moved.membershipStatus,'confirmed');
- assert.equal(moved.allianceHistory.at(-1).from,'RKG');
+ assert.equal(moved.allianceHistory.at(-1).from,'BAD');
  assert.equal(moved.allianceHistory.at(-1).to,'MBT');
  const again=mergeAllianceProfiles([moved],rows,'3573').players[0];
  assert.equal(again.allianceHistory.length,1);
@@ -83,12 +83,12 @@ test('transfer location button uses the shared FID validator and the visible ros
 
 test('verified transfers are archived without deleting player data and returns restore existing profile',async()=>{
  const {archiveStateTransfer,restoreStateTransfer,eligibleFor3573Allocation}=await import('../src/services/rosterViewService.js');
- const original={id:'p1',fid:'609595807',username:'Example',allianceTag:'RKG',languages:['German','English'],troops:{infantry:'FC7'},allianceHistory:[{from:'ARC',to:'RKG',at:'2026-01-01'}],notes:'retain',membershipStatus:'active'};
+ const original={id:'p1',fid:'609595807',username:'Example',allianceTag:'BAD',languages:['German','English'],troops:{infantry:'FC7'},allianceHistory:[{from:'ARC',to:'BAD',at:'2026-01-01'}],notes:'retain',membershipStatus:'active'};
  const away={status:'verified',state:'3588',tag:'ABC',at:'2026-11-17T00:00:00Z'};
  const archived=archiveStateTransfer(original,away,'2026-11-17T01:00:00Z');
  assert.equal(archived.membershipStatus,'transferred_out');
  assert.equal(archived.transferDestinationState,'3588');
- assert.equal(archived.lastKnownAlliance,'RKG');
+ assert.equal(archived.lastKnownAlliance,'BAD');
  assert.equal(eligibleFor3573Allocation(archived),false);
  assert.deepEqual(archived.languages,original.languages);
  assert.deepEqual(archived.troops,original.troops);

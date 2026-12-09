@@ -128,7 +128,7 @@ export function AllianceStandings({players=[],lastLabSummary=null,onLabSummary})
    </div>
    {(()=>{
     const tags=[...TAGS,...(rows.length>TAGS.length+1?[OTHER_ALLIANCES]:[]),NO_ALLIANCE];
-    const colors={'ARC':'#8EA5C4','HOT':'#3A9CC2','RKG':'#43A59B','WAR':'#C494D9','LUN':'#E0AC65',[OTHER_ALLIANCES]:'#B8C9D9',[NO_ALLIANCE]:'#8494A4'};
+    const colors={'ARC':'#8EA5C4','HOT':'#3A9CC2','BAD':'#43A59B','WAR':'#C494D9','LUN':'#E0AC65',[OTHER_ALLIANCES]:'#B8C9D9',[NO_ALLIANCE]:'#8494A4'};
     const tiers=['Pre-FC','FC1','FC2','FC3','FC4','FC5','FC6','FC7','FC8'];
     const unique=new Set(),groups=Object.fromEntries(tags.map(t=>[t,{known:0,unknown:0,counts:Object.fromEntries(tiers.map(tier=>[tier,0]))}]));
     for(const p of players||[]){

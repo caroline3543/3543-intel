@@ -7,7 +7,7 @@ const origin='http://127.0.0.1:4251';
 const output=process.env.ADAPTIVE_CAPTURE_DIR;
 if(output)await mkdir(output,{recursive:true});
 const server=spawn('./node_modules/.bin/vite',['roster-site','--host','127.0.0.1','--port','4251','--strictPort'],{stdio:'ignore'});
-const tags=['ARC','HOT','RKG','WAR','LUN'];
+const tags=['ARC','HOT','BAD','WAR','LUN'];
 const timestamp='2026-12-06T00:00:00.000Z';
 const players=Array.from({length:36},(_,index)=>({
   id:String(index+1),fid:String(820000001+index),username:'Fixture '+String(index+1).padStart(2,'0'),
