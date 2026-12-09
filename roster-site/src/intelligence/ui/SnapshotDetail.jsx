@@ -9,7 +9,8 @@ import {strength,BUCKET_LABEL} from '../analysis.js';
 import {locateCandidates,planRefresh} from '../retrieval.js';
 import {snapshotCsv,snapshotText,exportJson} from '../portable.js';
 import {exactNumber,signed,utc,ageLabel,locationLabel,ms,splitKey} from '../core.js';
-import {nullsLast} from '../directory.js';
+import {nullsLast,playerRow} from '../directory.js';
+import {PlayerProfile} from './PlayerProfile.jsx';
 import {snapshotTitle} from './SnapshotsView.jsx';
 import {StrengthView} from './StrengthView.jsx';
 import {MovementsView} from './MovementsView.jsx';
@@ -126,6 +127,13 @@ function toRow(store,r,period){
   lastKnown:r.bucket==='unlocated'||(lab&&Date.now()-ms(lab.at)>6*3600*1000),status:r,captured:{lab:capLab,power:cap.power??null,furnace:cap.furnace,name:m.name,tiers:cap.troopTiers},latest:{lab:latestLab,power:l.power?.value??null,furnace:l.furnace?.value,name:l.name?.value}};
 }
 function RosterDetail({row,ids}){
+ const {store}=useIntel();
+ const base=playerRow(store,row.fid);
+ return <PlayerProfile row={{...base,...row,troopPower:base.troopPower,watch:base.watch,furnace:row.latest?.furnace||base.furnace,locationAt:row.status?.at||base.locationAt}}>
+  <RosterFacts row={row} ids={ids}/>
+ </PlayerProfile>;
+}
+function RosterFacts({row,ids}){
  const {store,api,actor,locate}=useIntel();
  const r=row.status,s=r.rootId;
  const conf=['registered','battle'].map(k=>store.confirmations[s+':'+row.fid+':'+k]);
@@ -136,7 +144,7 @@ function RosterDetail({row,ids}){
   <Kv k="City power (capture → latest)">{exactNumber(row.captured.power)+' → '+exactNumber(row.latest.power)}</Kv>
   <Kv k="Furnace (capture → latest)">{(row.captured.furnace||'Unknown')+' → '+(row.latest.furnace||'Unknown')}</Kv>
   <Kv k="Username at capture">{row.captured.name}</Kv>
-  <Kv k="Known troop tiers">{(store.players[row.fid]?.manual?.troops||row.captured.tiers)?<TroopTiers tiers={store.players[row.fid]?.manual?.troops||row.captured.tiers}/>:<span className="muted">Unknown</span>}</Kv>
+  {row.captured.tiers&&<Kv k="Tiers at capture"><TroopTiers tiers={row.captured.tiers}/></Kv>}
   <Kv k="Where now">{BUCKET_LABEL[r.bucket]}{r.allianceKey?' · '+locationLabel(r.allianceKey):''}</Kv>
   <Kv k="Location observed">{r.at?utc(r.at):'Never since capture'}</Kv>
   {r.bucket==='unlocated'&&<Notice kind="warn">Location unknown. {r.reason} This does not mean the player left the game, transferred or became inactive; their last known statistics are kept.

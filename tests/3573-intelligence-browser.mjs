@@ -86,12 +86,7 @@ try{
   await page.getByRole('tab',{name:'Roster',exact:true}).focus();
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('role')),'tab');
-  // compare integration
-  await nav.getByRole('button',{name:'Compare',exact:true}).click();
-  await page.getByRole('button',{name:'Saved intel'}).click();
-  await page.getByLabel('Comparison source Side A').selectOption({index:1});
-  await page.getByLabel('Comparison source Side B').selectOption({index:2});
-  await page.getByText('83,393,256').first().waitFor();
+  // Compare integration is covered by 3573-compare-v91-browser.mjs (Compare V9.1 replaced the old Saved intel picker).
   // persistence across reload (IndexedDB)
   await page.reload();await page.waitForLoadState('networkidle');
   await nav.getByRole('button',{name:'Intelligence',exact:true}).click();

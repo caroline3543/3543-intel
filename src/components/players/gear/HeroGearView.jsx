@@ -1,5 +1,6 @@
 import {useMemo,useRef,useState,useEffect} from 'react';
 import './HeroGear.css';
+import {shareGearImage} from './gearExport.js';
 import {GROUPS,SLOTS,heroRows,groupTotal,scaleFor,totalLabel,slotText,slotValue,qualityColor,readView,writeView} from './gearModel.js';
 
 // Shared Hero gear subview (Members and Intelligence). Purely presentational: the owner passes the
@@ -85,7 +86,7 @@ export function GearChart({rows,metric,onMetric}){
        <b style={{color:g.color}}>{g.label}</b>
        <div className="hg-track" role="img" aria-label={`${r.name} ${g.label} ${metric}: ${totalLabel(t)}`}>
         <div className="hg-fill" style={{width:t.total==null?'0':pct(t.total),'--c':g.color}}>
-         {t.parts.filter(p=>p.value!=null&&p.value>0).map(p=><button key={p.key} type="button" tabIndex={-1} aria-hidden="true" title={p.label+' '+p.value} style={{width:(p.value/t.total*100)+'%'}}/>)}
+         {t.parts.filter(p=>p.value!=null&&p.value>0).map(p=><span key={p.key} className="seg" aria-hidden="true" title={p.label+' '+p.value} style={{width:(p.value/t.total*100)+'%'}}/>)}
         </div>
        </div>
        <p className="hg-val">{t.status==='unknown'?<span className="unk">Unknown</span>:<b>{totalLabel(t)}</b>}{' '}<small>({t.parts.map(p=>p.label+' '+(p.value==null?'?':p.value)).join(' + ')})</small></p>
@@ -98,13 +99,19 @@ export function GearChart({rows,metric,onMetric}){
  </div>;
 }
 
-export function HeroGearView({heroes,identity,observedAt,retrievedAt,source='Retrieved',status,busy=false,onRefresh,onBack,backLabel='Back to profile',onShare,shareBusy=false,
+export function HeroGearView({heroes,identity,observedAt,retrievedAt,source='Retrieved',status,busy=false,onRefresh,onBack,backLabel='Back to profile',exportable=true,shareHook=shareGearImage,
  title='Hero gear',metaLabel='Arena defence team',view:viewProp,onViewChange}){
  const [viewState,setViewState]=useState(()=>viewProp||readView());
  const view=viewProp||viewState;
- const [metric,setMetric]=useState('enhancement'),[sel,setSel]=useState(null);
+ const [metric,setMetric]=useState('enhancement'),[sel,setSel]=useState(null),[shareBusy,setShareBusy]=useState(false),[shareMsg,setShareMsg]=useState(null);
  const rows=useMemo(()=>heroRows(heroes),[heroes]);
  const setView=v=>{writeView(v);setViewState(v);onViewChange?.(v);};
+ const onShare=async()=>{
+  if(shareBusy)return;setShareBusy(true);setShareMsg(null);
+  try{const r=await shareHook({heroes,identity,observedAt,retrievedAt,view,metric});setShareMsg(r==='cancelled'?null:{kind:'ok',text:r==='shared'?'Image shared.':'Image downloaded.'});}
+  catch(e){setShareMsg({kind:'bad',text:'Unable to create the image: '+(e?.message||'unknown error')});}
+  finally{setShareBusy(false);}
+ };
  const dest=view==='chart'?'Equipment':'Chart';
  const obs=fmtTime(observedAt),ret=fmtTime(retrievedAt);
  return <div className="hg" data-testid="hero-gear" data-view={view}>
@@ -113,12 +120,12 @@ export function HeroGearView({heroes,identity,observedAt,retrievedAt,source='Ret
     {onBack&&<button type="button" className="ico" onClick={onBack} aria-label={backLabel}>‹</button>}
     <h2 id="hg-title">{title}</h2>
     <button type="button" className="ico" onClick={()=>setView(view==='chart'?'equipment':'chart')} aria-label={'Switch to '+dest+' view'} title={'Show '+dest+' view'} data-testid="gear-swap">{view==='chart'?'▦':'▤'}</button>
-    {onShare&&<button type="button" className="ico" disabled={shareBusy||!rows.length} onClick={onShare} aria-label="Share hero gear as an image" title="Share as image">⤴</button>}
+    {exportable&&<button type="button" className="ico" disabled={shareBusy||!rows.length} onClick={onShare} aria-label="Share hero gear as an image" title="Share as image">⤴</button>}
     {onRefresh&&<button type="button" className="ico" disabled={busy} onClick={onRefresh} aria-label={busy?'Retrieving hero gear':'Refresh hero gear'} title="Refresh">{busy?'…':'↻'}</button>}
    </div>
    {identity&&<div className="hg-id"><b>{identity.name}</b>{identity.alliance?' · '+identity.alliance:''}{identity.state?' · State '+identity.state:''}</div>}
    <div className="hg-meta">{metaLabel}{obs?' · Observed '+obs:' · Observation time unknown'}{ret?' · '+source+' '+ret:''}</div>
-   <div className={'hg-status '+(status?.kind||'info')} role="status" aria-live="polite">{busy?'Retrieving… showing saved data':status?.text||''}</div>
+   <div className={'hg-status '+(((busy?null:shareMsg)||status)?.kind||'info')} role="status" aria-live="polite">{busy?'Retrieving… showing saved data':(shareMsg||status)?.text||''}</div>
   </div>
   {!rows.length?<div className="hg-empty"><b style={{color:'var(--text)'}}>No equipment information available</b>
    <span>No Arena defence heroes were reported for this player yet.</span>{onRefresh&&<button type="button" disabled={busy} onClick={onRefresh}>{busy?'Retrieving…':'Retrieve hero gear'}</button>}</div>

@@ -9,6 +9,8 @@ import {PlayerAvatar} from './PlayerAvatar.jsx';
 import {CopyPlayerId} from './CopyPlayerId.jsx';
 import {ProfileSection, ProfileRow} from './ProfileParts.jsx';
 import {ProfileTroops} from './ProfileTroops.jsx';
+import {MemberHeroGear,HeroGearRow,gearSubtitle} from './gear/MemberHeroGear.jsx';
+import {activeStateId as gearStateId} from '../../services/stateWorkspaceService.js';
 import {ProfileIdentity} from './ProfileIdentity.jsx';
 import {ProfileJoiners} from './ProfileJoiners.jsx';
 import {ProfileEventReliability} from './ProfileEventReliability.jsx';
@@ -136,6 +138,7 @@ const inspectorQuery='(min-width:1024px)';
 
 export function SoftDarkProfile({player,onClose,adaptiveLayout=false,returnFocus,editIdentity=false,events = [],onSave,players,teamworkPreferences,onSaveTeamworkPreferences,canFetchEquipment=true,talRecord,onRememberOcrAlias}) {
   const [aliasDraft,setAliasDraft]=useState('');
+  const [gearOpen,setGearOpen]=useState(false),gearRow=useRef(null);
   const [aliasBusy,setAliasBusy]=useState(false);
   const [editingAlias,setEditingAlias]=useState(null);
   async function saveSpelling(value,previous=null){
@@ -224,7 +227,9 @@ export function SoftDarkProfile({player,onClose,adaptiveLayout=false,returnFocus
         <p className="soft-profile-muted">{verified ? 'Membership verified ' + verified : 'Membership not verified'}</p>
       </header>
       <div className="soft-profile-body">
+        {gearOpen?<MemberHeroGear player={player} onSave={canFetchEquipment?onSave:undefined} onBack={()=>{setGearOpen(false);requestAnimationFrame(()=>gearRow.current?.querySelector('button')?.focus());}}/>:<>
         <ProfileTroops player={player} onSave={onSave} softDark tierAge={profileAge(player.troopTiersChangedAt)}/>
+        <div ref={gearRow}><HeroGearRow onOpen={()=>setGearOpen(true)} subtitle={gearSubtitle((player.providerDetails&&String(player.providerDetails.stateId)===gearStateId()?player.providerDetails.heroes?.items?.length:0)||0,player.providerDetails?.cachedAt)}/></div>
         <ProfileSection title="Quick stats"><Stats items={[
           ['City power', player.power ?? player.cityPower ?? player.providerStats?.power],
           ['Lab score', lab?.score ?? player.providerDetails?.ranks?.labyrinth],
@@ -262,6 +267,7 @@ export function SoftDarkProfile({player,onClose,adaptiveLayout=false,returnFocus
         <ProfileEventReliability key={player.id} records={player.plannerAttendance}/>
         <ProfileNotes player={player} onSave={onSave} softDark/>
         <More player={player} onSave={onSave} canFetchEquipment={canFetchEquipment}/>
+        </>}
       </div>
     </section>
   </div>;
