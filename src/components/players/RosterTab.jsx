@@ -1,4 +1,5 @@
 import './rosterToolbar.css';
+import {TroopPollWorkspace} from './TroopPollWorkspace.jsx';
 import {readRosterViews,writeRosterViews} from '../../services/rosterViews.js';
 import {PRIORITY_ALLIANCES,state3573AllianceTags} from '../../services/state3573Alliances.js';
 import { monthlyTransferHistory } from '../../services/automaticMembershipPolicy.js';
@@ -76,12 +77,13 @@ function compareRosterPlayers(a,b,field,direction) {
   return (av-bv)*order || fallback();
 }
 
-export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,roles,onSaveCustomRoles,onSavePlayer,onRememberOcrAlias,onUpdatePlayers,onDeletePlayer,onGoToIntel,showToast,onLoadAlliance,legionPlan,onRefreshLegion,legionRefresh,teamworkPreferences,onSaveTeamworkPreferences,enable3573Tracking=false,transferEvents=[],membershipReviewRequest=0,onVisiblePlayers,browseState,adaptiveLayout=false,viewsKey,castleRecords}) {
+export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,roles,onSaveCustomRoles,onSavePlayer,onRememberOcrAlias,onUpdatePlayers,onDeletePlayer,onGoToIntel,showToast,onLoadAlliance,legionPlan,onRefreshLegion,legionRefresh,teamworkPreferences,onSaveTeamworkPreferences,enable3573Tracking=false,transferEvents=[],membershipReviewRequest=0,onVisiblePlayers,browseState,adaptiveLayout=false,viewsKey,castleRecords,onApplyTroopPoll,onVerifyTroopPoll,troopPollSync})  {
   const [stored,setStored]=useState(()=>readRosterViews(viewsKey));
   const loadedViewsKey=useRef(viewsKey);
   const [search,setSearch]=useState(()=>browseState?.current?.search??'');
   const [filters,setFilters]=useState(()=>browseState?.current?.filters??stored.last?.filters??{...EMPTY_FILTERS});
   const [filtersOpen,setFiltersOpen]=useState(false);
+  const [troopPollOpen,setTroopPollOpen]=useState(false);
   const [optionsOpen,setOptionsOpen]=useState(false);
   const [allianceMoreOpen,setAllianceMoreOpen]=useState(false);
   const [trackingView,setTrackingView]=useState(()=>browseState?.current?.trackingView??stored.last?.trackingView??'current');
@@ -264,6 +266,7 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
     {name:'Joiners',members:displayed.filter(p=>!p.roles?.includes('Rally Lead')&&!p.blacklisted)},
     {name:'Excluded from battle plans',members:displayed.filter(p=>p.blacklisted)},
   ];
+  if(troopPollOpen&&onApplyTroopPoll)return <TroopPollWorkspace players={players} onClose={()=>setTroopPollOpen(false)} onApply={onApplyTroopPoll} onVerify={onVerifyTroopPoll} syncInfo={troopPollSync}/>;
   return <div className={adaptiveLayout?'caroline-roster-layout':undefined} data-player-open={adaptiveLayout&&profileOpen&&currentPlayer?'':undefined}>
     <div className={adaptiveLayout?'caroline-roster-column':undefined} style={{padding:'5px 16px 0'}}>
     {players.length>0 && <>
@@ -309,6 +312,9 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{sortDirection==='asc'?<path d="M12 19V5M5 12l7-7 7 7"/>:<path d="M12 5v14M19 12l-7 7-7-7"/>}</svg>
         </button>
       </div>
+      {onApplyTroopPoll&&<div className="roster-troop-poll-row"><button type="button" className="roster-troop-poll-button" onClick={()=>setTroopPollOpen(true)}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M16 4h2a2 2 0 0 1 2 2v3"/><path d="M21.4 14.6a1.6 1.6 0 0 0-2.3-2.3L13 18.4l-.8 3 3-.8z"/></svg>
+        Update troop tiers</button></div>}
       {optionsOpen&&<div style={{display:'grid',gap:9,padding:12,background:'#15273A',borderRadius:12,marginBottom:10}}>
         <div style={{fontSize:14,fontWeight:700}}>Roster options</div>{enable3573Tracking&&<><button style={button} onClick={()=>{setTrackingView("current");setOptionsOpen(false);}}>Current roster</button><button style={button} onClick={()=>{setTrackingView("review");setOptionsOpen(false);}}>Membership review ({reviewCount})</button>{transferView.transferredIn.length>0&&<button style={button} onClick={()=>{setTrackingView("transferred_in");setOptionsOpen(false);}}>Transferred in ({transferView.transferredIn.length})</button>}<button style={button} onClick={()=>{setTrackingView("transferred");setOptionsOpen(false);}}>Transferred out ({players.filter(isTransferred).length})</button></>}<div style={{display:'flex',gap:7}}><button style={{...button,flex:1}} onClick={()=>setFiltersOpen(true)}>Filters{filterCount?` (${filterCount})`:''}</button><button style={{...button,flex:1}} onClick={()=>selecting?stopSelection():setSelecting(true)}>{selecting?'Done selecting':'Select players'}</button></div>
         <label style={{display:'flex',justifyContent:'space-between',alignItems:'center',fontSize:13,color:C.icy}}>Show player IDs <input type="checkbox" checked={showIds} onChange={e=>setShowIds(e.target.checked)} style={{width:20,height:20,accentColor:C.gold}}/></label>

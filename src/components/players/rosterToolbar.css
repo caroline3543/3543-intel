@@ -11,3 +11,11 @@
 }
 .roster-sort-select:focus-visible,.roster-sort-direction:focus-visible {outline:2px solid #F5A623;outline-offset:2px}
 @media (min-width:768px) {.roster-sort-select {flex:0 1 320px}}
+/* Permanent entry point to the troop poll workspace (secondary button, no gold). */
+.roster-troop-poll-row {padding-bottom:8px}
+.roster-troop-poll-button {
+  display:inline-flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:0 14px;
+  border:1px solid #2d4054;border-radius:10px;background:#152236;color:#e9eef3;font:inherit;font-size:14px;font-weight:600;cursor:pointer;
+}
+.roster-troop-poll-button:focus-visible {outline:2px solid #F5A623;outline-offset:2px}
+@media (max-width:420px) {.roster-troop-poll-button {width:100%;justify-content:center}}

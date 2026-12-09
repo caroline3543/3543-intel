@@ -1,0 +1,7148 @@
+{
+  "players": [
+    {
+      "id": "fixture-0001",
+      "username": "\ua9c1Decorative\ua9c2",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0002",
+      "username": "Duplicate",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0003",
+      "username": "Duplicate",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0004",
+      "username": "Player 004",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      },
+      "previousNames": [
+        "OldName"
+      ]
+    },
+    {
+      "id": "fixture-0005",
+      "username": "Player 005",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0006",
+      "username": "Player 006",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0007",
+      "username": "Player 007",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0008",
+      "username": "Player 008",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0009",
+      "username": "Player 009",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0010",
+      "username": "Player 010",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0011",
+      "username": "Player 011",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0012",
+      "username": "Player 012",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0013",
+      "username": "Player 013",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0014",
+      "username": "Player 014",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0015",
+      "username": "Player 015",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0016",
+      "username": "Player 016",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0017",
+      "username": "Player 017",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0018",
+      "username": "Player 018",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0019",
+      "username": "Player 019",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0020",
+      "username": "Player 020",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0021",
+      "username": "Player 021",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0022",
+      "username": "Player 022",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0023",
+      "username": "Player 023",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0024",
+      "username": "Player 024",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0025",
+      "username": "Player 025",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0026",
+      "username": "Player 026",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0027",
+      "username": "Player 027",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0028",
+      "username": "Player 028",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0029",
+      "username": "Player 029",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0030",
+      "username": "Player 030",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0031",
+      "username": "Player 031",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0032",
+      "username": "Player 032",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0033",
+      "username": "Player 033",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0034",
+      "username": "Player 034",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0035",
+      "username": "Player 035",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0036",
+      "username": "Player 036",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0037",
+      "username": "Player 037",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0038",
+      "username": "Player 038",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0039",
+      "username": "Player 039",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0040",
+      "username": "Player 040",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0041",
+      "username": "Player 041",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0042",
+      "username": "Player 042",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0043",
+      "username": "Player 043",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0044",
+      "username": "Player 044",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0045",
+      "username": "Player 045",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0046",
+      "username": "Player 046",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0047",
+      "username": "Player 047",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0048",
+      "username": "Player 048",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0049",
+      "username": "Player 049",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0050",
+      "username": "Player 050",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0051",
+      "username": "Player 051",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0052",
+      "username": "Player 052",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0053",
+      "username": "Player 053",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0054",
+      "username": "Player 054",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0055",
+      "username": "Player 055",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0056",
+      "username": "Player 056",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0057",
+      "username": "Player 057",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0058",
+      "username": "Player 058",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0059",
+      "username": "Player 059",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0060",
+      "username": "Player 060",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0061",
+      "username": "Player 061",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0062",
+      "username": "Player 062",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0063",
+      "username": "Player 063",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0064",
+      "username": "Player 064",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0065",
+      "username": "Player 065",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0066",
+      "username": "Player 066",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0067",
+      "username": "Player 067",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0068",
+      "username": "Player 068",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0069",
+      "username": "Player 069",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0070",
+      "username": "Player 070",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0071",
+      "username": "Player 071",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0072",
+      "username": "Player 072",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0073",
+      "username": "Player 073",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0074",
+      "username": "Player 074",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0075",
+      "username": "Player 075",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0076",
+      "username": "Player 076",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0077",
+      "username": "Player 077",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0078",
+      "username": "Player 078",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0079",
+      "username": "Player 079",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0080",
+      "username": "Player 080",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0081",
+      "username": "Player 081",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0082",
+      "username": "Player 082",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0083",
+      "username": "Player 083",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0084",
+      "username": "Player 084",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0085",
+      "username": "Player 085",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0086",
+      "username": "Player 086",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0087",
+      "username": "Player 087",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0088",
+      "username": "Player 088",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0089",
+      "username": "Player 089",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0090",
+      "username": "Player 090",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0091",
+      "username": "Player 091",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0092",
+      "username": "Player 092",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0093",
+      "username": "Player 093",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0094",
+      "username": "Player 094",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0095",
+      "username": "Player 095",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0096",
+      "username": "Player 096",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0097",
+      "username": "Player 097",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0098",
+      "username": "Player 098",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0099",
+      "username": "Player 099",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0100",
+      "username": "Player 100",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0101",
+      "username": "Player 101",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0102",
+      "username": "Player 102",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0103",
+      "username": "Player 103",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0104",
+      "username": "Player 104",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0105",
+      "username": "Player 105",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0106",
+      "username": "Player 106",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0107",
+      "username": "Player 107",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0108",
+      "username": "Player 108",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0109",
+      "username": "Player 109",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0110",
+      "username": "Player 110",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0111",
+      "username": "Player 111",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0112",
+      "username": "Player 112",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0113",
+      "username": "Player 113",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0114",
+      "username": "Player 114",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0115",
+      "username": "Player 115",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0116",
+      "username": "Player 116",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0117",
+      "username": "Player 117",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0118",
+      "username": "Player 118",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0119",
+      "username": "Player 119",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0120",
+      "username": "Player 120",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0121",
+      "username": "Player 121",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0122",
+      "username": "Player 122",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0123",
+      "username": "Player 123",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0124",
+      "username": "Player 124",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0125",
+      "username": "Player 125",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0126",
+      "username": "Player 126",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0127",
+      "username": "Player 127",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0128",
+      "username": "Player 128",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0129",
+      "username": "Player 129",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0130",
+      "username": "Player 130",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0131",
+      "username": "Player 131",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0132",
+      "username": "Player 132",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0133",
+      "username": "Player 133",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0134",
+      "username": "Player 134",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0135",
+      "username": "Player 135",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0136",
+      "username": "Player 136",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0137",
+      "username": "Player 137",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0138",
+      "username": "Player 138",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0139",
+      "username": "Player 139",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0140",
+      "username": "Player 140",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0141",
+      "username": "Player 141",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0142",
+      "username": "Player 142",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0143",
+      "username": "Player 143",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0144",
+      "username": "Player 144",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0145",
+      "username": "Player 145",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0146",
+      "username": "Player 146",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0147",
+      "username": "Player 147",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0148",
+      "username": "Player 148",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0149",
+      "username": "Player 149",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0150",
+      "username": "Player 150",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0151",
+      "username": "Player 151",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0152",
+      "username": "Player 152",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0153",
+      "username": "Player 153",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0154",
+      "username": "Player 154",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0155",
+      "username": "Player 155",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0156",
+      "username": "Player 156",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0157",
+      "username": "Player 157",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0158",
+      "username": "Player 158",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0159",
+      "username": "Player 159",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0160",
+      "username": "Player 160",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0161",
+      "username": "Player 161",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0162",
+      "username": "Player 162",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0163",
+      "username": "Player 163",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0164",
+      "username": "Player 164",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0165",
+      "username": "Player 165",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0166",
+      "username": "Player 166",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0167",
+      "username": "Player 167",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0168",
+      "username": "Player 168",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0169",
+      "username": "Player 169",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0170",
+      "username": "Player 170",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0171",
+      "username": "Player 171",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0172",
+      "username": "Player 172",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0173",
+      "username": "Player 173",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0174",
+      "username": "Player 174",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0175",
+      "username": "Player 175",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0176",
+      "username": "Player 176",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0177",
+      "username": "Player 177",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0178",
+      "username": "Player 178",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0179",
+      "username": "Player 179",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0180",
+      "username": "Player 180",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0181",
+      "username": "Player 181",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0182",
+      "username": "Player 182",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0183",
+      "username": "Player 183",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0184",
+      "username": "Player 184",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0185",
+      "username": "Player 185",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0186",
+      "username": "Player 186",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0187",
+      "username": "Player 187",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0188",
+      "username": "Player 188",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0189",
+      "username": "Player 189",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0190",
+      "username": "Player 190",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0191",
+      "username": "Player 191",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0192",
+      "username": "Player 192",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0193",
+      "username": "Player 193",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0194",
+      "username": "Player 194",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0195",
+      "username": "Player 195",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0196",
+      "username": "Player 196",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0197",
+      "username": "Player 197",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0198",
+      "username": "Player 198",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0199",
+      "username": "Player 199",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0200",
+      "username": "Player 200",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0201",
+      "username": "Player 201",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0202",
+      "username": "Player 202",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0203",
+      "username": "Player 203",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0204",
+      "username": "Player 204",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0205",
+      "username": "Player 205",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0206",
+      "username": "Player 206",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0207",
+      "username": "Player 207",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0208",
+      "username": "Player 208",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0209",
+      "username": "Player 209",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0210",
+      "username": "Player 210",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0211",
+      "username": "Player 211",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0212",
+      "username": "Player 212",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0213",
+      "username": "Player 213",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0214",
+      "username": "Player 214",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0215",
+      "username": "Player 215",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0216",
+      "username": "Player 216",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0217",
+      "username": "Player 217",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0218",
+      "username": "Player 218",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0219",
+      "username": "Player 219",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0220",
+      "username": "Player 220",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0221",
+      "username": "Player 221",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0222",
+      "username": "Player 222",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0223",
+      "username": "Player 223",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0224",
+      "username": "Player 224",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0225",
+      "username": "Player 225",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0226",
+      "username": "Player 226",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0227",
+      "username": "Player 227",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0228",
+      "username": "Player 228",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0229",
+      "username": "Player 229",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0230",
+      "username": "Player 230",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0231",
+      "username": "Player 231",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0232",
+      "username": "Player 232",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0233",
+      "username": "Player 233",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0234",
+      "username": "Player 234",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0235",
+      "username": "Player 235",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0236",
+      "username": "Player 236",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0237",
+      "username": "Player 237",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0238",
+      "username": "Player 238",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0239",
+      "username": "Player 239",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0240",
+      "username": "Player 240",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0241",
+      "username": "Player 241",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0242",
+      "username": "Player 242",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0243",
+      "username": "Player 243",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0244",
+      "username": "Player 244",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0245",
+      "username": "Player 245",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0246",
+      "username": "Player 246",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0247",
+      "username": "Player 247",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0248",
+      "username": "Player 248",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0249",
+      "username": "Player 249",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0250",
+      "username": "Player 250",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0251",
+      "username": "Player 251",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0252",
+      "username": "Player 252",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0253",
+      "username": "Player 253",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0254",
+      "username": "Player 254",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0255",
+      "username": "Player 255",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0256",
+      "username": "Player 256",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0257",
+      "username": "Player 257",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0258",
+      "username": "Player 258",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0259",
+      "username": "Player 259",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0260",
+      "username": "Player 260",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0261",
+      "username": "Player 261",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0262",
+      "username": "Player 262",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0263",
+      "username": "Player 263",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0264",
+      "username": "Player 264",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0265",
+      "username": "Player 265",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0266",
+      "username": "Player 266",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0267",
+      "username": "Player 267",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0268",
+      "username": "Player 268",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0269",
+      "username": "Player 269",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0270",
+      "username": "Player 270",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0271",
+      "username": "Player 271",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0272",
+      "username": "Player 272",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0273",
+      "username": "Player 273",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0274",
+      "username": "Player 274",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0275",
+      "username": "Player 275",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0276",
+      "username": "Player 276",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0277",
+      "username": "Player 277",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0278",
+      "username": "Player 278",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0279",
+      "username": "Player 279",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0280",
+      "username": "Player 280",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0281",
+      "username": "Player 281",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0282",
+      "username": "Player 282",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0283",
+      "username": "Player 283",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0284",
+      "username": "Player 284",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0285",
+      "username": "Player 285",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0286",
+      "username": "Player 286",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0287",
+      "username": "Player 287",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0288",
+      "username": "Player 288",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0289",
+      "username": "Player 289",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0290",
+      "username": "Player 290",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0291",
+      "username": "Player 291",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0292",
+      "username": "Player 292",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0293",
+      "username": "Player 293",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0294",
+      "username": "Player 294",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0295",
+      "username": "Player 295",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0296",
+      "username": "Player 296",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0297",
+      "username": "Player 297",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0298",
+      "username": "Player 298",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0299",
+      "username": "Player 299",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0300",
+      "username": "Player 300",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0301",
+      "username": "Player 301",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0302",
+      "username": "Player 302",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0303",
+      "username": "Player 303",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0304",
+      "username": "Player 304",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0305",
+      "username": "Player 305",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0306",
+      "username": "Player 306",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0307",
+      "username": "Player 307",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0308",
+      "username": "Player 308",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0309",
+      "username": "Player 309",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0310",
+      "username": "Player 310",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0311",
+      "username": "Player 311",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0312",
+      "username": "Player 312",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0313",
+      "username": "Player 313",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0314",
+      "username": "Player 314",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0315",
+      "username": "Player 315",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0316",
+      "username": "Player 316",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0317",
+      "username": "Player 317",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0318",
+      "username": "Player 318",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0319",
+      "username": "Player 319",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0320",
+      "username": "Player 320",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0321",
+      "username": "Player 321",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0322",
+      "username": "Player 322",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0323",
+      "username": "Player 323",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0324",
+      "username": "Player 324",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0325",
+      "username": "Player 325",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0326",
+      "username": "Player 326",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0327",
+      "username": "Player 327",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0328",
+      "username": "Player 328",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0329",
+      "username": "Player 329",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0330",
+      "username": "Player 330",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0331",
+      "username": "Player 331",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0332",
+      "username": "Player 332",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0333",
+      "username": "Player 333",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0334",
+      "username": "Player 334",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0335",
+      "username": "Player 335",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0336",
+      "username": "Player 336",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0337",
+      "username": "Player 337",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0338",
+      "username": "Player 338",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0339",
+      "username": "Player 339",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0340",
+      "username": "Player 340",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0341",
+      "username": "Player 341",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0342",
+      "username": "Player 342",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0343",
+      "username": "Player 343",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0344",
+      "username": "Player 344",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0345",
+      "username": "Player 345",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0346",
+      "username": "Player 346",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0347",
+      "username": "Player 347",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0348",
+      "username": "Player 348",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0349",
+      "username": "Player 349",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0350",
+      "username": "Player 350",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0351",
+      "username": "Player 351",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0352",
+      "username": "Player 352",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0353",
+      "username": "Player 353",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0354",
+      "username": "Player 354",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0355",
+      "username": "Player 355",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0356",
+      "username": "Player 356",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0357",
+      "username": "Player 357",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0358",
+      "username": "Player 358",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0359",
+      "username": "Player 359",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0360",
+      "username": "Player 360",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0361",
+      "username": "Player 361",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0362",
+      "username": "Player 362",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0363",
+      "username": "Player 363",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0364",
+      "username": "Player 364",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0365",
+      "username": "Player 365",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0366",
+      "username": "Player 366",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0367",
+      "username": "Player 367",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0368",
+      "username": "Player 368",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0369",
+      "username": "Player 369",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0370",
+      "username": "Player 370",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0371",
+      "username": "Player 371",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0372",
+      "username": "Player 372",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0373",
+      "username": "Player 373",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0374",
+      "username": "Player 374",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0375",
+      "username": "Player 375",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0376",
+      "username": "Player 376",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0377",
+      "username": "Player 377",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0378",
+      "username": "Player 378",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0379",
+      "username": "Player 379",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0380",
+      "username": "Player 380",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0381",
+      "username": "Player 381",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0382",
+      "username": "Player 382",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0383",
+      "username": "Player 383",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0384",
+      "username": "Player 384",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0385",
+      "username": "Player 385",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0386",
+      "username": "Player 386",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0387",
+      "username": "Player 387",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0388",
+      "username": "Player 388",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0389",
+      "username": "Player 389",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0390",
+      "username": "Player 390",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0391",
+      "username": "Player 391",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0392",
+      "username": "Player 392",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0393",
+      "username": "Player 393",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0394",
+      "username": "Player 394",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0395",
+      "username": "Player 395",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0396",
+      "username": "Player 396",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0397",
+      "username": "Player 397",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0398",
+      "username": "Player 398",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0399",
+      "username": "Player 399",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0400",
+      "username": "Player 400",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0401",
+      "username": "Player 401",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0402",
+      "username": "Player 402",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0403",
+      "username": "Player 403",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0404",
+      "username": "Player 404",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0405",
+      "username": "Player 405",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0406",
+      "username": "Player 406",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0407",
+      "username": "Player 407",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0408",
+      "username": "Player 408",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0409",
+      "username": "Player 409",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0410",
+      "username": "Player 410",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0411",
+      "username": "Player 411",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0412",
+      "username": "Player 412",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0413",
+      "username": "Player 413",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0414",
+      "username": "Player 414",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0415",
+      "username": "Player 415",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0416",
+      "username": "Player 416",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0417",
+      "username": "Player 417",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0418",
+      "username": "Player 418",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0419",
+      "username": "Player 419",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0420",
+      "username": "Player 420",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0421",
+      "username": "Player 421",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0422",
+      "username": "Player 422",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0423",
+      "username": "Player 423",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0424",
+      "username": "Player 424",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0425",
+      "username": "Player 425",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0426",
+      "username": "Player 426",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0427",
+      "username": "Player 427",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0428",
+      "username": "Player 428",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0429",
+      "username": "Player 429",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0430",
+      "username": "Player 430",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0431",
+      "username": "Player 431",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0432",
+      "username": "Player 432",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0433",
+      "username": "Player 433",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0434",
+      "username": "Player 434",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0435",
+      "username": "Player 435",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0436",
+      "username": "Player 436",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0437",
+      "username": "Player 437",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0438",
+      "username": "Player 438",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0439",
+      "username": "Player 439",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0440",
+      "username": "Player 440",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0441",
+      "username": "Player 441",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0442",
+      "username": "Player 442",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0443",
+      "username": "Player 443",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0444",
+      "username": "Player 444",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0445",
+      "username": "Player 445",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0446",
+      "username": "Player 446",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0447",
+      "username": "Player 447",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0448",
+      "username": "Player 448",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0449",
+      "username": "Player 449",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0450",
+      "username": "Player 450",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0451",
+      "username": "Player 451",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0452",
+      "username": "Player 452",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0453",
+      "username": "Player 453",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0454",
+      "username": "Player 454",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0455",
+      "username": "Player 455",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0456",
+      "username": "Player 456",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0457",
+      "username": "Player 457",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0458",
+      "username": "Player 458",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0459",
+      "username": "Player 459",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0460",
+      "username": "Player 460",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0461",
+      "username": "Player 461",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0462",
+      "username": "Player 462",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0463",
+      "username": "Player 463",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0464",
+      "username": "Player 464",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0465",
+      "username": "Player 465",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0466",
+      "username": "Player 466",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0467",
+      "username": "Player 467",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0468",
+      "username": "Player 468",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0469",
+      "username": "Player 469",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0470",
+      "username": "Player 470",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0471",
+      "username": "Player 471",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0472",
+      "username": "Player 472",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0473",
+      "username": "Player 473",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0474",
+      "username": "Player 474",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0475",
+      "username": "Player 475",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0476",
+      "username": "Player 476",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0477",
+      "username": "Player 477",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0478",
+      "username": "Player 478",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0479",
+      "username": "Player 479",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0480",
+      "username": "Player 480",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0481",
+      "username": "Player 481",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0482",
+      "username": "Player 482",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0483",
+      "username": "Player 483",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0484",
+      "username": "Player 484",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0485",
+      "username": "Player 485",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0486",
+      "username": "Player 486",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0487",
+      "username": "Player 487",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0488",
+      "username": "Player 488",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0489",
+      "username": "Player 489",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0490",
+      "username": "Player 490",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0491",
+      "username": "Player 491",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0492",
+      "username": "Player 492",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0493",
+      "username": "Player 493",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0494",
+      "username": "Player 494",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0495",
+      "username": "Player 495",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0496",
+      "username": "Player 496",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0497",
+      "username": "Player 497",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0498",
+      "username": "Player 498",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0499",
+      "username": "Player 499",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0500",
+      "username": "Player 500",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0501",
+      "username": "Player 501",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0502",
+      "username": "Player 502",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0503",
+      "username": "Player 503",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0504",
+      "username": "Player 504",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0505",
+      "username": "Player 505",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0506",
+      "username": "Player 506",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0507",
+      "username": "Player 507",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0508",
+      "username": "Player 508",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0509",
+      "username": "Player 509",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0510",
+      "username": "Player 510",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0511",
+      "username": "Player 511",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0512",
+      "username": "Player 512",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0513",
+      "username": "Player 513",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0514",
+      "username": "Player 514",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0515",
+      "username": "Player 515",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0516",
+      "username": "Player 516",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0517",
+      "username": "Player 517",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0518",
+      "username": "Player 518",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0519",
+      "username": "Player 519",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0520",
+      "username": "Player 520",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0521",
+      "username": "Player 521",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0522",
+      "username": "Player 522",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0523",
+      "username": "Player 523",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0524",
+      "username": "Player 524",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0525",
+      "username": "Player 525",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0526",
+      "username": "Player 526",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0527",
+      "username": "Player 527",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0528",
+      "username": "Player 528",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0529",
+      "username": "Player 529",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0530",
+      "username": "Player 530",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0531",
+      "username": "Player 531",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0532",
+      "username": "Player 532",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0533",
+      "username": "Player 533",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0534",
+      "username": "Player 534",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0535",
+      "username": "Player 535",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0536",
+      "username": "Player 536",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0537",
+      "username": "Player 537",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0538",
+      "username": "Player 538",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0539",
+      "username": "Player 539",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0540",
+      "username": "Player 540",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0541",
+      "username": "Player 541",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0542",
+      "username": "Player 542",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0543",
+      "username": "Player 543",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0544",
+      "username": "Player 544",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0545",
+      "username": "Player 545",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0546",
+      "username": "Player 546",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0547",
+      "username": "Player 547",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0548",
+      "username": "Player 548",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0549",
+      "username": "Player 549",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0550",
+      "username": "Player 550",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0551",
+      "username": "Player 551",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0552",
+      "username": "Player 552",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0553",
+      "username": "Player 553",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0554",
+      "username": "Player 554",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0555",
+      "username": "Player 555",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0556",
+      "username": "Player 556",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0557",
+      "username": "Player 557",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0558",
+      "username": "Player 558",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0559",
+      "username": "Player 559",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0560",
+      "username": "Player 560",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0561",
+      "username": "Player 561",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0562",
+      "username": "Player 562",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0563",
+      "username": "Player 563",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0564",
+      "username": "Player 564",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0565",
+      "username": "Player 565",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0566",
+      "username": "Player 566",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0567",
+      "username": "Player 567",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0568",
+      "username": "Player 568",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0569",
+      "username": "Player 569",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0570",
+      "username": "Player 570",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0571",
+      "username": "Player 571",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0572",
+      "username": "Player 572",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0573",
+      "username": "Player 573",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0574",
+      "username": "Player 574",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0575",
+      "username": "Player 575",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0576",
+      "username": "Player 576",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0577",
+      "username": "Player 577",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0578",
+      "username": "Player 578",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0579",
+      "username": "Player 579",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0580",
+      "username": "Player 580",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0581",
+      "username": "Player 581",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0582",
+      "username": "Player 582",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0583",
+      "username": "Player 583",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0584",
+      "username": "Player 584",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0585",
+      "username": "Player 585",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0586",
+      "username": "Player 586",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0587",
+      "username": "Player 587",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0588",
+      "username": "Player 588",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0589",
+      "username": "Player 589",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0590",
+      "username": "Player 590",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0591",
+      "username": "Player 591",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0592",
+      "username": "Player 592",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0593",
+      "username": "Player 593",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0594",
+      "username": "Player 594",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0595",
+      "username": "Player 595",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0596",
+      "username": "Player 596",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0597",
+      "username": "Player 597",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0598",
+      "username": "Player 598",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0599",
+      "username": "Player 599",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0600",
+      "username": "Player 600",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0601",
+      "username": "Player 601",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0602",
+      "username": "Player 602",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0603",
+      "username": "Player 603",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0604",
+      "username": "Player 604",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0605",
+      "username": "Player 605",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0606",
+      "username": "Player 606",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0607",
+      "username": "Player 607",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0608",
+      "username": "Player 608",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0609",
+      "username": "Player 609",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0610",
+      "username": "Player 610",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0611",
+      "username": "Player 611",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0612",
+      "username": "Player 612",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0613",
+      "username": "Player 613",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0614",
+      "username": "Player 614",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0615",
+      "username": "Player 615",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0616",
+      "username": "Player 616",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0617",
+      "username": "Player 617",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0618",
+      "username": "Player 618",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0619",
+      "username": "Player 619",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0620",
+      "username": "Player 620",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0621",
+      "username": "Player 621",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0622",
+      "username": "Player 622",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0623",
+      "username": "Player 623",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0624",
+      "username": "Player 624",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0625",
+      "username": "Player 625",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0626",
+      "username": "Player 626",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0627",
+      "username": "Player 627",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0628",
+      "username": "Player 628",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0629",
+      "username": "Player 629",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0630",
+      "username": "Player 630",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0631",
+      "username": "Player 631",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0632",
+      "username": "Player 632",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0633",
+      "username": "Player 633",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0634",
+      "username": "Player 634",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0635",
+      "username": "Player 635",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0636",
+      "username": "Player 636",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0637",
+      "username": "Player 637",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0638",
+      "username": "Player 638",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0639",
+      "username": "Player 639",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0640",
+      "username": "Player 640",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0641",
+      "username": "Player 641",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0642",
+      "username": "Player 642",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0643",
+      "username": "Player 643",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0644",
+      "username": "Player 644",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0645",
+      "username": "Player 645",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0646",
+      "username": "Player 646",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0647",
+      "username": "Player 647",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0648",
+      "username": "Player 648",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0649",
+      "username": "Player 649",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0650",
+      "username": "Player 650",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0651",
+      "username": "Player 651",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0652",
+      "username": "Player 652",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0653",
+      "username": "Player 653",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0654",
+      "username": "Player 654",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0655",
+      "username": "Player 655",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0656",
+      "username": "Player 656",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0657",
+      "username": "Player 657",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0658",
+      "username": "Player 658",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0659",
+      "username": "Player 659",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0660",
+      "username": "Player 660",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0661",
+      "username": "Player 661",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0662",
+      "username": "Player 662",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0663",
+      "username": "Player 663",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0664",
+      "username": "Player 664",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0665",
+      "username": "Player 665",
+      "alliance": "ARC",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0666",
+      "username": "Player 666",
+      "alliance": "HOT",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0667",
+      "username": "Player 667",
+      "alliance": "RKG",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0668",
+      "username": "Player 668",
+      "alliance": "WAR",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    },
+    {
+      "id": "fixture-0669",
+      "username": "Player 669",
+      "alliance": "LUN",
+      "troops": {
+        "infantry": "FC7",
+        "lancer": "FC8",
+        "marksman": "Unknown"
+      }
+    }
+  ],
+  "poll": {
+    "answers": [
+      {
+        "type": "infantry",
+        "tier": "Helios FC8",
+        "expected": 300,
+        "ids": [
+          "fixture-0001",
+          "fixture-0002",
+          "fixture-0003",
+          "fixture-0004",
+          "fixture-0005",
+          "fixture-0006",
+          "fixture-0007",
+          "fixture-0008",
+          "fixture-0009",
+          "fixture-0010",
+          "fixture-0011",
+          "fixture-0012",
+          "fixture-0013",
+          "fixture-0014",
+          "fixture-0015",
+          "fixture-0016",
+          "fixture-0017",
+          "fixture-0018",
+          "fixture-0019",
+          "fixture-0020",
+          "fixture-0021",
+          "fixture-0022",
+          "fixture-0023",
+          "fixture-0024",
+          "fixture-0025",
+          "fixture-0026",
+          "fixture-0027",
+          "fixture-0028",
+          "fixture-0029",
+          "fixture-0030",
+          "fixture-0031",
+          "fixture-0032",
+          "fixture-0033",
+          "fixture-0034",
+          "fixture-0035",
+          "fixture-0036",
+          "fixture-0037",
+          "fixture-0038",
+          "fixture-0039",
+          "fixture-0040",
+          "fixture-0041",
+          "fixture-0042",
+          "fixture-0043",
+          "fixture-0044",
+          "fixture-0045",
+          "fixture-0046",
+          "fixture-0047",
+          "fixture-0048",
+          "fixture-0049",
+          "fixture-0050",
+          "fixture-0051",
+          "fixture-0052",
+          "fixture-0053",
+          "fixture-0054",
+          "fixture-0055",
+          "fixture-0056",
+          "fixture-0057",
+          "fixture-0058",
+          "fixture-0059",
+          "fixture-0060",
+          "fixture-0061",
+          "fixture-0062",
+          "fixture-0063",
+          "fixture-0064",
+          "fixture-0065",
+          "fixture-0066",
+          "fixture-0067",
+          "fixture-0068",
+          "fixture-0069",
+          "fixture-0070",
+          "fixture-0071",
+          "fixture-0072",
+          "fixture-0073",
+          "fixture-0074",
+          "fixture-0075",
+          "fixture-0076",
+          "fixture-0077",
+          "fixture-0078",
+          "fixture-0079",
+          "fixture-0080",
+          "fixture-0081",
+          "fixture-0082",
+          "fixture-0083",
+          "fixture-0084",
+          "fixture-0085",
+          "fixture-0086",
+          "fixture-0087",
+          "fixture-0088",
+          "fixture-0089",
+          "fixture-0090",
+          "fixture-0091",
+          "fixture-0092",
+          "fixture-0093",
+          "fixture-0094",
+          "fixture-0095",
+          "fixture-0096",
+          "fixture-0097",
+          "fixture-0098",
+          "fixture-0099",
+          "fixture-0100",
+          "fixture-0101",
+          "fixture-0102",
+          "fixture-0103",
+          "fixture-0104",
+          "fixture-0105",
+          "fixture-0106",
+          "fixture-0107",
+          "fixture-0108",
+          "fixture-0109",
+          "fixture-0110",
+          "fixture-0111",
+          "fixture-0112",
+          "fixture-0113",
+          "fixture-0114",
+          "fixture-0115",
+          "fixture-0116",
+          "fixture-0117",
+          "fixture-0118",
+          "fixture-0119",
+          "fixture-0120",
+          "fixture-0121",
+          "fixture-0122",
+          "fixture-0123",
+          "fixture-0124",
+          "fixture-0125",
+          "fixture-0126",
+          "fixture-0127",
+          "fixture-0128",
+          "fixture-0129",
+          "fixture-0130",
+          "fixture-0131",
+          "fixture-0132",
+          "fixture-0133",
+          "fixture-0134",
+          "fixture-0135",
+          "fixture-0136",
+          "fixture-0137",
+          "fixture-0138",
+          "fixture-0139",
+          "fixture-0140",
+          "fixture-0141",
+          "fixture-0142",
+          "fixture-0143",
+          "fixture-0144",
+          "fixture-0145",
+          "fixture-0146",
+          "fixture-0147",
+          "fixture-0148",
+          "fixture-0149",
+          "fixture-0150",
+          "fixture-0151",
+          "fixture-0152",
+          "fixture-0153",
+          "fixture-0154",
+          "fixture-0155",
+          "fixture-0156",
+          "fixture-0157",
+          "fixture-0158",
+          "fixture-0159",
+          "fixture-0160",
+          "fixture-0161",
+          "fixture-0162",
+          "fixture-0163",
+          "fixture-0164",
+          "fixture-0165",
+          "fixture-0166",
+          "fixture-0167",
+          "fixture-0168",
+          "fixture-0169",
+          "fixture-0170",
+          "fixture-0171",
+          "fixture-0172",
+          "fixture-0173",
+          "fixture-0174",
+          "fixture-0175",
+          "fixture-0176",
+          "fixture-0177",
+          "fixture-0178",
+          "fixture-0179",
+          "fixture-0180",
+          "fixture-0181",
+          "fixture-0182",
+          "fixture-0183",
+          "fixture-0184",
+          "fixture-0185",
+          "fixture-0186",
+          "fixture-0187",
+          "fixture-0188",
+          "fixture-0189",
+          "fixture-0190",
+          "fixture-0191",
+          "fixture-0192",
+          "fixture-0193",
+          "fixture-0194",
+          "fixture-0195",
+          "fixture-0196",
+          "fixture-0197",
+          "fixture-0198",
+          "fixture-0199",
+          "fixture-0200",
+          "fixture-0201",
+          "fixture-0202",
+          "fixture-0203",
+          "fixture-0204",
+          "fixture-0205",
+          "fixture-0206",
+          "fixture-0207",
+          "fixture-0208",
+          "fixture-0209",
+          "fixture-0210",
+          "fixture-0211",
+          "fixture-0212",
+          "fixture-0213",
+          "fixture-0214",
+          "fixture-0215",
+          "fixture-0216",
+          "fixture-0217",
+          "fixture-0218",
+          "fixture-0219",
+          "fixture-0220",
+          "fixture-0221",
+          "fixture-0222",
+          "fixture-0223",
+          "fixture-0224",
+          "fixture-0225",
+          "fixture-0226",
+          "fixture-0227",
+          "fixture-0228",
+          "fixture-0229",
+          "fixture-0230",
+          "fixture-0231",
+          "fixture-0232",
+          "fixture-0233",
+          "fixture-0234",
+          "fixture-0235",
+          "fixture-0236",
+          "fixture-0237",
+          "fixture-0238",
+          "fixture-0239",
+          "fixture-0240",
+          "fixture-0241",
+          "fixture-0242",
+          "fixture-0243",
+          "fixture-0244",
+          "fixture-0245",
+          "fixture-0246",
+          "fixture-0247",
+          "fixture-0248",
+          "fixture-0249",
+          "fixture-0250",
+          "fixture-0251",
+          "fixture-0252",
+          "fixture-0253",
+          "fixture-0254",
+          "fixture-0255",
+          "fixture-0256",
+          "fixture-0257",
+          "fixture-0258",
+          "fixture-0259",
+          "fixture-0260",
+          "fixture-0261",
+          "fixture-0262",
+          "fixture-0263",
+          "fixture-0264",
+          "fixture-0265",
+          "fixture-0266",
+          "fixture-0267",
+          "fixture-0268",
+          "fixture-0269",
+          "fixture-0270",
+          "fixture-0271",
+          "fixture-0272",
+          "fixture-0273",
+          "fixture-0274",
+          "fixture-0275",
+          "fixture-0276",
+          "fixture-0277",
+          "fixture-0278",
+          "fixture-0279",
+          "fixture-0280",
+          "fixture-0281",
+          "fixture-0282",
+          "fixture-0283",
+          "fixture-0284",
+          "fixture-0285",
+          "fixture-0286",
+          "fixture-0287",
+          "fixture-0288",
+          "fixture-0289",
+          "fixture-0290",
+          "fixture-0291",
+          "fixture-0292",
+          "fixture-0293",
+          "fixture-0294",
+          "fixture-0295",
+          "fixture-0296",
+          "fixture-0297",
+          "fixture-0298",
+          "fixture-0299",
+          "fixture-0300"
+        ]
+      },
+      {
+        "type": "lancer",
+        "tier": "Helios FC8",
+        "expected": 128,
+        "ids": [
+          "fixture-0101",
+          "fixture-0102",
+          "fixture-0103",
+          "fixture-0104",
+          "fixture-0105",
+          "fixture-0106",
+          "fixture-0107",
+          "fixture-0108",
+          "fixture-0109",
+          "fixture-0110",
+          "fixture-0111",
+          "fixture-0112",
+          "fixture-0113",
+          "fixture-0114",
+          "fixture-0115",
+          "fixture-0116",
+          "fixture-0117",
+          "fixture-0118",
+          "fixture-0119",
+          "fixture-0120",
+          "fixture-0121",
+          "fixture-0122",
+          "fixture-0123",
+          "fixture-0124",
+          "fixture-0125",
+          "fixture-0126",
+          "fixture-0127",
+          "fixture-0128",
+          "fixture-0129",
+          "fixture-0130",
+          "fixture-0131",
+          "fixture-0132",
+          "fixture-0133",
+          "fixture-0134",
+          "fixture-0135",
+          "fixture-0136",
+          "fixture-0137",
+          "fixture-0138",
+          "fixture-0139",
+          "fixture-0140",
+          "fixture-0141",
+          "fixture-0142",
+          "fixture-0143",
+          "fixture-0144",
+          "fixture-0145",
+          "fixture-0146",
+          "fixture-0147",
+          "fixture-0148",
+          "fixture-0149",
+          "fixture-0150",
+          "fixture-0151",
+          "fixture-0152",
+          "fixture-0153",
+          "fixture-0154",
+          "fixture-0155",
+          "fixture-0156",
+          "fixture-0157",
+          "fixture-0158",
+          "fixture-0159",
+          "fixture-0160",
+          "fixture-0161",
+          "fixture-0162",
+          "fixture-0163",
+          "fixture-0164",
+          "fixture-0165",
+          "fixture-0166",
+          "fixture-0167",
+          "fixture-0168",
+          "fixture-0169",
+          "fixture-0170",
+          "fixture-0171",
+          "fixture-0172",
+          "fixture-0173",
+          "fixture-0174",
+          "fixture-0175",
+          "fixture-0176",
+          "fixture-0177",
+          "fixture-0178",
+          "fixture-0179",
+          "fixture-0180",
+          "fixture-0181",
+          "fixture-0182",
+          "fixture-0183",
+          "fixture-0184",
+          "fixture-0185",
+          "fixture-0186",
+          "fixture-0187",
+          "fixture-0188",
+          "fixture-0189",
+          "fixture-0190",
+          "fixture-0191",
+          "fixture-0192",
+          "fixture-0193",
+          "fixture-0194",
+          "fixture-0195",
+          "fixture-0196",
+          "fixture-0197",
+          "fixture-0198",
+          "fixture-0199",
+          "fixture-0200",
+          "fixture-0201",
+          "fixture-0202",
+          "fixture-0203",
+          "fixture-0204",
+          "fixture-0205",
+          "fixture-0206",
+          "fixture-0207",
+          "fixture-0208",
+          "fixture-0209",
+          "fixture-0210",
+          "fixture-0211",
+          "fixture-0212",
+          "fixture-0213",
+          "fixture-0214",
+          "fixture-0215",
+          "fixture-0216",
+          "fixture-0217",
+          "fixture-0218",
+          "fixture-0219",
+          "fixture-0220",
+          "fixture-0221",
+          "fixture-0222",
+          "fixture-0223",
+          "fixture-0224",
+          "fixture-0225",
+          "fixture-0226",
+          "fixture-0227",
+          "fixture-0228"
+        ]
+      }
+    ]
+  },
+  "conflict": {
+    "id": "fixture-0001",
+    "type": "infantry",
+    "tier": "FC6"
+  }
+}

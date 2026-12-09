@@ -27,6 +27,7 @@ import {SvsComparison} from './svs/SvsComparison.jsx';
 import {applyBattleAction} from './battle/model.js';
 import {withAutomaticRoles} from './tal/autoRoles.js';
 import {renameFormerAlliances} from '../../src/services/formerAllianceNames.js';
+import {applyTroopChanges,troopsVerified} from '../../src/services/troopPoll.js';
 import {fetchMightpulsePlayer} from '../../src/services/mightpulseService.js';
 import {WorkspaceOptions} from './components/WorkspaceOptions.jsx';
 import {describeWorkspace,relativeTime} from './components/workspaceState.js';
@@ -324,6 +325,26 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     }
     return {error:'Spelling save not verified. Check workspace sync.'};
   }
+  // Troop poll: confirmed changes are applied to the latest workspace (so concurrent edits are detected, not overwritten),
+  // saved on this device first, and only reported as synced once the shared workspace returns them.
+  async function applyTroopPoll(changes){
+    let outcome={applied:[],stale:[],missing:[]};
+    const result=await setData(prev=>{outcome=applyTroopChanges(prev,changes,new Date().toISOString());return outcome.data;});
+    if(result?.error)return {error:result.error};
+    return {applied:outcome.applied,stale:outcome.stale,missing:outcome.missing};
+  }
+  async function verifyTroopPoll(applied){
+    if(!sync.joined)return {unavailable:true};
+    const deadline=Date.now()+20000;
+    while(Date.now()<deadline){
+      const state=await retry();
+      if(state&&state.joined===false)return {unavailable:true};
+      if(state?.conflicts?.length||state?.issue)return {error:true};
+      if(troopsVerified(state?.base,applied))return {verified:true};
+      await new Promise(resolve=>setTimeout(resolve,500));
+    }
+    return {error:true};
+  }
   async function saveScreenshotImport(action,{verifyOnly=false,purpose='import',prepare}={}){
     if(!verifyOnly)window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:action.kind,section:'registration'}}));
     if(!sync.ready||!sync.joined||sync.conflicts?.length)return {error:purpose==='registration'?'Connect to the shared workspace and resolve sync conflicts before saving registration.':'Connect to the shared workspace and resolve sync conflicts before importing.'};
@@ -591,7 +612,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     {!pendingRoster&&!temporaryPlan&&!sheet.fallback&&sync.mode!=='join'&&!sync.conflicts?.length&&<div>
     {tab==='members'&&!DEFAULT_ALLIANCES.every(tag=>players.some(p=>p.allianceTag===tag))&&<AllianceSetup players={players} onLoad={importRoster}/>}
     {returnToPlanner&&tab==='members'&&<div style={{position:'sticky',top:0,zIndex:10,padding:'10px 16px',background:'#142438',borderBottom:'1px solid #40546a'}}><button type="button" style={button} onClick={backToPlanner}>← Back to {EVENT_NAMES[returnToPlanner]||'Events'}</button></div>}
-    {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking adaptiveLayout viewsKey={viewsKey} castleRecords={rosterCastleRecords} membershipReviewRequest={membershipReview} browseState={memberBrowsing} onVisiblePlayers={receiveVisiblePlayers} transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));setMessage('TAL teamwork preferences saved.');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
+    {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking adaptiveLayout viewsKey={viewsKey} castleRecords={rosterCastleRecords} membershipReviewRequest={membershipReview} browseState={memberBrowsing} onVisiblePlayers={receiveVisiblePlayers} transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));setMessage('TAL teamwork preferences saved.');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onApplyTroopPoll={applyTroopPoll} onVerifyTroopPoll={verifyTroopPoll} troopPollSync={{joined:Boolean(sync.joined),conflicts:sync.conflicts?.length||0}} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
     {(tab==='events'||returnToPlanner==='events')&&<div hidden={tab!=='events'}><EventCommandCentre
       workspace={sync.base||data} eventCards={eventCards} onPlanner={navigate} onProfile={id=>openPlannerProfile('events',id)}/>
     </div>}
