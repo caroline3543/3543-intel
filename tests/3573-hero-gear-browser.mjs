@@ -89,6 +89,9 @@ try{
   const scroller=view.locator('.hg-scroll');
   const {sw,cw}=await scroller.evaluate(e=>({sw:e.scrollWidth,cw:e.clientWidth}));
   if(w<=390)assert.ok(sw>cw,'matrix scrolls locally on narrow widths');
+  await page.waitForLoadState('networkidle');await page.waitForTimeout(300);
+  const loaded=await view.locator('.portrait img').evaluateAll(l=>l.filter(i=>i.complete&&i.naturalWidth>0).length);
+  assert.ok(loaded>=1,'hero artwork renders in the matrix @'+w);
   if(shots)await page.screenshot({path:shots+'/gear-equipment-'+w+'.png'});
   // slot inspector, no stacked modals
   await view.getByRole('button',{name:/Goggles: enhancement/}).first().click();

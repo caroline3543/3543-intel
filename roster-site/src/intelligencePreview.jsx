@@ -34,6 +34,12 @@ function lookup(b){
   const gone=moved(a,i,n);
   return [200,{retrieved_at:new Date().toISOString(),data:{ok:true,chief_id:f,player:{chief_id:f,kid:gone?3568:state,nick_name:nameOf(a,i),power:140_000_000-a*6_000_000-i*850_000,furnace_level:55+((i*3+a)%26),alliance:gone?{abbr:'ICE',kid:3568}:{abbr:al[1],kid:state}}}}];
  }
+ if(b.action==='player_details'){
+  const f=String(b.fid),state=Math.floor((Number(f)-800000000)/1000),i=Number(f)%100;
+  const slot=(sl,e,m)=>({eid:'10'+sl+'1'+'4'+'00',enhancement_level:e,refine_level:m});
+  const heroes=[50010,50011,50012,50013,50014].map((id,k)=>({id,level:80-k,position:k+1,gear:[slot(1,60+k*7+i%5,k),slot(4,70+k*5,k+1),slot(2,50+k*9,2),...(k===1?[]:[slot(3,40+k*6,3)])]}));
+  return [200,{retrieved_at:new Date().toISOString(),data:{ok:true,chief_id:f,cached_at:ago(30),player:{chief_id:f,fid:f,kid:state,nick_name:'Synthetic'},heroes}}];
+ }
  return [404,{error:'Not available in the preview.'}];
 }
 const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}});

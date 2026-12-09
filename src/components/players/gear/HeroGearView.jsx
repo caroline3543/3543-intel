@@ -12,7 +12,7 @@ const stat=r=>[r.level!=null?'Lv '+r.level:null,r.stars!=null?r.stars+'★':null
 
 function Img({src,alt='',fallback}){
  const [bad,setBad]=useState(false);
- return src&&!bad?<img src={src} alt={alt} loading="lazy" crossOrigin="anonymous" onError={()=>setBad(true)}/>:<span aria-hidden="true">{fallback}</span>;
+ return src&&!bad?<img src={src} alt={alt} crossOrigin="anonymous" onError={()=>setBad(true)}/>:<span aria-hidden="true">{fallback}</span>;
 }
 function Portrait({row,small}){
  return <span className="portrait" style={{'--rc':qualityColor(row.rarity)||undefined}}><Img src={row.icon} fallback={initials(row.name)}/></span>;
