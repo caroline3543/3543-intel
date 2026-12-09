@@ -1,4 +1,4 @@
-import {SavedRosterViews} from './SavedRosterViews.jsx';
+import './rosterToolbar.css';
 import {readRosterViews,writeRosterViews} from '../../services/rosterViews.js';
 import {PRIORITY_ALLIANCES,state3573AllianceTags} from '../../services/state3573Alliances.js';
 import { monthlyTransferHistory } from '../../services/automaticMembershipPolicy.js';
@@ -22,6 +22,7 @@ const button={minHeight:44,borderRadius:10,border:`1px solid ${C.border}`,backgr
 
 const PRIMARY_SORTS=[['name','Name'],['power','City power'],['labyrinth','Labyrinth'],['progression','Troop tiers']];
 const EXTRA_SORTS=[['furnace','Furnace'],['kills','Kills'],['labyrinthScore','Labyrinth score'],['review','Needs review']];
+const ALL_SORTS=[...PRIMARY_SORTS,...EXTRA_SORTS];
 const T10=[66,71,76,83,88,94,99,104,110,115,121],T11=[80,86,92,100,106,114,120,126,135,141,148];
 function tierPower(raw){
  const x=String(raw||'').trim().toUpperCase();if(!x)return null;
@@ -84,7 +85,6 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
   const [optionsOpen,setOptionsOpen]=useState(false);
   const [allianceMoreOpen,setAllianceMoreOpen]=useState(false);
   const [trackingView,setTrackingView]=useState(()=>browseState?.current?.trackingView??stored.last?.trackingView??'current');
-  const [moreSorts,setMoreSorts]=useState(false);
   const [showIds,setShowIds]=useState(()=>browseState?.current?.showIds??false);
   const [visibleCount,setVisibleCount]=useState(()=>browseState?.current?.visibleCount??20);
   const loadRef=useRef(null);
@@ -107,11 +107,6 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
     if(storedKey.current!==viewsKey){storedKey.current=viewsKey;return;}
     if(viewsKey)writeRosterViews(viewsKey,stored.views,{filters,sort,sortDirection,trackingView});
   },[viewsKey,stored,filters,sort,sortDirection,trackingView]);
-  function updateViews(views){
-    const last={filters,sort,sortDirection,trackingView};
-    if(!writeRosterViews(viewsKey,views,last))return false;
-    setStored({views,last});return true;
-  }
   const [viewingPlayer,setViewingPlayer]=useState(null);
   const [profileOpen,setProfileOpen]=useState(false);
   const profileOpener=useRef(null);
@@ -226,8 +221,7 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
     const ob=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))setVisibleCount(n=>Math.min(n+20,visible.length));},{rootMargin:'350px 0px'});
     ob.observe(loadRef.current);return()=>ob.disconnect();
   },[key,visibleCount,visible.length]);
-  const changeSort=id=>{setMoreSorts(false);if(id===sort)setSortDirection(d=>d==='asc'?'desc':'asc');else{setSort(id);setSortDirection(id==='name'||id==='labyrinth'?'asc':'desc');}};
-  const extraSelected=EXTRA_SORTS.some(([id])=>id===sort);
+  const chooseSort=id=>{if(id===sort)return;setSort(id);setSortDirection(id==='name'||id==='labyrinth'?'asc':'desc');};
   const filterCount=rosterFilterCount(filters);
   const mainAllianceTags=PRIORITY_ALLIANCES;
   const allStateAllianceTags=useMemo(()=>state3573AllianceTags(players),[players]);
@@ -275,11 +269,11 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
     {players.length>0 && <>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',margin:'3px 0 8px'}}><h2 style={{fontSize:20,letterSpacing:'-.03em',margin:0}}>Members</h2><button style={{background:'transparent',border:0,color:C.gold,fontSize:12,fontWeight:650,minHeight:38,padding:'5px 0 5px 10px'}} aria-expanded={optionsOpen} onClick={()=>setOptionsOpen(v=>!v)}>☷ Options</button></div>
       <PlayerSearch label="Search roster" players={players} value={search} onChange={setSearch} onSelect={p=>{setSearch(p.fid||p.username||p.alias);openProfile(p);}}/>
-      {enable3573Tracking&&trackingView==='current'&&<div role="group" aria-label="Filter by alliance" style={{display:'flex',gap:6,overflowX:'auto',flexWrap:'nowrap',paddingBottom:4,marginBottom:6,alignItems:'center',scrollbarWidth:'none',WebkitOverflowScrolling:'touch'}}>
+      {enable3573Tracking&&trackingView==='current'&&<div role="group" aria-label="Filter by alliance" style={{display:'flex',gap:6,flexWrap:'wrap',paddingBottom:4,marginBottom:6,alignItems:'center'}}>
         <span style={{fontSize:11,color:C.icy,minWidth:48,flexShrink:0}}>Alliance</span>
         {[['','All'],...mainAllianceTags.map(tag=>[tag,tag]),['__no_alliance','No alliance'],['__more','More']].map(([tag,label])=><button key={tag||'all'} aria-pressed={tag==='__more'?allianceMoreOpen:filters.alliance===tag} onClick={()=>{if(tag==='__more'){setAllianceMoreOpen(v=>!v);return;}setFilters({...filters,alliance:tag});setAllianceMoreOpen(false);}} style={{background:(tag==='__more'?allianceMoreOpen:filters.alliance===tag)?'#45351F':'#182A3F',color:(tag==='__more'?allianceMoreOpen:filters.alliance===tag)?'#F2C47A':C.icy,border:'1px solid transparent',borderRadius:22,padding:'7px 11px',fontSize:12,minHeight:35,whiteSpace:'nowrap',flexShrink:0,cursor:'pointer'}}>{label}{mainAllianceTags.includes(tag)?` · ${allianceCounts.get(tag)||0}`:''}{tag==='__more'?' ⌄':''}</button>)}
       </div>}
-      {!enable3573Tracking&&<div role="group" aria-label="Filter by alliance" style={{display:'flex',gap:6,overflowX:'auto',paddingBottom:4,marginBottom:6,alignItems:'center'}}>{[['','All'],...[...new Set(players.map(p=>p.allianceTag).filter(Boolean))].sort().map(tag=>[tag,tag]),['__no_alliance','No alliance'],['__review','Needs review']].map(([tag,label])=><button key={tag||'all'} onClick={()=>setFilters({...filters,alliance:tag})} style={{...button,fontSize:12,whiteSpace:'nowrap',flexShrink:0}}>{label}</button>)}</div>}
+      {!enable3573Tracking&&<div role="group" aria-label="Filter by alliance" style={{display:'flex',gap:6,flexWrap:'wrap',paddingBottom:4,marginBottom:6,alignItems:'center'}}>{[['','All'],...[...new Set(players.map(p=>p.allianceTag).filter(Boolean))].sort().map(tag=>[tag,tag]),['__no_alliance','No alliance'],['__review','Needs review']].map(([tag,label])=><button key={tag||'all'} onClick={()=>setFilters({...filters,alliance:tag})} style={{...button,fontSize:12,whiteSpace:'nowrap',flexShrink:0}}>{label}</button>)}</div>}
       {enable3573Tracking&&trackingView==='current'&&allianceMoreOpen&&<div role="group" aria-label="Other alliances" style={{display:'flex',gap:6,flexWrap:'wrap',background:C.card,borderRadius:12,padding:10,marginBottom:9}}>
         {allianceTags.map(tag=><button key={tag} style={{...button,fontSize:12,background:filters.alliance===tag?C.gold:C.section,color:filters.alliance===tag?C.bg:C.icy}} onClick={()=>{setFilters({...filters,alliance:tag});setAllianceMoreOpen(false);}}>{tag} · {allianceCounts.get(tag)||0}</button>)}
         {!allianceTags.length&&<span style={{fontSize:12,color:C.icy}}>No other alliances recorded</span>}
@@ -306,15 +300,15 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
       {enable3573Tracking&&trackingView!=='current'&&<button type="button" style={{...button,marginBottom:10}} onClick={()=>{setTrackingView('current');setVisibleCount(20);}}>‹ Back to Members</button>}
       {trackingView!=='current'&&<h3 style={{fontSize:17,margin:'0 0 10px'}}>{trackingView==='review'?'Membership to review':trackingView==='transferred_in'?'Transferred in':'Transferred out'}</h3>}
       {trackingView==='review'&&<p style={{fontSize:12,color:C.icy,margin:'0 0 12px'}}>Correct missing or duplicate player IDs here, or review membership flagged by an organiser. The refresh checks player IDs automatically.</p>}
-      <div role="group" aria-label="Sort roster" style={{display:'flex',gap:6,overflowX:'auto',paddingBottom:8,scrollbarWidth:'none',alignItems:'center'}}><span style={{fontSize:11,color:C.icy,minWidth:48,flexShrink:0}}>Sort</span>
-        {PRIMARY_SORTS.map(([id,label])=><button key={id} aria-pressed={sort===id} onClick={()=>changeSort(id)} style={{background:sort===id?'#45351F':'#182A3F',color:sort===id?'#F2C47A':C.icy,border:'1px solid transparent',borderRadius:22,padding:'7px 11px',minHeight:35,fontSize:12,whiteSpace:'nowrap',flexShrink:0,cursor:'pointer'}}>{label}{sort===id?(sortDirection==='asc'?' ↑':' ↓'):''}</button>)}
-        <button onClick={()=>setMoreSorts(v=>!v)} style={{background:extraSelected?'#45351F':'#182A3F',color:extraSelected?'#F2C47A':C.icy,border:'1px solid transparent',borderRadius:22,padding:'7px 11px',minHeight:35,fontSize:12,whiteSpace:'nowrap',flexShrink:0,cursor:'pointer'}}>{extraSelected?EXTRA_SORTS.find(([id])=>id===sort)?.[1]:'More'} {extraSelected?(sortDirection==='asc'?'↑':'↓'):'⌄'}</button>
+      <div role="group" aria-label="Sort roster" className="roster-sort-row">
+        <label htmlFor="roster-sort-select" className="roster-toolbar-label">Sort</label>
+        <select id="roster-sort-select" aria-label="Sort roster" className="roster-sort-select" value={sort} onChange={e=>chooseSort(e.target.value)}>
+          {ALL_SORTS.map(([id,label])=><option key={id} value={id}>{label}</option>)}
+        </select>
+        <button type="button" className="roster-sort-direction" aria-label={'Sorted '+(sortDirection==='asc'?'ascending':'descending')+'. Reverse sort direction'} title={sortDirection==='asc'?'Ascending':'Descending'} onClick={()=>setSortDirection(d=>d==='asc'?'desc':'asc')}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{sortDirection==='asc'?<path d="M12 19V5M5 12l7-7 7 7"/>:<path d="M12 5v14M19 12l-7 7-7-7"/>}</svg>
+        </button>
       </div>
-      {viewsKey&&<SavedRosterViews views={stored.views} onUpdate={updateViews} onApply={applyView}
-        definition={{filters,sort,sortDirection,trackingView}} search={search} control={button}/>}
-      {moreSorts&&<div role="group" aria-label="More sorting options" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:7,marginBottom:10,padding:10,borderRadius:12,background:C.card}}>
-        {EXTRA_SORTS.map(([id,label])=><button key={id} style={{...button,background:sort===id?C.gold:C.section,color:sort===id?C.bg:C.icy,fontSize:12}} onClick={()=>changeSort(id)}>{label}{sort===id?(sortDirection==='asc'?' ↑':' ↓'):''}</button>)}
-      </div>}
       {optionsOpen&&<div style={{display:'grid',gap:9,padding:12,background:'#15273A',borderRadius:12,marginBottom:10}}>
         <div style={{fontSize:14,fontWeight:700}}>Roster options</div>{enable3573Tracking&&<><button style={button} onClick={()=>{setTrackingView("current");setOptionsOpen(false);}}>Current roster</button><button style={button} onClick={()=>{setTrackingView("review");setOptionsOpen(false);}}>Membership review ({reviewCount})</button>{transferView.transferredIn.length>0&&<button style={button} onClick={()=>{setTrackingView("transferred_in");setOptionsOpen(false);}}>Transferred in ({transferView.transferredIn.length})</button>}<button style={button} onClick={()=>{setTrackingView("transferred");setOptionsOpen(false);}}>Transferred out ({players.filter(isTransferred).length})</button></>}<div style={{display:'flex',gap:7}}><button style={{...button,flex:1}} onClick={()=>setFiltersOpen(true)}>Filters{filterCount?` (${filterCount})`:''}</button><button style={{...button,flex:1}} onClick={()=>selecting?stopSelection():setSelecting(true)}>{selecting?'Done selecting':'Select players'}</button></div>
         <label style={{display:'flex',justifyContent:'space-between',alignItems:'center',fontSize:13,color:C.icy}}>Show player IDs <input type="checkbox" checked={showIds} onChange={e=>setShowIds(e.target.checked)} style={{width:20,height:20,accentColor:C.gold}}/></label>

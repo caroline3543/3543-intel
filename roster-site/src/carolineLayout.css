@@ -41,47 +41,119 @@
 .caroline-navigation span {text-align:center;line-height:1.1}
 .caroline-content {min-width:0}
 
+.caroline-nav-head {display:none}
+.caroline-nav-items {display:contents}
+
 @media (min-width:768px) {
+  /* The sidebar is its own full-height column; the page keeps scrolling normally beside it. */
   [data-caroline-app].caroline-shell {
     width:100%;
-    max-width:1440px;
-    padding:12px max(16px,env(safe-area-inset-right)) 36px max(16px,env(safe-area-inset-left));
+    max-width:none;
+    padding:0;
   }
   .caroline-shell [data-workspace-content]:has(>.caroline-navigation) {
     display:grid;
-    grid-template-columns:clamp(136px,17vw,196px) minmax(0,1fr);
-    gap:clamp(10px,1.7vw,24px);
+    grid-template-columns:200px minmax(0,1fr);
     align-items:start;
+    transition:grid-template-columns .22s ease;
+  }
+  .caroline-shell [data-workspace-content]:has(>.caroline-navigation[data-collapsed=true]) {
+    grid-template-columns:64px minmax(0,1fr);
+  }
+  .caroline-content {
+    width:100%;
+    max-width:1440px;
+    margin:0 auto;
+    padding:12px max(16px,env(safe-area-inset-right)) 36px 16px;
+    box-sizing:border-box;
   }
   .caroline-navigation {
-    z-index:auto;
+    z-index:30;
     position:sticky;
-    top:max(12px,env(safe-area-inset-top));
+    top:0;
     left:auto;
     bottom:auto;
     transform:none;
     max-width:none;
+    width:auto;
+    height:100vh;
+    height:100dvh;
+    box-sizing:border-box;
     flex-direction:column;
+    justify-content:flex-start;
     gap:4px;
-    padding:8px;
-    border:1px solid #2d4054;
-    border-radius:14px;
+    padding:10px 8px;
+    border:0;
+    border-right:1px solid #2d4054;
+    border-radius:0;
+    overflow:visible;
   }
+  .caroline-nav-head {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    min-height:44px;
+    padding:0 4px 0 10px;
+    margin-bottom:10px;
+  }
+  .caroline-nav-brand {font-size:14px;font-weight:700;color:#b8c8d5;letter-spacing:.02em}
+  .caroline-navigation .caroline-nav-toggle {
+    flex:none;
+    width:44px;
+    min-width:44px;
+    min-height:44px;
+    padding:0;
+    justify-content:center;
+    gap:0;
+    border:1px solid #2d4054;
+    border-radius:10px;
+  }
+  .caroline-nav-items {display:flex;flex-direction:column;gap:4px}
   .caroline-navigation button {
+    position:relative;
     flex:0 0 auto;
     flex-direction:row;
     justify-content:flex-start;
-    gap:8px;
+    gap:12px;
     min-height:44px;
-    padding:6px 8px;
+    padding:6px 12px;
     font-size:14px;
+    white-space:nowrap;
   }
+  .caroline-navigation button:hover {background:#162637}
+  .caroline-navigation button:focus-visible {outline:2px solid #F5A623;outline-offset:1px}
   .caroline-navigation button[aria-current=page] {background:#393529}
   .caroline-navigation span {text-align:left}
   .caroline-navigation svg {flex:none}
+  .caroline-navigation[data-collapsed=true] {padding-inline:8px}
+  .caroline-navigation[data-collapsed=true] .caroline-nav-brand,
+  .caroline-navigation[data-collapsed=true] .caroline-nav-items button span {display:none}
+  .caroline-navigation[data-collapsed=true] .caroline-nav-head {justify-content:center;padding:0}
+  .caroline-navigation[data-collapsed=true] .caroline-nav-items button {justify-content:center;padding:6px 0}
+  /* Tooltip for icon-only buttons (the accessible name is the aria-label). */
+  .caroline-navigation button[data-tip]:hover::after,
+  .caroline-navigation button[data-tip]:focus-visible::after {
+    content:attr(data-tip);
+    position:absolute;
+    left:calc(100% + 10px);
+    top:50%;
+    transform:translateY(-50%);
+    padding:6px 10px;
+    border-radius:8px;
+    background:#e9eef3;
+    color:#0c1929;
+    font-size:13px;
+    font-weight:600;
+    pointer-events:none;
+    z-index:40;
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .caroline-shell [data-workspace-content]:has(>.caroline-navigation) {transition:none}
+  }
   .caroline-roster-cards {
     display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));
     gap:8px;
     align-items:start;
   }

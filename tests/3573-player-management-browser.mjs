@@ -140,32 +140,20 @@ try{
     await page.keyboard.press('Escape');
     await search.waitFor({state:'detached'});
     await nav.getByRole('button',{name:'Members'}).click();
-    const views=page.getByRole('region',{name:'Saved roster views'});
-    await views.getByRole('button',{name:'Helios players'}).click();
-    await page.getByText(/Showing 2 of 2 players/).waitFor();
+    // Saved views are no longer offered; advanced filters and the last browse state remain.
+    assert.equal(await page.getByRole('region',{name:'Saved roster views'}).count(),0);
+    assert.equal(await page.getByText('Manage views',{exact:true}).count(),0);
     await page.getByRole('button',{name:'☷ Options',exact:true}).click();
     await page.getByRole('button',{name:/^Filters/}).click();
     const filters=page.getByRole('dialog',{name:'Roster filters'});
     await filters.getByLabel('Current Castle Battle availability').selectOption('unknown');
     await filters.getByRole('checkbox',{name:/Norah/}).check();
     await filters.getByRole('button',{name:'Show 1 players'}).click();
-    await views.getByText('Manage views',{exact:true}).click();
-    await views.getByRole('button',{name:'Save current view'}).click();
-    await views.getByLabel('View name').fill('Castle candidates');
-    await views.getByRole('button',{name:'Save view',exact:true}).click();
-    await views.getByText('View saved on this device.').waitFor();
+    await page.getByText(/Showing 1 of 1 players/).waitFor();
     await page.reload();
-    await views.getByRole('button',{name:'Castle candidates',exact:true}).click();
     await page.getByText(/Showing 1 of 1 players/).waitFor();
     assert.equal(await page.getByRole('button',{name:'Open 새봄',exact:true}).count(),1);
     if(width===390)await capture(page,'3573-iteration4-iphone-views');
-    await views.getByText('Manage views',{exact:true}).click();
-    await views.getByRole('button',{name:'Rename Castle candidates'}).click();
-    await views.getByLabel('View name').fill('Norah candidates');
-    await views.getByRole('button',{name:'Save view',exact:true}).click();
-    await views.getByRole('button',{name:'Delete Norah candidates'}).click();
-    await views.getByText('View deleted.').waitFor();
-    assert.equal(await views.getByRole('button',{name:'Norah candidates',exact:true}).count(),0);
     if(width===390){
       outage=true;
       await page.reload();
@@ -193,7 +181,7 @@ try{
     }
     assert.deepEqual(errors,[]);
     assert.equal(writes,width===1440?1:0);
-    console.log('Search, identity, scope and saved views verified at '+width+'×'+height);
+    console.log('Search, identity, scope and roster filters verified at '+width+'×'+height);
     await context.close();
   }
 }finally{

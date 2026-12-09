@@ -66,7 +66,7 @@ try{
   if(await tour.isVisible()) await tour.getByRole('button',{name:'Skip'}).click();
   const expectedTabs=['Members','Events','Compare','Changes'];
   const mainNav=page.getByRole('navigation',{name:'Main navigation'});
-  assert.deepEqual(await mainNav.getByRole('button').allTextContents(),expectedTabs,'Main navigation must show the four primary tabs');
+  assert.deepEqual(await mainNav.locator('.caroline-nav-items button').allTextContents(),expectedTabs,'Main navigation must show the four primary tabs');
   assert.equal(await page.getByText('Transfer history',{exact:true}).count(),0);
   await page.getByRole('group',{name:'Filter by alliance'}).getByRole('button',{name:/More/}).click();
   await page.getByRole('group',{name:'Other alliances'}).getByRole('button',{name:/Transferred out · /i}).waitFor();

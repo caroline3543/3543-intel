@@ -45,7 +45,7 @@ try{
     const nav=page.getByRole('navigation',{name:'Main navigation'});
     assert.equal(await nav.evaluate(el=>getComputedStyle(el).position),width<768?'fixed':'sticky');
     assert.equal(await nav.getByRole('button',{name:'Members'}).getAttribute('aria-current'),'page');
-    const navigationMetrics=await nav.getByRole('button').evaluateAll(buttons=>buttons.map(button=>{
+    const navigationMetrics=await nav.locator('.caroline-nav-items button').evaluateAll(buttons=>buttons.map(button=>{
       const bounds=button.getBoundingClientRect();
       const label=button.querySelector('span');
       const textBox=label.getBoundingClientRect();
@@ -64,8 +64,12 @@ try{
       const bar=await nav.boundingBox();
       assert.ok(Math.abs(bar.y+bar.height-height)<2);
     }else{
-      assert.ok(second.x>=first.x+first.width);
-      assert.equal(first.y,second.y);
+      // The grid adapts its column count to the width beside the sidebar (cards are at least 360px wide).
+      const available=await page.locator('.caroline-roster-cards').evaluate(el=>el.getBoundingClientRect().width);
+      const columns=Math.max(1,Math.floor((available+8)/368));
+      assert.equal(first.y===second.y,columns>=2,'columns '+columns+' at '+width);
+      if(columns>=2)assert.ok(second.x>=first.x+first.width);
+      else assert.ok(second.y>=first.y+first.height);
       const sidebar=await nav.boundingBox();
       assert.ok(first.x>=sidebar.x+sidebar.width);
     }
