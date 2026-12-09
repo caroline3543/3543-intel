@@ -4,7 +4,8 @@ const tabs=[
  ['members','Members','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.87'],
  ['events','Events','M8 2v4 M16 2v4 M3 10h18 M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z'],
  ['svs','Compare','M3 3v18h18 M7 16l4-5 4 3 5-7'],
- ['changes','Changes','M3 12a9 9 0 1 0 3-6.7M3 3v6h6M12 7v5l3 2']
+ ['changes','Changes','M3 12a9 9 0 1 0 3-6.7M3 3v6h6M12 7v5l3 2'],
+ ['intelligence','Intelligence','M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 3v3M12 18v3M3 12h3M18 12h3']
 ];
 export const NAV_COLLAPSED_KEY='caroline3573_nav_collapsed';
 function readCollapsed(){try{return window.localStorage.getItem(NAV_COLLAPSED_KEY)==='1';}catch{return false;}}

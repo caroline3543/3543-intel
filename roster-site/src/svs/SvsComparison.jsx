@@ -6,6 +6,7 @@ import {normalizeRosterResponse} from './RosterFurnace.jsx';
 import {RosterFurnace} from './RosterFurnace.jsx';
 import {ScoreDistribution} from './ScoreDistribution.jsx';
 import {AllianceStandings} from './AllianceStandings.jsx';
+import {IntelCompare} from './IntelCompare.jsx';
 
 const panel={background:'#15273A',border:'1px solid #344F69',borderRadius:15,padding:12};
 const field={boxSizing:'border-box',width:'100%',minWidth:0,borderRadius:9,background:'#0F1D30',border:'1px solid #344F69',color:'#F2F7FD',fontSize:16,padding:'10px 9px'};
@@ -30,7 +31,7 @@ const topEightLead=(a,b)=>{
 };
 const valid=s=>/^[1-9][0-9]{0,4}$/.test(s);
 function Side({label,value,color}){return <div style={{minWidth:0}}><div style={{color,fontSize:11,fontWeight:700}}>{label}</div><div style={{fontSize:25,fontWeight:800,marginTop:5,fontVariantNumeric:'tabular-nums'}}>{value}</div></div>}
-export function SvsComparison({players=[],lastLabSummary=null,onLabSummary}){
+export function SvsComparison({players=[],plan=null,lastLabSummary=null,onLabSummary}){
  const [mode,setMode]=useState('state'),[ourState,setOurState]=useState('3573'),[theirState,setTheirState]=useState('');
  const [ourTag,setOurTag]=useState('HOT'),[theirTag,setTheirTag]=useState('');
  const [rankings,setRankings]=useState(null),[rosters,setRosters]=useState(null),[busy,setBusy]=useState(''),[errors,setErrors]=useState([]);
@@ -82,10 +83,11 @@ export function SvsComparison({players=[],lastLabSummary=null,onLabSummary}){
  return <section style={{padding:'12px 16px 35px',color:'#F2F7FD'}}>
   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:14}}><div><h2 style={{fontSize:23,letterSpacing:'-.5px',margin:'0 0 3px'}}>Compare</h2><div style={{fontSize:12,color:'#A7BED4'}}>Battle intelligence</div></div><button style={{...btn,background:'transparent',border:0}} onClick={()=>setAboutData(v=>!v)}>ⓘ About data</button></div>
   {aboutData&&<div style={{...panel,fontSize:12,color:'#A8BFD5',lineHeight:1.5,marginBottom:12}}>Lab rankings show the published top 100, not every player. Alliance statistics use available roster records and exclude missing values. The chart shows Pre-FC through FC8. Lab results are saved after a successful lookup; refreshing does not modify Members or TAL.</div>}
-  <div style={{background:'#15273A',borderRadius:14,padding:4,display:'grid',gridTemplateColumns:'1fr 1fr',gap:5,marginBottom:12}}>{[['state','States'],['alliance','Alliances']].map(([id,label])=><button key={id} aria-pressed={mode===id} onClick={()=>{setMode(id);setErrors([])}} style={{...btn,border:0,background:mode===id?'#416181':'transparent'}}>{label}</button>)}</div>
-  <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:9}}>
+  <div style={{background:'#15273A',borderRadius:14,padding:4,display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:5,marginBottom:12}}>{[['state','States'],['alliance','Alliances'],['saved','Saved intel']].map(([id,label])=><button key={id} aria-pressed={mode===id} onClick={()=>{setMode(id);setErrors([])}} style={{...btn,border:0,background:mode===id?'#416181':'transparent'}}>{label}</button>)}</div>
+  {mode==='saved'&&<IntelCompare players={players} plan={plan}/>}
+  {mode!=='saved'&&<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:9}}>
    {[0,1].map(i=><div key={i} style={{minWidth:0}}><label style={{color:i?'#EBC18A':'#89C4FF',fontSize:11,fontWeight:700}}>{i?'OPPONENT':'YOUR SIDE'}</label><input style={{...field,marginTop:7}} aria-label={i?'Opponent state':'Your state'} inputMode="numeric" placeholder="State ID" value={i?theirState:ourState} onChange={e=>i?setTheirState(e.target.value):setOurState(e.target.value)}/>{mode==='alliance'&&<input style={{...field,marginTop:7}} aria-label={i?'Opponent alliance':'Your alliance'} placeholder="Alliance tag" list={(i?theirState:ourState)==='3573'?'state-3573-alliance-tags':undefined} value={i?theirTag:ourTag} onChange={e=>i?setTheirTag(e.target.value):setOurTag(e.target.value)}/>}</div>)}
-  </div>
+  </div>}
 
   {mode==='alliance'&&<datalist id="state-3573-alliance-tags">{state3573AllianceTags(players).map(tag=><option key={tag} value={tag}/>)}</datalist>}
 

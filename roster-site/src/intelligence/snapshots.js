@@ -167,3 +167,17 @@ export function setConfirmation(store,{snapshotId,fid,kind='registered',confirme
  return {...store,confirmations:{...store.confirmations,[id]:{id,snapshotId,fid,kind,confirmed,by:String(by||'Unknown organiser').slice(0,60),note:String(note).slice(0,200),at,updatedAt:at,source:'manual'}}};
 }
 export {locationLabel,clone,allianceKey,memberStatus};
+
+// Locations for a cohort made of one or several registration snapshots. Each player is
+// judged against the alliance they were originally captured in (earliest capture wins).
+export function cohortRows(store,ids,{asOf=null}={}){
+ const {members}=combinedMembers(store,ids);
+ const rows=members.map(m=>{
+  const first=store.snapshots[m.sources[0]].content;
+  return {member:m,origKey:first.allianceKey,rootId:first.id,...memberStatus(store.observations[m.fid],{orig:first.allianceKey,baselineAt:m.observedAt||first.rosterObservedAt,asOf})};
+ });
+ const counts={inOriginal:0,elsewhere:0,noAlliance:0,unlocated:0,returned:0};
+ const places=new Map();
+ for(const r of rows){counts[r.bucket]++;if(r.returned)counts.returned++;const k=r.bucket==='elsewhere'?r.allianceKey:r.bucket;places.set(k,(places.get(k)||0)+1);}
+ return {rows,counts,members,places:[...places].map(([key,count])=>({key,count})).sort((a,b)=>b.count-a.count||String(a.key).localeCompare(String(b.key)))};
+}

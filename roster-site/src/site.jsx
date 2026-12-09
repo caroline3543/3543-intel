@@ -55,6 +55,7 @@ import {loadFromStorage,saveToStorage} from '../../src/services/exportImportServ
 import {mergeAllianceProfiles,reconcileAllianceMembership} from '../../src/services/allianceImportService.js';
 import {withBuiltinRole} from '../../src/utils/roles.js';
 import {addRecordedLanguage,withGameLanguage} from '../../src/services/gameLanguageService.js';
+const IntelligenceWorkspace=lazy(()=>import('./intelligence/ui/IntelligenceWorkspace.jsx').then(module=>({default:module.IntelligenceWorkspace})));
 const GlobalPlayerSearch=lazy(()=>import('./components/GlobalPlayerSearch.jsx').then(module=>({default:module.GlobalPlayerSearch})));
 const button={minHeight:44,padding:'10px 14px',fontSize:14,fontWeight:600,borderRadius:10,border:`1px solid ${C.border}`,background:C.section,color:C.icy,cursor:'pointer'};
 const eventCards=[
@@ -567,7 +568,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     <div className="caroline-content">
     <header style={{padding:'13px 16px 8px'}}>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
-        <div style={{minWidth:0}}><h1 style={{margin:0,fontSize:19,letterSpacing:'-.025em',fontWeight:750}}>3573 · Caroline</h1><p style={{margin:'3px 0 0',fontSize:12,color:C.icy}}>{tab==='members'?activePlayers.length+' active players':({tal:'TAL',changes:'Name Changes',battle:'Battle planner',canyon:'Canyon Clash',foundry:'Foundry',castle:'Castle Battle',events:'Events'})[tab]||'SvS comparison'}</p></div>
+        <div style={{minWidth:0}}><h1 style={{margin:0,fontSize:19,letterSpacing:'-.025em',fontWeight:750}}>3573 · Caroline</h1><p style={{margin:'3px 0 0',fontSize:12,color:C.icy}}>{tab==='members'?activePlayers.length+' active players':({tal:'TAL',changes:'Name Changes',battle:'Battle planner',canyon:'Canyon Clash',foundry:'Foundry',castle:'Castle Battle',events:'Events',intelligence:'Opponent intelligence'})[tab]||'SvS comparison'}</p></div>
         <div className="caroline-header-controls">
           <GlobalSearchButton onClick={event=>{searchOpener.current=event.currentTarget;setPlayerSearchOpen(true);}}/>
           <button type="button" aria-label="Workspace sync status and details" onClick={openWorkspace} style={{background:'transparent',border:0,color:syncColor,minHeight:44,padding:'5px 2px',fontSize:12,display:'flex',alignItems:'center',gap:5}}>
@@ -619,7 +620,8 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     {['foundry','castle','canyon','tal'].includes(tab)&&<button type="button" onClick={()=>navigate('events')} style={{...button,margin:'6px 16px 2px',minHeight:44,padding:'5px 10px',background:'transparent',border:0}}>‹ Back to Events</button>}
     {['tal','foundry','canyon'].includes(tab)&&sync.joined&&<LiveOrganisers key={tab} kind={tab} players={players}/>}
     {tab==='tal'&&<div className="tal-plan-organisers"><PlanOrganisers onFeedback={()=>tapFeedback(preferences.haptics)} players={players} attribution={confirmedPlanAttribution(data.talPlan,sync.base?.talPlan)} cached={Boolean(sync.issue)} pending={!sameWorkspaceValue(data.talPlan,sync.base?.talPlan)} onRestore={sync.joined&&!sync.dirty&&!sync.syncing?async request=>{const result=await recoverDraft(shared=>!sameWorkspaceValue(shared.talPlan,data.talPlan)?{status:'conflict'}:{status:'ready',data:{...shared,talPlan:{...shared.talPlan,restoreVersion:request}}});window.alert(result.status==='saved'?'Previous version restored.':'Restoration not confirmed. Review the latest shared plan before trying again.');}:null} onAssign={data.talPlan&&sync.joined?request=>{window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:'tal',section:'organisers'}}));return setSharedData(prev=>({...prev,talPlan:{...prev.talPlan,organiserAssignment:request}}));}:null}/></div>}
-    {tab==='svs'&&<SvsComparison players={players} lastLabSummary={data.settings?.compareLabTop100||null} onLabSummary={summary=>setData(prev=>({...prev,settings:{...prev.settings,compareLabTop100:summary}}))}/>}
+    {tab==='intelligence'&&<Suspense fallback={<p role="status" style={{padding:16,color:C.icy}}>Opening intelligence…</p>}><IntelligenceWorkspace request={mightpulseRequest} actor={organiserProfile.current?.name||'Organiser'}/></Suspense>}
+    {tab==='svs'&&<SvsComparison players={players} plan={data.talPlan||null} lastLabSummary={data.settings?.compareLabTop100||null} onLabSummary={summary=>setData(prev=>({...prev,settings:{...prev.settings,compareLabTop100:summary}}))}/>}
     {tab==='castle'&&<CastleJoinerFinder players={players} sync={castleSync} workspace={sync.base||data}
       initialAlliance={attendanceTarget?.alliance} canEdit={canEditCastle} haptic={()=>tapFeedback(preferences.haptics)}/>}
     {['foundry','canyon'].filter(kind=>tab===kind||returnToPlanner===kind).map(kind=><div key={kind} style={{display:tab===kind?'block':'none'}}>
