@@ -1,3 +1,5 @@
+import {requestCompare} from '../../compare/state.js';
+import {sourceId} from '../../compare/sources.js';
 import {useMemo,useState} from 'react';
 import {useIntel} from './ctx.js';
 import {Chips,Modal,Notice} from './parts.jsx';
@@ -24,6 +26,7 @@ export function SnapshotsView({onOpen,onOpenCollection,onCapture}){
    <div className="grow"><b>[{c.tag}] · S{c.state}</b><br/><small>{c.checkpoint} · {c.members.length} {c.selection==='selected'?'selected ':''}players · captured {utc(c.createdAt).slice(0,10)}{cps?' · '+cps+' checkpoint'+(cps>1?'s':''):''}</small>
     {store.snapshotMeta[id]?.name&&store.snapshotMeta[id].name!==c.defaultName&&<><br/><small>{store.snapshotMeta[id].name}</small></>}</div>
    <button type="button" onClick={()=>onOpen(id)} aria-label={'Open '+snapshotTitle(store,id)}>Open ›</button>
+   <button type="button" className="quiet" onClick={()=>requestCompare([sourceId.snapshot(id,'capture')])} aria-label={'Compare '+snapshotTitle(store,id)}>Compare</button>
    <button type="button" className="quiet" onClick={()=>api.update(s=>(isArchived(s,id)?restoreSnapshot:archiveSnapshot)(s,id,new Date().toISOString()))}>{store.snapshotMeta[id]?.archivedAt?'Restore':'Archive'}</button>
   </div>;
  };

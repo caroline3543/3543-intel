@@ -1,3 +1,5 @@
+import {requestCompare} from '../../compare/state.js';
+import {sourceId} from '../../compare/sources.js';
 import {useMemo,useState} from 'react';
 import {useIntel} from './ctx.js';
 import {Tabs,Chips,Toolbar,Notice,Modal,FileDownload} from './parts.jsx';
@@ -54,6 +56,7 @@ export function SnapshotDetail({id,collectionId,onBack}){
    <div className="grow"><h2>{combined?title:'['+c.tag+'] · S'+c.state}</h2>
     <small>{combined?ids.length+' snapshots · ':(store.collections[store.snapshotMeta[id]?.collectionId]?.name?store.collections[store.snapshotMeta[id].collectionId].name+' · ':'')+c.checkpoint+' · '}{combined?'Combined roster':'Captured '+utc(c.createdAt)}</small>
     {!combined&&<><br/><small className="muted">Roster observed {utc(c.rosterObservedAt)}{c.staleAtCapture?' · was outdated at capture':''}</small></>}</div>
+   <button type="button" onClick={()=>requestCompare([combined?sourceId.collection(collectionId,'capture'):sourceId.snapshot(id,'capture')])}>Compare</button>
    <button type="button" disabled={!!busy} onClick={runRefresh}>Refresh</button>
    <button type="button" aria-haspopup="menu" aria-expanded={menu} aria-label="More actions" onClick={()=>setMenu(!menu)}>⋯</button>
   </div>

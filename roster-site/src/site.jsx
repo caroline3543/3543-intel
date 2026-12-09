@@ -24,6 +24,7 @@ import {BattlePlanner} from './battle/BattlePlanner.jsx';
 import {EventPlanner} from './foundry/EventPlanner.jsx';
 import {EVENT_NAMES,updateEventPlanner,plannerKey,plannerSlot} from '../../src/services/eventPlanner.js';
 import {SvsComparison} from './svs/SvsComparison.jsx';
+import {INTENT_EVENT} from './compare/state.js';
 import {applyBattleAction} from './battle/model.js';
 import {withAutomaticRoles} from './tal/autoRoles.js';
 import {renameFormerAlliances} from '../../src/services/formerAllianceNames.js';
@@ -178,6 +179,8 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     scrollOnNextTab.current=target?0:(tabScroll.current[next]||0);
     setTab(next);
   }
+  // Members, Intelligence and Events can ask to open Compare with sources already chosen.
+  useEffect(()=>{const open=()=>navigate('svs');window.addEventListener(INTENT_EVENT,open);return()=>window.removeEventListener(INTENT_EVENT,open);});
   useLayoutEffect(()=>{
     if(scrollOnNextTab.current===null)return;
     const top=scrollOnNextTab.current;

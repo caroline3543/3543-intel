@@ -1,3 +1,5 @@
+import {requestCompare} from '../compare/state.js';
+import {sourceId} from '../compare/sources.js';
 import {PlayerSearch} from '../../../src/components/players/PlayerSearch.jsx';
 import {LegionRoster} from './LegionRoster.jsx';
 import {labyrinth,labyrinthLabel} from './labyrinth.js';
@@ -48,6 +50,7 @@ export function Legions({plan,players,onChange,onMessage,onRefreshLab,refreshing
   {plan.teams.map(team=>{
    const expanded=open===team.id,issues=teamIssues(plan,team,players);
    return <Card key={team.id}><button style={{...button,width:'100%',textAlign:'left',padding:0,border:0,background:'none'}} aria-expanded={expanded} onClick={()=>setOpen(expanded?'':team.id)}><strong style={{fontSize:18,color:C.white}}>[{team.host}] Legion {team.number}</strong><span style={{display:'block',fontSize:14,marginTop:6}}>{team.members.length} selected · {team.candidates?.length||0} not selected</span><span style={{display:'block',fontSize:13,color:C.icy,marginTop:6}}>{team.members.filter(m=>m.role==='combatant').length} combatants · {team.members.filter(m=>m.role==='substitute').length} substitutes{team.members.some(m=>m.role==='pending')?` · ${team.members.filter(m=>m.role==='pending').length} roles not set`:''}</span><span style={{display:'block',fontSize:14,color:issues.length?C.gold:C.green,marginTop:6}}>{issues.length?`${issues.length} items to check`:'Plan checks passed'}</span></button>
+    {expanded&&<button type="button" style={{...button,width:'100%',margin:'10px 0'}} onClick={()=>requestCompare([sourceId.team(team.id)])}>Compare this team</button>}
     {expanded&&<LegionRoster plan={plan} team={team} players={players} onChange={next=>{setDraft(null);onChange(next);}} onMessage={onMessage} onRole={editPlayer} onPower={enterPower}/>}
    </Card>;
   })}

@@ -6,6 +6,8 @@ import {trackAlliance,archiveAlliance} from '../ingest.js';
 import {exactNumber,ageLabel,utc,splitKey} from '../core.js';
 import {normalizeRankings} from '../../../../src/services/stateRankingsService.js';
 import {REQUEST_SOFT_LIMIT,planRefresh} from '../retrieval.js';
+import {requestCompare} from '../../compare/state.js';
+import {sourceId} from '../../compare/sources.js';
 
 const power=v=>v==null?'—':v>=1e9?(v/1e9).toFixed(1)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':exactNumber(v);
 export function AlliancesView({onPlayers,onCapture}){
@@ -71,6 +73,7 @@ export function AlliancesView({onPlayers,onCapture}){
       <div className="row">
        <button type="button" onClick={()=>onPlayers(rec.key)}>View players</button>
        <button type="button" disabled={!stats.members} onClick={()=>onCapture(rec.key)}>Capture snapshot</button>
+       <button type="button" disabled={!stats.members} onClick={()=>requestCompare([sourceId.alliance(rec.key)])}>Compare</button>
        <button type="button" disabled={!!busy} onClick={()=>refreshKeys([rec.key])}>Refresh</button>
        <button type="button" className="quiet" onClick={()=>api.update(s=>archiveAlliance(s,rec.key,new Date().toISOString(),!rec.archivedAt))}>{rec.archivedAt?'Restore':'Archive'}</button>
       </div>

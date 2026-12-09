@@ -3,6 +3,8 @@ import {useRef,useState} from 'react';
 import {C} from '../../../src/utils/constants.js';
 import {fetchMightpulseAlliance} from '../../../src/services/mightpulseService.js';
 import {allianceRows} from '../../../src/services/allianceImportService.js';
+import {requestCompare} from '../compare/state.js';
+import {sourceId} from '../compare/sources.js';
 export const DEFAULT_ALLIANCES=PRIORITY_ALLIANCES;
 const button={minHeight:44,minWidth:76,padding:'10px 14px',fontSize:14,fontWeight:600,borderRadius:10,border:`1px solid ${C.border}`,background:C.card,color:C.icy,cursor:'pointer'};
 export function AllianceSetup({players,onLoad}){
@@ -28,10 +30,12 @@ export function AllianceSetup({players,onLoad}){
       }
     }finally{running.current=false;setBusy(false);}
   }
+  const loadedTags=DEFAULT_ALLIANCES.filter(tag=>players.some(p=>p.allianceTag===tag&&p.membershipStatus!=='transferred_out'));
   const hasDefaults=DEFAULT_ALLIANCES.every(tag=>players.some(p=>p.allianceTag===tag));
   return <section aria-label="Your alliances" style={{margin:'16px 20px 4px',padding:16,borderRadius:14,background:C.section}}>
 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}><h2 style={{fontSize:18,margin:0}}>Your alliances</h2><button style={button} aria-expanded={expanded} disabled={busy} onClick={()=>setExpanded(!expanded)}>{expanded?"Hide":"Manage"}</button></div>
     {!expanded&&<p style={{fontSize:14,color:C.icy,marginBottom:0}}>{DEFAULT_ALLIANCES.join(' · ')}</p>}
+    {loadedTags.length>=2&&<button type="button" style={{...button,width:'100%',marginTop:10}} onClick={()=>requestCompare(loadedTags.slice(0,4).map(sourceId.own))}>Compare {Math.min(4,loadedTags.length)} loaded alliances</button>}
     {expanded&&<>
     <p style={{fontSize:14,color:C.icy,lineHeight:1.5,margin:'0 0 14px'}}>Load {DEFAULT_ALLIANCES.join(', ')} from State 3573.</p>
     <button style={{...button,width:'100%',background:C.gold,color:C.bg,marginBottom:10}} disabled={busy} onClick={()=>load(DEFAULT_ALLIANCES)}>{busy?'Loading…':hasDefaults?'Refresh priority alliances':'Load priority alliances'}</button>
