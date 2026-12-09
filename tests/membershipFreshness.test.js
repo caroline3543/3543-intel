@@ -81,8 +81,8 @@ test('older API snapshot cannot overwrite a newer manual assignment', () => {
 test('newer API snapshot can update a manual assignment', () => {
   const reviewedAt=new Date(now-7200000).toISOString();
   const p=reassignReviewedPlayer(player(new Date(now-73*3600000).toISOString()),'ARC',reviewedAt);
-  const updated=applyVerifiedMembership(p,{status:'verified',state:'3573',tag:'RKG',at:new Date(now-3600000).toISOString()});
-  assert.equal(updated.allianceTag,'RKG');
+  const updated=applyVerifiedMembership(p,{status:'verified',state:'3573',tag:'BAD',at:new Date(now-3600000).toISOString()});
+  assert.equal(updated.allianceTag,'BAD');
 });
 
 test('48 hours retains confirmed alliance without review', () => {

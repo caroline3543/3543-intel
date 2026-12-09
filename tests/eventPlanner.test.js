@@ -17,7 +17,7 @@ const schedule=(data=initial(),which=slot)=>updateEventPlanner(data,{...which,pl
 const record=(data,player=0,which=slot)=>data.players[player].plannerAttendance?.[read(data,which).occurrenceId];
 
 test('event alliance priority and independent legion plans preserve legacy Foundry',()=>{
-  assert.deepEqual(plannerAlliances(['PRO','HOT','LUN','ARC','RKG','WAR']),['ARC','HOT','RKG','WAR','LUN','PRO']);
+  assert.deepEqual(plannerAlliances(['PRO','HOT','LUN','ARC','BAD','WAR','RKG']),['ARC','HOT','BAD','WAR','LUN','PRO','RKG'],'BAD is a priority alliance; former RKG data stays listed');
   const data=initial(),second={...slot,legion:2};
   assert.equal(read(data).teamNames.Blue,'Anchor');
   assert.deepEqual(read(data,second).registrations,{});

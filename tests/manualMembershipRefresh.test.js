@@ -90,7 +90,7 @@ test('only ID exceptions or manual flags require review and saved timestamps sup
   assert.deepEqual([...membershipExceptions(players).keys()],['3','4','5','6']);
   assert.equal(verifiedMembershipTime(players[0],now),null);
   assert.equal(verifiedMembershipTime(players[1],now),new Date(now-250).toISOString());
-  assert.deepEqual(state3573AllianceTags(players),['ARC','HOT','RKG','WAR','LUN','FARM','lun']);
+  assert.deepEqual(state3573AllianceTags(players),['ARC','HOT','BAD','WAR','LUN','FARM','lun']);
 });
 
 test('manual endpoint rejects anonymous requests, cross-origin writes and production database access from preview',async()=>{

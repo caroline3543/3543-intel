@@ -20,10 +20,10 @@ test('priority refresh follows confirmed roster sightings and queues only unmatc
   ];
   const responses=new Map([
     ['ARC',roster('ARC',[])],['HOT',roster('HOT',['1001','1006','1008'])],
-    ['RKG',roster('RKG',[])],['LUN',roster('LUN',[])],['FARM',roster('FARM',['1002'])]
+    ['BAD',roster('BAD',[])],['LUN',roster('LUN',[])],['FARM',roster('FARM',['1002'])]
   ]);
   const result=preparePriorityRefresh({players,settings:{}},responses,now);
-  assert.deepEqual(result.succeeded,['ARC','HOT','RKG','LUN']);
+  assert.deepEqual(result.succeeded,['ARC','HOT','BAD','LUN']);
   assert.deepEqual(result.unavailable,['WAR']);
   assert.deepEqual(result.missing,['1002']);
   assert.equal(result.workspace.players[0].allianceTag,'HOT');
@@ -34,14 +34,14 @@ test('priority refresh follows confirmed roster sightings and queues only unmatc
 });
 
 test('missing, stale, partial or duplicate evidence cannot justify an unverified roster change', () => {
-  const players=[player('1001','ARC'),player('1002','RKG'),player('1003','WAR')];
+  const players=[player('1001','ARC'),player('1002','BAD'),player('1003','WAR')];
   const responses=new Map(PRIORITY_ALLIANCES.map(tag=>[tag,roster(tag,[])]));
   responses.get('ARC').data.fresh=false;
-  responses.get('RKG').data.alliance.count=1;
+  responses.get('BAD').data.alliance.count=1;
   responses.set('HOT',roster('HOT',['1003']));
   responses.set('LUN',roster('LUN',['1003']));
   const result=preparePriorityRefresh({players},responses,now);
-  assert.deepEqual(result.unavailable,['ARC','RKG']);
+  assert.deepEqual(result.unavailable,['ARC','BAD']);
   assert.deepEqual(result.missing,[]);
   assert.deepEqual(result.workspace.players,players);
 });

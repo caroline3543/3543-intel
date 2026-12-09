@@ -191,9 +191,9 @@ test('10. partial success: good alliances update, failed ones are named with a r
     ['WAR', 'LUN'].includes(tag) ? new Response('{}', {status: 503}) : Response.json(roster(tag))}});
   const result = await h.invoke({});
   assert.equal(result.status, 200);
-  assert.deepEqual(result.body.succeeded.sort(), ['ARC', 'HOT', 'RKG']);
+  assert.deepEqual(result.body.succeeded.sort(), ['ARC', 'BAD', 'HOT']);
   assert.deepEqual(result.body.unavailable.sort(), ['LUN', 'WAR']);
-  assert.deepEqual(Object.keys(result.body.snapshots).sort(), ['ARC', 'HOT', 'RKG']);
+  assert.deepEqual(Object.keys(result.body.snapshots).sort(), ['ARC', 'BAD', 'HOT']);
   const failed = result.body.retrieval.results.filter(r => r.category);
   assert.deepEqual(failed.map(r => [r.tag, r.category, r.providerStatus]).sort(), [['LUN', 'server_error', 503], ['WAR', 'server_error', 503]]);
 });

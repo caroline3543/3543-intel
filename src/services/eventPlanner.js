@@ -9,7 +9,7 @@ export const REGISTRATION_ROLES = [['join','Combatant'], ['sub','Substitute'], [
 export const ATTENDANCE_RESULTS = [['attended','Attended'], ['excused','Excused absence'], ['no-show','No-show'], ['not-called','Not called up']];
 export const TEAM_NAMES = ['Blue','Yellow','Green','Pink','Purple','Teal'];
 const HOUR = 3_600_000;
-const priority = ['ARC','HOT','RKG','WAR'];
+const priority = ['ARC','HOT','BAD','WAR'];
 
 export function plannerAlliances(tags) {
   const unique = [...new Set(tags)].filter(tag=>tag && tag!=='Unassigned');

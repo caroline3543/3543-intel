@@ -12,7 +12,7 @@ const origin='http://127.0.0.1:4193';
 const output=process.env.RECOVERY_CAPTURE_DIR||'docs/incident-3573-retrieval/evidence';
 await mkdir(output,{recursive:true});
 const server=spawn('./node_modules/.bin/vite',['roster-site','--host','127.0.0.1','--port','4193','--strictPort'],{stdio:'ignore'});
-const TAGS=['ARC','HOT','RKG','WAR','LUN'];
+const TAGS=['ARC','HOT','BAD','WAR','LUN'];
 const errors=[];
 const players=TAGS.map((allianceTag,index)=>({
   id:String(index+1),username:'Fixture '+(index+1),fid:String(820000001+index),allianceTag,notes:'organiser note '+index,troops:{},
@@ -31,7 +31,7 @@ function refreshBody(scenario){
     return ndjson([{type:'started',correlationId},...TAGS.map(tag=>({type:'alliance',tag,verified:false,category:'auth_rejected'})),
       {type:'result',status:502,data:{error:'x',category:'auth_rejected',correlationId,retrieval:{correlationId,mode:'direct',results,remote:'unavailable'}}}]);
   }
-  const ok=scenario==='partial'?['ARC','HOT','RKG']:TAGS;
+  const ok=scenario==='partial'?['ARC','HOT','BAD']:TAGS;
   const results=TAGS.map((tag,i)=>ok.includes(tag)?{tag,status:200,category:null,providerStatus:null,attempts:1,durationMs:300,received:2,accepted:2}
     :{tag,status:502,category:'server_error',providerStatus:503,attempts:2,durationMs:3100,received:null,accepted:0});
   const snapshots=Object.fromEntries(ok.map(tag=>[tag,rosterFor(tag,TAGS.indexOf(tag))]));

@@ -5,7 +5,7 @@ const now=Date.parse('2026-11-20T12:00:00Z');
 const date=new Date(now).toISOString();
 const player={fid:'12345678',username:'Player',stateId:'3573',allianceTag:'ARC',membershipObservedAt:'2026-11-19T12:00:00Z'};
 test('primary tags are exact, ordered and case sensitive',()=>{
- assert.deepEqual(PRIMARY_ALLIANCES,['ARC','HOT','RKG','WAR','LUN']);
+ assert.deepEqual(PRIMARY_ALLIANCES,['ARC','HOT','BAD','WAR','LUN']);
  assert.equal(refreshClass(player,now),'primary');
  assert.equal(refreshClass({...player,allianceTag:'arc'},now),null);
  assert.equal(refreshClass({...player,allianceTag:'WAR'},now,['WAR']),'primary');

@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 
 const origin = 'http://127.0.0.1:4240';
 const server = spawn('./node_modules/.bin/vite', ['preview', 'roster-site', '--host', '127.0.0.1', '--port', '4240', '--strictPort'], {stdio: 'ignore'});
-const alliances = ['ARC', 'HOT', 'RKG', 'WAR', 'LUN'];
+const alliances = ['ARC', 'HOT', 'BAD', 'WAR', 'LUN'];
 const at = new Date().toISOString();
 const data = {
   players: Array.from({length: 650}, (_, index) => ({

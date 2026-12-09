@@ -106,7 +106,7 @@ test('17. a failed alliance keeps its players, timestamps and membership untouch
 });
 
 test('16. verification counters count each population separately and move only for verified players',()=>{
-  const players=Array.from({length:659},(_,i)=>player(3000+i,i%2?'HOT':'RKG'));
+  const players=Array.from({length:659},(_,i)=>player(3000+i,i%2?'HOT':'BAD'));
   assert.equal(membershipScheduleSummary(players,NOW).stale,659,'659 active players beyond 72 hours');
   const fids=players.filter(p=>p.allianceTag==='HOT').slice(0,100).map(p=>p.fid);
   const result=preparePriorityRefresh({players,settings:{stateId:'3573'}},new Map([['HOT',rosterOf('HOT',fids)]]),NOW);
@@ -126,7 +126,7 @@ test('18. portable JSON export and import are unchanged by a merged retrieval',(
 });
 
 test('failure and outcome wording is plain, specific and never reports sync as retrieval',()=>{
-  const partial=describeOutcome({requested:[...PRIORITY_ALLIANCES],succeeded:['ARC','HOT','RKG'],unavailable:['WAR','LUN'],local:'device',remote:'saved',found:120,failureCategory:'server_error'});
+  const partial=describeOutcome({requested:[...PRIORITY_ALLIANCES],succeeded:['ARC','HOT','BAD'],unavailable:['WAR','LUN'],local:'device',remote:'saved',found:120,failureCategory:'server_error'});
   assert.match(partial.summary,/^3 of 5 alliance lists refreshed/);
   assert.match(partial.summary,/temporarily unavailable/);
   assert.match(partial.summary,/Retry WAR, LUN/);
@@ -144,7 +144,7 @@ test('failure and outcome wording is plain, specific and never reports sync as r
 test('three timestamps answer three questions, and history stays bounded',()=>{
   const store=new Map();const storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
   assert.deepEqual([readRefreshTimes(storage).lastAttempt,readRefreshTimes(storage).lastSuccess,readRefreshTimes(storage).lastComplete],[null,null,null]);
-  recordRefreshTimes({at:'2026-12-01T00:00:00.000Z',succeeded:['ARC','HOT','RKG']},storage);
+  recordRefreshTimes({at:'2026-12-01T00:00:00.000Z',succeeded:['ARC','HOT','BAD']},storage);
   let times=readRefreshTimes(storage);
   assert.equal(times.lastSuccess,'2026-12-01T00:00:00.000Z');
   assert.equal(times.lastComplete,null,'three of five is not a complete refresh');

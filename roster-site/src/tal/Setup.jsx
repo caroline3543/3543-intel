@@ -3,7 +3,7 @@ import {Card,Hint,TimeButtons,button,field,C} from './ui.jsx';
 import {createTeam} from './planner.js';
 export function Setup({plan,players,onChange,onMessage}){
  const [host,setHost]=useState(''),[timeDraft,setTimeDraft]=useState(plan.times.join(', '));
- const tags=[...new Set(['HOT','ARC','RKG','LUN',...players.map(p=>p.allianceTag).filter(Boolean)])].sort();
+ const tags=[...new Set(['HOT','ARC','BAD','RKG','LUN',...players.map(p=>p.allianceTag).filter(Boolean)])].sort();
  const hosts=[...new Set(plan.teams.map(t=>t.host))];
  function add(tag){tag=tag.trim();if(!tag)return;if(!/^[\p{L}\p{N}_-]{1,16}$/u.test(tag)){onMessage('Enter a valid alliance tag.');return;}if(hosts.includes(tag)){onMessage('This host is already in your plan.');return;}if(hosts.length>=3){onMessage('This plan supports up to three host alliances.');return;}onChange({...plan,teams:[...plan.teams,createTeam(tag)]});setHost('');}
  function remove(team){if(team.number===1&&plan.teams.some(t=>t.host===team.host&&t.number===2)){onMessage('Remove Legion 2 before removing Legion 1.');return;}if(team.members.length){onMessage('Move or unassign this legion’s players before removing it.');return;}onChange({...plan,teams:plan.teams.filter(t=>t.id!==team.id)});}

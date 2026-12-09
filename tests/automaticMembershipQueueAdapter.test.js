@@ -73,7 +73,7 @@ test('secondary alliance eligibility is derived in Postgres without transferring
   assert.match(sql,/select distinct .*allianceTag/);
   assert.match(sql,/is distinct from 'transferred_out'/);
   assert.match(sql,/<> all\(string_to_array/);
-  assert.deepEqual(params,['ARC,HOT,RKG,WAR,LUN']);
+  assert.deepEqual(params,['ARC,HOT,BAD,WAR,LUN']);
   return [{tags:['BDE','FAM']}];
  }});
  assert.deepEqual(await adapter.getSecondaryTags(),['BDE','FAM']);

@@ -7,7 +7,7 @@ const team={id:'HOT:1',host:'HOT',legion:1,matchTime:'19:00',members:[
  {id:'one',role:'combatant'},{id:'two',role:'combatant'},{id:'three',role:'substitute'}]};
 const config={availability:{one:['19:00','14:00'],two:['12:00'],three:['19:00']}};
 const player=(id,tag)=>({id,username:id,providerStats:{retrievedAt:'2026-11-08T00:00:00.000Z',allianceTag:tag}});
-const players=[player('one','HOT'),player('two','ARC'),player('three','RKG')];
+const players=[player('one','HOT'),player('two','ARC'),player('three','BAD')];
 
 test('legion IDs accept saved object records and legacy string IDs',()=>{
  assert.deepEqual([...plannedMemberIds(team)],['one','two','three']);
