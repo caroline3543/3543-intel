@@ -54,11 +54,13 @@ try{
   await page.getByRole('button',{name:/^Add 1 alliance/}).click();
   await page.getByText(/1 of 1 alliances refreshed/).waitFor();
   await page.getByRole('tab',{name:/Players/}).click();
-  await page.locator('.intel-card-main').first().click();
-  const profile=page.locator('.intel-profile').first();
+  // one tap on a troop type, one tap on a tier: no expansion needed
+  const profile=page.locator('.intel-card').first();
   await profile.waitFor();
+  assert.equal(await page.locator('.intel-profile').count(),0,'card is collapsed');
+  if(shots)await page.screenshot({path:shots+'/profile-'+w+'.png'});
   // quick stats + two-decimal power
-  assert.match(await profile.locator('.intel-stats').innerText(),/\d+\.\d\d[MBK]/,'city power shows two decimals @'+w);
+  await profile.locator('.intel-card-main').click();assert.match(await profile.locator('.intel-stats').innerText(),/\d+\.\d\d[MBK]/,'city power shows two decimals @'+w);
   // tap whole troop card -> selector -> pick -> closes -> shown, no Save button
   await profile.getByRole('button',{name:/Edit infantry tier/}).click();
   assert.equal(await profile.getByRole('button',{name:/^Save/}).count(),0,'no Save button');
@@ -71,11 +73,12 @@ try{
   await page.reload();await page.waitForLoadState('networkidle');
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Intelligence',exact:true}).click();
   await page.getByRole('tab',{name:/Players/}).click();
-  await page.locator('.intel-card-main').first().click();
   await profile.waitFor();
   assert.match(await profile.getByRole('button',{name:/Edit infantry tier/}).getAttribute('aria-label'),new RegExp(label),'tier survives a reload');
   // Hero gear row permanently visible, no request on render
   assert.equal(calls.filter(c=>c.action==='player_details').length,0,'no automatic gear retrieval');
+  await profile.locator('.intel-card-main').click();
+  assert.equal(await profile.getByRole('button',{name:/Edit infantry tier/}).count(),1,'tiers are shown once');
   const row=profile.getByRole('button',{name:/Hero gear/});
   await row.scrollIntoViewIfNeeded();
   await row.click();

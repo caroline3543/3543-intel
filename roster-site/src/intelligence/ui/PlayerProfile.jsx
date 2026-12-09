@@ -2,8 +2,8 @@ import {useMemo,useState} from 'react';
 import {useIntel} from './ctx.js';
 import {Kv} from './PlayerList.jsx';
 import {Notice} from './parts.jsx';
-import {ProfileTroops} from '../../../../src/components/players/ProfileTroops.jsx';
-import {setWatch,setTroopTier} from '../manual.js';
+import {TroopEditor,useCardTroops} from './TroopEditor.jsx';
+import {setWatch} from '../manual.js';
 import {changesFor} from '../analysis.js';
 import {exactNumber,signed,utc,ageLabel,locationLabel} from '../core.js';
 
@@ -23,20 +23,11 @@ export const fmtChange=c=>c.type==='alliance'?(c.before?locationLabel(c.before):
 // One profile layout for the Players tab and snapshot rosters:
 // identity facts, quick stats, troop tiers, Hero gear entry, troop power, recent intelligence, details.
 export function PlayerProfile({row,children}){
- const {store,api,openGear}=useIntel();
+ const {store,api,openGear}=useIntel(),inCard=useCardTroops();
  const player=store.players[row.fid];
  const troops=player?.manual?.troops||null;
  const changes=useMemo(()=>changesFor(store,[row.fid]).slice(0,3),[store,row.fid]);
  const gear=player?.gear?.current||null;
- // The Members selector edits a plain player-shaped object; adapt it to the Intelligence store.
- // Each changed type is saved through updateConfirmed so a failed save leaves the old tier on screen.
- const adapter={troops:{...(troops||{})},troopTiersChangedAt:troops?.updatedAt||null};
- const onSave=async next=>{
-  for(const t of TYPES){
-   const value=next.troops?.[t]||null;
-   if((troops?.[t]||null)!==value)await api.updateConfirmed(s=>setTroopTier(s,row.fid,t,value));
-  }
- };
  const l=player?.latest||{};
  return <div className="intel-profile">
   <div className="intel-stats" role="group" aria-label="Quick stats">
@@ -44,7 +35,7 @@ export function PlayerProfile({row,children}){
    <div><small>State rank</small><strong>{row.lab?.rank!=null?'#'+row.lab.rank:'—'}</strong><small className="muted">{row.lab?.rank!=null?(row.lab.scope?.replace(/^state:(\d+):top(\d+)$/,'S$1 top $2')||'state'):'Not on the state top 100'}</small></div>
    <div><small>City power</small><strong title={row.power!=null?exactNumber(row.power):undefined}>{power2(row.power)}</strong></div>
   </div>
-  <ProfileTroops bare player={adapter} onSave={onSave}/>
+  {!inCard&&<TroopEditor fid={row.fid}/>}
   <button type="button" className="intel-gear-row" onClick={()=>openGear(row.fid)} aria-label={'Hero gear for '+row.name}>
    <span className="gear-ico" aria-hidden="true">⚙</span>
    <span className="grow"><b>Hero gear</b><br/><small className="muted">{gear?(gear.heroes.length?gear.heroes.length+' Arena defence '+(gear.heroes.length===1?'hero':'heroes')+' · observed '+utc(gear.observedAt||gear.retrievedAt).slice(0,10):'No equipment reported · retrieved '+utc(gear.retrievedAt).slice(0,10)):'Not retrieved yet · opens the retrieval view'}</small></span>

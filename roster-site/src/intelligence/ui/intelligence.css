@@ -93,3 +93,4 @@
 .intel-more{display:block}
 .intel-recent{display:grid;gap:6px}
 @container intel (max-width:360px){.intel-stats strong{font-size:17px}}
+.intel-card-troops{padding:0 12px 10px}

@@ -1,4 +1,5 @@
 import {PlayerAvatar} from '../../../../src/components/players/PlayerAvatar.jsx';
+import {TroopEditor,CardTroopsContext} from './TroopEditor.jsx';
 import {exactNumber,signed,utc,ageLabel,locationLabel} from '../core.js';
 
 const TROOPS=[['infantry','Inf'],['lancer','Lan'],['marksman','Mar']];
@@ -27,7 +28,8 @@ export function PlayerCard({row,sort='lab',expanded,onToggle,children}){
     <Primary row={row} sort={sort}/>
    </div>
   </button>
-  {expanded&&<div className="intel-detail" id={id}>{children}</div>}
+  <div className="intel-card-troops"><TroopEditor fid={row.fid} compact/></div>
+  {expanded&&<div className="intel-detail" id={id}><CardTroopsContext.Provider value={true}>{children}</CardTroopsContext.Provider></div>}
  </article>;
 }
 export function PlayerTable({rows,columns,expandedId,onToggle,renderDetail,caption}){
