@@ -78,3 +78,7 @@
 @container intel (min-width:900px){.intel-metrics{max-width:640px}}
 @media (prefers-reduced-motion:reduce){.intel *{transition:none!important;animation:none!important}}
 .intel .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.intel-card-main,.intel-card-main *{text-align:left}
+.intel-card-main .num,.intel-card-main .num *{text-align:right}
+.intel-tabs{overflow-x:auto;scrollbar-width:none}
+.intel-tabs button{white-space:nowrap;font-size:clamp(12px,3.6vw,15px);padding-inline:6px;min-width:max-content}

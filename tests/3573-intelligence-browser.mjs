@@ -42,7 +42,7 @@ async function open(width,height){
 try{
   for(let a=0;;a++){try{if((await fetch(origin)).ok)break;}catch{}if(a===79)throw Error('server');await new Promise(r=>setTimeout(r,250));}
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
-  const widths=[320,375,390,430,600,768,834,1024,1194,1280,1440];
+  const widths=process.env.WIDTHS?process.env.WIDTHS.split(',').map(Number):[320,375,390,430,600,768,834,1024,1194,1280,1440];
   const shots=process.env.SHOTS||null;
   const overflow=async(page,w,where)=>{const sw=await page.evaluate(()=>document.documentElement.scrollWidth);assert.ok(sw<=w,where+': horizontal overflow '+sw+' > '+w);};
   const clipped=async(page,where)=>{

@@ -39,6 +39,7 @@
   font-weight:700;
 }
 .caroline-navigation span {text-align:center;line-height:1.1}
+@media (max-width:420px){.caroline-navigation button{font-size:10.5px}.caroline-navigation span{overflow-wrap:normal;word-break:keep-all}}
 .caroline-content {min-width:0}
 
 .caroline-nav-head {display:none}
