@@ -116,6 +116,7 @@ export function parseApplicantFile(input) {
       alliances: Array.isArray(ev.alliances) && ev.alliances.length ? ev.alliances.map(String) : ['ARC', 'HOT'],
       targetParticipants: ev.targetParticipants ?? 56, targetLeaders: ev.targetLeaders ?? 6,
       capacityPerAlliance: ev.capacityPerAlliance ?? 60,
+      registrationDeadline: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(ev.registrationDeadlineUTC ?? '') ? Date.parse(`${ev.registrationDeadlineUTC}:00Z`) : null,
     },
   }
 }

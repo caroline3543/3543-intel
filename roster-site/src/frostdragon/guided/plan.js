@@ -29,7 +29,7 @@ export function createPlan(parsed, datasetKey) {
       capacity: CAPACITY_PER_ALLIANCE, allianceOptions: padAllianceOptions(e.alliances), targetParticipants: e.targetParticipants, targetLeaders: e.targetLeaders,
       minNorah: Math.min(e.targetParticipants, 3 * Math.max(1, e.targetLeaders)), norahPerRally: 3,
       joinersPerTeam: 0, supportMinimum: 0,
-      deadlines: { signup: e.battle.start - 6 * 86400000, dispatch: e.battle.start - 86400000, battle: e.battle.start },
+      deadlines: { signup: e.battle.start - 6 * 86400000, dispatch: e.registrationDeadline ?? e.battle.start - 86400000, battle: e.battle.start },
     },
     players: parsed.players,
     weights: { ...DEFAULT_WEIGHTS }, healingTargets: { ...DEFAULT_HEALING_TARGETS }, strategy: 'primary',

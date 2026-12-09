@@ -175,7 +175,7 @@ export function EventCommandCentre({workspace, players = workspace.players || []
   const showReport = key => {setSelected(key);setDetails('event');window.scrollTo(0,0);};
 
   if (fdPlanner) return <Suspense fallback={<p role="status">Opening the Frostdragon planner…</p>}>
-    <LivePlanner onBack={() => setFdPlanner(false)}/>
+    <LivePlanner players={players} onBack={() => setFdPlanner(false)}/>
   </Suspense>;
 
   if (frostdragon) return <Suspense fallback={<p role="status">Opening Frostdragon Tyrant…</p>}>
