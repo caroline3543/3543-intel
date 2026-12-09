@@ -11,9 +11,10 @@ export function Tabs({items,value,onChange,label,className=''}){
   {items.map(([id,text],i)=><button key={id} ref={el=>{refs.current[i]=el;}} type="button" role="tab" id={'tab-'+label+'-'+id} aria-selected={value===id} tabIndex={value===id?0:-1} onKeyDown={e=>move(e,i)} onClick={()=>onChange(id)}>{text}</button>)}
  </div>;
 }
-export function Chips({items,value,onChange,multi=false,label}){
+export function Chips({items,value,onChange,multi=false,label,allLabel=null}){
  const on=id=>multi?value.includes(id):value===id;
  return <div className="intel-chips" role="group" aria-label={label}>
+  {allLabel&&<button type="button" aria-pressed={value.length===0} onClick={()=>onChange([])}>{allLabel}</button>}
   {items.map(([id,text])=><button key={id} type="button" aria-pressed={on(id)} onClick={()=>onChange(multi?(on(id)?value.filter(v=>v!==id):[...value,id]):id)}>{text}</button>)}
  </div>;
 }

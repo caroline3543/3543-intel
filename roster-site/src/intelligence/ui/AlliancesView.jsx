@@ -29,7 +29,7 @@ export function AlliancesView({onPlayers,onCapture}){
  };
  return <div>
   <input className="intel-search" type="search" aria-label="Search alliances" placeholder="Search alliance, state or name" value={search} onChange={e=>setSearch(e.target.value)}/>
-  {states.length>1&&<Chips label="Filter by state" multi items={[...states.map(s=>[s,'S'+s])]} value={fs} onChange={v=>set({states:v})}/>}
+  {states.length>1&&<Chips label="Filter by state" allLabel="All states" multi items={[...states.map(s=>[s,'S'+s])]} value={fs} onChange={v=>set({states:v})}/>}
   {states.length>1&&fs.length>0&&<small>Showing {fs.map(s=>'S'+s).join(', ')} · <button type="button" className="quiet" style={{minHeight:44}} onClick={()=>set({states:[]})}>Show all states</button></small>}
   <Toolbar sortLabel="Sort alliances" sort={sort} options={ALLIANCE_SORT_LABELS} onSort={v=>set({sort:v})} dir={dir} onDir={v=>set({dir:v})}>
    <button type="button" disabled={!!busy||!rows.length} onClick={()=>refreshKeys(picked.length?picked:activeKeys)}>{picked.length?'Refresh '+picked.length:'Refresh all'}</button>

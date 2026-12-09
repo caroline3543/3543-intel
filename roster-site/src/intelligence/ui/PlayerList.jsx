@@ -14,7 +14,7 @@ function Primary({row,sort}){
  if(sort==='power')return <div className="num"><div className="intel-score">{exactNumber(row.power)}</div><small>City power</small></div>;
  if(sort==='growth')return <div className="num"><div className="intel-score">{row.growth?signed(row.growth.delta):'—'}</div><small>Score growth</small></div>;
  if(sort==='rank')return <div className="num"><div className="intel-score">{row.lab?.rank!=null?'#'+row.lab.rank:'—'}</div><small>{row.lab?.rank!=null?'State Labyrinth rank':'Not on state top 100'}</small></div>;
- return <div className="num"><div className="intel-score">{row.lab?exactNumber(row.lab.score):'Unknown'}</div><small>Labyrinth score</small>{row.lab&&row.lastKnown&&<div><small className="warn">Last known · {utc(row.lab.at).slice(0,10)}</small></div>}</div>;
+ return <div className="num"><div className="intel-score">{row.lab?exactNumber(row.lab.score):'Unknown'}</div><small>Labyrinth score</small>{row.lab&&row.lastKnown&&(row.locationStatus==='unlocated'||(!row.allianceKey&&row.locationStatus!=='none')?<div><small className="warn">Last known · {utc(row.lab.at).slice(0,10)}</small></div>:<div><small className="muted">Observed {utc(row.lab.at).slice(0,10)}</small></div>)}</div>;
 }
 export function PlayerCard({row,sort='lab',expanded,onToggle,children}){
  const id='pc-'+row.id;

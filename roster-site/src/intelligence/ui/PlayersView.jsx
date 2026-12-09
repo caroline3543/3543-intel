@@ -27,7 +27,7 @@ export function PlayersView({preset}){
  const filterCount=alliances.length+states.length+(watchOnly?1:0)+(known?1:0)+(min?1:0)+(max?1:0);
  return <div>
   <input className="intel-search" type="search" aria-label="Search players" placeholder="Search name or player ID" value={search} onChange={e=>{setSearch(e.target.value);setLimit(PAGE);}}/>
-  {allStates.length>1&&<Chips label="Filter by state" multi items={allStates.map(s=>[s,'S'+s])} value={states} onChange={v=>{setStates(v);setLimit(PAGE);}}/>}
+  {allStates.length>1&&<Chips label="Filter by state" allLabel="All states" multi items={allStates.map(s=>[s,'S'+s])} value={states} onChange={v=>{setStates(v);setLimit(PAGE);}}/>}
   <Toolbar sortLabel="Sort players" sort={sort} options={PLAYER_SORT_LABELS} onSort={v=>set({sort:v,dir:defaultDir(v)})} dir={dir} onDir={v=>set({dir:v})}>
    <button type="button" style={{width:76}} aria-pressed={view==='table'} onClick={()=>set({view:view==='table'?'cards':'table'})}>{view==='table'?'Cards':'Table'}</button>
   </Toolbar>
