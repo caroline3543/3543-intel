@@ -243,7 +243,7 @@ function UndoRedo() {
     <button type="button" className="f27-icon-btn" disabled={!ctx.canRedo} onClick={ctx.redo} aria-label="Redo">↷</button></span>
 }
 
-export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onReading, mode, onMode, primary, secondary, status, children, criteria, hideGuideButtons, primaryBelow, hideUndo }) {
+export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onReading, mode, onMode, primary, secondary, status, children, criteria, hideGuideButtons, primaryBelow, hideUndo, helpExtra }) {
   const g = GUIDES[id]
   const ctx = usePlan()
   const scroll = useRef(0)
@@ -271,6 +271,7 @@ export function Page({ id, hideHow, stage, stageNumber, onOverview, reading, onR
         <ol>{g.steps.map(s => <li key={s}>{s}</li>)}</ol>
         <h3>What do the words mean?</h3>
         <dl>{g.defs.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
+        {helpExtra}
         <h3>When am I finished?</h3><p>{g.finished}</p>
         <h3>What comes next?</h3><p>{g.next}</p>
         <div className="f27-actions">

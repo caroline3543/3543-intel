@@ -296,13 +296,13 @@ await page.click('button:has-text("Suggest leaders")'); await page.waitForSelect
   await stratTab(); await page.check('input[aria-label="Select Shield Spire"]'); await page.click('.f27-stepper button:has-text("Registration")');check('V2.6 switching back on restores its leader', (await cards()) === before && (await page.locator('section.f27-card[aria-label="Shield Spire"] .f27-row').count()) >= 1)
   await stratTab(); await page.uncheck('input[aria-label="Select Capital"]').catch(() => {}); if (await page.locator('[role=alertdialog] button:has-text("Switch off")').count()) await page.click('[role=alertdialog] button:has-text("Switch off")')
   check('V2.6 the Capital is optional and hides Capital leadership', (await page.locator('[aria-label="Capital leadership"]').count()) === 0)
-  check('Spires show fixed compass positions and no target-alliance picker', (await page.locator('.f27-owner select').count()) === 0 && /South of the Capital/.test(await text(page, 'section[aria-label="Spires"]')) && /North of the Capital/.test(await text(page, 'section[aria-label="Spires"]')) && /East of the Capital/.test(await text(page, 'section[aria-label="Spires"]')) && /West of the Capital/.test(await text(page, 'section[aria-label="Spires"]')))
+  check('Spires show fixed compass positions and no target-alliance picker', (await page.locator('.f27-owner select').count()) === 0 && /South · Troop health/.test(await text(page, 'section[aria-label="Spires"]')) && /North · Troop defence/.test(await text(page, 'section[aria-label="Spires"]')) && /East · Troop lethality/.test(await text(page, 'section[aria-label="Spires"]')) && /West · Troop attack/.test(await text(page, 'section[aria-label="Spires"]')))
   for (const n of ['Life Spire', 'Shield Spire', 'Dragonbane Spire', 'Blade Spire']) { await page.uncheck(`input[aria-label="Select ${n}"]`).catch(() => {}); if (await page.locator('[role=alertdialog] button:has-text("Switch off")').count()) await page.click('[role=alertdialog] button:has-text("Switch off")') }
   await page.check('label:has-text("Personal points only") input'); await page.waitForTimeout(50)
   if (await page.locator('[role=alertdialog] button:has-text("Switch off")').count()) await page.click('[role=alertdialog] button:has-text("Switch off")')
   check('V2.6 personal points preset is a valid plan', (await page.locator('button:has-text("Confirm battle strategy")').isEnabled()))
   await page.uncheck('label:has-text("Personal points only") input')
-  check('V2.6 an empty plan blocks Confirm and explains why', (await page.locator('button:has-text("Confirm battle strategy")').isDisabled()) && /Choose at least one/.test(await text(page, '#f27-strategy-why')), await page.evaluate(() => [...document.querySelectorAll('input[type=checkbox]')].map(i => i.checked).join()))
+  check('V2.6 an empty plan blocks Confirm and explains why', (await page.locator('button:has-text("Confirm battle strategy")').isDisabled()) && /Select at least one/.test(await text(page, '#f27-strategy-why')), await page.evaluate(() => [...document.querySelectorAll('input[type=checkbox]')].map(i => i.checked).join()))
   await ctx.close()
 }
 
