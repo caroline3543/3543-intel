@@ -45,8 +45,20 @@ export function mergeStores(local,incoming,{now=new Date().toISOString()}={}){
   for(const [field,at] of [['troops','troopsAt'],['note','noteAt']]){
    if(ms(y.manual?.[at])>ms(x.manual?.[at])||(x.manual?.[at]==null&&y.manual?.[field]!=null)){manual[field]=y.manual[field];manual[at]=y.manual[at];}
   }
+  const hist=new Map();for(const h of [...(x.manual?.troopHistory||[]),...(y.manual?.troopHistory||[])])hist.set(h.at+'|'+h.infantry+'|'+h.lancer+'|'+h.marksman,h);
+  if(hist.size)manual.troopHistory=[...hist.values()].sort((p,q)=>ms(p.at)-ms(q.at)).slice(-60);
+  // hero gear: the observation with the later observation time wins (retrieval time breaks ties); history is the union
+  let gear;
+  {const gx=x.gear,gy=y.gear;
+   if(gx||gy){
+    const cx=gx?.current,cy=gy?.current;
+    const yWins=cy&&(!cx||ms(cy.observedAt)>ms(cx.observedAt)||(ms(cy.observedAt)===ms(cx.observedAt)&&ms(cy.retrievedAt)>ms(cx.retrievedAt))||(cx.observedAt==null&&cy.observedAt==null&&ms(cy.retrievedAt)>ms(cx.retrievedAt)));
+    const cur=yWins?cy:cx,loser=yWins?cx:cy;
+    const h=new Map();for(const e of [...(gx?.history||[]),...(gy?.history||[]),...(loser&&loser.hash!==cur?.hash?[loser]:[])])h.set((e.hash||'')+'|'+e.retrievedAt,e);
+    gear={current:cur,history:[...h.values()].sort((p,q)=>ms(p.retrievedAt)-ms(q.retrievedAt)).slice(-10)};
+   }}
   const watchWins=pick('watchAt');
-  out.players[id]={fid:id,watch:watchWins?y.watch:x.watch,watchAt:watchWins?y.watchAt:x.watchAt||null,manual,
+  out.players[id]={fid:id,watch:watchWins?y.watch:x.watch,watchAt:watchWins?y.watchAt:x.watchAt||null,manual,...(gear?{gear}:{}),
    lookup:byAt(x.lookup,y.lookup,'at')||null,updatedAt:ms(y.updatedAt)>ms(x.updatedAt)?y.updatedAt:x.updatedAt,
    latest:out.observations[id]?deriveLatest(out.observations[id]):null};
  }

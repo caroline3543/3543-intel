@@ -8,7 +8,8 @@ import {changesFor} from '../analysis.js';
 import {exactNumber,signed,utc,ageLabel,locationLabel} from '../core.js';
 import {playerCsv} from '../portable.js';
 import {FileDownload} from './parts.jsx';
-import {TIER_OPTIONS} from '../../../../src/utils/constants.js';
+import {PlayerProfile,fmtChange} from './PlayerProfile.jsx';
+export {fmtChange};
 
 const PAGE=60;
 export function toDisplay(row){return {...row,id:row.fid,where:whereLabel(row),lastKnown:row.lab?Date.now()-Date.parse(row.lab.at)>6*3600*1000:false};}
@@ -53,31 +54,4 @@ export function PlayersView({preset}){
  </div>;
 }
 
-export function PlayerDetail({row}){
- const {store,api}=useIntel();
- const obs=store.observations[row.fid]||[];
- const tiers=store.players[row.fid]?.manual?.troops;
- const changes=useMemo(()=>changesFor(store,[row.fid]).slice(0,5),[store,row.fid]);
- const [edit,setEdit]=useState(false),[draft,setDraft]=useState({});
- const l=store.players[row.fid]?.latest||{};
- return <>
-  <Kv k="Labyrinth score">{row.lab?exactNumber(row.lab.score):'Unknown'}</Kv>
-  <Kv k="State Labyrinth rank">{row.lab?.rank!=null?'#'+row.lab.rank+' · '+(row.lab.scope?.replace(/^state:(\d+):top(\d+)$/,'S$1 top $2')||'state'):'Not on the state top 100'}</Kv>
-  {row.lab&&<Kv k="Score observed">{utc(row.lab.at)}</Kv>}
-  <Kv k="City power">{exactNumber(row.power)}</Kv>
-  <Kv k="Furnace">{row.furnace||'Unknown'}</Kv>
-  <Kv k="Troop power">{row.troopPower!=null?exactNumber(row.troopPower):'Unknown'}</Kv>
-  <Kv k="Known troop tiers">{tiers?<TroopTiers tiers={tiers}/>:<span className="muted">Unknown</span>}</Kv>
-  <Kv k="Score growth">{row.growth?signed(row.growth.delta)+' since '+utc(row.growth.fromAt).slice(0,10):'No earlier score'}</Kv>
-  <Kv k="Location observed">{row.locationAt?utc(row.locationAt)+' ('+ageLabel(row.locationAt)+')':'Never'}</Kv>
-  <Kv k="Player ID"><span style={{userSelect:'all'}}>{row.fid}</span></Kv>
-  <Kv k="Observations">{obs.length}</Kv>
-  {changes.length>0&&<div><small className="muted">Recent observed changes</small>{changes.map(c=><div key={c.id} className="intel-kv"><span>{c.type==='alliance'?'Alliance':c.type==='lab'?'Labyrinth':c.type==='name'?'Name':c.type==='state'?'State':'Furnace'}</span><span>{fmtChange(c)}<br/><small className="muted">{utc(c.at)}</small></span></div>)}</div>}
-  {edit?<div className="stack"><div className="row">{['infantry','lancer','marksman'].map(k=><label className="field grow" key={k} style={{margin:0}}><span style={{textTransform:'capitalize'}}>{k}</span><select value={draft[k]||''} onChange={e=>setDraft({...draft,[k]:e.target.value})}><option value="">Unknown</option>{TIER_OPTIONS.map(t=><option key={t}>{t}</option>)}</select></label>)}</div>
-    <div className="row"><button type="button" className="primary" onClick={()=>{api.update(s=>setTroopTiers(s,row.fid,draft));setEdit(false);}}>Save tiers</button><button type="button" onClick={()=>setEdit(false)}>Cancel</button></div>
-    <small className="muted">Entered by hand; never overwritten by a refresh.</small></div>
-   :<div className="row"><button type="button" onClick={()=>{setDraft({...tiers});setEdit(true);}}>Edit troop tiers</button>
-    <button type="button" aria-pressed={row.watch} onClick={()=>api.update(s=>setWatch(s,row.fid,!row.watch))}>{row.watch?'★ Remove from watchlist':'☆ Watch'}</button></div>}
- </>;
-}
-export const fmtChange=c=>c.type==='alliance'?(c.before?locationLabel(c.before):'No alliance')+' → '+(c.after?locationLabel(c.after):'No alliance'):c.type==='lab'?exactNumber(c.before)+' → '+exactNumber(c.after)+' ('+signed(c.after-c.before)+')':c.type==='state'?'S'+c.before+' → S'+c.after:c.before+' → '+c.after;
+export function PlayerDetail({row}){return <PlayerProfile row={row}/>;}

@@ -82,3 +82,14 @@
 .intel-card-main .num,.intel-card-main .num *{text-align:right}
 .intel-tabs{overflow-x:auto;scrollbar-width:none}
 .intel-tabs button{white-space:nowrap;font-size:clamp(12px,3.6vw,15px);padding-inline:6px;min-width:max-content}
+.intel-profile{display:grid;gap:12px}
+.intel-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.intel-stats>div{min-width:0;display:grid;gap:2px}
+.intel-stats small{color:var(--muted);font-size:12px}
+.intel-stats strong{font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.intel-gear-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:56px;padding:8px 12px}
+.intel-gear-row .gear-ico{width:32px;height:32px;border-radius:8px;background:var(--card);display:grid;place-items:center;color:var(--gold)}
+.intel-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--muted)}
+.intel-more{display:block}
+.intel-recent{display:grid;gap:6px}
+@container intel (max-width:360px){.intel-stats strong{font-size:17px}}

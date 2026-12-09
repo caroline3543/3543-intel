@@ -8,6 +8,7 @@ import {PlayersView} from './PlayersView.jsx';
 import {SnapshotsView,CaptureDialog} from './SnapshotsView.jsx';
 import {SnapshotDetail} from './SnapshotDetail.jsx';
 import {ChangesView} from './ChangesView.jsx';
+import {GearScreen} from './GearScreen.jsx';
 import {refreshAlliances,locatePlayers} from '../retrieval.js';
 import {exportJson,validateImport} from '../portable.js';
 import {trackedStates} from '../directory.js';
@@ -19,7 +20,8 @@ const readPrefs=()=>{try{const v=JSON.parse(localStorage.getItem(PREF_KEY)||'nul
 export function IntelligenceWorkspace({request,actor='Organiser'}){
  const {api,store,status,ready,loadError,volatile}=useIntelligence();
  const [prefs,setPrefs]=useState(readPrefs);
- const [tab,setTab]=useState(()=>prefs.tab||'alliances'),[detail,setDetail]=useState(null),[capture,setCapture]=useState(undefined),[presetAlliance,setPresetAlliance]=useState(null),[busy,setBusy]=useState(null),[message,setMessage]=useState(''),[menu,setMenu]=useState(false),[importing,setImporting]=useState(false);
+ const [tab,setTab]=useState(()=>prefs.tab||'alliances'),[detail,setDetail]=useState(null),[capture,setCapture]=useState(undefined),[presetAlliance,setPresetAlliance]=useState(null),[busy,setBusy]=useState(null),[message,setMessage]=useState(''),[menu,setMenu]=useState(false),[importing,setImporting]=useState(false),[gear,setGear]=useState(null);
+ const scrollAt=useRef(0),gearTrigger=useRef(null);
  const abort=useRef(null);
  const setPref=useCallback((group,patch)=>setPrefs(p=>{const next={...p,[group]:{...p[group],...patch}};try{localStorage.setItem(PREF_KEY,JSON.stringify(next));}catch{/* preference simply is not remembered */}return next;}),[]);
  useEffect(()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify({...prefs,tab}));}catch{/* ignore */}},[tab]);
@@ -46,7 +48,9 @@ export function IntelligenceWorkspace({request,actor='Organiser'}){
    setMessage(r.located.length+' of '+r.attempted+' players located'+(r.failed.length?'; '+r.failed.length+' could not be found (their last known data is kept)':'')+(r.remaining?'; '+r.remaining+' remaining':'')+'.');
   }catch(e){setMessage('Lookup failed: '+e.message);}finally{setBusy(null);abort.current=null;}
  },[api,request,busy]);
- const ctx=useMemo(()=>({api,store,status,request,refresh,locate,busy,notify,actor,prefs,setPref}),[api,store,status,request,refresh,locate,busy,notify,actor,prefs,setPref]);
+ const openGear=useCallback(fid=>{scrollAt.current=window.scrollY;gearTrigger.current=document.activeElement;setGear({fid});requestAnimationFrame(()=>window.scrollTo(0,0));},[]);
+ const closeGear=useCallback(()=>{setGear(null);requestAnimationFrame(()=>{window.scrollTo(0,scrollAt.current);const t=gearTrigger.current;if(t&&t.isConnected)t.focus({preventScroll:true});});},[]);
+ const ctx=useMemo(()=>({api,store,status,request,refresh,locate,busy,notify,actor,prefs,setPref,openGear}),[api,store,status,request,refresh,locate,busy,notify,actor,prefs,setPref,openGear]);
  if(loadError&&!ready)return <div className="intel"><Notice kind="error">Saved intelligence could not be opened: {loadError}. Nothing has been changed. Close other tabs of this site and reload.</Notice></div>;
  if(!ready)return <div className="intel"><p role="status" className="muted">Opening intelligence…</p></div>;
  const states=trackedStates(store),alliances=Object.values(store.alliances).filter(a=>!a.archivedAt).length;
@@ -64,6 +68,7 @@ export function IntelligenceWorkspace({request,actor='Organiser'}){
    {(volatile||status.error)&&<Notice kind="error" style={{marginTop:8}}>{volatile?'Saving on this device is unavailable. Changes will be lost when this page closes; use Export to keep them.':'Changes are not being saved on this device ('+status.error+'). They remain on screen; retry or export.'}</Notice>}
    {status.tampered.length>0&&<Notice kind="error" style={{marginTop:8}}>{status.tampered.length} saved snapshot(s) failed their integrity check and should not be trusted.</Notice>}
    {store.conflicts.length>0&&<Notice kind="warn" style={{marginTop:8}}>{store.conflicts.length} conflicting snapshot copy(ies) from another device were kept separate. Your local copies were not changed.</Notice>}
+   <div hidden={!!gear}>
    <Tabs label="Intelligence sections" items={[['alliances','Alliances'],['players','Players'],['snapshots','Snapshots'],['changes','Changes']]} value={tab} onChange={go}/>
    {busy&&<div className="intel-card" role="status" aria-live="polite" style={{marginBottom:10}}><div className="row"><span className="grow">{busy.label}… {busy.done}/{busy.total}</span><button type="button" onClick={()=>abort.current?.abort()}>Stop</button></div><Progress done={busy.done} total={busy.total}/></div>}
    {message&&!busy&&<Notice style={{marginBottom:10}}><span>{message}</span> <button type="button" className="quiet" onClick={()=>setMessage('')}>Dismiss</button></Notice>}
@@ -72,6 +77,8 @@ export function IntelligenceWorkspace({request,actor='Organiser'}){
    {tab==='snapshots'&&(detail?<SnapshotDetail key={detail.id||detail.collectionId} id={detail.id} collectionId={detail.collectionId} onBack={()=>setDetail(null)}/>
     :<SnapshotsView onOpen={id=>setDetail({id})} onOpenCollection={collectionId=>setDetail({collectionId})} onCapture={()=>{setPresetAlliance(null);setCapture(null);}}/>)}
    {tab==='changes'&&<ChangesView/>}
+   </div>
+   {gear&&<GearScreen key={gear.fid} fid={gear.fid} onBack={closeGear}/>}
    {capture!==undefined&&<CaptureDialog presetKey={capture||presetAlliance} onClose={()=>setCapture(undefined)} onCaptured={id=>{setCapture(undefined);setTab('snapshots');setDetail({id});}}/>}
    {importing&&<ImportDialog onClose={()=>setImporting(false)}/>}
   </div>

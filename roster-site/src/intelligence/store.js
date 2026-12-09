@@ -28,7 +28,7 @@ export function indexedDbAdapter({name='caroline3573_intelligence',factory=typeo
 }
 
 export function createIntelligenceStore({adapter,now=()=>new Date().toISOString(),channel=null}={}){
- let current=emptyStore(),loaded=false,queue=Promise.resolve();
+ let current=emptyStore(),loaded=false,queue=Promise.resolve(),edits=0;
  const listeners=new Set();
  const status={saved:true,pending:0,error:null,lastSavedAt:null,tampered:[]};
  const emit=()=>listeners.forEach(l=>l(current,status));
@@ -58,16 +58,26 @@ export function createIntelligenceStore({adapter,now=()=>new Date().toISOString(
   update(fn){
    const next=fn(current);
    if(next===current)return Promise.resolve(current);
-   current={...next,revision:current.revision+1};
+   current={...next,revision:current.revision+1};edits++;
    status.saved=false;status.pending++;emit();
    const done=queue.catch(()=>{}).then(persist).then(()=>{status.error=null;},e=>{status.error=e.message;throw e;}).finally(()=>{status.pending--;status.saved=status.pending===0&&!status.error;emit();channel?.postMessage?.({type:'saved'});});
    queue=done;done.catch(()=>{});
    return done.then(()=>current);
   },
+  // Like update(), but if saving fails the in-memory change is rolled back (unless something else
+  // changed the store in the meantime), so the screen never shows a value that was not saved.
+  async updateConfirmed(fn){
+   const before=current,n=edits;
+   try{return await api.update(fn);}
+   catch(e){
+    if(edits===n+1){current={...before,revision:current.revision+1};emit();}
+    throw e;
+   }
+  },
   // Merge an external store (another tab, a file). Returns the merge report.
   async absorb(incoming){
    const {store,report}=mergeStores(current,incoming,{now:now()});
-   current=store;status.pending++;status.saved=false;emit();
+   current=store;edits++;status.pending++;status.saved=false;emit();
    try{await queue.catch(()=>{});await persist();status.error=null;}catch(e){status.error=e.message;throw e;}finally{status.pending--;status.saved=status.pending===0&&!status.error;emit();}
    return report;
   },
