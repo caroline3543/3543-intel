@@ -8,13 +8,17 @@ const includeProfilePreview = process.env.VERCEL_ENV === 'preview' || process.en
 
 export default defineConfig({
   plugins:[react()],
-  define:{'import.meta.env.VITE_ROSTER_API':JSON.stringify('true')},
+  define:{'import.meta.env.VITE_ROSTER_API':JSON.stringify('true'),
+    // The live app exposes only the first two planner stages (strategy and registration). The demo preview build sets its own limit.
+    'import.meta.env.VITE_FD_MAX_STAGE':JSON.stringify(process.env.VITE_FD_MAX_STAGE ?? (process.env.BUILD_FROSTDRAGON_PREVIEW === '1' ? '' : '2'))},
   build:{
     outDir:'dist',
     ...(comparePreview ? {
       rollupOptions:{input:{comparePreview:resolve('compare-preview.html')}},
     } : intelligencePreview ? {
       rollupOptions:{input:{intelligencePreview:resolve('intelligence-preview.html')}},
+    } : process.env.BUILD_FROSTDRAGON_PREVIEW === '1' ? {
+      rollupOptions:{input:resolve('frostdragon-preview.html')},
     } : includeProfilePreview ? {
       rollupOptions:{input:{index:resolve('index.html'),profilePreview:resolve('profile-preview.html'),eventPreview:resolve('event-preview.html')}},
     } : {}),

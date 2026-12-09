@@ -1,0 +1,194 @@
+[
+  {
+    "view": "mobile",
+    "stage": "Strategy",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile",
+    "stage": "Registration",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile",
+    "stage": "Overview",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile",
+    "stage": "Rally leaders",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile",
+    "stage": "Teams",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile",
+    "stage": "Alliances",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile",
+    "stage": "Readiness",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile",
+    "stage": "Approval",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile430",
+    "stage": "Strategy",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile430",
+    "stage": "Registration",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile430",
+    "stage": "Overview",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile430",
+    "stage": "Rally leaders",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile430",
+    "stage": "Teams",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile430",
+    "stage": "Alliances",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile430",
+    "stage": "Readiness",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "mobile430",
+    "stage": "Approval",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "tablet",
+    "stage": "Strategy",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "tablet",
+    "stage": "Registration",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "tablet",
+    "stage": "Overview",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "tablet",
+    "stage": "Rally leaders",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "tablet",
+    "stage": "Teams",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "tablet",
+    "stage": "Alliances",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "tablet",
+    "stage": "Readiness",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "tablet",
+    "stage": "Approval",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "desktop",
+    "stage": "Strategy",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "desktop",
+    "stage": "Registration",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "desktop",
+    "stage": "Overview",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "desktop",
+    "stage": "Rally leaders",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "desktop",
+    "stage": "Teams",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "desktop",
+    "stage": "Alliances",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "desktop",
+    "stage": "Readiness",
+    "overflowX": false,
+    "smallTargets": 0
+  },
+  {
+    "view": "desktop",
+    "stage": "Approval",
+    "overflowX": false,
+    "smallTargets": 0
+  }
+]

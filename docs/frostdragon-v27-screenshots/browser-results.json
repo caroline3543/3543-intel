@@ -1,0 +1,585 @@
+{
+  "results": [
+    {
+      "name": "Registration has one primary recommendation action above the applicants",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Page order: requirements, scoring, then applicants, then completion",
+      "ok": true,
+      "detail": "Registration > Roster requirements > Selection scoring > Roster progress > Rally leaders > Unassigned leaders 0 > Capital > Primary leader > Scheduled replacements 0 > Flexible support 0 > Life Spire > Primary leader > Scheduled replacements 0 > Flexible support 0 > Shield Spire > Primary leader > Scheduled replacements 0 > Flexible support 0 > Dragonbane Spire > Primary leader > Scheduled replacements 0 > Flexible support 0 > Applicants > Complete registration"
+    },
+    {
+      "name": "Shortlist recommends 120 participants for 180 applicants",
+      "ok": true,
+      "detail": "Roster progress 180 Applicants 120 /120 Shortlisted 0 /4 Confirmed rally leaders 66 /27 Norah L5 Step 1 · Screen by reso"
+    },
+    {
+      "name": "Changing weights shows a stale banner instead of silently re-ranking",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Shortlist unchanged until re-run",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Stale banner clears after re-running",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Approval is blocked until rally leaders are confirmed (derived from real state)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Leaders suggested; every objective has a primary",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Stage 1 is done once every V3 requirement is met",
+      "ok": true,
+      "detail": "done"
+    },
+    {
+      "name": "Suggest teams places everyone",
+      "ok": true,
+      "detail": "120 of 120 selected players are on a team or in a pool."
+    },
+    {
+      "name": "Drag moves a player between teams",
+      "ok": true,
+      "detail": "12->11, 12->13 · 120 of 120 selected players are on a team or in a pool."
+    },
+    {
+      "name": "Undo restores the move",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Redo re-applies it",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Move-to select (keyboard equivalent) moves a player",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Selection tray appears after tapping a player",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Tap-to-move places the player in the chosen team",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Tray clears after the move",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Suggestion compares with the simple first-fit baseline and states its limits",
+      "ok": true,
+      "detail": "Suggestion: Strongest primary alliance  This moves 9 teams. No single move or swap improves this plan. It is a good plan, not proven to be the best possible.  P"
+    },
+    {
+      "name": "Every alliance is within capacity after applying",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Dragging a complete team to another alliance moves it",
+      "ok": true,
+      "detail": "HOT teams 3->4"
+    },
+    {
+      "name": "Move shows live count/capacity feedback",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Readiness lists problems before detail",
+      "ok": true,
+      "detail": "3 items"
+    },
+    {
+      "name": "Warnings can be accepted with a reason",
+      "ok": true,
+      "detail": "0 blocking · 0 to review · 3 accepted"
+    },
+    {
+      "name": "Approve is enabled only when nothing blocks",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Approval stores a snapshot",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Approved plan is read-only: Teams actions are locked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Draft repair edits never alter the approved snapshot",
+      "ok": true,
+      "detail": "draft changed, snapshot identical"
+    },
+    {
+      "name": "[phone] Alliance leader can choose spires (Capital + 4 = 5 objectives)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone] Suggestion explains itself and gives the Capital to the strongest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone] Player cards are not text-selectable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone] Inline \"Assign to a job\" bar assigns a leader",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone] Job sheet buttons are large touch targets",
+      "ok": true,
+      "detail": "75px"
+    },
+    {
+      "name": "[phone] Choosing from the sheet assigns and closes it",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[phone] Team assignment by tap + sheet moves the player",
+      "ok": true,
+      "detail": "Atlas's team -> Aurelius's team"
+    },
+    {
+      "name": "[ipad] Alliance leader can choose spires (Capital + 4 = 5 objectives)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[ipad] Suggestion explains itself and gives the Capital to the strongest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[ipad] Player cards are not text-selectable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[ipad] Inline \"Assign to a job\" bar assigns a leader",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[ipad] Job sheet buttons are large touch targets",
+      "ok": true,
+      "detail": "56px"
+    },
+    {
+      "name": "[ipad] Choosing from the sheet assigns and closes it",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[ipad] Team assignment by tap + sheet moves the player",
+      "ok": true,
+      "detail": "Atlas's team -> Aurelius's team"
+    },
+    {
+      "name": "[a11y] Exactly one main landmark",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[a11y] First Tab stop is a skip link",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[a11y] Enter on a player card selects it (keyboard)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[a11y] Modal sheet traps Tab focus",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[a11y] Page behind the sheet is inert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[a11y] Escape closes the sheet and returns focus to the button that opened it",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[a11y] No horizontal scroll at 640px (200% zoom / reflow)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "[a11y] No horizontal scroll at 320px (200% zoom / reflow)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Reading mode shows the guide text",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Reading mode keeps the search, filtered list and selection",
+      "ok": true,
+      "detail": "30 cards, 1 selected"
+    },
+    {
+      "name": "56-applicant dataset loads through the same flow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V2.6 removing an assigned objective shows an impact preview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V2.6 cancel leaves the plan unchanged",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V2.6 confirm switches the objective off",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V2.6 switching back on restores its leader",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V2.6 the Capital is optional and hides Capital leadership",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Spires show fixed compass positions and no target-alliance picker",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V2.6 personal points preset is a valid plan",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V2.6 an empty plan blocks Confirm and explains why",
+      "ok": true,
+      "detail": "false,false,false,false,false,false"
+    },
+    {
+      "name": "Applicant cards stay compact with the breakdown collapsed (<= 850px at 390 wide)",
+      "ok": true,
+      "detail": "116px"
+    },
+    {
+      "name": "Card details and score breakdown stay collapsed until asked",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Breakdown shows five weighted metrics with actual meat and wood against targets",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Expanding a breakdown does not jump the page",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "\"How this works\" boxes are gone",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Compact/Guided toggle is gone",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A next-fix bar points at the next problem from any stage",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Replacements and flexible support are tucked away until needed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Grouped blocking errors offer a one-tap fix",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "The one-tap fix places every team",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Stepper has five steps: Strategy, Registration, Teams, Readiness, Approval",
+      "ok": true,
+      "detail": "Strategy,Registration,Teams,Readiness,Approval"
+    },
+    {
+      "name": "Registration shows All, Shortlisted, Waitlisted and Rejected with counts",
+      "ok": true,
+      "detail": "All 56 | Shortlisted 0 | Waitlisted 0 | Rejected 0"
+    },
+    {
+      "name": "Applicants opens on All with every applicant",
+      "ok": true,
+      "detail": "All 56"
+    },
+    {
+      "name": "There are no reserve tabs, targets or shared pools anywhere",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Rejecting a shortlisted player moves them to the Rejected tab",
+      "ok": true,
+      "detail": "Rejected 1"
+    },
+    {
+      "name": "Rejected tab lists the player with a way back to Unreviewed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "The Unreviewed filter lists the returned player and shows an active chip",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A shortlisted player can be made a rally leader from their row",
+      "ok": true,
+      "detail": "Not a rally leader / Leads Capital"
+    },
+    {
+      "name": "Rally leaders section count updates",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Rally leaders tab shows the objectives",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Teams page is titled Teams and allocation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Each team card lets you choose where it fights",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Choosing an alliance on a team card places the team",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "The Alliances view is part of the same step",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "No separate Leadership or Allocation tabs remain",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "No page-wide horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Overview has no stage navigation bar (no duplicate navigation)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Overview shows genuine progress: 1 of 5 completed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Progress bar has five segments",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Exactly one primary action on the overview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Current step is numbered consistently (02 · Registration)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Completed and future steps are compact rows without status pills",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Demo data is identified unobtrusively in the header",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Participants show no misleading denominator; leaders use the configured objectives",
+      "ok": true,
+      "detail": "56 | 0 | 0/4"
+    },
+    {
+      "name": "Battle details show UTC times",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Undo/Redo are not on the overview",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Overflow menu lists guide and settings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Workflow guide opens as a dialog with five steps",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Escape closes the dialog",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Resetting demo data requires explicit confirmation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "The primary action adapts as the plan progresses",
+      "ok": true,
+      "detail": "Review applicants → Continue selection → Confirm rally leaders"
+    },
+    {
+      "name": "Reloading restores saved progress and the same next action",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Overview has no horizontal overflow at 320px",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "Overview content stays inside the viewport at 320px",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "Overview has no horizontal overflow at 375px",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "Overview content stays inside the viewport at 375px",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "Overview has no horizontal overflow at 390px",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "Overview content stays inside the viewport at 390px",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "Overview has no horizontal overflow at 430px",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "Overview content stays inside the viewport at 430px",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "Overview has no horizontal overflow at 768px",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "Overview content stays inside the viewport at 768px",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "Overview has no horizontal overflow at 1024px",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "Overview content stays inside the viewport at 1024px",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "Overview has no horizontal overflow at 1440px",
+      "ok": true,
+      "detail": "0px"
+    },
+    {
+      "name": "Overview content stays inside the viewport at 1440px",
+      "ok": true,
+      "detail": "0"
+    }
+  ],
+  "consoleErrors": []
+}
