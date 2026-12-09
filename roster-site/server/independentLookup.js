@@ -25,7 +25,7 @@ export function independentLookupPath(input){
   return '/alliances/'+state+'/'+encodeURIComponent(input.tag)+'?include=info,roster'+(wait?'&wait='+wait:'');
  }
  case 'player': return /^[1-9]\d{3,14}$/.test(fid)?'/players/'+fid+'?include=base':null;
- case 'player_details': return state===3573?playerDetailsPath(state,fid):null;
+ case 'player_details': return playerDetailsPath(state,fid);
  case 'rankings': return rankingsPath(state,input.board,input.limit??100);
  default:return null;
  }

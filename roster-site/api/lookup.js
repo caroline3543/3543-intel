@@ -7,7 +7,7 @@ export default async function handler(req,res){
   if(!authorized(req))return respond(res,401,{error:'Enter the site password to refresh game data.'});
   if(!sameOrigin(req))return respond(res,403,{error:'Open this website directly to refresh.'});
   const input=req.body;
-  if(!input||!actions.has(input.action)||!Number.isSafeInteger(Number(input.action==='player'?(input.state??3573):input.state))||Number(input.action==='player'?(input.state??3573):input.state)<1||Number(input.action==='player'?(input.state??3573):input.state)>99999||(input.action==='player_details'&&Number(input.state)!==3573))return respond(res,400,{error:'Invalid state. Profile lookups are limited to State 3573.'});
+  if(!input||!actions.has(input.action)||!Number.isSafeInteger(Number(input.action==='player'?(input.state??3573):input.state))||Number(input.action==='player'?(input.state??3573):input.state)<1||Number(input.action==='player'?(input.state??3573):input.state)>99999)return respond(res,400,{error:'Enter a valid state number.'});
   const config=gameApiConfig();
 
   const body={action:input.action,state:Number(input.state??3573)};

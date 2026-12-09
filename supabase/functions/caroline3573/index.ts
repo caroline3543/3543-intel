@@ -78,7 +78,7 @@ Deno.serve(async req => {
   const state = Number(input.state ?? (action === "player" ? 3573 : NaN));
   const fid = String(input.fid || "");
   const tag = String(input.tag || "");
-  if (!Number.isSafeInteger(state) || state < 1 || state > 99999 || (action === "player_details" && state !== 3573)) return respond({error:"Invalid state for requested action"},400);
+  if (!Number.isSafeInteger(state) || state < 1 || state > 99999) return respond({error:"Invalid state for requested action"},400);
   const validState = state === 3573;
   let path = "";
   if (action === "usage") path = "/usage";

@@ -129,7 +129,7 @@ test('transferred-out archive is nested under More and confirmation requires ver
  assert.ok(source.includes("applyVerifiedMembership(player,found)"));
 });
 
-test('3573 transfer lookup allows global player search while details stay state-bound',async()=>{
+test('3573 transfer lookup allows global player search and details for any state with identity verification',async()=>{
  const {readFileSync}=await import('node:fs');
  const route=readFileSync(new URL('../roster-site/api/lookup.js',import.meta.url),'utf8');
  const edge=readFileSync(new URL('../supabase/functions/caroline3573/index.ts',import.meta.url),'utf8');
@@ -138,7 +138,8 @@ test('3573 transfer lookup allows global player search while details stay state-
  assert.ok(route.includes("body.fid=String(input.fid)"));
  assert.ok(edge.includes('"player_details", "player"'));
  assert.ok(edge.includes('include=base'));
- assert.ok(route.includes("input.action==='player_details'&&Number(input.state)!==3573"));
+ assert.ok(!route.includes("input.action==='player_details'&&Number(input.state)!==3573"),'state restriction on player details was lifted with explicit approval');
+ assert.ok(edge.includes('Number(player.kid) !== state'),'provider identity and state are still verified');
 });
 test('Events uses compact accessible rows and locks unavailable events',async()=>{
  const {readFileSync}=await import('node:fs');

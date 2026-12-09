@@ -19,7 +19,9 @@ test('budget denial and protection failure stop upstream retrieval',async()=>{
 });
 test('invalid routes and mismatched player identity are rejected',async()=>{
  assert.equal(independentLookupPath({...input,tag:'../usage'}),null);
- assert.equal(independentLookupPath({action:'player_details',state:1,fid:'1234'}),null);
+ assert.equal(independentLookupPath({action:'player_details',state:0,fid:'1234'}),null);
+ assert.equal(independentLookupPath({action:'player_details',state:3581,fid:'1234'}),'/players/1234?include=base,heroes,ranks,chief_gear','approved: details are available for any state');
+ assert.equal(independentLookupPath({action:'player_details',state:3581,fid:'12'}),null);
  assert.equal(independentLookupPath({action:'rankings',state:3573,board:'kills',limit:100}),'/states/3573/ranks?board=kills&limit=100');
  const result=await independentLookup({action:'player_details',state:3573,fid:'1234'},{env,shared:async()=>true,probe:async()=>true,reserve:async()=>true,fetcher:async()=>new Response(JSON.stringify({player:{kid:3573,fid:'5678'}}))});
  assert.equal(result.status,502);
