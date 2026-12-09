@@ -81,19 +81,18 @@
     box-sizing:border-box;
     flex-direction:column;
     justify-content:flex-start;
-    gap:4px;
-    padding:10px 8px;
-    background:#0D1724;
+    gap:0;
+    padding:6px 10px 10px;
+    background:#0F1722;
     border:0;
-    border-right:1px solid #263748;
     border-radius:0;
     overflow:visible;
     box-shadow:none;
   }
-  .caroline-nav-head {display:block;margin-bottom:8px}
-  .caroline-nav-items {display:flex;flex-direction:column;gap:4px}
-  /* Every rail control shares one geometry so icon centres sit on the same vertical line collapsed or expanded:
-     8px rail padding + 12.5px inset + 11px half icon = 31.5px = centre of the 63px content box. */
+  .caroline-nav-head {display:block;margin-bottom:36px}
+  .caroline-nav-items {display:flex;flex-direction:column;gap:20px}
+  /* Every rail control shares one geometry (matches the reference): 44px squares centred in the 64px rail, 20px icons,
+     so icon centres sit on the same vertical line collapsed or expanded: 10px rail padding + 12px inset + 10px half icon = 32px. */
   .caroline-navigation button {
     position:relative;
     flex:0 0 auto;
@@ -103,7 +102,7 @@
     gap:12px;
     min-height:44px;
     height:44px;
-    padding:0 8px 0 12.5px;
+    padding:0 8px 0 12px;
     box-sizing:border-box;
     border:0;
     border-radius:10px;

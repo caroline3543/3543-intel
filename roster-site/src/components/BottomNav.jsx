@@ -39,7 +39,7 @@ export function BottomNav({tab,onChange}){
  return <nav aria-label="Main navigation" className="caroline-navigation" data-collapsed={collapsed?'true':'false'}>
   <div className="caroline-nav-head">
    <button type="button" className="caroline-nav-toggle" aria-expanded={!collapsed} aria-controls="caroline-nav-items" aria-label={toggleLabel} data-tip={collapsed?toggleLabel:undefined} onClick={toggle}>
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>{collapsed?<path d="m14 10 2 2-2 2"/>:<path d="m16 10-2 2 2 2"/>}</svg>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>{collapsed?<path d="m14 10 2 2-2 2"/>:<path d="m16 10-2 2 2 2"/>}</svg>
     <span>{collapsed?'Expand':'Collapse'}</span>
    </button>
   </div>
@@ -47,7 +47,7 @@ export function BottomNav({tab,onChange}){
   {tabs.map(([id,label,path])=>{
    const current=tab===id||(id==='events'&&['foundry','castle','canyon','tal'].includes(tab));
    return <button key={id} type="button" aria-current={current?'page':undefined} aria-label={label} data-tip={collapsed?label:undefined} onClick={()=>onChange(id)}>
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/>{id==='members'&&<circle cx="9" cy="7" r="4"/>}</svg>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/>{id==='members'&&<circle cx="9" cy="7" r="4"/>}</svg>
     <span>{label}</span>
    </button>;
   })}

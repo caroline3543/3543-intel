@@ -28,7 +28,7 @@ try {
       const sel = r(document.querySelector('.roster-sort-select')), ctrl = r(document.querySelector('.roster-sort-control'));
       const dir = r(document.querySelector('.roster-sort-direction')), upd = r(document.querySelector('.roster-troop-poll-button'));
       const rows = new Set([ctrl.top, dir.top, upd.top].map(Math.round)).size;
-      const items = [...document.querySelectorAll('.caroline-nav-items button')].map(b => {const x = r(b); return {h: x.height, w: x.width, cx: x.left + 8 + 12.5 + 11};});
+      const items = [...document.querySelectorAll('.caroline-nav-items button')].map(b => {const x = r(b); return {h: x.height, w: x.width, cx: x.left + 10 + 12 + 10};});
       const iconCx = [...document.querySelectorAll('.caroline-navigation svg')].map(s => {const x = r(s); return x.left + x.width / 2;});
       const chips = [...document.querySelectorAll('.caroline-roster-cards > article')].slice(0, 6).flatMap(a => [...a.querySelectorAll('span,div')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === 'hidden').map(e => e.textContent.slice(0, 20)));
       return {
@@ -60,7 +60,7 @@ try {
       check(m.navW === expectW, `${label}: nav width ${m.navW}, expected ${expectW}`);
       check(m.navH >= m.vh - 1, `${label}: nav height ${m.navH}`);
       check(m.itemH.every(h => h === 44), `${label}: nav item heights ${m.itemH}`);
-      check(m.iconCx.every(x => Math.abs(x - 31.5) < 1), `${label}: icon centres ${m.iconCx}`);
+      check(m.iconCx.every(x => Math.abs(x - 32) < 1), `${label}: icon centres ${m.iconCx}`);
     } else check(m.bottomNav, `${label}: mobile bottom nav missing`);
     check(m.clipped.length === 0, `${label}: clipped text ${m.clipped}`);
     await ctl.context.close();
