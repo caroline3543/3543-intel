@@ -206,8 +206,15 @@ export function EventCommandCentre({workspace, players = workspace.players || []
         onProfile={onProfile} onPlanner={onPlanner} returnLabel={details === 'event' ? view : undefined}/>
     </Suspense> : <>
       {view === 'Events' && <div className="events-stack">
-        <button type="button" className="command-button" onClick={() => setFrostdragon(true)}>Frostdragon Tyrant</button>
-        <button type="button" className="command-button" onClick={() => setFdPlanner(true)}>Frostdragon planner (beta)</button>
+        <article className="command-card events-card" aria-label="Frostdragon Tyrant">
+          <div className="events-card-heading events-playable">
+            <button type="button" className="events-planner-link" onClick={() => setFdPlanner(true)}>
+              <span className="events-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 2v20M4.2 7l15.6 10M4.2 17 19.8 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/></svg></span>
+              <span className="events-card-title"><strong>Frostdragon Tyrant <span className="events-beta">Beta</span></strong><small>Battle planner</small></span>
+            </button>
+            <Chevron/>
+          </div>
+        </article>
         {eventCards.map(card => <PlannerCard key={card.id} card={card} events={filtered} alliance={alliance}
           now={now} expanded={expanded} onExpand={setExpanded} collapsed={Boolean(collapsed[card.id])}
           onCollapse={() => {
