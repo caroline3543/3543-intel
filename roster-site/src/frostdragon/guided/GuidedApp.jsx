@@ -48,6 +48,7 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
   const [view, setView] = useState(() => read(`${KEY}:view`, 'home'))
   const [mode, setMode] = useState('guided')
   const [reading, setReading] = useState(false)
+  const [intent, setIntent] = useState(null) // a one-time hint for the next screen, e.g. open its Add applicants panel
   const [toast, setToast] = useState(null)
   const [saveState, setSaveState] = useState('saved')
   const histRef = useRef(null)
@@ -117,7 +118,7 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
     try { const h = applyToHistory(histRef.current, { type: 'fn', args: [fn] }); histRef.current = h; setHistory(h); if (message) say(message, 'ok', true); return true } catch (e) { say(e.message, 'error'); return false }
   }, [say])
 
-  const open = useCallback(id => { if (STAGE_INFO.some(s => s.id === id) && !stageAvailable(id)) return; setReading(false); setView(id); window.scrollTo(0, 0) }, [])
+  const open = useCallback((id, hint = null) => { if (STAGE_INFO.some(s => s.id === id) && !stageAvailable(id)) return; setReading(false); setIntent(hint); setView(id); window.scrollTo(0, 0) }, [])
   const resetDemo = useCallback(async () => {
     try { localStorage.removeItem(`${KEY}:plan:${dataset}`) } catch { /* ignore */ }
     const file = initialFile ?? (await DATASETS[dataset].load()).default
@@ -130,7 +131,7 @@ export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, b
   if (loadError) return <div className="f27"><p role="alert" className="f27-error">{loadError}</p></div>
   if (!plan) return <div className="f27"><p role="status">Opening Frostdragon Tyrant…</p></div>
 
-  const ctx = { undo: () => setHistory(undo), redo: () => setHistory(redo), canUndo: history.past.length > 0, canRedo: history.future.length > 0, plan, history, act, actFn, say, analysis, scores, stages, derived: analysis.derived, mode, open, view, reading, setReading, resetDemo, replacePlan, dataset, datasetLabel: DATASETS[dataset]?.label, saveState, reduce, setDataset, allowDatasetSwitch, datasets: Object.entries(DATASETS).map(([k, v]) => [k, v.label]) }
+  const ctx = { undo: () => setHistory(undo), redo: () => setHistory(redo), canUndo: history.past.length > 0, canRedo: history.future.length > 0, plan, history, act, actFn, say, analysis, scores, stages, derived: analysis.derived, mode, open, intent, view, reading, setReading, resetDemo, replacePlan, dataset, datasetLabel: DATASETS[dataset]?.label, saveState, reduce, setDataset, allowDatasetSwitch, datasets: Object.entries(DATASETS).map(([k, v]) => [k, v.label]) }
   const stage = stages.rows.find(r => r.id === view)
   const screens = { home: Home, strategy: Strategy, registration: Registration, selection: Selection, teams: Teams, readiness: Readiness, approval: Approval, battle: Battle, intelligence: Intelligence }
   const Screen = screens[view] ?? Home

@@ -4,10 +4,11 @@ import { normaliseTierId, tierScore, isHelios } from './tiers.js'
 const ID = /^[1-9][0-9]{3,14}$/
 const nonNegInt = v => (v === null ? null : Number.isSafeInteger(v) && v >= 0 ? v : undefined)
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
+const clockOf = ms => new Date(ms).toISOString().slice(11, 16)
 
 
 // One applicant row -> a validated player, or a plain-language error. Shared by file import and the registration form.
-export function normalisePlayer(row, date, where = 'This applicant') {
+export function normalisePlayer(row, date, where = 'This applicant', battle = null) {
   const id = String(row?.id ?? '')
   if (!ID.test(id)) return { error: `${where}: the game ID must be 4–15 digits.` }
   if (typeof row.username !== 'string' || !row.username.trim() || row.username.length > 64) return { error: `${where}: a name is required.` }
@@ -15,11 +16,17 @@ export function normalisePlayer(row, date, where = 'This applicant') {
   if (row.availabilityUTC != null) {
     if (!Array.isArray(row.availabilityUTC)) return { error: `${where}: availability must be a list of time windows.` }
     availability = []
+    const overnight = Boolean(battle) && new Date(battle.end).getUTCDate() !== new Date(battle.start).getUTCDate()
     for (const pair of row.availabilityUTC) {
-      if (!Array.isArray(pair) || !TIME.test(pair[0]) || !TIME.test(pair[1]) || pair[1] <= pair[0]) {
+      if (!Array.isArray(pair) || !TIME.test(pair[0]) || !TIME.test(pair[1])) {
         return { error: `${where}: availability window ${JSON.stringify(pair)} is not a valid UTC start and end.` }
       }
-      availability.push({ start: utcMs(date, pair[0]), end: utcMs(date, pair[1]) })
+      // In an overnight battle, clock times before the battle starts belong to the next day.
+      const dayOf = t => overnight && t < clockOf(battle.start) ? 86400000 : 0
+      const start = utcMs(date, pair[0]) + dayOf(pair[0])
+      const end = utcMs(date, pair[1]) + dayOf(pair[1])
+      if (end <= start) return { error: `${where}: availability window ${JSON.stringify(pair)} is not a valid UTC start and end.` }
+      availability.push({ start, end })
     }
   }
   const meat = nonNegInt(row.meat)
@@ -89,13 +96,14 @@ export function parseApplicantFile(input) {
   if (errors.length) return { ok: false, errors, warnings }
 
   const battle = { start: utcMs(ev.date, ev.battleUTC[0]), end: utcMs(ev.date, ev.battleUTC[1]) }
-  if (!(battle.end > battle.start)) return { ok: false, errors: ['The battle must end after it starts.'], warnings }
+  if (battle.end === battle.start) return { ok: false, errors: ['The battle must end after it starts.'], warnings }
+  if (battle.end < battle.start) battle.end += 86400000 // ends after midnight, on the next day
 
   const seen = new Set()
   const players = []
   input.players.forEach((row, index) => {
     const where = `Applicant ${index + 1}${row?.username ? ` (${row.username})` : ''}`
-    const result = normalisePlayer(row, ev.date, where)
+    const result = normalisePlayer(row, ev.date, where, battle)
     if (result.error) return errors.push(result.error)
     if (seen.has(result.player.id)) return errors.push(`${where}: game ID ${result.player.id} appears more than once.`)
     seen.add(result.player.id)
@@ -116,6 +124,7 @@ export function parseApplicantFile(input) {
       alliances: Array.isArray(ev.alliances) && ev.alliances.length ? ev.alliances.map(String) : ['ARC', 'HOT'],
       targetParticipants: ev.targetParticipants ?? 56, targetLeaders: ev.targetLeaders ?? 6,
       capacityPerAlliance: ev.capacityPerAlliance ?? 60,
+      battleUnconfirmed: ev.battleUnconfirmed === true,
       registrationDeadline: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(ev.registrationDeadlineUTC ?? '') ? Date.parse(`${ev.registrationDeadlineUTC}:00Z`) : null,
     },
   }

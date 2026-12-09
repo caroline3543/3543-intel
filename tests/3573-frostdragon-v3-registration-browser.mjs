@@ -174,34 +174,71 @@ for (const w of [320, 375, 390, 430, 768, 1024, 1440]) {
   check('Low-resource players are flagged', (await page.locator('.f27-flag').count()) > 0)
   await ctx.close()
 }
-{ // Live-site entry: no demo data; battle details; registrations from the Frostdragon draft; file import; resume
+{ // Live-site entry: straight to the overview; editable battle details; draft restore; import under Registration
   const { tmpdir } = await import('node:os'); const { writeFileSync, readFileSync } = await import('node:fs'); const { join } = await import('node:path')
   const good = join(tmpdir(), 'fd-good.json'), bad = join(tmpdir(), 'fd-bad.json')
   writeFileSync(good, readFileSync('roster-site/src/frostdragon/guided/fixtures/applicants-56.json')); writeFileSync(bad, '{"nope":1}')
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const page = await ctx.newPage()
-  await page.goto(`${BASE}/frostdragon-preview.html?live=1`); await page.evaluate(() => localStorage.clear()); await page.reload()
-  await page.waitForSelector('[data-page="live-start"]')
-  check('Live entry uses the planner styling and loads no demo players', (await page.locator('.f27 .f27-title').count()) === 1 && (await page.locator('.f27-home').count()) === 0)
-  await page.click('button:has-text("Open planner")')
-  check('Battle details are required before opening', /battle date/i.test(await page.locator('[role=alert]').innerText()))
-  await page.setInputFiles('input[type=file]', bad); await page.waitForTimeout(200)
-  check('A file that is not an applicant export is refused with a plain message', (await page.locator('[role=alert]').count()) === 1)
-  // Seed registrations in the existing Frostdragon draft, then open from them.
-  await page.evaluate(() => localStorage.setItem('caroline3573:frostdragon:local-draft:v1', JSON.stringify({ version: 1, settings: { primary: 'ARC', support: ['HOT'], signup: '', dispatch: '2026-12-12T12:00', start: '2026-12-13T12:00', end: '2026-12-13T18:00', capacity: '', minimum: '' },
-    candidates: [{ id: '35730001', username: 'Alpha', availability: [{ start: Date.parse('2026-12-13T12:00:00Z'), end: Date.parse('2026-12-13T18:00:00Z') }], norahL5: true, alliance: '', locked: false }, { id: '35730002', username: 'Beta', availability: null, norahL5: false, alliance: '', locked: false }] })))
-  await page.reload(); await page.waitForSelector('[data-page="live-start"]')
-  check('Registrations from the Frostdragon draft are counted', /2 registrations/.test(await page.locator('[aria-label="Battle details"]').innerText()))
-  check('Battle details are prefilled from the draft', (await page.inputValue('input[type=date]')) === '2026-12-13')
-  await page.click('button:has-text("Open planner")'); await page.waitForSelector('.f27-home')
-  check('The planner opens with exactly the registered applicants', Number(await page.locator('.f27-hstats b').first().innerText()) === 2)
-  check('The Overview shows the Registration deadline label', /Registration deadline/.test(await page.locator('.f27-htime').innerText()) || /Battle/.test(await page.locator('.f27-htime').innerText()))
-  await page.reload(); await page.waitForSelector('[data-page="live-start"]')
-  check('The saved plan can be continued after a reload', (await page.locator('button:has-text("Continue the saved plan")').count()) === 1)
-  await page.click('button:has-text("Continue the saved plan")'); await page.waitForSelector('.f27-page')
-  await page.goto(`${BASE}/frostdragon-preview.html?live=1`); await page.waitForSelector('[data-page="live-start"]')
-  await page.once('dialog', d => d.accept()); await page.setInputFiles('input[type=file]', good); await page.waitForSelector('.f27-home')
-  check('A valid applicant file opens the planner', Number(await page.locator('.f27-hstats b').first().innerText()) === 56)
-  await ctx.close()
+  const draft = { version: 1, settings: { primary: 'ARC', support: ['HOT'], signup: '', dispatch: '2026-12-12T12:00', start: '2026-12-13T12:00', end: '2026-12-13T18:00',
+    candidates: [] }, candidates: [{ id: '35730001', username: 'Alpha', availability: [{ start: Date.parse('2026-12-13T12:00:00Z'), end: Date.parse('2026-12-13T18:00:00Z') }], norahL5: true, alliance: '', locked: false }, { id: '35730002', username: 'Beta', availability: null, norahL5: false, alliance: '', locked: false }] }
+  for (const w of [320, 375, 390, 430]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: 844 } }); const page = await ctx.newPage()
+    await page.goto(`${BASE}/frostdragon-preview.html?live=1`); await page.evaluate(d => { localStorage.clear(); localStorage.setItem('caroline3573:frostdragon:local-draft:v1', JSON.stringify(d)) }, draft); await page.reload()
+    await page.waitForSelector('[data-page="home"]')
+    if (w === 390) {
+      check('The card opens the overview directly: no intermediary start page', (await page.locator('[data-page="live-start"]').count()) === 0 && (await page.locator('.f27-hstats').count()) === 1)
+      check('Title is Frostdragon Tyrant with a neutral Beta label and no technical disclaimer', (await page.locator('.f27-hhead h1').innerText()).replace(/\s+/g, ' ') === 'Frostdragon Tyrant Beta' && !/not part of this release/i.test(await page.locator('body').innerText()))
+      check('Registrations from the saved draft are the applicants', Number(await page.locator('.f27-hstats b').first().innerText()) === 2)
+      check('Battle details show the draft date, UTC times and the registration deadline', /13 December/.test(await page.locator('.f27-bcard').innerText()) && /12:00–18:00 UTC/.test(await page.locator('.f27-bcard').innerText()) && /12 Dec · 12:00 UTC/.test(await page.locator('.f27-bcard').innerText()))
+      check('Five stages stay visible; unbuilt ones are not offered as working', (await page.locator('.f27-jbar i').count()) === 5)
+      check('Strategy is the first step', /Define your battle strategy/.test(await page.locator('.f27-jcurrent').innerText()))
+      // validation
+      await page.click('.f27-bedit'); await page.fill('input[type=date] >> nth=0', '2026-12-20')
+      await page.fill('.f27-bform input >> nth=1', '25:00'); await page.click('.f27-bsave')
+      check('An invalid time is refused with a message and nothing is saved', /24-hour UTC/.test(await page.locator('.f27-bform').innerText()) && (await page.locator('.f27-bform').count()) === 1 && JSON.parse(await page.evaluate(() => localStorage.getItem('frostdragon-v27:plan:live')) || '{}')?.event?.date !== '2026-12-20')
+      await page.fill('.f27-bform input >> nth=1', '22:00'); await page.fill('.f27-bform input >> nth=2', '02:00')
+      check('An end before the start is shown as ending the next day', /ends the next day/.test(await page.locator('.f27-bnote').innerText()))
+      await page.fill('.f27-bform input >> nth=3', '2026-12-25'); await page.fill('.f27-bform input >> nth=4', '10:00'); await page.click('.f27-bsave')
+      check('A deadline after the start is refused', /before the battle starts/.test(await page.locator('.f27-bform').innerText()))
+      await page.fill('.f27-bform input >> nth=3', '2026-12-19'); await page.fill('.f27-bform input >> nth=4', '20:00'); await page.click('.f27-bsave')
+      const txt = await page.locator('.f27-bcard').innerText()
+      check('Saved: new date, overnight times and deadline appear in Battle details', /20 December/.test(txt) && /22:00–02:00 UTC \(\+1 day\)/.test(txt) && /19 Dec · 20:00 UTC/.test(txt), txt.replace(/\n/g, ' | '))
+      await page.waitForTimeout(600); await page.reload(); await page.waitForSelector('[data-page="home"]')
+      check('The edited details and the plan are restored after a reload (saved draft)', /22:00–02:00 UTC/.test(await page.locator('.f27-bcard').innerText()) && Number(await page.locator('.f27-hstats b').first().innerText()) === 2)
+      // import now lives in Registration -> Add applicants -> Import file
+      check('The Overview has no import control', (await page.locator('input[type=file]').count()) === 0)
+      await page.click('.f27-jrow:has-text("Registration")'); await page.waitForSelector('button:has-text("Add applicants")')
+      await page.click('button:has-text("Add applicants")'); await page.waitForSelector('[aria-label="Add applicants"]')
+      check('Registration stage -> Add applicants opens the applicant panel', (await page.locator('[aria-label="Add applicants"]').count()) === 1)
+      check('There is no standalone Import button', (await page.locator('button:has-text("Import applicants (JSON)")').count()) === 0)
+      check('Add applicants offers Import file', (await page.locator('.f27-addopt:has-text("Import file")').count()) === 1)
+      await page.setInputFiles('input[type=file]', bad); await page.waitForTimeout(250)
+      check('A file that is not an applicant export is refused and changes nothing', /cannot be imported/.test(await page.locator('[aria-label="Import preview"]').innerText()))
+      await page.setInputFiles('input[type=file]', good); await page.waitForSelector('[aria-label="Import preview"] button:has-text("Apply import")')
+      await page.click('button:has-text("Apply import")'); await page.waitForTimeout(250)
+      check('A valid file previews, then adds its applicants', (await page.locator('.f27-list .f27-row').count()) > 2)
+    }
+    const over = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: document.documentElement.clientWidth }))
+    check(`No horizontal overflow at ${w}px`, over.sw <= over.w, JSON.stringify(over))
+    await ctx.close()
+  }
+  { // battle details form at every width
+    for (const w of [320, 375, 390, 430]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: 844 } }); const page = await ctx.newPage()
+      await page.goto(`${BASE}/frostdragon-preview.html?live=1`); await page.evaluate(d => { localStorage.clear(); localStorage.setItem('caroline3573:frostdragon:local-draft:v1', JSON.stringify(d)) }, draft); await page.reload()
+      await page.click('.f27-bedit'); await page.waitForSelector('.f27-bform')
+      const r = await page.evaluate(() => { const card = document.querySelector('.f27-bcard').getBoundingClientRect(); const bad = [...document.querySelectorAll('.f27-bform input,.f27-bform button')].filter(e => { const b = e.getBoundingClientRect(); return b.right > card.right + 0.5 || b.left < card.left - 0.5 || b.height < 44 }).length
+        const els = [...document.querySelectorAll('.f27-bform input')].map(e => e.getBoundingClientRect()); let overlap = 0; for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) { const a = els[i], b = els[j]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) overlap++ }
+        return { bad, overlap, sw: document.documentElement.scrollWidth, w: document.documentElement.clientWidth } })
+      check(`Battle details form fits at ${w}px: inside the card, 44px targets, no overlap, no overflow`, r.bad === 0 && r.overlap === 0 && r.sw <= r.w, JSON.stringify(r))
+      await ctx.close()
+    }
+  }
+  { // an empty draft opens with an unconfirmed placeholder date, never a fake confirmed one
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const page = await ctx.newPage()
+    await page.goto(`${BASE}/frostdragon-preview.html?live=1`); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForSelector('[data-page="home"]')
+    check('No draft: the date is marked not confirmed and applicants are zero', /Date not confirmed/.test(await page.locator('.f27-bcard').innerText()) && Number(await page.locator('.f27-hstats b').first().innerText()) === 0)
+    await ctx.close()
+  }
 }
 console.log(`\n${pass}/${pass + fail} passed; page errors: ${errors.length}`, errors.slice(0, 3))
 await browser.close(); process.exit(fail || errors.length ? 1 : 0)

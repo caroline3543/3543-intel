@@ -29,7 +29,7 @@ function Form({ plan, initial, editing, onSave, onCancel }) {
       norahL5: fromTri(f.norah), voice: fromTri(f.voice), meat: num(f.meat), wood: num(f.wood),
       availabilityUTC: f.timesKnown ? f.windows.map(w => [w.from, w.to]) : null, languages: f.languages.split(',').map(s => s.trim()).filter(Boolean),
       preferredTeammateId: f.preferred.trim() || null, attendancePercent: editing ? plan.players.find(p => p.id === f.id)?.attendancePercent ?? null : null }
-    const result = normalisePlayer(row, plan.event.date)
+    const result = normalisePlayer(row, plan.event.date, undefined, plan.event.battle)
     if (result.error) return setError(result.error.replace('This applicant: ', ''))
     if (editing) result.player.furnaceLevel = plan.players.find(p => p.id === f.id)?.furnaceLevel
     if (onSave(result.player)) setError('')
@@ -68,11 +68,12 @@ function Form({ plan, initial, editing, onSave, onCancel }) {
 }
 
 export function Registration() {
-  const { plan, act, say, scores, mode, open, reading, setReading, derived } = usePlan()
+  const { plan, act, say, scores, mode, open, reading, setReading, derived, intent } = usePlan()
   const [form, setForm] = useState(null)
   const [query, setQuery] = useState('')
   const [onlyGaps, setOnlyGaps] = useState(false)
   const [importPreview, setImportPreview] = useState(null)
+  const [adding, setAdding] = useState(intent === 'add')
   const file = useRef(null)
   const e = plan.event
   const visible = useMemo(() => plan.players.filter(p => (!query || (p.username + ' ' + p.id).toLowerCase().includes(query.toLowerCase())) && (!onlyGaps || missingDetails(p).length)), [plan.players, query, onlyGaps])
@@ -84,6 +85,7 @@ export function Registration() {
   const onFile = async ev => {
     const f = ev.target.files?.[0]; ev.target.value = ''
     if (!f) return
+    setAdding(false)
     try {
       if (f.size > 2 * 1024 * 1024) throw new Error('Choose a file under 2 MB.')
       const parsed = parseApplicantFile(JSON.parse(await f.text()))
@@ -94,10 +96,15 @@ export function Registration() {
     } catch (error) { setImportPreview({ errors: [error instanceof SyntaxError ? 'That file is not valid JSON.' : error.message] }) }
   }
   return <Page id="registration" mode={mode} onOverview={() => open('home')} reading={reading} onReading={setReading}
-    primary={<button type="button" className="f27-btn f27-primary" onClick={() => setForm({ editing: false, initial: blank(plan) })}>Add an applicant</button>}
-    secondary={<><button type="button" className="f27-btn" onClick={download}>Export applicants (JSON)</button><button type="button" className="f27-btn" onClick={() => file.current?.click()}>Import applicants (JSON)</button><input ref={file} type="file" accept=".json,application/json" hidden onChange={onFile} aria-label="Choose an applicants file"/></>}>
+    primary={<button type="button" className="f27-btn f27-primary" aria-expanded={adding} onClick={() => setAdding(a => !a)}>Add applicants</button>}
+    secondary={<><button type="button" className="f27-btn" onClick={download}>Export applicants (JSON)</button><input ref={file} type="file" accept=".json,application/json" hidden onChange={onFile} aria-label="Choose an applicants file"/></>}>
+    {adding && <section className="f27-card f27-addpanel" aria-label="Add applicants"><h3>Add applicants</h3>
+      <div className="f27-addopts">
+        <button type="button" className="f27-addopt" onClick={() => { setAdding(false); setImportPreview(null); setForm({ editing: false, initial: blank(plan) }) }}><b>Enter an applicant</b><span>Add one person by hand.</span></button>
+        <button type="button" className="f27-addopt" onClick={() => file.current?.click()}><b>Import file</b><span>Choose an applicant file (.json). You see a preview before anything changes.</span></button>
+      </div></section>}
     <section className="f27-card"><div className="f27-stats"><div><b>{plan.players.length}</b><small>Applicants</small></div><div><b>{gaps}</b><small>With missing details</small></div><div><b>{plan.players.filter(p => p.availability == null).length}</b><small>Times not confirmed</small></div></div>
-      <p><small>Public sign-up links need the shared service, which this isolated preview does not have. Add applicants here or import a file. Nothing leaves your browser.</small></p></section>
+      <p><small>Public sign-up links need the shared service, which this isolated preview does not have. Use Add applicants to enter someone or import a file. Nothing leaves your browser.</small></p></section>
     {importPreview && <section className="f27-card" role="region" aria-label="Import preview">
       {importPreview.errors ? <><h3>This file cannot be imported</h3><ul style={{ paddingLeft: 18 }}>{importPreview.errors.slice(0, 6).map(m => <li key={m} className="f27-error">{m}</li>)}</ul><p><small>Nothing was changed.</small></p></>
         : <><h3>Import {importPreview.name}</h3><p>{importPreview.added.length} new · {importPreview.changed.length} changed · {importPreview.conflicts.length} blocked by locks</p>

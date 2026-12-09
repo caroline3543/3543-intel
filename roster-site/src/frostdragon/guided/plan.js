@@ -1,3 +1,4 @@
+import { validateBattleDetails } from './battleDetails.js'
 import { DEFAULT_WEIGHTS, DEFAULT_HEALING_TARGETS, normaliseWeights, validateHealingTargets } from './scoring.js'
 import { sumTierPower, isHelios } from './tiers.js'
 
@@ -29,12 +30,14 @@ export function createPlan(parsed, datasetKey) {
       capacity: CAPACITY_PER_ALLIANCE, allianceOptions: padAllianceOptions(e.alliances), targetParticipants: e.targetParticipants, targetLeaders: e.targetLeaders,
       minNorah: Math.min(e.targetParticipants, 3 * Math.max(1, e.targetLeaders)), norahPerRally: 3,
       joinersPerTeam: 0, supportMinimum: 0,
+      registrationDeadline: e.registrationDeadline ?? null, battleUnconfirmed: e.battleUnconfirmed === true,
       deadlines: { signup: e.battle.start - 6 * 86400000, dispatch: e.registrationDeadline ?? e.battle.start - 86400000, battle: e.battle.start },
     },
     players: parsed.players,
     weights: { ...DEFAULT_WEIGHTS }, healingTargets: { ...DEFAULT_HEALING_TARGETS }, strategy: 'primary',
     selection: { participants: [], waitlist: [], reasons: {}, approved: false, kept: [], excluded: [] },
-    objectives: DEFAULT_OBJECTIVES.map(o => ({ ...o })),
+    // The live plan starts with nothing chosen so Battle strategy is a real first step; the demo keeps its starting set.
+    objectives: datasetKey === 'live' ? [] : DEFAULT_OBJECTIVES.map(o => ({ ...o })),
     spireTargets: {},     // spire objectiveId -> target alliance (who the spire buff is for)
     locations: { map: {}, evidence: '' }, // optional verified compass positions; never defaulted
     inactive: {},         // objectiveId -> { cfg, teams } archived when an objective is switched off
@@ -129,6 +132,23 @@ export const actions = {
     if (new Set(e.alliances).size !== e.alliances.length || e.alliances.length < 1) fail('List each participating alliance once.')
     next.event = e
     return bumpAfter(next, 'Event settings changed')
+  },
+  // Battle date, UTC times and registration deadline. Moving the date keeps every clock time the same, so applicant
+  // availability and leader handovers move with the battle instead of silently falling outside it.
+  setBattleDetails(plan, input) {
+    assertEditable(plan)
+    const check = validateBattleDetails(input)
+    if (!check.ok) fail(Object.values(check.errors)[0])
+    const { date, battle, registrationDeadline } = check.value
+    const next = clone(plan)
+    const shift = Date.parse(`${date}T00:00:00Z`) - Date.parse(`${plan.event.date}T00:00:00Z`)
+    if (shift) {
+      for (const p of next.players) if (p.availability) p.availability = p.availability.map(w => ({ start: w.start + shift, end: w.end + shift }))
+      for (const slot of Object.values(next.leaders)) slot.handovers = slot.handovers.map(h => ({ ...h, from: h.from + shift, to: h.to + shift }))
+    }
+    next.event = { ...next.event, date, battle, registrationDeadline, battleUnconfirmed: false,
+      deadlines: { signup: battle.start - 6 * 86400000, dispatch: registrationDeadline ?? battle.start - 86400000, battle: battle.start } }
+    return bumpAfter(next, 'Battle details changed')
   },
   setWeights(plan, weights, healingTargets = plan.healingTargets) {
     assertEditable(plan)

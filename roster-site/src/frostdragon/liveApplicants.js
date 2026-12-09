@@ -28,12 +28,14 @@ export function applicantRow(candidate, player, battle) {
 }
 
 // battle: { date: 'YYYY-MM-DD', start: 'HH:MM', end: 'HH:MM' } in UTC. registrationDeadline: 'YYYY-MM-DDTHH:MM' UTC or ''.
-export function buildApplicantFile({ battle, registrationDeadline = '', alliances, candidates = [], players = [] }) {
-  const startMs = Date.parse(`${battle.date}T${battle.start}:00Z`), endMs = Date.parse(`${battle.date}T${battle.end}:00Z`)
+export function buildApplicantFile({ battle, registrationDeadline = '', alliances, candidates = [], players = [], unconfirmed = false }) {
+  const startMs = Date.parse(`${battle.date}T${battle.start}:00Z`)
+  let endMs = Date.parse(`${battle.date}T${battle.end}:00Z`)
+  if (endMs < startMs) endMs += 86400000 // overnight battle
   const byFid = new Map(players.filter(p => p.fid).map(p => [String(p.fid), p]))
   return {
     schemaVersion: 1, synthetic: false,
-    event: { date: battle.date, battleUTC: [battle.start, battle.end], alliances, ...(registrationDeadline ? { registrationDeadlineUTC: registrationDeadline } : {}) },
+    event: { date: battle.date, battleUTC: [battle.start, battle.end], alliances, ...(unconfirmed ? { battleUnconfirmed: true } : {}), ...(registrationDeadline ? { registrationDeadlineUTC: registrationDeadline } : {}) },
     players: candidates.map(c => applicantRow(c, byFid.get(String(c.id)), { start: startMs, end: endMs })),
   }
 }

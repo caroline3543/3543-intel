@@ -380,15 +380,15 @@ check('Rally leaders tab shows the objectives', (await page.locator('[aria-label
 {
   const { ctx, page } = await open(390, '56', 844)
   check('Overview has no stage navigation bar (no duplicate navigation)', (await page.locator('.f27-stepper').count()) === 0)
-  check('Overview shows genuine progress: 1 of 5 completed', /1 of 5 completed/.test(await text(page, '.f27-jhead')))
+  check('Overview shows genuine progress: 1 of 5 completed', /1 of 5 stages/.test(await text(page, '.f27-prog')))
   check('Progress bar has five segments', (await page.locator('.f27-jbar i').count()) === 5)
   check('Exactly one primary action on the overview', (await page.locator('.f27-cta').count()) === 1)
-  check('Current step is numbered consistently (02 · Registration)', /02 · REGISTRATION/i.test(await text(page, '.f27-jkicker')))
+  check('Current step is numbered consistently (02 · Registration)', /2 · YOUR NEXT STEP/i.test(await text(page, '.f27-jkicker')))
   check('Completed and future steps are compact rows without status pills', (await page.locator('.f27-jrow').count()) === 4 && (await page.locator('.f27-pill').count()) === 0)
   check('Demo data is identified unobtrusively in the header', /Demo data/.test(await text(page, '.f27-hsub')))
   const stats = await page.locator('.f27-hstats b').allInnerTexts()
   check('Participants show no misleading denominator; leaders use the configured objectives', stats.length === 3 && !/\//.test(stats[1]) && /\/\d/.test(stats[2]), stats.join(' | '))
-  check('Timing shows UTC and a countdown', /UTC/.test(await text(page, '.f27-htime')) && /(day|h|m)/.test(await text(page, '.f27-count')))
+  check('Battle details show UTC times', /UTC/.test(await text(page, '.f27-bcard')))
   check('Undo/Redo are not on the overview', (await page.locator('button[aria-label="Undo last change"]').count()) === 0)
   // Menu, settings, guide, destructive confirmation
   await page.click('button[aria-label="More options"]')

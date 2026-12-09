@@ -351,6 +351,7 @@ export function Selection({ stage }) {
     <section aria-label="Applicants" className="f27-sec f27-list" ref={topRef}>
       <div className="f27-sechead"><h3>Applicants</h3>
         <span className="f27-undopair"><button type="button" className="f27-pillbtn f27-undo2" disabled={!canUndo} onClick={undo}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -3)" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg> Undo</button><button type="button" className="f27-iconbtn" disabled={!canRedo} onClick={redo} aria-label="Redo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0 0 12" transform="translate(0 -3)" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg></button></span></div>
+      <button type="button" className="f27-btn f27-addlink" onClick={() => open('registration', 'add')}>Add applicants</button>
       <div className="f27-tabs" role="group" aria-label="Show applicants">
         {[['all', 'All'], ['shortlisted', 'Shortlisted'], ['waitlisted', 'Waitlisted'], ['rejected', 'Rejected']].map(([k, label]) => <button key={k} type="button" aria-pressed={nav === k} onClick={() => setNav(k)}>{label} {counts[k]}</button>)}
       </div>

@@ -471,7 +471,7 @@
       "detail": "56 | 0 | 0/4"
     },
     {
-      "name": "Timing shows UTC and a countdown",
+      "name": "Battle details show UTC times",
       "ok": true,
       "detail": ""
     },
