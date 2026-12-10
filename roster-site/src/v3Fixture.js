@@ -78,3 +78,39 @@ export function v3Workspace(now = Date.now()) {
   }
   return {players, events:[], customRoles:[], settings:{stateId:'3573'}, foundry:{eventCycles:cycles, eventPlans, eventArchives}};
 }
+
+// V3.1 scenario: battles that finished on 28 and 29 November with unresolved attendance, so the same data
+// shows every clearance state as the viewing time moves. Synthetic only.
+export function v31Workspace({upcoming = false} = {}) {
+  const players = v3Players();
+  const NOV = Date.parse('2026-11-28T14:00:00Z');
+  const cycles = {
+    'cycle:canyon:nov28':{id:'cycle:canyon:nov28', kind:'canyon', date:'2026-11-28', ordinal:1},
+    'cycle:canyon:nov29':{id:'cycle:canyon:nov29', kind:'canyon', date:'2026-11-29', ordinal:1},
+    'cycle:foundry:nov28':{id:'cycle:foundry:nov28', kind:'foundry', date:'2026-11-28', ordinal:1},
+    ...(upcoming ? {'cycle:canyon:dec12':{id:'cycle:canyon:dec12', kind:'canyon', date:'2026-12-12', ordinal:1}} : {}),
+  };
+  const rows = [
+    {kind:'canyon', alliance:'BAD', legion:1, occ:'nov28', cycleId:'cycle:canyon:nov28', date:'2026-11-28', time:'14:00', combatants:24, pending:6},
+    {kind:'canyon', alliance:'BAD', legion:2, occ:'nov29', cycleId:'cycle:canyon:nov29', date:'2026-11-29', time:'14:00', combatants:16, pending:4, from:28},
+    {kind:'canyon', alliance:'HOT', legion:1, occ:'nov28', cycleId:'cycle:canyon:nov28', date:'2026-11-28', time:'14:00', combatants:30, pending:0},
+    {kind:'foundry', alliance:'ARC', legion:1, occ:'nov28', cycleId:'cycle:foundry:nov28', date:'2026-11-28', time:'20:00', combatants:30, pending:3},
+  ];
+  const eventPlans = {};
+  for (const row of rows) {
+    const built = plan({...row, subs:0});
+    eventPlans[built.key] = built.plan;
+    const startAt = iso(Date.parse(row.date + 'T' + row.time + ':00Z'));
+    Object.keys(built.plan.registrations).forEach((id, index) => {
+      const player = players.find(candidate => candidate.id === id);
+      const result = index < row.pending ? '' : index % 9 === 0 ? 'no-show' : 'attended';
+      player.plannerAttendance = {...player.plannerAttendance, [built.occurrenceId]:{kind:row.kind, alliance:row.alliance, legion:row.legion, role:'join', startAt, result,
+        ...(result ? {markedAt:iso(Date.parse(startAt) + 2 * 3_600_000)} : {})}};
+    });
+  }
+  if (upcoming) {
+    const built = plan({kind:'canyon', alliance:'HOT', legion:2, occ:'dec12', cycleId:'cycle:canyon:dec12', date:'2026-12-12', time:'14:00', combatants:18, teamed:false, from:40});
+    eventPlans[built.key] = built.plan;
+  }
+  return {players, events:[], customRoles:[], settings:{stateId:'3573'}, foundry:{eventCycles:cycles, eventPlans, eventArchives:{}}};
+}

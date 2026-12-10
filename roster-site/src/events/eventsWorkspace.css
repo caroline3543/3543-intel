@@ -21,7 +21,9 @@
 .ev3-toolbar h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--command-muted);font-weight:600}
 .command-centre .ev3-filter{background:none;border:0;color:var(--command-gold);font-weight:650;font-size:13px;display:flex;align-items:center;gap:4px;padding:0 4px}
 .ev3-card{background:var(--command-card);border-radius:14px;padding:12px;display:grid;gap:12px;min-width:0}
+.ev3-card-head{display:flex;align-items:center;gap:10px}
 .ev3-card-head h3{font-size:18px}
+.ev3-card-head .events-icon{width:34px;height:34px;color:#b4d8f7;background:var(--command-button);border-radius:11px}
 .ev3-card-title{display:grid;gap:2px}
 .ev3-card-title small{font-size:12px}
 .ev3-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -50,8 +52,8 @@
 .ev3-chevron{color:var(--command-muted);display:grid}
 .ev3-between{display:grid;gap:2px;font-size:14px}
 .ev3-between p:last-child{color:var(--command-muted)}
-.command-centre .ev3-start{display:flex;align-items:center;justify-content:center;gap:8px;background:none;border:0;color:var(--command-gold);font-weight:650;font-size:14px;justify-self:start;padding:0 4px}
-.command-centre .ev3-start[data-prominent=true]{background:var(--command-gold);color:#0f1726;justify-self:stretch;border-radius:10px}
+.command-centre .ev3-start,.command-centre .ev3-start[data-prominent=true]{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;background:#1b3248;border:1px solid #3b5b78;border-radius:12px;color:var(--command-gold);font-weight:650;font-size:14px;padding:0 14px}
+.command-centre .ev3-start:focus-visible{outline:2px solid var(--command-gold);outline-offset:2px}
 .command-centre .ev3-previous{display:flex;align-items:center;gap:8px;background:none;border:0;border-top:1px solid #283b4e;border-radius:0;color:var(--command-text);width:100%;padding:0;font-size:14px}
 .ev3-previous span{flex:1;text-align:left}
 .ev3-history{display:grid;gap:2px;border-top:1px solid #283b4e;padding-top:8px}
@@ -73,3 +75,14 @@
 .cal-row time{font-variant-numeric:tabular-nums}.cal-chevron{color:#F5AC36}
 .ev3-group-head[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
 .command-centre > .command-segments button,.command-segments button{font-weight:500}
+
+.ev3-outstanding{display:grid;gap:2px;border-top:1px solid #283b4e;padding-top:4px}
+.command-centre .ev3-outstanding-head{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;background:none;border:0;color:var(--command-text);text-align:left;padding:0}
+.ev3-outstanding-head > svg:first-child{color:var(--command-muted);flex:none}
+.ev3-outstanding-text{display:grid;gap:1px;flex:1;min-width:0}.ev3-outstanding-text strong{font-size:14px}.ev3-outstanding-text small{font-size:12px;color:var(--command-muted)}
+.ev3-outstanding-head[aria-expanded=true] > svg:last-child{transform:rotate(180deg)}
+.ev3-outstanding [hidden]{display:none}
+.ev3-card-title small{color:var(--command-muted)}
+.events-card-title{display:grid;gap:2px;align-items:start}
+.events-card-title small{white-space:normal}
+.events-card-title .events-beta{margin-left:8px}

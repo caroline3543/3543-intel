@@ -7,6 +7,8 @@ import {StartCycleSheet} from './StartCycleSheet.jsx';
 import {AllianceSelector} from './AllianceSelector.jsx';
 import {EventKindCard} from './EventsOverview.jsx';
 import {eventsOverview,overviewAlliances} from '../../../src/services/eventOverview.js';
+import {isPreviousEvent,nextVisibilityChange} from '../../../src/services/eventVisibility.js';
+import {trustedNow} from '../serverClock.js';
 import {DEVICE_SCOPE,readEventContext,readEventPrefs,resolveAlliance,saveEventContext,saveEventPrefs,shouldShowAllianceHint} from '../../../src/services/eventPreferences.js';
 import './eventCommandCentre.css';
 import './eventsWorkspace.css';
@@ -30,7 +32,7 @@ function Chevron({down=false}) {
 }
 
 function PreviousEvents({card,events,now,onBack,onReport}) {
-  const rows = events.filter(event => event.kind === card.id && event.lifecycle === 'archived' && Number.isFinite(event.start) && event.start <= now);
+  const rows = events.filter(event => event.kind === card.id && isPreviousEvent(event,now));
   return <section className="events-stack" aria-label={card.label+' previous events'}>
     <button type="button" className="events-secondary" onClick={onBack}>‹ Back to Events</button>
     <h3>{card.label} · Previous events</h3>
@@ -135,12 +137,20 @@ export function EventCommandCentre({workspace, players = workspace.players || []
   const [archiveError,setArchiveError] = useState('');
   const [details,setDetails] = useState(null);
   const [selected,setSelected] = useState(null);
-  const [now,setNow] = useState(Date.now);
+  const [now,setNow] = useState(trustedNow);
   // The organiser identity can arrive after first paint; read that organiser's own preferences when it does.
   useEffect(() => { setPrefs(readEventPrefs(storage,scope)); setContext(readEventContext(session,scope)); },[scope,storage,session]);
+  // Dashboard visibility is derived from the clock, so re-evaluate whenever the app could have been away
+  // (open, foreground, back online) and at the exact moment the next planner crosses a deadline.
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()),30000);
-    return () => clearInterval(timer);
+    const refresh = () => setNow(trustedNow());
+    const visible = () => { if (document.visibilityState !== 'hidden') refresh(); };
+    const timer = setInterval(refresh,30000);
+    document.addEventListener('visibilitychange',visible);
+    window.addEventListener('focus',refresh);
+    window.addEventListener('online',refresh);
+    window.addEventListener('pageshow',refresh);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange',visible); window.removeEventListener('focus',refresh); window.removeEventListener('online',refresh); window.removeEventListener('pageshow',refresh); };
   },[]);
   const updateContext = patch => setContext(previous => { const next = {...previous,...patch}; saveEventContext(session,scope,next); return next; });
   const available = useMemo(() => overviewAlliances(workspace),[workspace]);
@@ -156,6 +166,12 @@ export function EventCommandCentre({workspace, players = workspace.players || []
   const dismissHint = () => setPrefs(saveEventPrefs(storage,scope,{hintDismissed:true}).prefs);
   const events = useMemo(() => indexLeadershipEvents(workspace,now),[workspace,now]);
   const overview = useMemo(() => eventsOverview(workspace,{alliance,now}),[workspace,alliance,now]);
+  const nextChange = useMemo(() => nextVisibilityChange(overview.flatMap(row => [...row.historicalTasks,...row.slots.map(slot => slot.followUp).filter(Boolean)]),now),[overview,now]);
+  useEffect(() => {
+    if (nextChange === null) return undefined;
+    const timer = setTimeout(() => setNow(trustedNow()),Math.min(Math.max(nextChange - trustedNow() + 50,50),2 ** 31 - 1));
+    return () => clearTimeout(timer);
+  },[nextChange]);
   const filtered = events.filter(event => !alliance || event.alliance === alliance);
   const upcoming = filtered.filter(event => event.current && event.start > now).sort((a,b) => a.start-b.start);
   const closeDetails = () => {setDetails(null);setSelected(null);};
@@ -215,10 +231,10 @@ export function EventCommandCentre({workspace, players = workspace.players || []
               <Chevron/>
             </div>
           </article>}
-          <div className="ev3-cards">{overview.map(row => <EventKindCard key={row.kind} row={row} alliance={alliance} attentionOnly={attention}
+          <div className="ev3-cards">{overview.map(row => <EventKindCard key={row.kind} row={row} alliance={alliance} attentionOnly={attention} now={now}
             expanded={expanded} onToggleAlliance={key => updateContext({expanded:{...expanded,[key]:!expanded[key]}})}
             onOpen={(slot,view) => openSlot(row.kind,slot,view)} onStartCycle={setStarting} onPrevious={setPreviousKind}
-            previousCount={filtered.filter(event => event.kind === row.kind && event.lifecycle === 'archived' && Number.isFinite(event.start) && event.start <= now).length}
+            previousCount={filtered.filter(event => event.kind === row.kind && isPreviousEvent(event,now)).length}
             onHistoricalTask={openHistorical}/>)}</div>
           {!attention && eventCards.filter(card => !EVENT_NAMES[card.id]).map(({available,...card}) => <article key={card.id} className="command-card events-card" aria-label={card.label}>
             <div className="events-card-heading events-playable">

@@ -1,4 +1,6 @@
+import {useId,useState} from 'react';
 import {EVENT_LIMITS,EVENT_NAMES} from '../../../src/services/eventPlanner.js';
+import {remainingLabel} from '../../../src/services/eventVisibility.js';
 import {allianceSummary} from '../../../src/services/eventOverview.js';
 import {utcTime} from './eventPresentation.js';
 
@@ -7,6 +9,14 @@ function Chevron({down=false}) {
 }
 const Plus = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>;
 const History = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l3 2"/></svg>;
+
+const plural = (count, one, many = one + 's') => count + ' ' + (count === 1 ? one : many);
+const ICON_PATHS = {
+  canyon:'m3 20 6-15 4 7 4-5 5 13H3Z',
+  foundry:'M3 21V11l6-4v5l6-4v5l6-4v12H3Zm4-4h2m3 0h2m3 0h2M4 9V3h3v4',
+};
+const KindIcon = ({kind}) => <span className="events-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={ICON_PATHS[kind]}/></svg></span>;
+const ClipboardCheck = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2m1 11 2 2 4-4"/></svg>;
 
 export const STATE_LABELS = {ready:'Ready', planning:'Planning', 'not-started':'Not started', completed:'Completed'};
 const PHASE_LABELS = {'battle-completed':'Battle completed', 'attendance-pending':'Attendance pending', completed:'Completed'};
@@ -51,12 +61,14 @@ function Counts({summary}) {
 
 const dateLabel = cycle => cycle?.date ? new Date(cycle.date + 'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}) : 'Unscheduled';
 
-export function EventKindCard({row, alliance, attentionOnly, expanded, onToggleAlliance, onOpen, onStartCycle, onPrevious, previousCount, onHistoricalTask}) {
+export function EventKindCard({row, alliance, attentionOnly, expanded, now = Date.now(), onToggleAlliance, onOpen, onStartCycle, onPrevious, previousCount, onHistoricalTask}) {
   const {kind, current, byAlliance, summary, historicalTasks, attention} = row;
   const label = EVENT_NAMES[kind];
+  // The heading and the selector already say which event and alliance this is, so an idle card says one thing.
   const header = <header className="ev3-card-head">
+    <KindIcon kind={kind}/>
     <span className="ev3-card-title"><h3>{label}</h3>
-      <small>{alliance || 'All alliances'} · {current ? dateLabel(current) : 'No active event'}</small></span>
+      <small>{current ? (alliance || 'All alliances') + ' · ' + dateLabel(current) : 'No active event'}</small></span>
   </header>;
 
   if (attentionOnly) {
@@ -64,7 +76,7 @@ export function EventKindCard({row, alliance, attentionOnly, expanded, onToggleA
     return <article className="ev3-card" aria-label={label + ' needs attention'}>
       {header}
       <div className="ev3-rows">{attention.map(slot => <LegionRow key={slot.alliance + slot.legion} slot={slot} showAlliance={!alliance} onOpen={onOpen}/>)}</div>
-      <HistoricalTasks tasks={historicalTasks} onOpen={onHistoricalTask}/>
+      <AttendanceSummary tasks={historicalTasks} now={now} onOpen={onHistoricalTask}/>
     </article>;
   }
 
@@ -87,25 +99,33 @@ export function EventKindCard({row, alliance, attentionOnly, expanded, onToggleA
               {open && <div className="ev3-rows">{slots.map(slot => <LegionRow key={slot.legion} slot={slot} onOpen={onOpen}/>)}</div>}
             </div>;
           })}</div>}
-    </> : <div className="ev3-between">
-      <p><strong>No active event</strong></p>
-      <p>Ready for your next battle.</p>
-    </div>}
+    </> : null}
     <button type="button" className="ev3-start" data-prominent={current ? undefined : 'true'} onClick={() => onStartCycle(kind)}><Plus/><span>Start next event cycle</span></button>
-    <HistoricalTasks tasks={historicalTasks} onOpen={onHistoricalTask}/>
+    <AttendanceSummary tasks={historicalTasks} now={now} onOpen={onHistoricalTask}/>
     <button type="button" className="ev3-previous" onClick={() => onPrevious(kind)}><History/><span>Previous events</span>
       {previousCount > 0 && <small>{previousCount}</small>}<Chevron/></button>
   </article>;
 }
 
-function HistoricalTasks({tasks, onOpen}) {
+const shortDate = ms => new Date(ms).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+
+// One compact, collapsed line per event kind. Expanding lists only the planners still inside their own
+// 168 h follow-up window; the headline never claims a shared deadline when the deadlines differ.
+function AttendanceSummary({tasks, now, onOpen}) {
+  const [open, setOpen] = useState(false);
+  const panel = useId();
   if (!tasks.length) return null;
-  return <section className="ev3-history" aria-label="Unfinished attendance from previous events">
-    <h4>Previous event · attendance still open</h4>
-    {tasks.map(task => <button key={task.occurrenceId} type="button" className="ev3-legion" data-state="attention" onClick={() => onOpen(task)}>
+  return <section className="ev3-outstanding" aria-label="Attendance outstanding">
+    <button type="button" className="ev3-outstanding-head" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(value => !value)}>
+      <ClipboardCheck/>
+      <span className="ev3-outstanding-text"><strong>Attendance outstanding</strong>
+        <small>{plural(tasks.length, 'legion')} · {remainingLabel(tasks, now)}</small></span>
+      <Chevron down/>
+    </button>
+    <div id={panel} className="ev3-rows" hidden={!open}>{tasks.map(task => <button key={task.occurrenceId + task.legion} type="button" className="ev3-legion" onClick={() => onOpen(task)}>
       <span className="ev3-legion-main"><strong>{task.alliance} · Legion {task.legion}</strong>
-        <small>{EVENT_NAMES[task.kind]} · {dateLabel({date:task.cycleDate})}</small><small className="ev3-issue">{task.issues[0].label}</small></span>
-      <span className="ev3-chip" data-state="attention">Historical</span><span className="ev3-chevron"><Chevron/></span>
-    </button>)}
+        <small>{shortDate(task.start)} · {plural(task.pending, 'combatant')} pending · clears {shortDate(task.clearsAt)}</small></span>
+      <span className="ev3-chevron"><Chevron/></span>
+    </button>)}</div>
   </section>;
 }

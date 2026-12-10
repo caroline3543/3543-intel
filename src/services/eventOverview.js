@@ -11,12 +11,13 @@
 //
 // Planning readiness and attendance completion are separate: one legion can be completed while another
 // still needs preparation or attendance review.
-import {attendanceOpen, eventAssignments, plannerSlot} from './eventPlanner.js';
+import {eventAssignments, plannerSlot} from './eventPlanner.js';
 import {combatantAttendance} from './attendanceHistory.js';
 import {indexLeadershipEvents} from './eventLeadership.js';
 import {eventLifecycle, planHasContent, planStart} from './eventLifecycle.js';
 import {planCycleKey, storedCycles, validCycleDate} from './eventCycles.js';
 import {state3573AllianceTags} from './state3573Alliances.js';
+import {followUpVisibility} from './eventVisibility.js';
 
 export const PLANNED_KINDS = Object.freeze(['canyon', 'foundry']);
 export const LEGIONS = Object.freeze([1, 2]);
@@ -45,9 +46,12 @@ export function slotReadiness(workspace, {kind, alliance, legion}, now = Date.no
   if (stage === 'completed') {
     const records = attendanceRowsFor(workspace.players || [], plan, kind, alliance, legion);
     const metrics = combatantAttendance(records);
-    const opened = attendanceOpen(new Date(start).toISOString(), now);
-    const phase = !opened ? 'battle-completed' : metrics.pending > 0 ? 'attendance-pending' : 'completed';
-    return {...base, state:'completed', phase, metrics, issues:phase === 'attendance-pending'
+    const followUp = followUpVisibility({kind, plan, start, pending:metrics.pending, now});
+    // Past its own 168 h deadline the planner is history for the dashboard (visibility only: the plan, its
+    // attendance and its archive are untouched and reachable from Previous events and Reliability).
+    if (Number.isFinite(followUp.clearsAt) && now >= followUp.clearsAt) return {...base, state:'not-started', historical:true, metrics, followUp, issues:[]};
+    const phase = followUp.reason === 'before-battle-end' ? 'battle-completed' : metrics.pending > 0 ? 'attendance-pending' : 'completed';
+    return {...base, state:'completed', phase, metrics, followUp, issues:phase === 'attendance-pending'
       ? [{id:'attendance', label:plural(metrics.pending, 'combatant') + ' pending attendance', view:'attendance'}] : []};
   }
   if (stage === 'none' || (stage === 'draft' && !planHasContent(plan))) return {...base, state:'not-started', issues:[]};
@@ -103,24 +107,30 @@ export function eventsOverview(workspace, {alliance = '', now = Date.now(), kind
       return {key, kind, date:validCycleDate(date) ? date : null, start:starts.length ? Math.min(...starts) : null, slots:members,
         summary:summarise(members), attention:members.filter(needsAttention)};
     }).sort((a, b) => (a.start ?? Infinity) - (b.start ?? Infinity));
-    // Default cycle: the one still in play that is soonest. A cycle whose battles are all fully recorded is history.
-    const live = cycles.filter(cycle => cycle.slots.some(slot => slot.state !== 'completed' || slot.phase !== 'completed'));
+    // Default cycle: the one still in play that is soonest. A cycle whose battles have all finished is history for
+    // the dashboard: its follow-up work is summarised as attendance tasks (see below), not shown as a live event.
+    const finished = slot => slot.state === 'completed' && slot.phase !== 'battle-completed';
+    const live = cycles.filter(cycle => !cycle.slots.every(finished));
     const upcoming = live.filter(cycle => cycle.start === null || cycle.start > now);
     const underway = live.filter(cycle => cycle.start !== null && cycle.start <= now);
     const current = [...underway.sort((a, b) => b.start - a.start), ...upcoming][0] || null;
     // Anything from a finished event that still needs attendance is a dated historical task of its own,
     // under the identity of the event it belongs to. Archived instances are found through the event index.
-    const fromSlots = underway.filter(cycle => cycle !== current).flatMap(cycle => cycle.slots.filter(slot => slot.phase === 'attendance-pending')
+    const fromSlots = cycles.filter(cycle => cycle !== current).flatMap(cycle => cycle.slots.filter(slot => slot.state === 'completed' && slot.phase === 'attendance-pending' && !current?.slots.includes(slot))
       .map(slot => ({kind, cycleKey:cycle.key, cycleDate:cycle.date, alliance:slot.alliance, legion:slot.legion, occurrenceId:slot.occurrenceId,
-        start:slot.start, issues:slot.issues, archived:false})));
-    const fromHistory = indexed.filter(event => event.kind === kind && !event.current && scoped.includes(event.alliance) && Number.isFinite(event.start) &&
-      event.metrics.pending > 0 && attendanceOpen(new Date(event.start).toISOString(), now))
-      .map(event => ({kind, cycleKey:planCycleKey(storage, kind, event.plan), cycleDate:event.plan?.date || new Date(event.start).toISOString().slice(0, 10),
-        alliance:event.alliance, legion:event.legion, occurrenceId:event.occurrenceId, start:event.start, archived:true,
+        start:slot.start, issues:slot.issues, archived:false, pending:slot.metrics.pending, end:slot.followUp.end, endSource:slot.followUp.endSource, clearsAt:slot.followUp.clearsAt})));
+    const fromHistory = indexed.filter(event => event.kind === kind && !event.current && scoped.includes(event.alliance) && Number.isFinite(event.start))
+      .map(event => ({event, followUp:followUpVisibility({kind, plan:event.plan, start:event.start, pending:event.metrics.pending, now})}))
+      .filter(({followUp}) => followUp.visible)
+      .map(({event, followUp}) => ({kind, cycleKey:planCycleKey(storage, kind, event.plan), cycleDate:event.plan?.date || new Date(event.start).toISOString().slice(0, 10),
+        alliance:event.alliance, legion:event.legion, occurrenceId:event.occurrenceId, start:event.start, archived:true, pending:event.metrics.pending,
+        end:followUp.end, endSource:followUp.endSource, clearsAt:followUp.clearsAt,
         issues:[{id:'attendance', label:plural(event.metrics.pending, 'combatant') + ' pending attendance', view:'attendance'}]}));
     const historicalTasks = [...fromSlots, ...fromHistory].sort((a, b) => b.start - a.start);
     const events = new Map(); // all slots, for per-alliance expansion
-    for (const tag of scoped) events.set(tag, slots.filter(slot => slot.alliance === tag));
+    // A legion whose planner is a finished event stays reachable as an empty row; its follow-up work lives in the summary.
+    const inView = slot => slot.state !== 'completed' || Boolean(current?.slots.includes(slot));
+    for (const tag of scoped) events.set(tag, slots.filter(slot => slot.alliance === tag).map(slot => inView(slot) ? slot : {...slot, state:'not-started', issues:[], finishedEvent:true}));
     return {kind, slots, cycles, current, summary:summarise(current ? current.slots.concat(slots.filter(slot => slot.state === 'not-started' && !current.slots.includes(slot))) : slots),
       historicalTasks, byAlliance:events,
       nextSuggestion:nextEventDate(now), attention:(current?.attention || []).sort((a, b) => (rank[a.phase] ?? 2) - (rank[b.phase] ?? 2) || (a.start ?? Infinity) - (b.start ?? Infinity))};

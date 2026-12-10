@@ -1,3 +1,4 @@
+import {recordServerTime} from './serverClock.js';
 import {preparePlanRestoration} from '../shared/planRestoration.js';
 import {failureKind,systemMessage} from '../shared/systemMessages.js';
 import {EVENT_NAMES,eventAssignments} from '../../src/services/eventPlanner.js';
@@ -286,7 +287,9 @@ export async function workspaceRequest(method,input){
  const revisionCheck=method==='GET'&&input?.revision!=null;
  const workspaceSave=method==='POST'&&input?.data&&!input.attendance;
  const query=revisionCheck?'?revision='+input.revision+'&delta=1':workspaceSave?'?ack=1':'';
+ const sentAt=Date.now();
  const response=await fetch('/api/workspace'+query,{method,credentials:'same-origin',headers:method==='POST'?{'Content-Type':'application/json'}:undefined,body,signal:AbortSignal.timeout(30000)});
+ recordServerTime(response.headers?.get?.('date'),sentAt,Date.now());
  const data=await response.json();
  if(response.status===401)window.dispatchEvent(new Event('roster:locked'));
  if(!response.ok&&response.status!==409){

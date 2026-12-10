@@ -6,7 +6,7 @@ import {EventPlanner} from './foundry/EventPlanner.jsx';
 import {EventCommandCentre} from './events/EventCommandCentre.jsx';
 import {syncIndicator} from './components/workspaceState.js';
 import {PresenceRow} from './foundry/PlannerContextBar.jsx';
-import {v3Workspace} from './v3Fixture.js';
+import {v3Workspace,v31Workspace} from './v3Fixture.js';
 
 // Synthetic data only: nothing here reads or writes the live workspace. Every organiser has their own
 // personal preferences scope; the shared workspace below is the only shared state.
@@ -24,9 +24,17 @@ const SYNC = {
   'sync-failed':{joined:true,realtime:'live',online:true,dirty:true,syncing:false,conflicts:[],issue:'x',issueKind:'storage'},
 };
 const params = new URLSearchParams(location.search);
+// ?at=<ISO UTC> views the dashboard as at that moment, so each clearance state can be inspected.
+if (params.get('at') && Number.isFinite(Date.parse(params.get('at')))) {
+  const fixed = Date.parse(params.get('at')), real = Date.now.bind(Date), start = real();
+  Date.now = () => fixed + (real() - start);
+}
+const scenario = params.get('scenario');
+const initial = () => scenario === 'v31' ? v31Workspace({upcoming:params.get('upcoming') === '1'}) : v3Workspace();
 const storageKey = '3573-planners-v3-preview-v1';
 function load() {
   if (params.get('fresh') === '1') { sessionStorage.removeItem(storageKey); history.replaceState(null,'',location.pathname + (params.get('as') ? '?as=' + params.get('as') : '')); }
+  if (scenario) return initial();
   try { return JSON.parse(sessionStorage.getItem(storageKey)) || v3Workspace(); } catch { return v3Workspace(); }
 }
 

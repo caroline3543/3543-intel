@@ -23,7 +23,8 @@ function hotNovember({pending = 0} = {}) {
   return {players, events:[], customRoles:[], settings:{stateId:'3573'}, foundry:{eventPlans:{[key]:{occurrenceId, date:'2026-11-28', time:'14:00', teamCount:4,
     registrations, registeredUnder:Object.fromEntries(ids.map(id => [id, 'HOT'])), teams:Object.fromEntries(ids.map((id, index) => [id, ['Blue', 'Yellow', 'Green', 'Pink'][index % 4]])), assignments:{}}}}};
 }
-const hot = workspace => eventsOverview(workspace, {alliance:'HOT', now:NOW}).find(row => row.kind === 'canyon');
+const RECENT = Date.parse('2026-12-01T12:00:00Z'); // inside the 168 h window of the 28 Nov battles
+const hot = (workspace, now = NOW) => eventsOverview(workspace, {alliance:'HOT', now}).find(row => row.kind === 'canyon');
 
 test('original defect: reset leaves an empty planner while the 80% history stays available', () => {
   const before = hotNovember();
@@ -54,7 +55,7 @@ test('original defect: reset leaves an empty planner while the 80% history stays
 test('unfinished historical attendance is its own dated task and never belongs to a new event', () => {
   const before = hotNovember({pending:3});
   const next = updateEventPlanner(before, startEventAction(before.foundry, {kind:'canyon', alliance:'HOT', legion:1, cycle:{date:'2026-12-12'}}), NOW);
-  const row = hot(next);
+  const row = hot(next, RECENT);
   assert.equal(row.historicalTasks.length, 1);
   assert.equal(row.historicalTasks[0].occurrenceId, key + ':nov');
   assert.equal(row.historicalTasks[0].issues[0].label, '3 combatants pending attendance');
@@ -90,7 +91,7 @@ test('legions are independent: one completed, one still planning, one not starte
   const w = hotNovember({pending:0});
   const l2 = plannerKey('canyon', 'HOT', 2);
   w.foundry.eventPlans[l2] = {occurrenceId:l2 + ':x', teamCount:4, registrations:{p0:'join'}, registeredUnder:{p0:'HOT'}, teams:{}, assignments:{}};
-  const row = hot(w);
+  const row = hot(w, RECENT);
   const [one, two] = ['1', '2'].map(n => row.slots.find(slot => slot.legion === Number(n)));
   assert.equal(one.state, 'completed');
   assert.equal(one.phase, 'completed');
