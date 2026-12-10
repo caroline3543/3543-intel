@@ -344,6 +344,8 @@ test('the token endpoint requires a signed-in leader on the same origin and neve
   const ok=await call(realtimeTokenHandler,{env,cookie});
   assert.equal(ok.code,200);assert.deepEqual(Object.keys(ok.body).sort(),['anonKey','expiresAt','token','topic','url']);
   assert.equal(JSON.parse(sent.init.body).action,'realtime-session');
+  assert.ok(String(sent.url).endsWith('/functions/v1/caroline3573-realtime'),'sessions come from the dedicated function, never the workspace function: '+sent.url);
+  assert.equal(sent.init.headers['x-caroline-site-key'],env.GAME_SITE_TOKEN);
   const text=JSON.stringify(ok.body);
   for(const secret of [env.SESSION_SECRET,env.GAME_SITE_TOKEN,env.ACCESS_PASSWORD_HASH])assert.ok(!text.includes(secret));
   globalThis.fetch=async()=>new Response(JSON.stringify({error:'x'}),{status:503});

@@ -12,7 +12,7 @@ export default async function handler(req,res){
  // Unconfigured live updates are not an error for the app: it keeps its controlled polling fallback.
  if(!config)return respond(res,503,{error:'Live updates are not available.',code:'realtime_unconfigured'});
  try{
-  const response=await fetch(`${config.base}/functions/v1/caroline3573-workspace`,{method:'POST',headers:{'Content-Type':'application/json',apikey:config.key,Authorization:`Bearer ${config.key}`,'x-caroline-site-key':config.token},body:JSON.stringify({action:'realtime-session',workspaceId:access.workspaceId,actor:access.actor,role:access.role}),signal:AbortSignal.timeout(15000)});
+  const response=await fetch(`${config.base}/functions/v1/caroline3573-realtime`,{method:'POST',headers:{'Content-Type':'application/json',apikey:config.key,Authorization:`Bearer ${config.key}`,'x-caroline-site-key':config.token},body:JSON.stringify({action:'realtime-session',workspaceId:access.workspaceId,actor:access.actor,role:access.role}),signal:AbortSignal.timeout(15000)});
   const body=await response.json();
   // A failure here is transient (cold start, outage): the client retries with backoff. Only a missing
   // configuration is reported as permanent.
