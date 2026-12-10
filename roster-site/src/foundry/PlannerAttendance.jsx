@@ -284,7 +284,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
           </p>;
         })}
         <div>{undoId&&<button disabled={saving||savingRows||failedRows.length>0} type="button" onClick={()=>save({type:'undo',bulkId:undoId})}>Undo</button>}
-          {selected===plan.occurrenceId&&pending.length>0&&<small className="attendance-secondary">{pending.length} {pending.length===1?'combatant':'combatants'} remaining</small>}
+          {selected===plan.occurrenceId&&pending.length>0&&<small className="attendance-secondary">{pending.length} {pending.length===1?'combatant still needs':'combatants still need'} attendance recorded.</small>}
           {selected===plan.occurrenceId&&pending.length>0&&<button className="attendance-primary" type="button" disabled={saving||savingRows||failedRows.length>0} onClick={()=>setConfirmation({
             title:'Mark remaining as attended?',
             text:pending.length+' '+(pending.length===1?'combatant':'combatants')+' not recorded will be marked attended, including any hidden by search or filters. Recorded results and substitutes are not changed.',

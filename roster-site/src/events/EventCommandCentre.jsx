@@ -218,7 +218,7 @@ export function EventCommandCentre({workspace, players = workspace.players || []
       {view === 'Events' && <div className="events-stack">
         {previousKind ? <PreviousEvents card={cardFor(previousKind)} events={filtered} now={now}
           onBack={() => setPreviousKind(null)} onReport={showReport}/> : <>
-          <div className="ev3-toolbar"><h3>{attention ? 'Needs attention' : 'Upcoming events'}</h3>
+          <div className="ev3-toolbar"><h3>{attention ? 'Needs attention' : 'Event planners'}</h3>
             <button type="button" className="ev3-filter" aria-pressed={attention} onClick={() => updateContext({attention:!attention})}>
               {attention ? 'Needs attention' : 'All planners'} <Chevron down/></button></div>
           {attention && !anyAttention && <p className="ev3-quiet" role="status">Nothing needs attention{alliance ? ' for ' + alliance : ''}.</p>}

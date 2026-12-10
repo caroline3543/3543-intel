@@ -14,7 +14,7 @@ export function AllianceSelector({alliances, value, onChange, legions = [1, 2], 
   return <div className="ev3-scope">
     <div className="ev3-scope-heading">
       <label id={id + '-label'} htmlFor={id}>Viewing events for</label>
-      {value && <button type="button" className="ev3-link" onClick={() => onChange('')}>View all</button>}
+      {value && <button type="button" className="ev3-link" onClick={() => onChange('')}>View all alliances</button>}
     </div>
     <div className="ev3-selector" data-hint={hint ? 'true' : undefined}>
       <select id={id} value={value} aria-describedby={hint ? id + '-hint' : undefined} onChange={event => onChange(event.target.value)}>
@@ -29,7 +29,7 @@ export function AllianceSelector({alliances, value, onChange, legions = [1, 2], 
     </div>
     {notice && <p className="ev3-notice" role="status">{notice}</p>}
     {hint && <div className="ev3-hint" id={id + '-hint'} role="note">
-      <span><strong>Focus on your alliance</strong><small>See only the events relevant to your alliance.</small></span>
+      <span><strong>Focus on your alliance</strong><small>Choose your alliance to see its battles and tasks.</small></span>
       <button type="button" className="ev3-hint-close" aria-label="Dismiss alliance hint" onClick={onDismissHint}>×</button>
     </div>}
   </div>;

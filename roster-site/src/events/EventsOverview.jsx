@@ -99,7 +99,7 @@ export function EventKindCard({row, alliance, attentionOnly, expanded, now = Dat
             </div>;
           })}</div>}
     </> : null}
-    <button type="button" className="ev3-start" data-prominent={current ? undefined : 'true'} onClick={() => onStartCycle(kind)}><Plus/><span>Plan next battle</span></button>
+    <button type="button" className="ev3-start" data-prominent={current ? undefined : 'true'} onClick={() => onStartCycle(kind)}><Plus/><span>Plan battle</span></button>
     <AttendanceSummary tasks={historicalTasks} now={now} onOpen={onHistoricalTask}/>
     <button type="button" className="ev3-previous" onClick={() => onPrevious(kind)}><History/><span>Event history</span>
       {previousCount > 0 && <small>{previousCount}</small>}<Chevron/></button>

@@ -279,7 +279,7 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
       </label>
       <label><input type="checkbox" checked={editMatched} onChange={event=>setEditMatched(event.target.checked)}/> Show edit controls for matched players</label>
       {counts.length>0 && <details><summary>Registration totals and coverage</summary>
-        {counts.map(count=><p key={count.role}>{roles[count.role]} · Game {count.conflict?'totals conflict':count.expected??'unreadable'} · OCR {count.detected} · Matched {new Set(confirmed.filter(item=>item.row.registration===count.role&&(!item.conflict||item.edit.checked)).map(item=>item.player.id)).size}</p>)}
+        {counts.map(count=><p key={count.role}>{roles[count.role]} · In list {count.conflict?'totals conflict':count.expected??'unreadable'} · Read {count.detected} · Player found {new Set(confirmed.filter(item=>item.row.registration===count.role&&(!item.conflict||item.edit.checked)).map(item=>item.player.id)).size}</p>)}
       </details>}
       </details>
       {status && <p role="alert">{status}</p>}

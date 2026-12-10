@@ -42,7 +42,7 @@ export function StartCycleSheet({kind,storage,players=[],alliances,alliance:init
   const skipped = chosen.reduce((total,row) => total + (row.preview?.skipped.length || 0),0);
   const missing = chosen.filter(row => !row.inCycle);
   const title = existing ? 'Set up ' + alliance : 'Plan next ' + EVENT_NAMES[kind];
-  const action = !existing ? 'Create planners' : !missing.length ? 'Open existing planner' : missing.length < chosen.length ? 'Add ' + missing.map(row => 'Legion ' + row.legion).join(' and ') : 'Set up ' + alliance;
+  const action = !existing ? 'Create ' + alliance + ' planners' : !missing.length ? 'Open existing planner' : missing.length < chosen.length ? 'Add ' + missing.map(row => 'Legion ' + row.legion).join(' and ') : 'Set up ' + alliance;
   async function submit(event) {
     event.preventDefault();
     if (busy || !validCycleDate(date) || !chosen.length) return;
