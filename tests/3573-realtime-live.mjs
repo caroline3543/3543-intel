@@ -24,7 +24,7 @@ async function leader(name,{signedIn=true,query=''}={}){
  const page=await context.newPage();
  page.on('pageerror',e=>errors.push(name+': '+e.message));
  const cdp=await context.newCDPSession(page);await cdp.send('Network.enable');
- const frames=[];cdp.on('Network.webSocketFrameReceived',e=>frames.push(e.response.payloadData));
+ const frames=[];cdp.on('Network.webSocketFrameReceived',e=>frames.push(e.response.opcode===2?Buffer.from(e.response.payloadData,'base64').toString('utf8'):e.response.payloadData));
  await page.goto(live.origin+'/'+query);
  return {name,context,page,frames,cdp};
 }
@@ -78,10 +78,12 @@ await check('remote edits do not disturb focus, caret, scroll or filter',async()
 });
 await check('realtime frames carry only revision numbers',async()=>{
  // Supabase Realtime v2 sends broadcasts as binary frames; decode the JSON payload that follows the header.
- const bodies=B.frames.map(f=>Buffer.from(f,'base64').toString('utf8')).filter(t=>t.includes('"revision"')&&t.includes('broadcast'));
- assert.ok(bodies.length>10,'binary broadcast frames received: '+bodies.length);
- for(const t of bodies){const payload=JSON.parse(t.slice(t.indexOf('{')));assert.deepEqual(Object.keys(payload),['revision'],t.slice(0,160));}
- assert.ok(!B.frames.some(f=>/Player \d|remote |alice|outage/.test(Buffer.from(f,'base64').toString('utf8'))),'no workspace content in any frame');
+ const bodies=B.frames.filter(t=>t.includes('"revision"')&&t.includes('broadcast'));
+ assert.ok(bodies.length>10,'broadcast frames received: '+bodies.length+' of '+B.frames.length+' frames');
+ // Text frames are a JSON array [join_ref, ref, topic, event, {event, payload, type}]; binary frames carry the JSON after a header.
+ const revisionPayload=t=>{const parsed=JSON.parse(t.startsWith('[')?t:t.slice(t.indexOf('{')));return Array.isArray(parsed)?parsed[4]?.payload:parsed.payload??parsed;};
+ for(const t of bodies){assert.deepEqual(Object.keys(revisionPayload(t)),['revision'],t.slice(0,160));}
+ assert.ok(!B.frames.some(f=>/Player \d|remote |alice|outage/.test(f)),'no workspace content in any frame');
 });
 await check('unauthorised clients cannot get a session or join the private topic',async()=>{
  const anon=await leader('nobody',{signedIn:false});await anon.page.waitForTimeout(1500);
