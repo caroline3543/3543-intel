@@ -22,7 +22,7 @@ export function LivePlanner({ onBack, players = [] }) {
         : { date: isoDay(Date.now() + 86400000), start: '12:00', end: '18:00' },
       unconfirmed: !known,
       registrationDeadline: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s.dispatch ?? '') ? s.dispatch : '',
-      alliances: alliances.length ? alliances : ['ARC', 'HOT', 'RKG'], candidates: draft?.candidates ?? [], players,
+      alliances: alliances.length ? alliances : ['ARC', 'HOT', 'BAD'], candidates: draft?.candidates ?? [], players,
     })
   }, [players])
   return <Suspense fallback={<div className="f27"><p role="status">Opening Frostdragon Tyrant…</p></div>}>

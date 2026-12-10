@@ -1,4 +1,4 @@
-const TAGS = new Set(['ARC', 'HOT', 'RKG', 'WAR', 'LUN'])
+const TAGS = new Set(['ARC', 'HOT', 'BAD', 'WAR', 'LUN'])
 const safeInteger = value => Number.isSafeInteger(value) && value >= 0 ? value : undefined
 
 // Only allow fields used by the event's public-game-stat cards. Imports stay

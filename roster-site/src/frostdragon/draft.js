@@ -1,6 +1,6 @@
 import { availabilityAt, battleSlots, normalizeAvailability } from './availability.js'
 
-export const ALLIANCES = ['ARC', 'HOT', 'RKG', 'WAR', 'LUN']
+export const ALLIANCES = ['ARC', 'HOT', 'BAD', 'WAR', 'LUN']
 
 export function emptyDraft() {
   return { version: 1, settings: {
