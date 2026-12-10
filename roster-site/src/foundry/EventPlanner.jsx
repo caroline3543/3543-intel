@@ -39,9 +39,10 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
     }
     const action={...context,protectStartedRoster:true,expectedRegistrations:original,powers,
       ...(changes.length?{roleChanges:changes}:{})};
-    if(onScreenshotUpdate)return onScreenshotUpdate(action,{verifyOnly,purpose:'registration'});
+    const after=!verifyOnly&&changes.length?prepareEventRoles(storage,context,changes).slots?.at(-1)?.plan:undefined;
+    if(onScreenshotUpdate){const result=await onScreenshotUpdate(action,{verifyOnly,purpose:'registration'});return result?.error?result:{...result,after};}
     if(!verifyOnly)onUpdate(action);
-    return {};
+    return {after};
   }
   const storedAlliances=Object.keys(storage?.eventPlans||{}).flatMap(key=>{
     try{const [event,tag]=JSON.parse(key);return event===kind&&typeof tag==='string'?[tag]:[];}catch{return [];}
@@ -73,7 +74,7 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
       if(error)return {error};
       update({...(roleChanges.length?{roleChanges}:{}),powers});
       const undo=!powers.length&&slots?.length===1?createPlannerUndo(plan,slots[0].plan):null;
-      return {undo};
+      return {undo,after:slots?.at(-1)?.plan};
     }}
     onUndo={undo=>update({undo,expectedOccurrenceId:undo.expected.occurrenceId})}
     sharedFoundry={plan} onSaveFoundry={(next,powers)=>update({plan:next,powers})}

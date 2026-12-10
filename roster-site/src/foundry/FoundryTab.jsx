@@ -15,6 +15,8 @@ import {EVENT_NAMES,EVENT_LIMITS,REGISTRATION_ROLES,isParticipant,TEAM_NAMES,pla
 import {archiveEventAction,eventLifecycle,LIFECYCLE_LABELS} from '../../../src/services/eventLifecycle.js';
 import {StartCycleSheet} from '../events/StartCycleSheet.jsx';
 import {PlannerContextBar,ResetDraftDialog} from './PlannerContextBar.jsx';
+import {PlanReview} from './PlanReview.jsx';
+import {registrationImpact,impactMessage} from '../../../src/services/registrationImpact.js';
 import './plannerContext.css';
 import {gameLanguageName,gameLanguageCode,recordedLanguageNames} from '../../../src/services/gameLanguageService.js';
 const supportedLanguageCodes=new Set(['en','ko','zh-TW','zh-CN','tr','ar','ru','es','pl','uk','it','fr','ka','de','pt','ja']);
@@ -86,7 +88,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const format=n=>formatPlannerPower(n,kind);
  const saved=sharedFoundry||{};
  const [view,setView]=useState(attendanceView?'attendance':initialView==='attendance'?'players':initialView||'players'),[query,setQuery]=useState('');
- const [paste,setPaste]=useState(''),[showPaste,setShowPaste]=useState(false),[notice,setNotice]=useState(''),[selected,setSelected]=useState(null);
+ const [paste,setPaste]=useState(''),[showPaste,setShowPaste]=useState(false),[notice,setNotice]=useState(''),[impact,setImpact]=useState(null),[selected,setSelected]=useState(null);
  const [undo,setUndo]=useState(null);
  const [plannerMenu,setPlannerMenu]=useState(false);
  const [startSheet,setStartSheet]=useState(null),[resetOpen,setResetOpen]=useState(false),[historyOpen,setHistoryOpen]=useState(false);
@@ -155,6 +157,12 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
    setNotice(result?.deviceOnly?'Undone · Saved on this device':result?.changed?'Undone · Not shared yet':'Last change undone');
   }catch{setNotice('Couldn’t undo the last change.');}
  };
+ const teamTitle=c=>(teamNames[c]||c).trim()||c;
+ const showImpact=after=>{
+  const found=after?registrationImpact(saved,after):null;
+  if(!found?.relevant){setImpact(null);return false;}
+  setImpact({message:impactMessage(found,teamTitle),teams:found.teams,kept:found.kept});return true;
+ };
  const commitRoles=changes=>{
   if(changes.some(change=>!entries.some(p=>p.id===change.id&&p.matched))){setNotice('Select a player from the list.');return false;}
   const result=onChangeRoles(changes);
@@ -162,7 +170,8 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   onRoleFeedback?.();
   const moved=changes.filter(change=>change.moveFrom).length;
   setUndo(onUndo?result.undo:null);
-  setNotice(moved?moved+' '+(moved===1?'player moved':'players moved'):'Registration changed');
+  const shown=showImpact(result.after);
+  setNotice(shown?'':moved?moved+' '+(moved===1?'player moved':'players moved'):'Registration changed');
   setConfirmMove(null);
   setManaging(null);
   return true;
@@ -304,7 +313,6 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  };
  const generatedTeamMessage=()=>colours.map(c=>c.toUpperCase()+' TEAM\n'+joined.filter(p=>teams[p.id]===c).sort((a,b)=>b.power-a.power||a.name.localeCompare(b.name)).map(p=>p.name).join(', ')).join('\n\n');
  const copyTeamMessage=async()=>{const message=teamMessage===null?generatedTeamMessage():teamMessage;setNotice(await copyPlannerText(message)?'Team message copied':'Copy failed. Select the text and copy manually.');};
- const teamTitle=c=>(teamNames[c]||c).trim()||c;
  const shareMessages=foundryShareMessages({teamNames,buildings,active,teams,assignments:validAssignments,instructions,colours});
  const messageStats=foundryMessageStats;
  const copyShare=async message=>{setNotice(await copyPlannerText(message)?'Message copied':'Copy failed. Select the preview and copy manually.');};
@@ -370,6 +378,14 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
     presence={organisers} views={[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[]),['attendance','Attendance']]} view={view}
     onView={id=>{setView(id);onAttendanceView?.(id==='attendance');}} menu={plannerMenuItems}/>
   {undo&&<div style={style}><button type="button" style={btn} onClick={undoChange}>Undo last change</button></div>}
+  {impact&&<section role="status" aria-label="Registration changed" style={style}>
+   <strong style={{color:'#f5bd5b'}}>Registration changed</strong>
+   <p style={{margin:'6px 0',fontSize:14}}>{impact.message}</p>
+   {impact.kept&&<small style={{color:'#a9bfd0'}}>{isFoundry?'Other teams and building assignments are kept.':'Other teams are kept.'}</small>}
+   <div style={{display:'flex',gap:8,marginTop:8,flexWrap:'wrap'}}>
+    {impact.teams.length>0&&<button type="button" style={btn} onClick={()=>{if(impact.teams.length===1)setFocusTeam(impact.teams[0]);setView(isFoundry?'buildings':'teams');setImpact(null);}}>{impact.teams.length===1?'Review '+teamTitle(impact.teams[0])+' team':'Review teams'}</button>}
+    <button type="button" style={btn} onClick={()=>setImpact(null)}>Dismiss</button>
+   </div></section>}
   {notice&&<div role="status" style={{...style,fontSize:13,color:'#f5bd5b'}}>{notice}</div>}
   {resetOpen&&onResetPlanner&&<ResetDraftDialog event={title} cycle={cycles?.find(c=>c.key===cycleValue)?.label||'Current battle'} alliance={chosen} legion={legion} started={eventLifecycle(saved,{now:Date.now()})==='completed'}
     onCancel={()=>setResetOpen(false)} onConfirm={()=>{onResetPlanner(String(legion));setResetOpen(false);setUndo(null);endSelection();setConfirmMove(null);setManaging(null);setNotice('Planner cleared · Sharing changes…');}}/>}
@@ -435,7 +451,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
    {registrationOpen&&<RegistrationWorkspace kind={kind} title={title} alliance={chosen} legion={legion} draftKey={draftKey}
      entries={entries} localIds={localIds} registrations={registrations} limits={limits} elsewhereFor={elsewhereFor}
      assignmentLabel={assignmentLabel} avatarFor={avatarFor} renderNoShow={()=> <NoShow/>}
-     onFeedback={onRoleFeedback} onValidate={onValidateRegistration} onSave={onSaveRegistration} started={registrationStarted}
+     onFeedback={onRoleFeedback} onValidate={onValidateRegistration} onSave={async(...args)=>{const result=await onSaveRegistration(...args);if(!args[1]&&!result?.error)showImpact(result?.after);return result;}} started={registrationStarted}
      onClose={(saved,message)=>{
        setRegistrationOpen(false);setRosterAction(!saved&&!hasRoster?'add':'');
        if(saved){setParticipantsOnly(true);setRoleFilter('all');setRosterSearch('');setNotice('Registration saved');}
@@ -559,6 +575,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
     {joined.some(p=>!validAssignments[p.id])&&<div style={style}><strong>Unassigned players</strong><div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:10}}>{joined.filter(p=>!validAssignments[p.id]).map(p=><button key={p.id} style={{...btn,padding:'8px',borderColor:selected===p.id?teamColors[focusTeam]:'#40546a'}} onClick={()=>setSelected(p.id)}>{p.name}</button>)}</div></div>}
     <div style={style}><h2 style={{fontSize:18,margin:'0 0 8px'}}>Share assignments</h2><p style={{fontSize:12,color:'#a9bfd0'}}>Messages for alliance chat.</p>{shareMessages.map(([label,message],index)=>{const stats=messageStats(message);return <div key={label} style={{borderTop:'1px solid #30465a',padding:'12px 0'}}><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><strong>Message {index+1} · {label}</strong><button style={btn} onClick={()=>copyShare(message)}>Copy</button></div>{index===2&&<label style={{display:'block',fontSize:12,color:'#a9bfd0',marginTop:10}}>Edit instructions<textarea aria-label="Foundry instructions" value={instructions} onChange={e=>setInstructions(e.target.value)} onBlur={e=>saveInstructions(e.target.value)} rows={3} style={{...btn,width:'100%',boxSizing:'border-box',marginTop:5,resize:'vertical'}}/></label>}<pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontFamily:'inherit',fontSize:12,lineHeight:1.65,background:'#0d1b2c',padding:12,borderRadius:10}}>{message}</pre><div style={{fontSize:12,color:'#a9bfd0',textAlign:'right'}}>{stats.characters} characters · {stats.lines} lines</div></div>})}</div>
    </>}
+   {(isFoundry?view==='buildings':view==='teams'&&joined.length>0)&&<PlanReview plan={saved} kind={kind} start={start} conflicts={joined.filter(p=>elsewhereFor(p.id).length).length} title={EVENT_NAMES[kind]} alliance={chosen} legion={legion} teams={colours.map(c=>({name:teamTitle(c),players:joined.filter(p=>teams[p.id]===c).map(p=>p.name)})).filter(t=>t.players.length)} onGo={v=>setView(v)} style={style} btn={btn}/>}
   </>}
  </section>;
 }

@@ -120,3 +120,25 @@ The supplied V3.2 editorial fidelity package (22 reference states) was inspected
 - `npm test`: 1125/1125 pass. This includes the V3.1 four-leader concurrency test, which exercises independent organisers editing in parallel.
 - Browser suites (10 that assert renamed strings): all failed here. One of them (`3573-command-centre-browser.mjs`) was re-run against V3.1 (`12f9180`) in a separate worktree and failed identically waiting for "Main navigation", so those failures predate V3.2 and are not evidence about it. The rest were not re-run on V3.1. I did not treat any browser suite as a pass. I updated three old strings in three suites (Event history, Check for changes, Plan battle) without being able to run them.
 - Four-leader simulation: the node test above covers concurrency. The usability walkthroughs in section 5 are desk simulations, not user testing.
+
+## 9. Third pass: functional pieces added on request
+
+Built after approval to add the reference states that did not exist. All are derived from existing data; **no new saved state, no sync, merge, attendance, retention or permission logic and no server file was changed.**
+
+| Reference state | What was built | Verified by |
+|---|---|---|
+| Review plan / Ready for battle / Copy battle instructions | `src/services/planReview.js` (pure) and `foundry/PlanReview.jsx`. A checklist of battle time, players, teams and (Foundry) buildings, plus open players to review and cross-legion duplicates. Headline is "Ready for battle" only when every item is met; roster capacity is not a criterion. Shown on the Buildings view (Foundry) or Teams view (Canyon). Copy battle instructions copies recorded data only. | `tests/3573-plan-review.test.js` (7); preview with fixture data: Canyon HOT Legion 1 reads Ready for battle, Legion 2 and Foundry list exactly what is open |
+| Registration changed / "One combatant withdrew from Blue team." / Review Blue team | `src/services/registrationImpact.js` compares the plan before and after a role change. "Other teams and building assignments are kept." is shown **only** when the data shows every other combatant's team, building, lock and manual placement is identical. Covers quick role changes and the registration workspace save. | `tests/3573-registration-impact.test.js` (7), including a run through the real `prepareEventRoles`; preview: withdrawing a combatant shows the notice |
+| Sarah's value / Keep Sarah's | `roster-site/shared/conflictEditor.js`. The name comes from the shared plan's recorded `attribution.lastEditedBy` when it appears in the conflict; otherwise the wording stays "Their value / Keep theirs". Conflict headings now read "Canyon Clash · HOT · Legion 1 · Troop power · Ann" instead of a storage path. | `tests/3573-conflict-editor.test.js` (7) and a server render of the real component with synthetic conflicts |
+
+**Still not built, and why:**
+- **Confirm plan as a saved step.** "Ready for battle" is a live reading of the plan, not a confirmation anyone made. A persisted confirmation needs a new plan field and merge rules, which would touch sync behaviour. It was not requested as part of this pass.
+- **"Next step" guidance card with progress segments.** Not requested.
+- **Planning note field** in the organiser manager. Not requested.
+- **Named conflicts are best effort.** The name is the shared plan's last recorded editor, used only when attribution appears among the conflicts. The preview harness does not mount the real conflict resolver, so this was verified by rendering the component, not by a live two-organiser session.
+- **Registration impact for moves between legions** is not summarised for the source legion.
+- **Wording of the label "Their value"** remains the fallback.
+
+**Regression:** `npm test` 1146/1146. Browser suites are still not runnable here (they failed identically on V3.1). One earlier edit to `roster-site/shared/workspace.js` was reverted after a test showed that file is mirrored into the Edge Function; the new helper lives in a separate UI-only file.
+
+**Screenshots added:** `review-*` (Review plan panels, 3 states × 4 widths) and `impact-card-390.png`.
