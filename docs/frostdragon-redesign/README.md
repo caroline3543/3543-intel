@@ -39,6 +39,7 @@ State model: one draft (`mode` + selected ids) feeds both the battlefield and th
 Side-by-side images (reference left, implementation right) for each reference state at 320, 390, 430, 768 and 1280 px are in this folder (`sbs-<width>-<state>.png`). The 390 px set is the acceptance comparison. My own assessment is **about 93-94/100**, i.e. slightly below the 95 target. Residual differences: font family, 44 px controls, slightly more generous vertical spacing in the summary rows, the Capital-leadership row, richer expanded content, Help icon (kept the application's `?` icon rather than the reference's `i`).
 
 ## Not done / open
-* Preview deployment and approval are separate steps (see the delivery message).
+* Preview: isolated Vercel project `3573-frostdragon-workflow-preview`, deployment `dpl_Bms2XQqc5rvz1RJHZ1SPPZMJDsT8` built from `3362083`, https://3573-frostdragon-workflow-preview-80lc0n3wu.vercel.app (open `/?live=1` for the empty live-style plan; default is the synthetic 56-player demo). The project has password and SSO protection off. The preview build exposes all five stages, so it shows no Beta pill and no locked rows; production exposes two. I could not load the deployed URL from my sandbox, so the screenshots above come from the same code on a local server.
+* Production approval is a separate step and has not been requested.
 * Real-device and screen-reader checks.
 * The impact warning is exercised by the existing browser test and the unit tests; the unconfirmed-draft reset on undo/redo is implemented but only covered indirectly.
