@@ -295,6 +295,37 @@ test('the realtime session is minted by Supabase Auth, scoped by trusted app_met
  assert.notEqual(later.token,first.token,'refreshed before expiry');
  await assert.rejects(realtimeSession({auth:{admin:{generateLink:async()=>({error:new Error('down')})}}},anon,Date.now()+99*3600*1000));
 });
+test('simultaneous requests in one instance share a single Auth mint',async()=>{
+ resetRealtimeSessionCache();const calls=[];const {admin,anon}=authClients(calls);
+ const results=await Promise.all([realtimeSession(admin,anon),realtimeSession(admin,anon),realtimeSession(admin,anon)]);
+ assert.equal(new Set(results.map(r=>r.token)).size,1,'every caller gets the same session');
+ assert.equal(calls.filter(c=>c[0]==='generateLink').length,1,'one link, so one caller cannot invalidate another');
+ assert.equal(calls.filter(c=>c[0]==='verifyOtp').length,1);
+});
+test('a link superseded by another instance (otp_expired) is minted again instead of failing',async()=>{
+ resetRealtimeSessionCache();const calls=[];const {admin,anon}=authClients(calls);
+ let verifies=0;
+ // Another isolate called generateLink for the same user between our generateLink and verifyOtp.
+ anon.auth.verifyOtp=async()=>{verifies++;calls.push(['verifyOtp']);
+  if(verifies<3)return {data:{session:null},error:Object.assign(new Error('Email link is invalid or has expired'),{code:'otp_expired',status:403})};
+  return {data:{session:{access_token:'jwt.ok',expires_at:Math.floor(Date.now()/1000)+3600}},error:null};};
+ const session=await realtimeSession(admin,anon,Date.now(),{sleep:async()=>{}});
+ assert.equal(session.token,'jwt.ok');
+ assert.equal(calls.filter(c=>c[0]==='generateLink').length,3,'a fresh link for each attempt');
+});
+test('only otp_expired is retried, and a persistent failure still surfaces',async()=>{
+ resetRealtimeSessionCache();const calls=[];const {admin,anon}=authClients(calls);
+ anon.auth.verifyOtp=async()=>{calls.push(['verifyOtp']);return {data:{session:null},error:Object.assign(new Error('rate limited'),{code:'over_request_rate_limit',status:429})};};
+ await assert.rejects(realtimeSession(admin,anon,Date.now(),{sleep:async()=>{}}),/rate limited/);
+ assert.equal(calls.filter(c=>c[0]==='verifyOtp').length,1,'other errors are not retried');
+ resetRealtimeSessionCache();calls.length=0;
+ anon.auth.verifyOtp=async()=>{calls.push(['verifyOtp']);return {data:{session:null},error:Object.assign(new Error('Email link is invalid or has expired'),{code:'otp_expired'})};};
+ await assert.rejects(realtimeSession(admin,anon,Date.now(),{sleep:async()=>{}}),/expired/);
+ assert.equal(calls.filter(c=>c[0]==='verifyOtp').length,4,'bounded: first try plus three retries');
+ // A failed mint must not be cached or leave a stuck in-flight promise.
+ anon.auth.verifyOtp=async()=>({data:{session:{access_token:'jwt.later',expires_at:Math.floor(Date.now()/1000)+3600}},error:null});
+ assert.equal((await realtimeSession(admin,anon,Date.now(),{sleep:async()=>{}})).token,'jwt.later');
+});
 function call(handler,{method='POST',cookie,origin='https://leaders.example',env={}}={}){
  const prior={...process.env};Object.assign(process.env,env);
  const res={code:null,body:null,headers:{},setHeader(k,v){this.headers[k]=v;},status(c){this.code=c;return this;},json(b){this.body=b;return this;}};
