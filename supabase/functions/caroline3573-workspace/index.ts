@@ -204,5 +204,9 @@ Deno.serve(async req=>{
   }
   const {data,error}=await db.rpc('caroline_workspace_commit',{expected_revision:input.revision,new_data:input.data,writer});
   if(error)throw error;return snapshotReply(data,data.conflict?409:200,input.responseCompression,'save');
- }catch{return reply({error:'Unable to read or save shared data. Check the workspace and retry.'},400);}
+ }catch(error){
+  // Name the failing step without logging workspace content, so rejected saves can be diagnosed.
+  console.error(JSON.stringify({event:'workspace_request_failed',message:String((error as {message?:unknown})?.message??error).slice(0,200),code:(error as {code?:unknown})?.code??null}));
+  return reply({error:'Unable to read or save shared data. Check the workspace and retry.'},400);
+ }
 });
