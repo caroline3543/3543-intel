@@ -50,3 +50,12 @@
 }
 
 .attendance-row[data-status="excused"] { background:#1b344b; box-shadow:inset 3px 0 #4789d9; }
+.attendance-historical{margin:0;padding:8px 10px;border-radius:10px;background:#142335;color:#adc2d6;font-size:13px}
+.attendance-correct{min-height:44px;padding:0 12px;border:0;border-radius:9px;background:#203448;color:#e9f4ff;font:inherit;font-weight:650;font-size:13px}
+.attendance-correction form{display:grid;gap:10px}
+.attendance-correction label{display:grid;gap:4px;font-size:12px}
+.attendance-correction select,.attendance-correction textarea{font:inherit;font-size:16px;color:inherit;background:#203346;border:1px solid #48647c;border-radius:10px;padding:10px;min-height:44px}
+.attendance-correction textarea{min-height:84px;resize:vertical}
+.attendance-correction-facts{margin:0;display:grid;gap:4px}
+.attendance-correction-facts div{display:flex;justify-content:space-between;gap:12px}
+.attendance-correction-facts dt{color:#adc2d6}.attendance-correction-facts dd{margin:0;text-align:right}

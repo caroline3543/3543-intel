@@ -74,6 +74,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
   const [saving,setSaving]=useState(false);
   const [feedback,setFeedback]=useState(null);
   const [retry,setRetry]=useState(null);
+  const [correcting,setCorrecting]=useState(null);
   const [rowEdits,setRowEdits]=useState({});
   const editQueue=useRef(Promise.resolve());
   const queuedEdits=useRef(new Map());
@@ -93,6 +94,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
   }
   const selected=choices.has(occurrence)?occurrence:current?plan.occurrenceId:[...choices.keys()].sort((a,b)=>choices.get(b).localeCompare(choices.get(a)))[0];
   const start=choices.get(selected);
+  const historical=selected!==plan.occurrenceId;
   const unlockAt=Date.parse(start)+3600000;
   const open=attendanceOpen(start,clock);
   const settled=edit=>edit.phase==='saved'&&(operations?.[edit.action.operationId]||
@@ -215,6 +217,15 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
     const actions=sub
       ? [['no-show','Mark no show'],['excused','Mark excused'],['attended','Mark attended']]
       : [['attended','Mark attended'],['excused','Mark excused'],['','Reset to pending']];
+    // A previous event is read-only once a result is recorded. Only an audited correction changes it.
+    if(historical&&record.result){
+      return <div key={player.id} className="attendance-row" data-status={status}>
+        <button className="attendance-avatar" aria-label={'Open profile for '+name} onClick={()=>onOpenPlayerProfile?.(player.id)}><PlayerAvatar player={player} size={40}/></button>
+        <div className="attendance-player"><strong>{name}</strong><small><AttendanceIcon status={status} size={15}/>{labels[status]}{record.corrections?.length?' · Corrected':''}</small></div>
+        <button type="button" className="attendance-correct" aria-label={'Correct attendance for '+name} disabled={saving}
+          onClick={()=>setCorrecting({player,record,name,expectedEdit:record.attendanceEdit||record.markedAt||''})}>Correct</button>
+      </div>;
+    }
     return <div key={player.id} className="attendance-row" data-status={status}>
       <button className="attendance-avatar" aria-label={'Open profile for '+name} onClick={()=>onOpenPlayerProfile?.(player.id)}><PlayerAvatar player={player} size={40}/></button>
       <div className="attendance-player"><strong>{name}</strong><small><AttendanceIcon status={status} size={15}/>{labels[status]}{rowSaving&&' · Saving…'}</small></div>
@@ -235,6 +246,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
     <h2>Attendance</h2>
     <div>{alliance} · Legion {legion}</div>
     {start&&<div className="attendance-secondary">{utc(start)}</div>}
+    {historical&&<p className="attendance-historical" role="note">🔒 Historical event · Read-only. Recorded results change only through a correction that needs a reason and is kept in an audit trail.</p>}
     {choices.size>1&&<label>Attendance event <select value={selected} disabled={saving||savingRows} onChange={e=>{setOccurrence(e.target.value);setFeedback(null);setRetry(null);setMenu(null);}}>
       {[...choices].sort((a,b)=>b[1].localeCompare(a[1])).map(([id,date])=><option value={id} key={id}>{utc(date)}{id===plan.occurrenceId?' · Current':''}</option>)}
     </select></label>}
@@ -282,6 +294,15 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
         </div>
       </footer>
     </>}
+    {correcting&&<AttendanceCorrection target={correcting} eventLabel={alliance+' · Legion '+legion+' · '+utc(start)} onCancel={()=>setCorrecting(null)}
+      onSave={async(result,reason)=>{
+        const action={type:'correct',occurrenceId:selected,operationId:crypto.randomUUID(),playerId:correcting.player.id,expectedEdit:correcting.expectedEdit,result,reason};
+        const response=await onAttendance(action);
+        if(response?.error)throw Error(response.error);
+        if(!Number.isInteger(response?.changed))throw Error('The correction could not be verified.');
+        setCorrecting(null);
+        setFeedback({text:'Correction saved for '+correcting.name+'.'});
+      }}/>}
     {confirmation&&<AttendanceConfirmation confirmation={confirmation} onCancel={()=>setConfirmation(null)} onConfirm={()=>confirmation.name?saveIndividual(confirmation.action,confirmation.name):save(confirmation.action)}/>}
   </section>;
 }
@@ -296,5 +317,45 @@ function AttendanceConfirmation({confirmation,onCancel,onConfirm}) {
     <h3 id="attendance-confirm-title">{confirmation.title}</h3>
     <p>{confirmation.text}</p>
     <div><button autoFocus type="button" onClick={onCancel}>Cancel</button><button className="attendance-primary" type="button" onClick={onConfirm}>Confirm</button></div>
+  </dialog>;
+}
+
+// A correction names the player and the event, keeps the original value, and needs a reason.
+function AttendanceCorrection({target,eventLabel,onCancel,onSave}) {
+  const {record,name}=target;
+  const current=record.result||'';
+  const sub=record.role==='sub';
+  const options=sub?[['attended','Participated'],['no-show','No show'],['excused','Excused'],['','Not called up']]:[['attended','Attended'],['no-show','No show'],['excused','Excused']];
+  const [result,setResult]=useState(options.find(([id])=>id!==current)?.[0]??'');
+  const [reason,setReason]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const valid=reason.trim().length>=8&&result!==current;
+  const label=value=>sub&&value===''?'Not called up':labels[value]||'Pending';
+  useEffect(()=>{
+    const dialog=document.getElementById('attendance-correction');
+    dialog.showModal();
+    return ()=>dialog.close();
+  },[]);
+  async function submit(event) {
+    event.preventDefault();
+    if(!valid||busy)return;
+    setBusy(true);setError('');
+    try{await onSave(result,reason.trim());}catch(failure){setError(failure.message);setBusy(false);}
+  }
+  return <dialog id="attendance-correction" className="attendance-dialog attendance-correction" aria-labelledby="attendance-correction-title" onCancel={onCancel}>
+    <form onSubmit={submit}>
+      <h3 id="attendance-correction-title">Correct attendance</h3>
+      <dl className="attendance-correction-facts">
+        <div><dt>Player</dt><dd>{name}</dd></div>
+        <div><dt>Event</dt><dd>{eventLabel}</dd></div>
+        <div><dt>Recorded now</dt><dd>{label(current)}</dd></div>
+      </dl>
+      <label>Corrected value<select value={result} onChange={event=>setResult(event.target.value)}>{options.map(([id,text])=><option key={id} value={id}>{text}</option>)}</select></label>
+      <label>Reason for correction<textarea required minLength={8} maxLength={500} value={reason} placeholder="Why is the recorded value wrong?" onChange={event=>setReason(event.target.value)}/></label>
+      <p className="attendance-secondary">{label(current)} → {label(result)}. Only this player and this event change. The original value is kept, and your organiser name, the time and the reason are logged. Attendance rates that include this event are recalculated.</p>
+      {error&&<p role="alert">{error}</p>}
+      <div><button type="button" onClick={onCancel}>Cancel</button><button className="attendance-primary" type="submit" disabled={!valid||busy}>{busy?'Saving…':'Save correction'}</button></div>
+    </form>
   </dialog>;
 }
