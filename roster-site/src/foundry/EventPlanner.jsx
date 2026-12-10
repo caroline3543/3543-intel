@@ -4,6 +4,11 @@ import {createPlannerUndo} from '../planner/plannerUndo.js';
 import {FoundryTab} from './FoundryTab.jsx';
 import {eventAssignments,plannerKey,plannerSlot,prepareEventRoles,sameRegistrationRoles} from '../../../src/services/eventPlanner.js';
 import {resetEventAction,startEventAction} from '../../../src/services/eventLifecycle.js';
+import {cycleOptions,cycleLabel,defaultCycleKey,resolveSlotInCycle} from '../../../src/services/plannerContext.js';
+import {PlannerContextBar} from './PlannerContextBar.jsx';
+import {PlannerAttendance} from './PlannerAttendance.jsx';
+import {EVENT_NAMES,plannerAlliances} from '../../../src/services/eventPlanner.js';
+import './plannerContext.css';
 
 export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,onAttendanceUpdate,attendanceTarget,renderOrganisers,...props}) {
   const storageKey='caroline3573_'+kind+'_alliance';
@@ -14,6 +19,13 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
   const otherLegion=legion===1?2:1;
   const otherPlan=plannerSlot(storage,kind,alliance,otherLegion);
   const assignments=useMemo(()=>eventAssignments(storage,kind),[storage,kind]);
+  const workspace=useMemo(()=>({foundry:storage,players}),[storage,players]);
+  const options=useMemo(()=>cycleOptions(workspace,kind).map(o=>({...o,label:cycleLabel(o)})),[workspace,kind]);
+  const [pickedCycle,setPickedCycle]=useState(null);
+  const ownCycle=useMemo(()=>defaultCycleKey(workspace,kind,alliance,legion),[workspace,kind,alliance,legion]);
+  const cycle=pickedCycle&&options.some(o=>o.key===pickedCycle)?pickedCycle:ownCycle;
+  const resolved=useMemo(()=>resolveSlotInCycle(workspace,{kind,alliance,legion,cycle}),[workspace,kind,alliance,legion,cycle]);
+  const selectSlot=(tag,number)=>{setAlliance(tag);setLegion(number);localStorage.setItem(storageKey,tag);};
   const context={kind,alliance,legion,expectedOccurrenceId:plan.occurrenceId};
   const update=fields=>onUpdate({kind,alliance,legion,expectedOccurrenceId:plan.occurrenceId,...fields});
   const validateRegistration=(changes,original)=>{
@@ -34,7 +46,15 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
   const storedAlliances=Object.keys(storage?.eventPlans||{}).flatMap(key=>{
     try{const [event,tag]=JSON.parse(key);return event===kind&&typeof tag==='string'?[tag]:[];}catch{return [];}
   });
-  return <FoundryTab key={plan.occurrenceId} {...props} storedAlliances={storedAlliances} organisers={renderOrganisers?.(alliance,legion)} attendanceView={attendanceView} initialView={attendanceTarget?.view} onAttendanceView={setAttendanceView} kind={kind} chosen={alliance} legion={legion} players={players}
+  if(resolved&&!resolved.current)return <section className="pc-historical-view" style={{padding:'10px 16px 110px',background:'#0c1625',color:'#eef5fc'}}>
+    <PlannerContextBar title={EVENT_NAMES[kind]} status={resolved.label} historical cycles={options} cycleValue={cycle} onCycle={setPickedCycle} onNewEvent={()=>setPickedCycle(null)}
+      alliances={plannerAlliances([...storedAlliances,alliance])} alliance={alliance} onAlliance={tag=>selectSlot(tag,1)} legion={legion} onLegion={n=>selectSlot(alliance,n)}
+      presence={null} views={[['attendance','Attendance']]} view="attendance" onView={()=>{}}
+      menu={[{id:'back',label:'Back to current planner',onSelect:()=>setPickedCycle(null)},{id:'reset',label:'Reset current draft',danger:true,disabled:true,note:'Not available for historical events',onSelect:()=>{}},{id:'archive',label:'Archive completed event',disabled:true,note:'Not available for historical events',onSelect:()=>{}}]}/>
+    {resolved.retained?<PlannerAttendance key={resolved.occurrenceId} kind={kind} alliance={alliance} legion={legion} plan={resolved.plan} players={players} operations={storage?.attendanceOperations} onAttendance={action=>onAttendanceUpdate({...action,kind,alliance,legion})} onOpenPlayerProfile={props.onOpenPlayerProfile}/>
+      :<p role="note" className="pc-empty">Planning data for this event was not retained. Its attendance record stays in Reliability.</p>}
+  </section>;
+  return <FoundryTab key={plan.occurrenceId} cycles={options} cycleValue={cycle} onCycle={setPickedCycle} {...props} storedAlliances={storedAlliances} organisers={renderOrganisers?.(alliance,legion)} attendanceView={attendanceView} initialView={attendanceTarget?.view} onAttendanceView={setAttendanceView} kind={kind} chosen={alliance} legion={legion} players={players}
     changeSelection={(tag,number)=>{setAlliance(tag);setLegion(number);localStorage.setItem(storageKey,tag);}}
     otherLegion={otherLegion} otherPlan={otherPlan}
     screenshotStorage={storage}

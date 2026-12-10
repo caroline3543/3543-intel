@@ -13,7 +13,9 @@ import {playerSearchFields} from '../../../src/services/playerNames.js';
 import {PlannerAttendance,PlannerSchedule} from './PlannerAttendance.jsx';
 import {EVENT_NAMES,EVENT_LIMITS,REGISTRATION_ROLES,isParticipant,TEAM_NAMES,plannerAlliances,eventStart,attendanceOpen,recentNoShow,formatPlannerPower} from '../../../src/services/eventPlanner.js';
 import {archiveEventAction,eventLifecycle,LIFECYCLE_LABELS} from '../../../src/services/eventLifecycle.js';
-import {StartEventSheet} from '../events/StartEventSheet.jsx';
+import {StartCycleSheet} from '../events/StartCycleSheet.jsx';
+import {PlannerContextBar,ResetDraftDialog} from './PlannerContextBar.jsx';
+import './plannerContext.css';
 import {gameLanguageName,gameLanguageCode,recordedLanguageNames} from '../../../src/services/gameLanguageService.js';
 const supportedLanguageCodes=new Set(['en','ko','zh-TW','zh-CN','tr','ar','ru','es','pl','uk','it','fr','ka','de','pt','ja']);
 const languageOptions=['English','Korean','Traditional Chinese','Simplified Chinese','Turkish','Arabic','Russian','Spanish','Polish','Ukrainian','Italian','French','Georgian','German','Portuguese','Japanese'];
@@ -75,7 +77,7 @@ function InlinePower({player,onSave,metric,onClose}){
   {error&&<span role="alert" style={{fontSize:10,color:'#f1a9a9'}}>Whole number only</span>}
  </div>;
 }
-export function FoundryTab({players=[],attendancePlayers=players,attendanceRevision,kind='foundry',chosen,legion,changeSelection,storedAlliances=[],organisers,sharedFoundry={},
+export function FoundryTab({players=[],attendancePlayers=players,attendanceRevision,kind='foundry',chosen,legion,changeSelection,storedAlliances=[],organisers,cycles,cycleValue,onCycle,sharedFoundry={},
   otherPlan,otherLegion,eventRegistrations,onChangeRoles,onValidateRegistration,onSaveRegistration,onRoleFeedback,onSaveScreenshotPowers,onRememberOcrAlias,screenshotStorage,onSaveFoundry,onUndo,onSaveTroopPower,onAttendance,attendanceView,initialView,onAttendanceView,onNewEvent,onLifecycle,onResetPlanner,teamworkPreferences={},onSaveTeamworkPreferences,onUpdatePlayerLanguage,onOpenPlayerProfile,extractionInstructions,onSaveExtractionInstructions}){
  const title=EVENT_NAMES[kind],isFoundry=kind==='foundry',metric=isFoundry?'Troop power':'Canyon Clash power';
  const limits=EVENT_LIMITS[kind];
@@ -87,7 +89,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const [paste,setPaste]=useState(''),[showPaste,setShowPaste]=useState(false),[notice,setNotice]=useState(''),[selected,setSelected]=useState(null);
  const [undo,setUndo]=useState(null);
  const [plannerMenu,setPlannerMenu]=useState(false);
- const [startSheet,setStartSheet]=useState(null);
+ const [startSheet,setStartSheet]=useState(null),[resetOpen,setResetOpen]=useState(false),[historyOpen,setHistoryOpen]=useState(false);
  const [rosterAction,setRosterAction]=useState('');
  const [swapOpen,setSwapOpen]=useState(false),[swapFrom,setSwapFrom]=useState(''),[swapTo,setSwapTo]=useState('');
  const teamRefs=useRef({});
@@ -352,37 +354,26 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
     </div>}
   </div>;
  };
+ const stageNow=eventLifecycle(saved,{now:Date.now()}),canArchive=stageNow==='completed'&&attendanceOpen(eventStart(saved.date,saved.time),Date.now());
+ const plannerMenuItems=[
+  {id:'new',label:'Start new event',onSelect:()=>setStartSheet('blank')},
+  {id:'reuse',label:'Reuse previous planner',onSelect:()=>setStartSheet('copy')},
+  {id:'reset',label:'Reset current draft',danger:true,disabled:!onResetPlanner,onSelect:()=>setResetOpen(true)},
+  {id:'archive',label:'Archive completed event',disabled:!canArchive,note:canArchive?'':'Opens one hour after the start',onSelect:()=>{
+    if(!window.confirm('Archive this '+title+' event? Its attendance and reliability history is kept.'))return;
+    onLifecycle?.(archiveEventAction(screenshotStorage,{kind,alliance:chosen,legion}));setNotice('Event archived · syncing');}},
+  {id:'history',label:'Event history',onSelect:()=>{onCycle?.(cycles?.find(c=>c.key!==cycleValue)?.key||cycleValue);}}
+ ];
  return <section style={{padding:'10px 16px 110px',background:'#0c1625',color:'#eef5fc'}}>
-  <PlannerHeading as="h1" title={title} headingStyle={{fontSize:25,margin:'0 0 2px'}} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:9}}><div style={{display:'flex',gap:6}}>{undo&&<button type="button" style={btn} onClick={undoChange}>Undo</button>}{onResetPlanner&&<button type="button" aria-label="Planner options" aria-expanded={plannerMenu} style={{...btn,minWidth:44,minHeight:44}} onClick={()=>{setPlannerMenu(v=>!v);setResetScope('')}}>•••</button>}</div></PlannerHeading>
-  <div className="legion-context">
-    <label>Registration alliance<select aria-label={title+' registration alliance'} value={chosen} onChange={e=>selectPlannerContext(e.target.value,1)} style={{...btn,width:'100%',marginTop:4}}>{alliances.map(a=><option key={a}>{a}</option>)}</select></label>
-    <fieldset><legend>Legion</legend><div className="legion-switch">{[1,2].map(number=><button key={number} type="button" aria-pressed={legion===number} onClick={()=>selectPlannerContext(chosen,number)} style={{...btn,padding:'6px 3px',borderColor:legion===number?'#a3cbef':'#40546a',background:legion===number?'#2b4660':'#21354b'}}>Legion {number}</button>)}</div></fieldset>
-  </div>
-  <div className="planner-segments planner-view-switch" role="group" aria-label="Planner views">{[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[]),['attendance','Attendance']].map(([id,label])=><PlannerChoice key={id} selected={view===id} onClick={()=>{setView(id);onAttendanceView?.(id==='attendance');}}>{label}</PlannerChoice>)}</div>
-  {organisers}
+  <PlannerContextBar title={title} status={LIFECYCLE_LABELS[eventLifecycle(saved,{now:Date.now()})]} cycles={cycles||[]} cycleValue={cycleValue} onCycle={onCycle||(()=>{})} onNewEvent={()=>setStartSheet('blank')}
+    alliances={alliances} alliance={chosen} onAlliance={tag=>selectPlannerContext(tag,1)} legion={legion} onLegion={number=>selectPlannerContext(chosen,number)}
+    presence={organisers} views={[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[]),['attendance','Attendance']]} view={view}
+    onView={id=>{setView(id);onAttendanceView?.(id==='attendance');}} menu={plannerMenuItems}/>
+  {undo&&<div style={style}><button type="button" style={btn} onClick={undoChange}>Undo last change</button></div>}
   {notice&&<div role="status" style={{...style,fontSize:13,color:'#f5bd5b'}}>{notice}</div>}
-   {onResetPlanner&&plannerMenu&&(()=>{
-     const stage=eventLifecycle(saved,{now:Date.now()}),started=stage==='completed',canArchive=started&&attendanceOpen(eventStart(saved.date,saved.time),Date.now());
-     return <div style={style}>
-     {!resetScope?<div role="group" aria-label="Planner actions" style={{display:'grid',gap:8}}>
-       <small style={{color:'#adc2d6'}}>{chosen} · Legion {legion} · {LIFECYCLE_LABELS[stage]}</small>
-       <button type="button" style={btn} onClick={()=>setResetScope('both')}>Reset current planner</button>
-       <button type="button" style={{...btn,opacity:canArchive?1:.55}} disabled={!canArchive} onClick={()=>{
-         const pending=Object.entries(saved.registrations||{}).filter(([id,role])=>role==='join'&&!(attendancePlayers||players).find(p=>String(p.id)===id)?.plannerAttendance?.[saved.occurrenceId]?.result).length;
-         if(!window.confirm('Archive this '+title+' event?'+(pending?' '+pending+' combatants still have pending attendance; they stay pending in the history.':' Its attendance and reliability history is kept.')))return;
-         onLifecycle?.(archiveEventAction(screenshotStorage,{kind,alliance:chosen,legion}));setPlannerMenu(false);setNotice('Event archived · syncing');
-       }}>Archive completed event</button>
-       {!canArchive&&<small style={{color:'#adc2d6'}}>{started?'Attendance opens one hour after the start.':'Available once the event has started.'}</small>}
-       <button type="button" style={btn} onClick={()=>{setStartSheet('blank');setPlannerMenu(false);}}>Start new event</button>
-       <button type="button" style={btn} onClick={()=>{setStartSheet('copy');setPlannerMenu(false);}}>Duplicate previous event</button>
-     </div>:<div role="group" aria-label="Reset planner confirmation" style={{display:'grid',gap:8}}>
-       <strong>Reset {chosen} {title} planner?</strong>
-       <label>Legions <select style={btn} value={resetScope} onChange={e=>setResetScope(e.target.value)}><option value="both">Both legions</option><option value="1">Legion 1 only</option><option value="2">Legion 2 only</option></select></label>
-       <small>Clears the current registrations, teams, assignments, schedule and outstanding planning tasks. An event that has not started is discarded. Recorded attendance and reliability history are preserved, and a started event moves to previous events.</small>
-       <div style={{display:'flex',gap:8}}><button type="button" style={btn} onClick={()=>setResetScope('')}>Cancel</button><button type="button" style={{...btn,color:'#f3adad'}} onClick={()=>{onResetPlanner(resetScope);setPlannerMenu(false);setResetScope('');setUndo(null);endSelection();setConfirmMove(null);setManaging(null);setNotice('Planner reset requested · syncing');}}>Confirm reset</button></div>
-     </div>}
-   </div>;})()}
-  {startSheet&&onLifecycle&&<StartEventSheet kind={kind} storage={screenshotStorage||{}} players={players} alliances={alliances} alliance={chosen} legion={legion} fixed startWithCopy={startSheet==='copy'}
+  {resetOpen&&onResetPlanner&&<ResetDraftDialog event={title} cycle={cycles?.find(c=>c.key===cycleValue)?.label||'Current event'} alliance={chosen} legion={legion} started={eventLifecycle(saved,{now:Date.now()})==='completed'}
+    onCancel={()=>setResetOpen(false)} onConfirm={()=>{onResetPlanner(String(legion));setResetOpen(false);setUndo(null);endSelection();setConfirmMove(null);setManaging(null);setNotice('Planner reset requested · syncing');}}/>}
+  {startSheet&&onLifecycle&&<StartCycleSheet kind={kind} storage={screenshotStorage||{}} players={players} alliances={alliances} alliance={chosen} startWithCopy={startSheet==='copy'}
     onStart={onLifecycle} onOpen={(tag,number)=>{setUndo(null);endSelection();setConfirmMove(null);setManaging(null);selectPlannerContext(tag,number);setNotice('New event started · syncing');}} onClose={()=>setStartSheet(null)}/>}
   {view==='attendance'&&<PlannerAttendance key={saved.occurrenceId} kind={kind} alliance={chosen} legion={legion}
     plan={saved} players={attendancePlayers} attendanceRevision={attendanceRevision} operations={screenshotStorage?.attendanceOperations} onAttendance={onAttendance} onOpenPlayerProfile={onOpenPlayerProfile}/>}
