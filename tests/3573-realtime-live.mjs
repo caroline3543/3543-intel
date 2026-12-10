@@ -77,12 +77,18 @@ await check('remote edits do not disturb focus, caret, scroll or filter',async()
  assert.equal(await B.page.getByLabel('Filter players').inputValue(),'Player');
 });
 await check('realtime frames carry only revision numbers',async()=>{
- // Supabase Realtime v2 sends broadcasts as binary frames; decode the JSON payload that follows the header.
- const bodies=B.frames.filter(t=>t.includes('"revision"')&&t.includes('broadcast'));
- assert.ok(bodies.length>10,'broadcast frames received: '+bodies.length+' of '+B.frames.length+' frames; sample: '+JSON.stringify(B.frames.filter(f=>f.includes('revision')).slice(0,2).map(f=>f.slice(0,200))));
- // Text frames are a JSON array [join_ref, ref, topic, event, {event, payload, type}]; binary frames carry the JSON after a header.
- const revisionPayload=t=>{const parsed=JSON.parse(t.startsWith('[')?t:t.slice(t.indexOf('{')));return Array.isArray(parsed)?parsed[4]?.payload:parsed.payload??parsed;};
- for(const t of bodies){assert.deepEqual(Object.keys(revisionPayload(t)),['revision'],t.slice(0,160));}
+ // Supabase Realtime v2 sends broadcasts as binary frames; the payload is the JSON object after the header.
+ const bodies=B.frames.filter(t=>t.includes('workspace:3573-leaders')&&t.includes('"revision"'));
+ assert.ok(bodies.length>10,'revision frames received: '+bodies.length+' of '+B.frames.length+' frames; sample: '+JSON.stringify(B.frames.slice(0,2).map(f=>f.slice(0,200))));
+ // Binary frames hold a short header (topic, event, metadata) and then the JSON payload as the last object; text frames are a
+ // JSON array [join_ref, ref, topic, event, {event, payload, type}]. Realtime adds a message id to the payload itself.
+ const revisionPayload=t=>t.startsWith('[')?JSON.parse(t)[4]?.payload:JSON.parse(t.slice(t.lastIndexOf('{')));
+ for(const t of bodies){
+  const payload=revisionPayload(t);
+  assert.deepEqual(Object.keys(payload).sort(),['id','revision'],t.slice(0,200));
+  assert.ok(Number.isSafeInteger(payload.revision)&&payload.revision>=0,'revision is an integer');
+  assert.match(payload.id,/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,'id is Realtime\'s message uuid');
+ }
  assert.ok(!B.frames.some(f=>/Player \d|remote |alice|outage/.test(f)),'no workspace content in any frame');
 });
 await check('unauthorised clients cannot get a session or join the private topic',async()=>{
