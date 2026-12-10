@@ -168,7 +168,7 @@ try{
       await page.getByRole('button',{name:'More workspace actions'}).click();
       const panel=page.getByRole('dialog',{name:'Workspace'});
       await panel.locator('summary').filter({hasText:'Cross-device sync'}).click();
-      await panel.getByRole('button',{name:'Check shared changes'}).click();
+      await panel.getByRole('button',{name:'Check for changes'}).click();
       await panel.getByText('Up to date',{exact:true}).waitFor();
       assert.ok(workspaceReads>reads);
       await panel.getByRole('button',{name:'Close Workspace'}).click();

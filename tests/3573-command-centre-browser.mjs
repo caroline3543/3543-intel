@@ -112,7 +112,7 @@ try{
     assert.equal(await section.getByText(/Needs attention|Recently completed|Attendance complete|Event planners/).count(),0);
     const foundry=section.getByRole('article',{name:'Foundry',exact:true});
     const canyon=section.getByRole('article',{name:'Canyon Clash',exact:true});
-    // The Events tab leads with active events. Finished results live in event details, Previous events and Reliability.
+    // The Events tab leads with active events. Finished results live in event details, Event history and Reliability.
     assert.match(await foundry.getByRole('button',{name:/ARC · Legion 1/}).innerText(),/Completed/);
     assert.equal(await section.locator('.events-legion-row').count(),0,'no inline results on the Events tab');
     await capture('events');

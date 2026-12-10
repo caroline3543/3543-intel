@@ -58,7 +58,7 @@ await check('events tab leads with active events and no results or percentages',
   assert.match(canyon,/No active event/);
   assert.match(canyon,/Ready for your next battle\./);
   await card('Canyon Clash').getByRole('button',{name:'Start new event'}).waitFor();
-  await card('Canyon Clash').getByRole('button',{name:/Previous events/}).waitFor();
+  await card('Canyon Clash').getByRole('button',{name:/Event history/}).waitFor();
   await shot('events-with-active-and-empty');
 })();
 
@@ -77,7 +77,7 @@ await check('resetting a played event keeps its history and reliability, and rem
   assert.match(foundry,/ARC · Legion 2/);
   assert.doesNotMatch(foundry,/outstanding/i);
   assert.equal(await allianceRate(),reliabilityBefore,'reliability is unchanged by a reset');
-  await card('Foundry').getByRole('button',{name:/Previous events/}).click();
+  await card('Foundry').getByRole('button',{name:/Event history/}).click();
   assert.match(await text(page.locator('section[aria-label="Foundry previous events"]')),/ARC · Legion 1/);
   await shot('previous-events');
   await page.getByRole('button',{name:'‹ Back to Events'}).click();

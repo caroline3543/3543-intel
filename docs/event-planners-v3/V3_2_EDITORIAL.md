@@ -81,3 +81,42 @@ These are desk walkthroughs by the author against the preview build. They are **
 - Browser suites (`tests/*-browser.mjs`) were **not** run and several assert old strings (Previous events, Squad Balancer, Needs review, Check shared changes, No show, Confirm attendance). They need updating before they can be trusted again.
 - Screenshots: `docs/event-planners-v3/v32/` at 390, 430, 768 and 1280 px, 40 images (10 dashboard states × 4 widths) from the V3.1 state script against the preview build, all re-captured for V3.2. They cover the Events dashboard states only; planner, import, conflict and failure states were not captured.
 - Visual fidelity: no CSS tokens changed except new import-screen rules (`.screenshot-steps`, `.screenshot-external`, `.screenshot-link`) using existing navy tokens and 44 px targets. Not compared pixel by pixel with V3.1.
+
+## 7. Reference package comparison (second pass)
+
+The supplied V3.2 editorial fidelity package (22 reference states) was inspected in full: README, design contract, `index.html` gallery source, 31 screenshots, `verification.txt` and the prior V3 and V3.1 packages. Its own notes say the gallery is a reconstructed reference, not a working planner, and that no visual comparison with production had been made.
+
+**Aligned in this pass (real app, not placeholder behaviour):**
+
+| Reference | Now in the app |
+|---|---|
+| "+ Plan battle" on planner cards | "Plan battle" (sheet title stays "Plan next Foundry") |
+| "EVENT PLANNERS" list heading | "Event planners" (the Needs attention view keeps its own title) |
+| Alliance hint "Choose your alliance to see its battles and tasks." | Same text; link now reads "View all alliances" |
+| "Create HOT planners" | "Create {alliance} planners" |
+| "Troop power" instead of ambiguous "Power" | Planner summary cell relabelled from "Combatant power" |
+| "5 combatant places available. You can prepare teams now." | Shown under the registration summary when the roster is incomplete |
+| "3 combatants still need attendance recorded." | Replaces "N combatants remaining" |
+| Import totals without OCR jargon | "In list / Read / Player found" |
+
+**Already matched before this pass:** Viewing events for, Event history, Attendance to complete, Start fresh / Reuse a battle plan, Previous battle plans and attendance are kept, 2 organisers · N online / Manage, Balance teams, Balancing preferences, No combatants yet, Not recorded, No-show, Past battle, Correct attendance, Mark remaining combatants as attended, Copy instructions, Open ChatGPT, Match players, Resume import.
+
+**Reference states the app cannot show yet (not built, not faked):**
+
+- **Review plan, Confirm plan, Ready for battle, Copy battle instructions.** No such step exists. A confirmation needs new persisted state and merge rules, which this editorial pass must not change.
+- **"Next step" guidance card with progress segments.** Not present in the planner.
+- **Registration changed / "One combatant withdrew from Blue team" / "Other teams and building assignments are kept."** The impact-review feature (V3 VF-13) was never built, so the app cannot honestly promise what is kept.
+- **Named conflict values ("Sarah’s value", "Keep Sarah’s").** The conflict data is path-based and records no organiser name. The app says "Their value" / "Keep theirs".
+- **Planning note** field and the Sarah-style activity line in the organiser manager. Activity history exists; a dedicated planning note does not.
+- **"Check player matches" summary (Found / Check match / Not found).** The review screen uses per-player badges with the same labels, not a counts summary.
+- **Dashboard "Event history / View" row** shows a count and chevron instead of a View button, to keep the existing component.
+
+**Reference inconsistencies not copied:** the gallery header says "Saved locally" and "Not saved" while its own cards say "Saved on this device" and "Changes not saved". The app uses the card wording.
+
+**Visual comparison:** dashboard states (10 × 4 widths) and planner states (Players, Teams, Attendance, Past battle, New battle sheet, Players on BAD; 6 × 4 widths, files prefixed `planner-`) were captured from the preview build and viewed against the reference at 390 px. Palette, card hierarchy and spacing match; the app is denser than the reference because it carries real data and controls. Not compared pixel by pixel.
+
+## 8. Regression results (second pass)
+
+- `npm test`: 1125/1125 pass. This includes the V3.1 four-leader concurrency test, which exercises independent organisers editing in parallel.
+- Browser suites (10 that assert renamed strings): all failed here. One of them (`3573-command-centre-browser.mjs`) was re-run against V3.1 (`12f9180`) in a separate worktree and failed identically waiting for "Main navigation", so those failures predate V3.2 and are not evidence about it. The rest were not re-run on V3.1. I did not treat any browser suite as a pass. I updated three old strings in three suites (Event history, Check for changes, Plan battle) without being able to run them.
+- Four-leader simulation: the node test above covers concurrency. The usability walkthroughs in section 5 are desk simulations, not user testing.
