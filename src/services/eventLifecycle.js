@@ -59,7 +59,7 @@ export function eventLifecycle(plan, {now = Date.now(), archived = false} = {}) 
 }
 export const isActiveLifecycle = state => ['draft', 'planning', 'ready', 'completed'].includes(state);
 
-export const LIFECYCLE_LABELS = Object.freeze({draft:'Draft', planning:'Planning', ready:'Ready', completed:'Completed', archived:'Archived', none:'No active event'});
+export const LIFECYCLE_LABELS = Object.freeze({draft:'Planning', planning:'Planning', ready:'Ready', completed:'Completed', archived:'Archived', none:'No upcoming battle'});
 
 function blankPlan(kind, alliance, legion, occurrenceId, fields = {}) {
   return {occurrenceId, teamCount:4, registrations:{}, registeredUnder:{}, teams:{}, assignments:{}, ...fields};
@@ -250,9 +250,9 @@ export function startBlocker(storage, {kind, alliance, legion}, now = Date.now()
   const plan = plannerSlot(storage, kind, alliance, legion);
   const state = eventLifecycle(plan, {now});
   if (state === 'planning' || state === 'ready')
-    return {state, message:alliance + ' Legion ' + legion + ' already has an event in ' + state + '. Open it, or reset it from the planner menu to start again.'};
+    return {state, message:alliance + ' Legion ' + legion + ' already has a battle in ' + state + '. Open it, or start over from the planner menu.'};
   if (state === 'completed' && !attendanceOpen(eventStart(plan.date, plan.time), now))
-    return {state, message:'This event has just started. A new one can be started once attendance opens, one hour after the start.'};
+    return {state, message:'This battle has just started. You can plan the next one once attendance opens, one hour after the start.'};
   return null;
 }
 // Instances a new event can be copied from: archived history plus a completed event that is still current.

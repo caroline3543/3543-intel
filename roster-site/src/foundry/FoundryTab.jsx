@@ -142,27 +142,27 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const update=(patch,msg,powers)=>{
   const next={...saved,...patch};
   setUndo(!powers?.length&&onUndo?createPlannerUndo(saved,next):null);
-  onSaveFoundry?.(next,powers);setNotice(msg||'Updated · syncing across devices');
+  onSaveFoundry?.(next,powers);setNotice(msg||'Sharing changes…');
  };
  const undoChange=async()=>{
   const previous=undo;
   setUndo(null);
-  if(!undoPlannerChange(saved,previous)){setNotice('This plan has changed. Review the current plan before editing.');return;}
+  if(!undoPlannerChange(saved,previous)){setNotice('This plan has changed. Review the latest version first.');return;}
   try{
    const result=await onUndo(previous);
-   if(result?.error)throw Error('Undo could not be saved');
-   if(result?.changed===false){setNotice('This plan has changed. Review the current plan before editing.');return;}
-   setNotice(result?.deviceOnly?'Undo saved on this device.':result?.changed?'Undo saved on this device · waiting to sync':'Last change undone');
-  }catch{setNotice('Undo could not be saved. Check workspace sync.');}
+   if(result?.error)throw Error('Couldn’t undo');
+   if(result?.changed===false){setNotice('This plan has changed. Review the latest version first.');return;}
+   setNotice(result?.deviceOnly?'Undone · Saved on this device':result?.changed?'Undone · Not shared yet':'Last change undone');
+  }catch{setNotice('Couldn’t undo the last change.');}
  };
  const commitRoles=changes=>{
-  if(changes.some(change=>!entries.some(p=>p.id===change.id&&p.matched))){setNotice('Select a valid player profile.');return false;}
+  if(changes.some(change=>!entries.some(p=>p.id===change.id&&p.matched))){setNotice('Select a player from the list.');return false;}
   const result=onChangeRoles(changes);
   if(result.error){setNotice(result.error);return false;}
   onRoleFeedback?.();
   const moved=changes.filter(change=>change.moveFrom).length;
   setUndo(onUndo?result.undo:null);
-  setNotice(moved?moved+' '+(moved===1?'player moved':'players moved'):'Registration updated');
+  setNotice(moved?moved+' '+(moved===1?'player moved':'players moved'):'Registration changed');
   setConfirmMove(null);
   setManaging(null);
   return true;
@@ -181,9 +181,9 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   return commitRoles(changes);
  };
  useEffect(()=>{setRegistrationOpen(false);setPowerOpen(false);setPowerDraft({});setRosterAction('');},[chosen,legion,kind,saved.occurrenceId]);
- const selectPlannerContext=(tag,number)=>{if(tag===chosen&&number===legion)return;if(powerOpen&&!window.confirm('Discard unsaved power changes and switch roster?'))return;changeSelection(tag,number);};
+ const selectPlannerContext=(tag,number)=>{if(tag===chosen&&number===legion)return;if(powerOpen&&!window.confirm('Leave without saving troop power?'))return;changeSelection(tag,number);};
  const toggleRosterAction=action=>{
-  if(powerOpen&&!window.confirm('Discard unsaved power changes and switch roster actions?'))return;
+  if(powerOpen&&!window.confirm('Leave without saving troop power?'))return;
   setPowerOpen(false);setRosterAction(current=>current===action?'':action);
  };
  const draftKey=registrationDraftKey(kind,chosen,legion,saved.occurrenceId);
@@ -200,7 +200,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const autoTeams=(preserveAll=false)=>{
   const result=balanceEventSquads({players:eligibleSquad,count:teamCount,leaderIds:leaders,plan:saved,preferences:teamworkPreferences,preserveAll,preferencesEnabled});
   if(result.error){setNotice(result.error);return;}
-  if(eligibleSquad.length!==joined.length){setNotice('Resolve duplicate legion registrations before balancing teams.');return;}
+  if(eligibleSquad.length!==joined.length){setNotice('Some players are registered twice. Fix this before balancing teams.');return;}
   const nextBuildings=buildingsFor(teamCount);
   const alloc={};
   if(isFoundry)for(const [colour,members] of Object.entries(result.members)){
@@ -330,7 +330,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
         <div style={{minWidth:0}}>
           {bulkMode?<strong>{p.name}</strong>:<button type="button" className="legion-player-name" aria-label={'Open profile for '+p.name} onClick={()=>onOpenPlayerProfile?.(p.id)}>{p.name}</button>}
           <small className="legion-player-context">{p.alliance} · {p.rank}{!p.matched?' · Needs matching':''}</small>
-          {bulkMode?<small className="legion-player-context">{p.hasPower?format(p.power):'No power recorded'}</small>:editingPower===p.id?<InlinePower player={p} metric={metric} onClose={()=>setEditingPower(null)} onSave={(id,value)=>{onSaveTroopPower?.(id,value);setNotice('Troop power updated for '+p.name)}}/>:
+          {bulkMode?<small className="legion-player-context">{p.hasPower?format(p.power):'Power not recorded'}</small>:editingPower===p.id?<InlinePower player={p} metric={metric} onClose={()=>setEditingPower(null)} onSave={(id,value)=>{onSaveTroopPower?.(id,value);setNotice('Troop power updated for '+p.name)}}/>:
             <button type="button" className="legion-player-power" aria-label={'Edit '+metric.toLowerCase()+' for '+p.name} onClick={()=>setEditingPower(p.id)}>{p.hasPower?format(p.power):'Add power'}</button>}
           <PlayerChips languages={p.languages} teammates={teammateNames(p)}/>
           {p.recentNoShow&&<NoShow/>}
@@ -356,12 +356,12 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  };
  const stageNow=eventLifecycle(saved,{now:Date.now()}),canArchive=stageNow==='completed'&&attendanceOpen(eventStart(saved.date,saved.time),Date.now());
  const plannerMenuItems=[
-  {id:'new',label:'Start new event',onSelect:()=>setStartSheet('blank')},
-  {id:'reuse',label:'Reuse previous planner',onSelect:()=>setStartSheet('copy')},
-  {id:'reset',label:'Reset current draft',danger:true,disabled:!onResetPlanner,onSelect:()=>setResetOpen(true)},
-  {id:'archive',label:'Archive completed event',disabled:!canArchive,note:canArchive?'':'Opens one hour after the start',onSelect:()=>{
-    if(!window.confirm('Archive this '+title+' event? Its attendance and reliability history is kept.'))return;
-    onLifecycle?.(archiveEventAction(screenshotStorage,{kind,alliance:chosen,legion}));setNotice('Event archived · syncing');}},
+  {id:'new',label:'Plan next battle',onSelect:()=>setStartSheet('blank')},
+  {id:'reuse',label:'Reuse a battle plan',onSelect:()=>setStartSheet('copy')},
+  {id:'reset',label:'Start over',danger:true,disabled:!onResetPlanner,onSelect:()=>setResetOpen(true)},
+  {id:'archive',label:'Archive battle',disabled:!canArchive,note:canArchive?'':'Available an hour after the start',onSelect:()=>{
+    if(!window.confirm('Archive this battle? Its attendance and reliability history is kept.'))return;
+    onLifecycle?.(archiveEventAction(screenshotStorage,{kind,alliance:chosen,legion}));setNotice('Battle archived · Sharing changes…');}},
   {id:'history',label:'Event history',onSelect:()=>{onCycle?.(cycles?.find(c=>c.key!==cycleValue)?.key||cycleValue);}}
  ];
  return <section style={{padding:'10px 16px 110px',background:'#0c1625',color:'#eef5fc'}}>
@@ -371,16 +371,16 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
     onView={id=>{setView(id);onAttendanceView?.(id==='attendance');}} menu={plannerMenuItems}/>
   {undo&&<div style={style}><button type="button" style={btn} onClick={undoChange}>Undo last change</button></div>}
   {notice&&<div role="status" style={{...style,fontSize:13,color:'#f5bd5b'}}>{notice}</div>}
-  {resetOpen&&onResetPlanner&&<ResetDraftDialog event={title} cycle={cycles?.find(c=>c.key===cycleValue)?.label||'Current event'} alliance={chosen} legion={legion} started={eventLifecycle(saved,{now:Date.now()})==='completed'}
-    onCancel={()=>setResetOpen(false)} onConfirm={()=>{onResetPlanner(String(legion));setResetOpen(false);setUndo(null);endSelection();setConfirmMove(null);setManaging(null);setNotice('Planner reset requested · syncing');}}/>}
+  {resetOpen&&onResetPlanner&&<ResetDraftDialog event={title} cycle={cycles?.find(c=>c.key===cycleValue)?.label||'Current battle'} alliance={chosen} legion={legion} started={eventLifecycle(saved,{now:Date.now()})==='completed'}
+    onCancel={()=>setResetOpen(false)} onConfirm={()=>{onResetPlanner(String(legion));setResetOpen(false);setUndo(null);endSelection();setConfirmMove(null);setManaging(null);setNotice('Planner cleared · Sharing changes…');}}/>}
   {startSheet&&onLifecycle&&<StartCycleSheet kind={kind} storage={screenshotStorage||{}} players={players} alliances={alliances} alliance={chosen} startWithCopy={startSheet==='copy'}
-    onStart={onLifecycle} onOpen={(tag,number)=>{setUndo(null);endSelection();setConfirmMove(null);setManaging(null);selectPlannerContext(tag,number);setNotice('New event started · syncing');}} onClose={()=>setStartSheet(null)}/>}
+    onStart={onLifecycle} onOpen={(tag,number)=>{setUndo(null);endSelection();setConfirmMove(null);setManaging(null);selectPlannerContext(tag,number);setNotice('Battle planned · Sharing changes…');}} onClose={()=>setStartSheet(null)}/>}
   {view==='attendance'&&<PlannerAttendance key={saved.occurrenceId} kind={kind} alliance={chosen} legion={legion}
     plan={saved} players={attendancePlayers} attendanceRevision={attendanceRevision} operations={screenshotStorage?.attendanceOperations} onAttendance={onAttendance} onOpenPlayerProfile={onOpenPlayerProfile}/>}
   {view==='players'&&<>
-   {confirmMove&&<div className="legion-move-overlay"><div role="dialog" aria-modal="true" aria-label="Confirm player moves" className="legion-bulk-dialog legion-move-dialog"
+   {confirmMove&&<div className="legion-move-overlay"><div role="dialog" aria-modal="true" aria-label="Move players" className="legion-bulk-dialog legion-move-dialog"
      onKeyDown={event=>{if(event.key==='Escape')setConfirmMove(null)}}>
-     <h2 style={{margin:'0 0 6px',fontSize:18}}>Are you sure?</h2>
+     <h2 style={{margin:'0 0 6px',fontSize:18}}>Move {confirmMove.changes.filter(change=>change.moveFrom).length===1?'player':'players'}?</h2>
      <ul>{confirmMove.changes.filter(change=>change.moveFrom).map(change=><li key={change.id}>
        <strong>{entries.find(player=>player.id===change.id)?.name||change.id}</strong>
        <div>From {change.moveFrom.alliance} · Legion {change.moveFrom.legion} {roleTitle(change.moveFrom.role)}</div>
@@ -389,47 +389,47 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
      {confirmMove.changes.some(change=>!change.moveFrom)&&<p>{confirmMove.changes.filter(change=>!change.moveFrom).length} other selected {confirmMove.changes.filter(change=>!change.moveFrom).length===1?'player':'players'} will also be updated.</p>}
      {confirmMove.error&&<p role="alert">{confirmMove.error}</p>}
      <div className="legion-bulk-buttons">
-       <button type="button" autoFocus style={btn} onClick={()=>setConfirmMove(null)}>Cancel</button>
+       <button type="button" autoFocus style={btn} onClick={()=>setConfirmMove(null)}>Keep as is</button>
        <button type="button" data-role-feedback style={{...btn,background:'#f5ad38',color:'#101b28'}} onClick={()=>{
-         if(confirmMove.changes.some(change=>!entries.some(p=>p.id===change.id&&p.matched))){setNotice('Select a valid player profile.');setConfirmMove(null);return;}
+         if(confirmMove.changes.some(change=>!entries.some(p=>p.id===change.id&&p.matched))){setNotice('Select a player from the list.');setConfirmMove(null);return;}
          const result=onChangeRoles(confirmMove.changes);
          if(result.error){setConfirmMove({...confirmMove,error:result.error});return}
          onRoleFeedback?.();
-         setConfirmMove(null);setUndo(null);setManaging(null);endSelection();setNotice('Registration updated');
-       }}>Confirm move</button>
+         setConfirmMove(null);setUndo(null);setManaging(null);endSelection();setNotice('Registration changed');
+       }}>Move</button>
      </div>
    </div></div>}
    <div style={{...style,display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8,background:'#142335'}}>
      {[['join','Combatants',joined.length],['sub','Substitutes',subs.length]].map(([role,label,count])=><button key={role} type="button" aria-pressed={roleFilter===role} onClick={()=>{setRoleFilter(roleFilter===role?'all':role)}} style={{...btn,textAlign:'left',minHeight:60,background:'transparent',borderColor:roleFilter===role?'#a3cbef':'transparent',padding:'4px'}}>
        <strong style={{display:'block',fontSize:19,color:role==='join'?'#9ce0c3':'#b4d8f7'}}>{count}/{limits[role]}</strong><small>{label}</small><div role="progressbar" aria-label={label+' registration'} aria-valuemin={0} aria-valuemax={limits[role]} aria-valuenow={count} style={{height:4,background:'#30465c',borderRadius:4,marginTop:8}}><div style={{height:4,width:Math.min(100,count/limits[role]*100)+'%',background:role==='join'?'#9ce0c3':'#b4d8f7',borderRadius:4}}/></div>
      </button>)}
-     <div style={{fontSize:12,color:'#adc2d6',padding:4,minWidth:0}}><strong data-testid="combatant-power" style={{display:'block',fontSize:19,color:'#eef5fc',overflowWrap:'anywhere'}}>{joined.length>0&&joined.length===missingPower.length?'—':format(total(joined))}</strong>Combatant power{missingPower.length>0&&<span> · {missingPower.length} missing</span>}</div>
+     <div style={{fontSize:12,color:'#adc2d6',padding:4,minWidth:0}}><strong data-testid="combatant-power" style={{display:'block',fontSize:19,color:'#eef5fc',overflowWrap:'anywhere'}}>{joined.length>0&&joined.length===missingPower.length?'—':format(total(joined))}</strong>Combatant power{missingPower.length>0&&<span> · {missingPower.length} not recorded</span>}</div>
    <PlannerSchedule plan={saved}
-    onSchedule={(date,time)=>update({date,time},'Schedule saved')} onNewEvent={()=>{setUndo(null);onNewEvent();}} card={{gridColumn:"1 / -1",borderTop:"1px solid #30465c",padding:"12px 4px 4px",marginTop:4}} button={btn}/>
+    onSchedule={(date,time)=>update({date,time},'Battle time saved')} onNewEvent={()=>{setUndo(null);onNewEvent();}} card={{gridColumn:"1 / -1",borderTop:"1px solid #30465c",padding:"12px 4px 4px",marginTop:4}} button={btn}/>
    </div>
 
 
    <div style={{margin:'9px 0'}}>
-     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h2 style={{fontSize:16,margin:0}}>Legion {legion} roster</h2><small>{joined.length+subs.length} players</small></div>
+     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h2 style={{fontSize:16,margin:0}}>Players</h2><small>{joined.length+subs.length}</small></div>
      <div className="planner-registration-actions">
-       {hasRoster||hasRegistrationDraft?<button type="button" style={{...btn,background:'#f5ad36',color:'#101b29'}} onClick={beginRegistration}>{hasRegistrationDraft?'Resume registration':'Edit participants'}</button>:
+       {hasRoster||hasRegistrationDraft?<button type="button" style={{...btn,background:'#f5ad36',color:'#101b29'}} onClick={beginRegistration}>{hasRegistrationDraft?'Resume registration':'Edit players'}</button>:
          <button type="button" aria-expanded={rosterAction==='add'} style={{...btn,background:'#f5ad36',color:'#101b29'}} onClick={()=>toggleRosterAction('add')}>Add players</button>}
-       {hasRoster&&<button type="button" aria-expanded={rosterAction==='add'} style={btn} onClick={()=>toggleRosterAction('add')}>Roster import options</button>}
+       {hasRoster&&<button type="button" aria-expanded={rosterAction==='add'} style={btn} onClick={()=>toggleRosterAction('add')}>Import players</button>}
        <button type="button" aria-expanded={rosterAction==='power'} style={btn} onClick={()=>toggleRosterAction('power')}>Update troop power</button>
      </div>
    </div>
    <RosterScreenshotImport actionMode={powerOpen?'':rosterAction} key={chosen} kind={kind} title={title} alliance={chosen} activeLegion={legion} storage={screenshotStorage} players={entries.filter(p=>p.matched)} preferredIds={allianceEntries.filter(p=>p.matched).map(p=>p.id)}
      occurrenceIds={{[legion]:saved.occurrenceId,[otherLegion]:otherPlan.occurrenceId}} onSave={onSaveScreenshotPowers} onRememberOcrAlias={onRememberOcrAlias} extractionInstructions={extractionInstructions} onSaveExtractionInstructions={onSaveExtractionInstructions} onContinueTeams={()=>setView('teams')}>
-     {rosterAction==='add'&&!hasRoster&&!hasRegistrationDraft&&<button type="button" style={btn} onClick={beginRegistration}>Manually register players</button>}
-     {rosterAction==='power'&&!powerOpen&&<button type="button" style={btn} onClick={()=>{setPowerOpen(true);setPowerDraft({});setPowerSearch('');setPowerFilter('all')}}>Manually record troop power</button>}
+     {rosterAction==='add'&&!hasRoster&&!hasRegistrationDraft&&<button type="button" style={btn} onClick={beginRegistration}>Select players</button>}
+     {rosterAction==='power'&&!powerOpen&&<button type="button" style={btn} onClick={()=>{setPowerOpen(true);setPowerDraft({});setPowerSearch('');setPowerFilter('all')}}>Enter troop power</button>}
    </RosterScreenshotImport>
-   {rosterAction==='power'&&powerOpen&&<button type="button" style={{...btn,width:'100%'}} onClick={()=>setPowerOpen(false)}>Cancel power recording</button>}
+   {rosterAction==='power'&&powerOpen&&<button type="button" style={{...btn,width:'100%'}} onClick={()=>setPowerOpen(false)}>Cancel</button>}
    {powerOpen&&<section aria-label="Independent troop power" style={{...style,display:'grid',gap:10}}>
-     <strong>Record troop power · {chosen}</strong><small>Power only. Registration and legion assignments will not change.</small>
+     <strong>Troop power · {chosen}</strong><small>Registration and legions won’t change.</small>
      <input type="search" aria-label="Search power candidates" placeholder="Search players" value={powerSearch} onChange={e=>setPowerSearch(e.target.value)} style={btn}/>
-     <select aria-label="Filter power candidates" style={btn} value={powerFilter} onChange={e=>setPowerFilter(e.target.value)}>{[['all','All'],['join','Combatants'],['sub','Substitutes'],['out','Not participating'],['missing','Missing power']].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
+     <select aria-label="Filter power candidates" style={btn} value={powerFilter} onChange={e=>setPowerFilter(e.target.value)}>{[['all','All'],['join','Combatants'],['sub','Substitutes'],['out','Not participating'],['missing','Power not recorded']].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
      <div style={{maxHeight:420,overflowY:'auto',display:'grid',gap:8}}>{entries.filter(p=>p.matched&&p.alliance===chosen&&(!powerSearch.trim()||fields(p).some(f=>norm(f).includes(norm(powerSearch))))&&(powerFilter==='all'||(powerFilter==='missing'?!p.hasPower:powerFilter==='out'?!(eventRegistrations.get(p.id)||[]).some(x=>isParticipant(x.role)):(eventRegistrations.get(p.id)||[]).some(x=>x.alliance===chosen&&x.role===powerFilter)))).map(p=><label key={p.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><span>{p.name}</span><input aria-label={'Independent power for '+p.name} inputMode="numeric" style={{...btn,width:'45%'}} value={powerDraft[p.id]??(p.hasPower?String(p.power):'')} onChange={e=>setPowerDraft(old=>({...old,[p.id]:e.target.value}))}/></label>)}</div>
-     <button type="button" style={{...btn,background:'#d4a64c',color:'#171b22'}} disabled={!Object.values(powerDraft).some(v=>v!=='')||Object.values(powerDraft).some(v=>v!==''&&(!/^\d+$/.test(v)||!Number.isSafeInteger(Number(v))))} onClick={()=>{const powers=entries.filter(p=>p.matched&&p.alliance===chosen&&powerDraft[p.id]!==undefined&&powerDraft[p.id]!=='').map(p=>({id:p.id,value:Number(powerDraft[p.id])}));const result=onChangeRoles([],powers);if(result?.error){setNotice(result.error);return;}setPowerOpen(false);setPowerDraft({});setNotice('Power update requested · syncing');}}>Save troop power</button>
+     <button type="button" style={{...btn,background:'#d4a64c',color:'#171b22'}} disabled={!Object.values(powerDraft).some(v=>v!=='')||Object.values(powerDraft).some(v=>v!==''&&(!/^\d+$/.test(v)||!Number.isSafeInteger(Number(v))))} onClick={()=>{const powers=entries.filter(p=>p.matched&&p.alliance===chosen&&powerDraft[p.id]!==undefined&&powerDraft[p.id]!=='').map(p=>({id:p.id,value:Number(powerDraft[p.id])}));const result=onChangeRoles([],powers);if(result?.error){setNotice(result.error);return;}setPowerOpen(false);setPowerDraft({});setNotice('Troop power updated · Sharing changes…');}}>Save troop power</button>
    </section>}
    {registrationOpen&&<RegistrationWorkspace kind={kind} title={title} alliance={chosen} legion={legion} draftKey={draftKey}
      entries={entries} localIds={localIds} registrations={registrations} limits={limits} elsewhereFor={elsewhereFor}
@@ -437,7 +437,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
      onFeedback={onRoleFeedback} onValidate={onValidateRegistration} onSave={onSaveRegistration} started={registrationStarted}
      onClose={(saved,message)=>{
        setRegistrationOpen(false);setRosterAction(!saved&&!hasRoster?'add':'');
-       if(saved){setParticipantsOnly(true);setRoleFilter('all');setRosterSearch('');setNotice('Registration saved.');}
+       if(saved){setParticipantsOnly(true);setRoleFilter('all');setRosterSearch('');setNotice('Registration saved');}
        if(message)setNotice(message);
      }}/>}
    <div style={{...style,padding:12}}>
@@ -449,7 +449,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
        <select aria-label="Sort roster" value={rosterSort} onChange={e=>setRosterSort(e.target.value)} style={btn}>
          <option value="power">Highest power</option><option value="name">Name A–Z</option><option value="rank">Rank, then power</option>
        </select>
-       <select aria-label="Roster filter" style={btn} value={participantsOnly?'participants':'all'} onChange={e=>{setParticipantsOnly(e.target.value==='participants');setRoleFilter('all')}}><option value="participants">Registered players</option><option value="all">All alliance members</option></select>
+       <select aria-label="Roster filter" style={btn} value={participantsOnly?'participants':'all'} onChange={e=>{setParticipantsOnly(e.target.value==='participants');setRoleFilter('all')}}><option value="participants">Registered players</option><option value="all">Everyone in alliance</option></select>
        {roleFilter!=='all'&&<button type="button" style={btn} onClick={()=>{setRoleFilter('all')}}>Clear role filter</button>}
      </div>}
      {bulkMode&&<div className="legion-bulk-actions" aria-label="Bulk player actions">
@@ -464,7 +464,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
          <button type="button" style={btn} onClick={()=>openEditor('actions',selectedIds())}>More actions</button>
        </div>}
      </div>}
-     {sortedRoster.length===0&&(participantsOnly&&joined.length+subs.length===0?<div style={{textAlign:'center',padding:'12px 8px',color:'#adc2d6'}}><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v2"/></svg><h3 style={{color:'#eef5fc',margin:'8px 0'}}>Your roster is empty</h3><p style={{margin:0}}>Import your in-game registration list or manually add players to this legion.</p></div>:<p style={{color:'#adc2d6'}}>{rosterSearch?'No matching players.':'No players in this view.'}</p>)}
+     {sortedRoster.length===0&&!(participantsOnly&&joined.length+subs.length===0)&&<p style={{color:'#adc2d6'}}>{rosterSearch?'No matching players.':'No players in this view.'}</p>}
      {(rosterSort==='rank'?groupedRanks:[null]).map(group=>{
        const rows=group?sortedRoster.filter(p=>p.rank===group):sortedRoster;
        if(!rows.length)return null;
@@ -500,12 +500,16 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
    {(assignedCount>0||view==='buildings')&&<div style={{...style,padding:12}}>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}><strong>Team balance</strong><span style={{fontSize:12,color:'#a9bfd0'}}>{assignedCount}/{joined.length} assigned</span></div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(68px,1fr))',gap:7}}>{colours.map(c=><button key={c} onClick={()=>{setMoving(null);setSelected(null);if(view==='teams')jumpToTeam(c);else setFocusTeam(c)}} style={{...btn,minWidth:0,padding:'10px 3px',borderColor:focusTeam===c?teamColors[c]:'#40546a',background:focusTeam===c?'#263b50':'#1a2b40'}}><div style={{height:4,background:teamColors[c],borderRadius:4,marginBottom:8}}/><div style={{fontSize:11}}>{c}</div><div style={{fontSize:13,marginTop:3}}>{teamTotals[c]?format(teamTotals[c]):'—'}</div></button>)}</div>
-    <div style={{fontSize:12,color:'#a9bfd0',marginTop:10}}>{!assignedCount?'Generate teams to see balance':missingPower.length?'Missing troop power for '+missingPower.length+' player(s). Balance is provisional.':balanceSpread+'% spread between strongest and weakest team'}</div>
+    <div style={{fontSize:12,color:'#a9bfd0',marginTop:10}}>{!assignedCount?'Balance teams to see the split':missingPower.length?'Troop power not recorded for '+missingPower.length+(missingPower.length===1?' player':' players')+'. Balance is approximate.':balanceSpread+'% spread between strongest and weakest team'}</div>
    </div>}
-   {view==='teams'&&<>
-    <section style={style} aria-label="Squad Balancer" className="squad-config">
-      <h3>Squad Balancer</h3>
-      <p>{eligibleSquad.length} eligible combatants{missingPower.length>0?' · '+missingPower.length+' missing troop power':''}</p>
+   {view==='teams'&&joined.length===0&&<section style={{...style,textAlign:'center'}} aria-label="No combatants yet">
+    <h3 style={{margin:'0 0 6px'}}>No combatants yet</h3><p style={{margin:'0 0 12px',color:'#adc2d6'}}>Add players to prepare your teams.</p>
+    <button type="button" style={{...btn,background:'#f5ad36',color:'#101b29'}} onClick={()=>{setView('players');setRosterAction('add');}}>Add players</button>
+   </section>}
+   {view==='teams'&&joined.length>0&&<>
+    <section style={style} aria-label="Teams" className="squad-config">
+      <h3>Teams</h3>
+      <p>{eligibleSquad.length} combatants available{missingPower.length>0?' · '+missingPower.length+' power not recorded':''}</p>
       <span id="squad-team-count">Number of teams</span>
       <div className="squad-count" role="group" aria-labelledby="squad-team-count">
         {[2,3,4,5,6].map(count=><button key={count} type="button" style={btn} aria-pressed={count===teamCount} disabled={count<leaders.length} onClick={()=>{setTeamCount(count);setConfirmGenerate(false);}}>{count}</button>)}
@@ -515,13 +519,13 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
         {eligibleSquad.map(player=><button key={player.id} type="button" style={btn} aria-pressed={leaders.includes(player.id)} disabled={!leaders.includes(player.id)&&leaders.length>=teamCount}
           onClick={()=>{setLeaderIds(leaders.includes(player.id)?leaders.filter(id=>id!==player.id):[...leaders,player.id]);setConfirmGenerate(false);}}>{player.name}</button>)}
       </div></>}
-      {eligibleSquad.length<teamCount&&<small>Register at least {teamCount} eligible combatants to balance {teamCount} teams.</small>}
-      <button type="button" className="squad-primary" style={btn} disabled={eligibleSquad.length<teamCount} onClick={()=>{setSwapOpen(false);if(assignedCount)setConfirmGenerate(true);else autoTeams();}}>Auto-Balance {teamCount} Teams</button>
-      {confirmGenerate&&<div className="squad-confirm"><p>Rebalance the current teams? Locked and manually moved players stay assigned.</p>
-        <button type="button" style={btn} onClick={()=>autoTeams()}>Confirm rebalance</button>
-        <button type="button" style={btn} onClick={()=>setConfirmGenerate(false)}>Cancel</button>
+      {eligibleSquad.length<teamCount&&<small>Add at least {teamCount} combatants to balance {teamCount} teams.</small>}
+      <button type="button" className="squad-primary" style={btn} disabled={eligibleSquad.length<teamCount} onClick={()=>{setSwapOpen(false);if(assignedCount)setConfirmGenerate(true);else autoTeams();}}>Balance teams</button>
+      {confirmGenerate&&<div className="squad-confirm"><strong>Rebalance teams?</strong><p>Team members will change. Locked and manually moved players stay assigned.</p>
+        <button type="button" style={btn} onClick={()=>setConfirmGenerate(false)}>Keep teams</button>
+        <button type="button" style={btn} onClick={()=>autoTeams()}>Rebalance</button>
       </div>}
-      <details><summary>Settings</summary>
+      <details><summary>Balancing preferences</summary>
         <label><input type="checkbox" checked={preferencesEnabled} onChange={e=>setPreferencesEnabled(e.target.checked)}/> Consider languages and preferred teammates</label>
         {assignedCount>0&&<div className="squad-advanced">
           <button type="button" style={btn} onClick={()=>autoTeams(true)}>Add unassigned players only</button>
@@ -530,9 +534,9 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
       </details>
     </section>
     {swapOpen&&<section aria-label="Swap teams" style={style}><strong>Swap entire teams</strong><p style={{fontSize:12,color:'#a9bfd0'}}>Players exchange colours. Buildings and colour-specific instructions stay in place.</p><div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>{[[swapFrom,setSwapFrom,'First team'],[swapTo,setSwapTo,'Second team']].map(([value,set,label])=><label key={label}>{label}<select aria-label={label} style={{...btn,width:'100%'}} value={value} onChange={e=>set(e.target.value)}>{colours.map(c=><option key={c} value={c}>{c} · {active.filter(p=>teams[p.id]===c).length} players</option>)}</select></label>)}</div><div style={{display:'flex',gap:8,marginTop:12}}><button style={btn} onClick={()=>setSwapOpen(false)}>Cancel</button><button style={{...btn,background:'#f5ad38',color:'#101b28'}} disabled={swapFrom===swapTo||!colours.includes(swapFrom)||!colours.includes(swapTo)} onClick={swapTeams}>Swap {swapFrom} and {swapTo}</button></div></section>}
-    {joined.some(p=>!teams[p.id])&&<div style={{...style,borderColor:'#B78B45'}}><h3 style={{margin:'0 0 12px'}}>Unallocated players <span style={{fontSize:13,color:'#a9bfd0'}}>({joined.filter(p=>!teams[p.id]).length})</span></h3>{joined.filter(p=>!teams[p.id]).map(p=><div key={p.id} style={{display:'flex',gap:8,alignItems:'center',marginBottom:8}}><div style={{flex:1,minWidth:0}}><div style={{display:'flex',gap:9,alignItems:'center'}}><PlayerAvatar player={avatarFor(p)} size={36}/><div><strong style={{fontSize:14}}>{p.name}</strong><div style={{fontSize:12,color:'#a9bfd0'}}>{p.power?format(p.power)+' '+metric.toLowerCase():'Missing troop power'}{p.tierScore!==null?' · Tier score '+p.tierScore:''}</div></div></div></div><select aria-label={'Assign '+p.name+' to team'} defaultValue="" onChange={e=>{if(e.target.value)assign(p.id,e.target.value)}} style={{...btn,maxWidth:130}}><option value="" disabled>Assign</option>{colours.map(c=><option key={c} value={c}>{c}</option>)}</select></div>)}</div>}
+    {joined.some(p=>!teams[p.id])&&<div style={{...style,borderColor:'#B78B45'}}><h3 style={{margin:'0 0 12px'}}>Unassigned players <span style={{fontSize:13,color:'#a9bfd0'}}>({joined.filter(p=>!teams[p.id]).length})</span></h3>{joined.filter(p=>!teams[p.id]).map(p=><div key={p.id} style={{display:'flex',gap:8,alignItems:'center',marginBottom:8}}><div style={{flex:1,minWidth:0}}><div style={{display:'flex',gap:9,alignItems:'center'}}><PlayerAvatar player={avatarFor(p)} size={36}/><div><strong style={{fontSize:14}}>{p.name}</strong><div style={{fontSize:12,color:'#a9bfd0'}}>{p.power?format(p.power)+' '+metric.toLowerCase():'Power not recorded'}{p.tierScore!==null?' · Tier score '+p.tierScore:''}</div></div></div></div><select aria-label={'Assign '+p.name+' to team'} defaultValue="" onChange={e=>{if(e.target.value)assign(p.id,e.target.value)}} style={{...btn,maxWidth:130}}><option value="" disabled>Assign</option>{colours.map(c=><option key={c} value={c}>{c}</option>)}</select></div>)}</div>}
     {colours.map(c=><div key={c} data-team-card={c} ref={el=>{teamRefs.current[c]=el}} style={{...style,scrollMarginTop:20,borderTop:'4px solid '+teamColors[c]}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}><div onClick={()=>setExpanded(v=>({...v,[c]:v[c]===false}))} style={{cursor:'pointer'}}><h2 style={{fontSize:19,margin:0,color:teamColors[c]}}>{teamTitle(c)} team {expanded[c]!==false?'⌃':'⌄'}</h2><span style={{fontSize:12,color:'#a9bfd0'}}>{active.filter(p=>teams[p.id]===c).length} players · {format(teamTotals[c])} recorded power</span></div><button style={{...btn,padding:'8px'}} onClick={()=>copyShare(active.filter(p=>teams[p.id]===c).map(p=>p.name).join('\n'))}>Copy</button></div>
-    <label style={{display:'block',fontSize:12,color:'#a9bfd0',marginBottom:8}}>Team name<input aria-label={'Name for '+c+' team'} value={teamNames[c]??c} onChange={e=>setTeamNames(v=>({...v,[c]:e.target.value}))} onBlur={e=>saveTeamName(c,e.target.value)} style={{...btn,width:'100%',boxSizing:'border-box',marginTop:4}}/></label>{expanded[c]!==false&&active.filter(p=>teams[p.id]===c).map(p=><div key={p.id} className="squad-member"><div style={{display:'flex',alignItems:'center',gap:8}}><div style={{flex:1,minWidth:0,overflowWrap:'anywhere'}}><strong style={{fontSize:14}}>{p.name}{saved.teamLeaders?.[c]===p.id?' · Leader':''}</strong><div style={{fontSize:12,color:p.power>0?'#a9bfd0':'#f5bd5b'}}>{p.hasPower?format(p.power)+' '+metric.toLowerCase():'Missing troop power'}</div>{p.tierScore!==null&&<div style={{fontSize:12,color:'#83B5CE'}}>Tier strength score · {p.tierScore}</div>}<PlayerChips languages={p.languages} teammates={teammateNames(p,active.filter(other=>teams[other.id]===teams[p.id]))}/></div><button type="button" aria-label={(locks[p.id]?'Unlock ':'Lock ')+p.name} aria-pressed={!!locks[p.id]} style={btn} onClick={()=>{
+    <label style={{display:'block',fontSize:12,color:'#a9bfd0',marginBottom:8}}>Team name<input aria-label={'Name for '+c+' team'} value={teamNames[c]??c} onChange={e=>setTeamNames(v=>({...v,[c]:e.target.value}))} onBlur={e=>saveTeamName(c,e.target.value)} style={{...btn,width:'100%',boxSizing:'border-box',marginTop:4}}/></label>{expanded[c]!==false&&active.filter(p=>teams[p.id]===c).map(p=><div key={p.id} className="squad-member"><div style={{display:'flex',alignItems:'center',gap:8}}><div style={{flex:1,minWidth:0,overflowWrap:'anywhere'}}><strong style={{fontSize:14}}>{p.name}{saved.teamLeaders?.[c]===p.id?' · Leader':''}</strong><div style={{fontSize:12,color:p.power>0?'#a9bfd0':'#f5bd5b'}}>{p.hasPower?format(p.power)+' '+metric.toLowerCase():'Power not recorded'}</div>{p.tierScore!==null&&<div style={{fontSize:12,color:'#83B5CE'}}>Tier strength score · {p.tierScore}</div>}<PlayerChips languages={p.languages} teammates={teammateNames(p,active.filter(other=>teams[other.id]===teams[p.id]))}/></div><button type="button" aria-label={(locks[p.id]?'Unlock ':'Lock ')+p.name} aria-pressed={!!locks[p.id]} style={btn} onClick={()=>{
       const next={...locks};if(next[p.id])delete next[p.id];else next[p.id]=true;
       update({teamLocks:next},next[p.id]?'Assignment locked':'Assignment unlocked');
     }}>{locks[p.id]?'Unlock':'Lock'}</button><button disabled={!!locks[p.id]} aria-label={'Move '+p.name+' to another team'} style={{...btn,padding:'8px 10px'}} onClick={()=>setMoving(moving===p.id?null:p.id)}>⇄</button></div>{moving===p.id&&<div role="group" aria-label={'Move '+p.name+' to'} style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:10}}>{colours.filter(x=>x!==c).map(x=><button key={x} style={{...btn,padding:'8px',borderColor:teamColors[x]}} onClick={()=>{assign(p.id,x);setMoving(null);jumpToTeam(x)}}>{x}</button>)}</div>}</div>)}
@@ -540,7 +544,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
     <div style={{...style,padding:14}}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap'}}>
         <div><h2 style={{fontSize:17,margin:'0 0 4px'}}>Team message</h2><span style={{fontSize:12,color:'#a9bfd0'}}>Edit before copying to alliance chat</span></div>
-        <button type="button" style={{...btn,minHeight:36}} onClick={()=>{setTeamMessage(generatedTeamMessage());setTeamMessageOpen(true)}}>↻ Regenerate</button>
+        <button type="button" style={{...btn,minHeight:36}} onClick={()=>{setTeamMessage(generatedTeamMessage());setTeamMessageOpen(true)}}>Regenerate</button>
       </div>
       <button type="button" aria-expanded={teamMessageOpen} style={{...btn,width:'100%',marginTop:12,textAlign:'left',background:'#20344a'}} onClick={()=>setTeamMessageOpen(v=>!v)}>{teamMessageOpen?'Hide editable message':'Show editable message'}</button>
       {teamMessageOpen&&<><textarea aria-label="Editable team message" rows={12} value={teamMessage===null?generatedTeamMessage():teamMessage} onChange={e=>setTeamMessage(e.target.value)} style={{...btn,width:'100%',boxSizing:'border-box',resize:'vertical',marginTop:10,whiteSpace:'pre-wrap',lineHeight:1.6,fontWeight:500}}/>{teamMessage!==null&&teamMessage!==generatedTeamMessage()&&<p style={{fontSize:12,color:'#a9bfd0'}}>Custom edits remain until you regenerate.</p>}</>}
@@ -551,8 +555,8 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
     <p style={{fontSize:12,color:'#9ab1c3',margin:'0 0 12px'}}>Drag a player into a building, or select their name and choose a destination.</p>
     <h2 style={{fontSize:19,color:teamColors[focusTeam],margin:'0 0 12px'}}>{focusTeam} team · opening assignments</h2>
     {buildings[focusTeam].map(b=>{const list=active.filter(p=>teams[p.id]===focusTeam&&validAssignments[p.id]===b);return <div key={b} data-foundry-building={b} onDragOver={e=>{if(dragging)e.preventDefault()}} onDrop={e=>{e.preventDefault();if(dragging){move(dragging,b);setDragging(null)}}} style={{...style,borderColor:dragging?teamColors[focusTeam]:selected?teamColors[focusTeam]:'#30465a'}}><div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center'}}><strong>{b}</strong><span style={{fontSize:12,color:'#a9bfd0'}}>{list.length} players · {format(total(list))}</span></div><div style={{display:'flex',gap:7,flexWrap:'wrap',marginTop:12}}>{list.map(p=><button key={p.id} draggable onDragStart={e=>{setDragging(p.id);e.dataTransfer.setData('text/plain',p.id)}} onDragEnd={()=>setDragging(null)} onClick={()=>setSelected(selected===p.id?null:p.id)} style={{...btn,padding:'8px 10px',userSelect:'none',WebkitUserSelect:'none',touchAction:'manipulation',borderColor:selected===p.id?teamColors[focusTeam]:'#40546a'}}><span aria-hidden="true" onPointerDown={e=>{if(e.pointerType==='touch'){e.stopPropagation();touchDrag.current={id:p.id,building:b};e.currentTarget.setPointerCapture(e.pointerId);setDragging(p.id)}}} onPointerUp={e=>{if(e.pointerType==='touch'){e.stopPropagation();finishTouchDrag(e)}}} onPointerCancel={()=>{touchDrag.current=null;setDragging(null)}} style={{display:'inline-block',padding:'3px 7px',touchAction:'none',cursor:'grab',userSelect:'none',WebkitUserSelect:'none'}}>⠿</span> {p.name}</button>)}</div>{selected&&active.some(p=>p.id===selected&&validAssignments[p.id]!==b)&&<button style={{...btn,width:'100%',marginTop:10}} onClick={()=>move(selected,b)}>Move selected player here</button>}</div>})}
-    {joined.some(p=>!validAssignments[p.id])&&<div style={style}><strong>Unallocated players</strong><div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:10}}>{joined.filter(p=>!validAssignments[p.id]).map(p=><button key={p.id} style={{...btn,padding:'8px',borderColor:selected===p.id?teamColors[focusTeam]:'#40546a'}} onClick={()=>setSelected(p.id)}>{p.name}</button>)}</div></div>}
-    <div style={style}><h2 style={{fontSize:18,margin:'0 0 8px'}}>Share assignments</h2><p style={{fontSize:12,color:'#a9bfd0'}}>Messages for alliance chat. Previews follow your current building assignments.</p>{shareMessages.map(([label,message],index)=>{const stats=messageStats(message);return <div key={label} style={{borderTop:'1px solid #30465a',padding:'12px 0'}}><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><strong>Message {index+1} · {label}</strong><button style={btn} onClick={()=>copyShare(message)}>Copy</button></div>{index===2&&<label style={{display:'block',fontSize:12,color:'#a9bfd0',marginTop:10}}>Edit instructions<textarea aria-label="Foundry instructions" value={instructions} onChange={e=>setInstructions(e.target.value)} onBlur={e=>saveInstructions(e.target.value)} rows={3} style={{...btn,width:'100%',boxSizing:'border-box',marginTop:5,resize:'vertical'}}/></label>}<pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontFamily:'inherit',fontSize:12,lineHeight:1.65,background:'#0d1b2c',padding:12,borderRadius:10}}>{message}</pre><div style={{fontSize:12,color:'#a9bfd0',textAlign:'right'}}>{stats.characters} characters · {stats.lines} lines</div></div>})}</div>
+    {joined.some(p=>!validAssignments[p.id])&&<div style={style}><strong>Unassigned players</strong><div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:10}}>{joined.filter(p=>!validAssignments[p.id]).map(p=><button key={p.id} style={{...btn,padding:'8px',borderColor:selected===p.id?teamColors[focusTeam]:'#40546a'}} onClick={()=>setSelected(p.id)}>{p.name}</button>)}</div></div>}
+    <div style={style}><h2 style={{fontSize:18,margin:'0 0 8px'}}>Share assignments</h2><p style={{fontSize:12,color:'#a9bfd0'}}>Messages for alliance chat.</p>{shareMessages.map(([label,message],index)=>{const stats=messageStats(message);return <div key={label} style={{borderTop:'1px solid #30465a',padding:'12px 0'}}><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><strong>Message {index+1} · {label}</strong><button style={btn} onClick={()=>copyShare(message)}>Copy</button></div>{index===2&&<label style={{display:'block',fontSize:12,color:'#a9bfd0',marginTop:10}}>Edit instructions<textarea aria-label="Foundry instructions" value={instructions} onChange={e=>setInstructions(e.target.value)} onBlur={e=>saveInstructions(e.target.value)} rows={3} style={{...btn,width:'100%',boxSizing:'border-box',marginTop:5,resize:'vertical'}}/></label>}<pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontFamily:'inherit',fontSize:12,lineHeight:1.65,background:'#0d1b2c',padding:12,borderRadius:10}}>{message}</pre><div style={{fontSize:12,color:'#a9bfd0',textAlign:'right'}}>{stats.characters} characters · {stats.lines} lines</div></div>})}</div>
    </>}
   </>}
  </section>;

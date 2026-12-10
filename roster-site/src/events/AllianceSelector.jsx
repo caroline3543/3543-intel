@@ -9,7 +9,7 @@ function Chevron() {
 // keyboard, screen reader and mobile picker behaviour for free.
 export function AllianceSelector({alliances, value, onChange, legions = [1, 2], hint = false, onDismissHint, notice = ''}) {
   const id = useId();
-  const caption = value ? value + ' only · ' + (legions.length > 1 ? 'Both legions' : legions.length === 1 ? 'Legion ' + legions[0] : 'No legions planned')
+  const caption = value ? (legions.length > 1 ? 'Both legions' : legions.length === 1 ? 'Legion ' + legions[0] : 'No legions planned')
     : 'State-wide overview · ' + alliances.length + ' alliances';
   return <div className="ev3-scope">
     <div className="ev3-scope-heading">
@@ -29,7 +29,7 @@ export function AllianceSelector({alliances, value, onChange, legions = [1, 2], 
     </div>
     {notice && <p className="ev3-notice" role="status">{notice}</p>}
     {hint && <div className="ev3-hint" id={id + '-hint'} role="note">
-      <span><strong>Focus on your alliance</strong><small>Select your alliance above to see only its planners and outstanding tasks.</small></span>
+      <span><strong>Focus on your alliance</strong><small>See only the events relevant to your alliance.</small></span>
       <button type="button" className="ev3-hint-close" aria-label="Dismiss alliance hint" onClick={onDismissHint}>×</button>
     </div>}
   </div>;

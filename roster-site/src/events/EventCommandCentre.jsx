@@ -33,14 +33,14 @@ function Chevron({down=false}) {
 
 function PreviousEvents({card,events,now,onBack,onReport}) {
   const rows = events.filter(event => event.kind === card.id && isPreviousEvent(event,now));
-  return <section className="events-stack" aria-label={card.label+' previous events'}>
+  return <section className="events-stack" aria-label={card.label+' event history'}>
     <button type="button" className="events-secondary" onClick={onBack}>‹ Back to Events</button>
-    <h3>{card.label} · Previous events</h3>
+    <h3>{card.label} · Event history</h3>
     {rows.length ? <div className="command-card events-previous-list">{rows.map(event => <button key={event.key} type="button" className="events-legion-row" onClick={() => onReport(event.key)}>
       <span><strong>{legionTitle(event)}</strong><small>{utcTime(event.start)} · <span className={event.metrics.noShows ? 'command-danger' : undefined}>{noShowLabel(event.metrics.noShows)}</span></small></span>
       <strong className="events-rate" data-tone={event.metrics.rate == null ? undefined : event.metrics.rate >= 90 ? 'good' : 'caution'}>{percent(event.metrics.rate)}</strong>
       <span className="events-chevron"><Chevron/></span>
-    </button>)}</div> : <p className="command-empty">No previous events yet.</p>}
+    </button>)}</div> : <p className="command-empty">No past battles yet.</p>}
   </section>;
 }
 
@@ -60,7 +60,7 @@ function Calendar({events,onPlanner,onFrostdragon,onCastle,hasCastle}) {
   for (const [key,rows] of days) { const month = key.slice(0,7); if (!months.has(month)) months.set(month,[]); months.get(month).push(...rows.sort((x,y) => x.start-y.start || x.alliance.localeCompare(y.alliance) || x.legion-y.legion)); }
   const chevron = <svg className="cal-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>;
   return <section className="events-schedule cal-list" aria-label="Calendar">
-    {months.size === 0 && <p className="command-empty">No upcoming planner events scheduled.</p>}
+    {months.size === 0 && <p className="command-empty">No upcoming battles.</p>}
     {[...months].map(([month,rows]) => <div className="cal-month" key={month}>
       <h2>{new Date(month + '-01T00:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})}</h2>
       {rows.map(event => {
@@ -87,7 +87,7 @@ function Reliability({events,alliance,alliances,now,onProfile,onReport,onAnalyti
     .sort((a,b) => b.metrics.noShows-a.metrics.noShows || a.metrics.rate-b.metrics.rate || playerName(a).localeCompare(playerName(b)));
   return <div className="events-stack">
     <section className="events-reliability command-card events-alliance-panel">
-      <header><h3>Alliance attendance</h3><button type="button" className="events-analytics" aria-label="Attendance history & trends"
+      <header><h3>Alliance attendance</h3><button type="button" className="events-analytics" aria-label="Attendance history"
         onClick={onAnalytics}>···</button></header>
       <div>
         {(alliance ? [alliance] : alliances).map(tag => {
@@ -185,11 +185,11 @@ export function EventCommandCentre({workspace, players = workspace.players || []
   const legionsInView = alliance ? [1,2].filter(legion => overview.some(row => row.slots.some(slot => slot.alliance === alliance && slot.legion === legion && slot.state !== 'not-started'))) : [1,2];
   const anyAttention = overview.some(row => row.attention.length || row.historicalTasks.length);
 
-  if (fdPlanner) return <Suspense fallback={<p role="status">Opening the Frostdragon planner…</p>}>
+  if (fdPlanner) return <Suspense fallback={<p role="status">Loading…</p>}>
     <LivePlanner players={players} onBack={() => setFdPlanner(false)}/>
   </Suspense>;
 
-  if (frostdragon) return <Suspense fallback={<p role="status">Opening Frostdragon Tyrant…</p>}>
+  if (frostdragon) return <Suspense fallback={<p role="status">Loading…</p>}>
     <Frostdragon players={players} onBack={() => setFrostdragon(false)}/>
   </Suspense>;
 
@@ -200,12 +200,12 @@ export function EventCommandCentre({workspace, players = workspace.players || []
     <nav className="command-segments" aria-label="Events views">{['Events','Calendar','Reliability'].map(tab =>
       <button key={tab} type="button" aria-pressed={view === tab} onClick={() => {updateContext({view:tab});setPreviousKind(null);closeDetails();}}>{tab}</button>
     )}</nav></>}
-    {syncPending && !selected && <p className="events-sync" role="status">Saved locally · not yet confirmed as shared</p>}
+    {syncPending && !selected && <p className="events-sync" role="status">Saved on this device · Not shared yet</p>}
     {archiveError && !selected && <p className="events-sync" role="alert">{archiveError}</p>}
     {starting && <StartCycleSheet kind={starting} storage={workspace.foundry || {}} players={workspace.players || players}
       alliances={available} alliance={alliance || undefined}
       onStart={onLifecycle} onOpen={(tag,legion) => onPlanner(starting,{alliance:tag,legion,view:'players'})} onClose={() => setStarting(null)}/>}
-    {details ? <Suspense fallback={<p role="status">Opening details…</p>}>
+    {details ? <Suspense fallback={<p role="status">Loading…</p>}>
       {details !== 'event' && !selected && <button type="button" className="events-secondary" onClick={closeDetails}>‹ Back to {view}</button>}
       <LeadershipReports events={filtered} now={now} selected={selected}
         onSelect={key => {
@@ -221,7 +221,7 @@ export function EventCommandCentre({workspace, players = workspace.players || []
           <div className="ev3-toolbar"><h3>{attention ? 'Needs attention' : 'Upcoming events'}</h3>
             <button type="button" className="ev3-filter" aria-pressed={attention} onClick={() => updateContext({attention:!attention})}>
               {attention ? 'Needs attention' : 'All planners'} <Chevron down/></button></div>
-          {attention && !anyAttention && <p className="ev3-quiet" role="status">Nothing needs attention{alliance ? ' for ' + alliance : ''}. Every planner is ready or not started.</p>}
+          {attention && !anyAttention && <p className="ev3-quiet" role="status">Nothing needs attention{alliance ? ' for ' + alliance : ''}.</p>}
           {!attention && <article className="command-card events-card" aria-label="Frostdragon Tyrant">
             <div className="events-card-heading events-playable">
               <button type="button" className="events-planner-link" onClick={() => setFdPlanner(true)}>
@@ -245,7 +245,6 @@ export function EventCommandCentre({workspace, players = workspace.players || []
               {card.id === 'castle' ? <Chevron/> : <Lock/>}
             </div>
           </article>)}
-          {attention && <p className="ev3-quiet">State-wide events (Frostdragon Tyrant, Castle Battle) are under <button type="button" className="ev3-link" onClick={() => updateContext({attention:false})}>All planners</button>.</p>}
         </>}
       </div>}
       {view === 'Calendar' && <Calendar events={upcoming} onPlanner={onPlanner} onFrostdragon={() => setFdPlanner(true)} hasCastle={Boolean(cardFor('castle'))} onCastle={() => onPlanner('castle',null)}/>}

@@ -414,7 +414,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const {dirty}=sync;
   const syncStatus=describeWorkspace(sync,{},false,sheet.fallback,dirty);
   const indicator=syncIndicator(sync,sheet.fallback);
-  const syncLabel=indicator?indicator.label:({healthy:'Synced',updating:'Updating',pending:'Waiting to sync',fallback:'Spreadsheet data'})[syncStatus.kind]||'Check sync';
+  const syncLabel=indicator?indicator.label:({healthy:'Up to date',updating:'Sharing changes…',pending:'Saved on this device',fallback:'Spreadsheet data'})[syncStatus.kind]||'Not shared yet';
   const syncColor=indicator?indicator.color:syncStatus.kind==='healthy'?'#9DDDC6':syncStatus.kind==='updating'?C.icy:C.gold;
   const syncAge=relativeTime(sync.updatedAt);
   const latest=useRef(data);latest.current=data;

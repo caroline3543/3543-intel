@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {EVENT_NAMES,eventStart,plannerSlot} from '../../../src/services/eventPlanner.js';
-import {DUPLICATE_OPTIONS,LIFECYCLE_LABELS,duplicateSources,duplicatedPlan,eventLifecycle,startBlocker,startEventAction} from '../../../src/services/eventLifecycle.js';
+import {DUPLICATE_OPTIONS,duplicateSources,duplicatedPlan,eventLifecycle,startBlocker,startEventAction} from '../../../src/services/eventLifecycle.js';
 import './startEventSheet.css';
 
 const when = plan => {
@@ -52,14 +52,14 @@ export function StartEventSheet({kind,storage,players=[],alliances,alliance:init
     const duplicate = mode === 'copy' && source ? {sourceOccurrenceId:source.occurrenceId,include} : undefined;
     const result = await onStart(startEventAction(storage,{kind,alliance,legion,duplicate}));
     setBusy(false);
-    if (result?.error || result?.changed === false) { setError(result?.error || 'This legion changed on another device. Review it and try again.'); return; }
+    if (result?.error || result?.changed === false) { setError(result?.error || 'Another organiser changed this legion. Review it and try again.'); return; }
     onOpen?.(alliance,legion);
     onClose();
   }
   return <div className="start-sheet-backdrop" onMouseDown={event => {if (event.target === event.currentTarget) onClose();}}>
-    <form ref={dialog} className="start-sheet" role="dialog" aria-modal="true" aria-label={'Start new ' + EVENT_NAMES[kind] + ' event'} onSubmit={submit}
+    <form ref={dialog} className="start-sheet" role="dialog" aria-modal="true" aria-label={'Plan next ' + EVENT_NAMES[kind]} onSubmit={submit}
       onKeyDown={event => {if (event.key === 'Escape') onClose();}}>
-      <header><h2>Start new {EVENT_NAMES[kind]} event</h2>
+      <header><h2>Plan next {EVENT_NAMES[kind]}</h2>
         <button type="button" className="start-sheet-close" aria-label="Close" onClick={onClose}>×</button></header>
       {!fixed && <div className="start-sheet-where">
         <label>Alliance<select aria-label="Alliance" value={alliance} onChange={event => {setAlliance(event.target.value);setSourceId('');}}>{alliances.map(tag => <option key={tag}>{tag}</option>)}</select></label>
@@ -68,28 +68,28 @@ export function StartEventSheet({kind,storage,players=[],alliances,alliance:init
       {fixed && <p className="start-sheet-slot">{alliance} · Legion {legion}</p>}
       <fieldset className="start-sheet-mode">
         <legend>Starting point</legend>
-        <label><input type="radio" name="start-mode" checked={mode === 'blank'} onChange={() => setMode('blank')}/> Start a clean event</label>
-        <label><input type="radio" name="start-mode" checked={mode === 'copy'} disabled={!sources.length} onChange={() => setMode('copy')}/> Duplicate previous event{!sources.length && <small> · none for this legion yet</small>}</label>
+        <label><input type="radio" name="start-mode" checked={mode === 'blank'} onChange={() => setMode('blank')}/> Start fresh</label>
+        <label><input type="radio" name="start-mode" checked={mode === 'copy'} disabled={!sources.length} onChange={() => setMode('copy')}/> Reuse a battle plan{!sources.length && <small> · No earlier plan for this legion</small>}</label>
       </fieldset>
       {mode === 'copy' && source && <fieldset className="start-sheet-copy">
         <legend>Reuse from</legend>
-        <select aria-label="Previous event" value={source.occurrenceId} onChange={event => setSourceId(event.target.value)}>
+        <select aria-label="Battle plan to reuse" value={source.occurrenceId} onChange={event => setSourceId(event.target.value)}>
           {sources.map(item => <option key={item.occurrenceId} value={item.occurrenceId}>{when(item)}</option>)}
         </select>
         <div className="start-sheet-options">{DUPLICATE_OPTIONS.map(([id,label]) =>
           <label key={id}><input type="checkbox" checked={Boolean(include[id])} disabled={requires[id] && !include[requires[id]]} onChange={() => toggle(id)}/> {label}</label>)}
         </div>
-        <small>Attendance, outstanding tasks, availability confirmations and completion status are never copied.</small>
-        {preview?.skipped.length > 0 && <small role="status">{preview.skipped.length} {preview.skipped.length === 1 ? 'player is' : 'players are'} not carried over (left the state or assigned to another legion).</small>}
+        <small>Attendance and completion status aren’t copied.</small>
+        {preview?.skipped.length > 0 && <small role="status">{preview.skipped.length} {preview.skipped.length === 1 ? 'player isn’t' : 'players aren’t'} carried over (left the state or in another legion).</small>}
       </fieldset>}
       {blocker && <p className="start-sheet-note" role="status">{blocker.message}</p>}
-      {state === 'draft' && mode === 'blank' && !blocker && <p className="start-sheet-note" role="status">A clean draft already exists for this legion. It will be opened.</p>}
+      {state === 'draft' && mode === 'blank' && !blocker && <p className="start-sheet-note" role="status">An empty planner already exists for this legion. It will be opened.</p>}
       {error && <p className="start-sheet-error" role="alert">{error}</p>}
       <footer>
         <button type="button" className="start-sheet-secondary" onClick={onClose}>Cancel</button>
         {blocker?.state === 'planning' || blocker?.state === 'ready'
-          ? <button type="button" className="start-sheet-primary" onClick={() => {onOpen?.(alliance,legion);onClose();}}>Open {LIFECYCLE_LABELS[blocker.state].toLowerCase()} event</button>
-          : <button type="submit" className="start-sheet-primary" disabled={busy || Boolean(blocker)}>{draftOnly ? 'Open draft' : mode === 'copy' ? 'Duplicate and start' : 'Start event'}</button>}
+          ? <button type="button" className="start-sheet-primary" onClick={() => {onOpen?.(alliance,legion);onClose();}}>Open planner</button>
+          : <button type="submit" className="start-sheet-primary" disabled={busy || Boolean(blocker)}>{draftOnly ? 'Open planner' : 'Create planner'}</button>}
       </footer>
     </form>
   </div>;

@@ -113,7 +113,7 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
   function prepare() {
     if (exceptions.length || active.some(item => !item.player || item.conflict && !item.edit.checked ||
       mode !== 'roles' && (item.powerText.trim() ? item.power === null : !item.edit.keepPower && (mode === 'powers' || item.row.powerConflict?.length > 1)))) {
-      setStatus('Resolve or skip each unmatched or conflicting reading and check the troop powers.');
+      setStatus('Check each match and troop power, or skip players you don’t want to import.');
       return;
     }
     const result = prepareScreenshotImport(storage, context, confirmed.map(({ player, power, edit, proposedRole }) => ({
@@ -129,11 +129,11 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
     try {
       const result = await onSave(preview.action);
       setPendingSave(!!result?.pending);
-      setStatus(result?.error || result?.message || 'Import applied.');
+      setStatus(result?.error || result?.message || 'Import saved');
       if (!result?.error && result?.message) { setReceipt({ powers: preview.action.powers.length, roles: preview.action.roleChanges?.length ?? 0, excluded: evaluated.length-active.length }); setDone(true); }
-      else if (!result?.error) setStatus('Save outcome could not be verified. Check roster before retrying.');
+      else if (!result?.error) setStatus('Couldn’t confirm the import was saved. Check the roster before trying again.');
     } catch {
-      setStatus('Could not confirm the import. Check workspace sync before trying again.');
+      setStatus('Couldn’t confirm the import was saved. Check the roster before trying again.');
     } finally {
       setWorking(false);
     }
@@ -145,7 +145,7 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
       setAliasError(null);
       try {
         const result=await onRememberOcrAlias(id,row.name);
-        if(!result?.verified) throw Error(result?.error || 'Spelling save could not be verified.');
+        if(!result?.verified) throw Error(result?.error || 'Couldn’t confirm the spelling was saved.');
       } catch(error) {
         setAliasError({id:row.rowId,message:error.message});
         return;
@@ -159,35 +159,35 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
   return <section className="ocr-review" aria-label="Review imported players">
     {PreloadEvidence && !done && !preview && <PreloadEvidence files={upcomingFiles}/>}
     <h3 className="stage9-page-title">{stageHeading}</h3>
-    { done ? <div className="stage9-completion"><div className="stage9-completion-mark" aria-hidden="true">✓</div><h4>Import complete</h4><p role="status">{status}</p><div className="stage9-summary-grid"><div><strong>{receipt?.powers ?? 0}</strong><span>Troop power updates</span></div><div><strong>{receipt?.roles ?? 0}</strong><span>Registration updates</span></div></div><p>{receipt?.excluded ?? 0} readings excluded. Registrations outside the submitted changes were not included in this import.</p><div className="stage9-action-footer">{onContinueTeams && <button type="button" className="screenshot-primary" onClick={onContinueTeams}>Continue to Teams</button>}<button type="button" className={!onContinueTeams?"screenshot-primary":undefined} onClick={onClose}>Done</button></div></div> : preview ? <>
-      <section aria-label="Confirm roster import">
-        <h4>Import totals</h4>
-        <div className="stage9-summary-grid stage9-confirmation-totals"><div><strong>{preview.action.powers.length}</strong><span>Power updates</span></div><div><strong>{preview.action.roleChanges?.length ?? 0}</strong><span>Registration changes</span></div><div><strong>{evaluated.length-active.length}</strong><span>Excluded readings</span></div></div><h4>Projected legion capacity</h4>
+    { done ? <div className="stage9-completion"><div className="stage9-completion-mark" aria-hidden="true">✓</div><h4>Import complete</h4><p role="status">{status}</p><div className="stage9-summary-grid"><div><strong>{receipt?.powers ?? 0}</strong><span>Troop power updates</span></div><div><strong>{receipt?.roles ?? 0}</strong><span>Registration updates</span></div></div><p>{receipt?.excluded ?? 0} players skipped. Registrations outside the submitted changes were not included in this import.</p><div className="stage9-action-footer">{onContinueTeams && <button type="button" className="screenshot-primary" onClick={onContinueTeams}>Continue to Teams</button>}<button type="button" className={!onContinueTeams?"screenshot-primary":undefined} onClick={onClose}>Done</button></div></div> : preview ? <>
+      <section aria-label="Review import">
+        <h4>Summary</h4>
+        <div className="stage9-summary-grid stage9-confirmation-totals"><div><strong>{preview.action.powers.length}</strong><span>Troop power</span></div><div><strong>{preview.action.roleChanges?.length ?? 0}</strong><span>Registrations</span></div><div><strong>{evaluated.length-active.length}</strong><span>Skipped</span></div></div><h4>Legion places after import</h4>
         <div className="stage9-summary-grid">
           {['join','sub'].map(role => <div key={role}><span>{roleName(role)}</span><strong>{Object.values(projected).filter(value=>value===role).length} / {capacity[role]}</strong><span>After import</span></div>)}
         </div>
-        <p>Registration capacity is validated before saving. Existing registrations outside these changes are preserved.</p><h4>Player changes</h4>
+        <p>Other registrations aren’t changed.</p><h4>Player changes</h4>
         <div className="stage9-change-list">{Array.from(new Set(preview.changes.map(change=>change.id))).map(id=>{
           const changes=preview.changes.filter(change=>change.id===id);
           return <article className="stage9-change-card" key={id}><h5>{changes[0].name}</h5>
             {changes.map((change,i)=><div className={change.after?"stage9-change-values":"stage9-change-values stage9-power-values"} key={i}><small>{change.after?'Registration':'Troop power'}</small><span>{change.after?assignmentLabel(change.before):change.previousPower?.toLocaleString()??'Not recorded'}</span><span aria-hidden="true">→</span><strong>{change.after?assignmentLabel(change.after):change.power.toLocaleString()}</strong></div>)}
-            <button type="button" disabled={working} onClick={()=>{const item=confirmed.find(entry=>entry.player.id===id);if(item){update(item.row.rowId,{skip:true});setFilter('all');}}}>Exclude player</button>
+            <button type="button" disabled={working} onClick={()=>{const item=confirmed.find(entry=>entry.player.id===id);if(item){update(item.row.rowId,{skip:true});setFilter('all');}}}>Skip player</button>
           </article>;
         })}</div>
-        <div className="stage9-action-footer"><button type="button" className="screenshot-primary" disabled={working} onClick={confirm}>{working ? 'Verifying shared save…' : pendingSave ? 'Check save status' : preview.changes.some(change => change.destructive) ? 'Confirm registration moves or removals and save' : 'Save ' + modeLabels[mode]}</button>
+        <div className="stage9-action-footer"><button type="button" className="screenshot-primary" disabled={working} onClick={confirm}>{working ? 'Checking…' : pendingSave ? 'Check save' : preview.changes.some(change => change.destructive) ? 'Confirm moves and removals' : 'Save ' + modeLabels[mode]}</button>
         <button type="button" disabled={working||pendingSave} onClick={() => setPreview(null)}>Keep reviewing</button></div>
       </section>
       {status && <p role="alert">{status}</p>}
     </> : <>
-      <p className="stage9-review-counts" role="status">{rows.length} imported · {destinations.size} matched · {exceptions.length} {exceptions.length===1?'needs':'need'} review{evaluated.length > active.length ? ' · '+(evaluated.length-active.length)+' skipped' : ''}</p>
-      <div className="compact-methods" role="group" aria-label="Filter readings">
+      <p className="stage9-review-counts" role="status">{rows.length} imported · {destinations.size} matched · {exceptions.length} to check{evaluated.length > active.length ? ' · '+(evaluated.length-active.length)+' skipped' : ''}</p>
+      <div className="compact-methods" role="group" aria-label="Filter players">
         <button type="button" aria-pressed={filter==='all'} onClick={()=>setFilter('all')}>All</button>
-        <button type="button" aria-pressed={filter==='review'} onClick={()=>setFilter('review')}>Needs review</button>
+        <button type="button" aria-pressed={filter==='review'} onClick={()=>setFilter('review')}>To check</button>
       </div>
       <fieldset className="compact-review-list" disabled={working} aria-label="Imported players">
         {visible.map(item => {
           const { row, edit, match, player, powerText, power, powerPending, previousPower, unusualPower, conflict, needsReview, registrationPending, proposedRole } = item;
-          const title = row.name || 'Unread player name';
+          const title = row.name || 'Name not read';
           const requiresReview = needsReview || duplicate(item);
           const showFields = !edit.skip && openId === row.rowId && (requiresReview || editing);
           const changing = showFields && editing;
@@ -215,7 +215,7 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
               type:'button', 'aria-label':label+' '+title,
               'aria-expanded':edit.skip ? undefined : showFields, 'aria-describedby':'reading-power-'+row.rowId, onClick:toggle,
             } : {})}>
-              <span aria-label={edit.skip?'Skipped':requiresReview?'Needs review':'Matched'} className={requiresReview?'compact-review-warning':'compact-review-check'}>{edit.skip?'↷':requiresReview?'!':'✓'}</span>
+              <span aria-label={edit.skip?'Skipped':requiresReview?'Check match':'Player found'} className={requiresReview?'compact-review-warning':'compact-review-check'}>{edit.skip?'↷':requiresReview?'!':'✓'}</span>
               <strong title={player?.name || title}>{player?.name || title}</strong>
               <span id={'reading-power-'+row.rowId} className="compact-review-power">{power?.toLocaleString() ?? '—'}</span>
               {actionable && <span className="compact-review-chevron" aria-hidden="true">{edit.skip?'Restore':showFields?'⌃':'›'}</span>}
@@ -223,14 +223,14 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
             {showFields && <div className="ocr-reading-fields">
               {player && player.name !== title && <p>Imported name: <strong>{title}</strong></p>}
               {match.idConflict && <p role="alert">Check player ID {row.fid} against the imported username before selecting a player.</p>}
-              {duplicate(item) && <p role="alert">This player or player ID appears more than once. Keep one reading or correct the match.</p>}
+              {duplicate(item) && <p role="alert">This player appears more than once. Keep one or change the match.</p>}
               {row.evidence.map(({ sourceIndex, bounds }) => <details key={sourceIndex+':'+bounds?.top}>
                 <summary>Screenshot evidence</summary><Evidence file={sources[sourceIndex].file} bounds={bounds}/>
               </details>)}
               {row.otherLegion > 0 && <p>Dispatched to Legion {row.otherLegion}</p>}
               {(row.voted || row.battleRequest) && <p>{[row.voted && 'Voted', row.battleRequest && 'Battle Request'].filter(Boolean).join(' · ')}</p>}
               {(!player || changing) ? <>
-                {row.nameAlternatives?.length > 0 && <p>Alternative OCR readings: {row.nameAlternatives.join(' · ')}</p>}
+                {row.nameAlternatives?.length > 0 && <p>Other possible names: {row.nameAlternatives.join(' · ')}</p>}
                 {onRetryUsername && !player && row.evidence.length > 0 && <button type="button" disabled={!!retrying} onClick={()=>retryUsername(row)}>{retrying===row.rowId?'Rereading username…':'Reread username'}</button>}
                 {edit.retryNote && <p role="status">{edit.retryNote.name?'Additional reading: '+edit.retryNote.name:edit.retryNote.message}</p>}
                 <label>Search roster for {title}<input type="search" value={edit.search ?? ''} onChange={event=>update(row.rowId,{search:event.target.value,choice:null,remember:false})}/></label>
@@ -262,14 +262,14 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
                 </select>
                 <button type="button" onClick={()=>{update(row.rowId,{role:edit.role ?? '',registrationReviewed:true});setEditing(false);}}>{edit.role?'Confirm registration':'Keep existing registration'}</button>
               </>}
-              {conflict && <label><input type="checkbox" checked={!!edit.checked} onChange={event=>update(row.rowId,{checked:event.target.checked})}/> I checked the conflicting evidence for this player.</label>}
-              <button type="button" onClick={()=>{update(row.rowId,{skip:true});setOpenId(null);}}>Skip this reading</button>
+              {conflict && <label><input type="checkbox" checked={!!edit.checked} onChange={event=>update(row.rowId,{checked:event.target.checked})}/> I’ve checked this player.</label>}
+              <button type="button" onClick={()=>{update(row.rowId,{skip:true});setOpenId(null);}}>Skip this player</button>
 
             </div>}
           </article>;
         })}
       </fieldset>
-      {filter==='review' && !exceptions.length && <p>All readings are ready.</p>}
+      {filter==='review' && !exceptions.length && <p>Everything is ready to import.</p>}
       <details className="stage9-review-options"><summary>Review options</summary><label>Import mode
         <select value={mode} disabled={working || powerOnly} onChange={event=>{setMode(event.target.value);setPreview(null);}}>
           <option value="powers">Troop powers only</option>

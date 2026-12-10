@@ -13,8 +13,8 @@ export function PresenceRow({assigned = [], players = [], active = [], live = 'l
   const activeNames = new Set(active.map(person => person.name));
   const shown = assigned.slice(0, 4);
   const count = active.length;
-  const text = live === 'unavailable' ? 'Live presence unavailable'
-    : count === 0 ? 'No organisers connected' : count + (count === 1 ? ' organiser' : ' organisers') + ' active';
+  const text = [assigned.length ? assigned.length + (assigned.length === 1 ? ' organiser' : ' organisers') : 'No organiser assigned',
+    live === 'unavailable' ? 'Online status unavailable' : count > 0 ? count + ' online' : ''].filter(Boolean).join(' · ');
   return <div className="pc-presence">
     <span className="pc-avatars" aria-label={assigned.length ? 'Assigned organisers: ' + assigned.map(person => person.name).join(', ') : 'No organisers assigned'}>
       {shown.length ? shown.map(person => {
@@ -59,9 +59,9 @@ export function PlannerContextBar({title, cycles, cycleValue, onCycle, onNewEven
       </div>
     </div>
     <div className="pc-cycle">
-      <div className="pc-cycle-head"><label htmlFor={id + '-cycle'}>Event cycle</label><button type="button" className="pc-link" onClick={onNewEvent}>+ New event</button></div>
+      <div className="pc-cycle-head"><label htmlFor={id + '-cycle'}>Battle</label><button type="button" className="pc-link" onClick={onNewEvent}>Plan next battle</button></div>
       <div className="pc-select"><select id={id + '-cycle'} value={cycleValue || ''} onChange={event => onCycle(event.target.value)}>
-        {cycles.length === 0 && <option value="">No event cycles yet</option>}
+        {cycles.length === 0 && <option value="">No battles yet</option>}
         {cycles.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
       </select><Chevron/></div>
     </div>
@@ -70,25 +70,25 @@ export function PlannerContextBar({title, cycles, cycleValue, onCycle, onNewEven
       <div className="pc-segment" role="group" aria-label="Legion">{[1, 2].map(number => <button key={number} type="button" aria-pressed={legion === number} onClick={() => onLegion(number)}>Legion {number}</button>)}</div>
     </div>
     {presence}
-    {historical && <p className="pc-historical" role="note">🔒 Historical event · Read-only</p>}
+    {historical && <p className="pc-historical" role="note">Past battle · Read only</p>}
     {views.length > 1 && <div className="pc-segment pc-views" role="group" aria-label="Planner views">{views.map(([key, label]) => <button key={key} type="button" aria-pressed={view === key} onClick={() => onView(key)}>{label}</button>)}</div>}
   </div>;
 }
 
-// Reset current draft: names exactly what will be cleared before anything happens.
+// Start over: names exactly what will be cleared before anything happens.
 export function ResetDraftDialog({event, alliance, legion, cycle, started, onCancel, onConfirm}) {
   const ref = useRef(null);
   useEffect(() => { const dialog = ref.current; dialog.showModal(); return () => dialog.close(); }, []);
   return <dialog ref={ref} className="pc-dialog" aria-labelledby="pc-reset-title" onCancel={onCancel}>
-    <h2 id="pc-reset-title">Reset current draft?</h2>
+    <h2 id="pc-reset-title">Start over?</h2>
     <dl>
       <div><dt>Event</dt><dd>{event} · {cycle}</dd></div>
       <div><dt>Alliance</dt><dd>{alliance}</dd></div>
       <div><dt>Legion</dt><dd>Legion {legion}</dd></div>
     </dl>
-    <p>Clears this draft's registrations, teams, schedule and settings. {started
-      ? 'The started event moves to previous events with its attendance.'
-      : 'It has not started, so the draft is discarded.'} Historical attendance and other planners are not affected.</p>
-    <div className="pc-dialog-actions"><button type="button" onClick={onCancel}>Cancel</button><button type="button" className="pc-danger" onClick={onConfirm}>Reset draft</button></div>
+    <p>This clears this planner’s players, teams, battle time and settings. {started
+      ? 'The battle moves to event history with its attendance.'
+      : 'It hasn’t started, so nothing is kept.'} Other planners and past attendance are kept.</p>
+    <div className="pc-dialog-actions"><button type="button" onClick={onCancel}>Keep planner</button><button type="button" className="pc-danger" onClick={onConfirm}>Start over</button></div>
   </dialog>;
 }

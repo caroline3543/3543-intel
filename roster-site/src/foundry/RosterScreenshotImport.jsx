@@ -39,10 +39,10 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
     setPromptSaving(true);
     try {
       const result = await onSaveExtractionInstructions(value);
-      if (!result || result.error) throw Error(result?.error || 'Could not save instructions.');
+      if (!result || result.error) throw Error(result?.error || 'Couldn’t save the instructions.');
       setPromptDraft(null);
-      setPasteStatus('Instructions saved on this device. Shared workspace sync will update other devices.');
-    } catch (error) { setPasteStatus(error.message || 'Could not save instructions.'); }
+      setPasteStatus('Instructions saved on this device · Sharing changes…');
+    } catch (error) { setPasteStatus(error.message || 'Couldn’t save the instructions.'); }
     finally { setPromptSaving(false); }
   }
   const [pasteStatus, setPasteStatus] = useState('');
@@ -66,7 +66,7 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
     }).catch(() => {
       if (!active) return;
       setRecoveryFailed(true);
-      setRecoveryError('Could not read saved imports on this device. Reload before importing.');
+      setRecoveryError('Couldn’t open saved imports. Reload the page before importing.');
     }).finally(() => {
       if (active) setLoading(false);
     });
@@ -105,24 +105,24 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
     if (mounted.current) setSession(next);
     writes.current = writes.current.catch(() => {}).then(() => writeScreenshotSession(sessionKey, next));
     writes.current.catch(() => {
-      if (mounted.current) setRecoveryError('Could not store this import on this device. Keep this tab open to continue.');
+      if (mounted.current) setRecoveryError('Changes not saved. Keep this page open and try again.');
     });
     return writes.current;
   }
 
   async function returnToReview() {
     if (saving.current || !latest.current?.pendingImport) return;
-    if (!window.confirm('Stop checking this save? It may already have been applied. Review the current roster before importing again. Your draft will be retained.')) return;
+    if (!window.confirm('Stop checking? The import may already have been saved. Review the roster before importing again. Your list is kept.')) return;
     const previous = latest.current;
     saving.current = true;
     setCheckingPending(true);
     try {
       await checkpoint({ ...previous, pendingImport: null });
-      setPendingStatus('Previous save status is unknown. Check current roster values before importing again.');
+      setPendingStatus('We can’t tell if the last import was saved. Check the roster before importing again.');
     } catch {
       latest.current = previous;
       if (mounted.current) setSession(previous);
-      setPendingStatus('Could not update the saved import receipt.');
+      setPendingStatus('Couldn’t update the import record.');
     } finally {
       saving.current = false;
       setCheckingPending(false);
@@ -135,21 +135,21 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
     setCheckingPending(true);
     try {
       const result = await saveOnce(pending);
-      setPendingStatus(result?.error || result?.message || 'Shared confirmation unavailable.');
+      setPendingStatus(result?.error || result?.message || 'Couldn’t check whether it was shared.');
     } catch {
-      setPendingStatus('Could not verify the shared save. Check again later.');
+      setPendingStatus('Couldn’t confirm the save. Check again later.');
     } finally {
       setCheckingPending(false);
     }
   }
 
   async function saveOnce(action) {
-    if(powerOnly && action.roleChanges?.length) return {error:'Power-only imports cannot change registration.'};
+    if(powerOnly && action.roleChanges?.length) return {error:'Troop power imports can’t change registration.'};
     const previous = latest.current;
     const pending = previous?.pendingImport;
     if (pending && JSON.stringify(pending) !== JSON.stringify(action)) return { error: 'A previous import is awaiting verification. Check its save status first.', pending: true };
-    if (saving.current) return { error: 'An import is already being saved.' };
-    if (!pending && action.expectedOccurrenceId !== eventIds.current[action.legion]) return { error: 'The event changed. Match the list for the current event before importing.' };
+    if (saving.current) return { error: 'An import is already saving.' };
+    if (!pending && action.expectedOccurrenceId !== eventIds.current[action.legion]) return { error: 'The battle changed. Match players again before importing.' };
     const ids = [...new Set([...action.powers, ...(action.roleChanges ?? [])].map(row => row.id))];
     const savedField = pending && previous.pendingImportMethod !== 'paste' ? 'savedIds' : 'pastedSavedIds';
     if (!pending && ids.some(id => previous?.[savedField]?.includes(id))) return { error: 'A selected player was already imported from this batch. Skip the duplicate reading.' };
@@ -162,7 +162,7 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
         } catch {
           latest.current = previous;
           if (mounted.current) setSession(previous);
-          return { error: 'Could not store the import receipt. The save was not submitted.' };
+          return { error: 'Changes not saved. The import wasn’t submitted.' };
         }
       }
 
@@ -170,7 +170,7 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
       try {
         result = await onSave(action, { verifyOnly: !!pending });
       } catch {
-        return { error: 'Shared confirmation is pending. Check save status before importing again.', pending: true };
+        return { error: 'Save not confirmed yet. Check it before importing again.', pending: true };
       }
       if (result?.error && (pending || result.pending)) return { ...result, pending: true };
       if (result?.error || result?.message) {
@@ -182,11 +182,11 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
         } catch {
           latest.current = receipt;
           if (mounted.current) setSession(receipt);
-          return { error: 'Could not update the saved import receipt. Check save status before importing again.', pending: true };
+          return { error: 'Couldn’t update the import record. Check the save before importing again.', pending: true };
         }
         return result;
       }
-      return { error: 'Shared confirmation is pending. Check save status before importing again.', pending: true };
+      return { error: 'Save not confirmed yet. Check it before importing again.', pending: true };
     } finally {
       saving.current = false;
     }
@@ -200,7 +200,7 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
   function reviewPaste() {
     const { rows, errors } = parseRosterPaste(paste, activeLegion);
     setPasteErrors(errors);
-    setPasteStatus(!rows.length && !errors.length ? 'Paste at least one player row.' : '');
+    setPasteStatus(!rows.length && !errors.length ? 'Paste at least one player.' : '');
     if (errors.length || !rows.length) return;
     const byLegion = [activeLegion, activeLegion === 1 ? 2 : 1].map(legion => ({
       legion,
@@ -216,43 +216,51 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
     setWorkspaceOpen(false);
   }
 
-  return <section className="screenshot-import" aria-label="Roster import" style={actionMode==='' ? {display:'none'} : undefined}>
-    {(actionMode===undefined||actionMode==='add')&&<button ref={launchRef} type="button" className="screenshot-primary" onClick={() => {setPowerOnly(false);setWorkspaceOpen(true)}}>Import roster</button>}
-    {(actionMode===undefined||actionMode==='power')&&<button type="button" onClick={()=>{setPowerOnly(true);setWorkspaceOpen(true)}}>Paste troop power only</button>}
-    {workspaceOpen && createPortal(<section ref={workspaceRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Roster import workspace" className="stage9-import-workspace">
-      <header className="stage9-import-header"><div><small>{title} · {alliance} · Legion {review?.legion ?? activeLegion}</small><h2>{powerOnly?'Import troop power':'Import roster'}</h2></div><button type="button" disabled={checkingPending} onClick={closeWorkspace}>Close</button></header>
+  return <section className="screenshot-import" aria-label="Import players" style={actionMode==='' ? {display:'none'} : undefined}>
+    {(actionMode===undefined||actionMode==='add')&&<button ref={launchRef} type="button" className="screenshot-primary" onClick={() => {setPowerOnly(false);setWorkspaceOpen(true)}}>Import registration list</button>}
+    {(actionMode===undefined||actionMode==='power')&&<button type="button" onClick={()=>{setPowerOnly(true);setWorkspaceOpen(true)}}>Import troop power</button>}
+    {workspaceOpen && createPortal(<section ref={workspaceRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Import players" className="stage9-import-workspace">
+      <header className="stage9-import-header"><div><small>{title} · {alliance} · Legion {review?.legion ?? activeLegion}</small><h2>{powerOnly?'Import troop power':'Import players'}</h2></div><button type="button" disabled={checkingPending} onClick={closeWorkspace}>Close</button></header>
       <div className="stage9-import-content">
-        {loading && <p role="status">Restoring saved imports…</p>}
+        {loading && <p role="status">Loading saved imports…</p>}
         {session?.pendingImport && !review ? <div className="stage9-summary">
-          <h3 className="stage9-page-title">Awaiting confirmation</h3>
-          <p>Check the shared save before submitting another import.</p>
+          <h3 className="stage9-page-title">Save not confirmed</h3>
+          <p>Check whether the last import was saved before importing again.</p>
           <p>{title} · {alliance} · Legion {session.pendingImport.legion}</p>
           <p role="status">{pendingStatus}</p>
           <div className="stage9-action-footer">
-            <button type="button" className="screenshot-primary" disabled={checkingPending || saving.current} onClick={checkPending}>{checkingPending ? 'Checking shared save…' : 'Check save status'}</button>
+            <button type="button" className="screenshot-primary" disabled={checkingPending || saving.current} onClick={checkPending}>{checkingPending ? 'Checking…' : 'Check save'}</button>
             <button type="button" disabled={checkingPending || saving.current} onClick={returnToReview}>Return to review</button>
           </div>
         </div> : !review && <section className="compact-paste">
-          <label>Player list<textarea rows={6} value={paste} placeholder={rosterPasteHeader} disabled={loading || recoveryFailed || saving.current} onChange={event => {
+          <p className="screenshot-steps" aria-label="Import steps"><strong aria-current="step">1 Prepare list</strong> · 2 Match players · 3 Review</p>
+          {!powerOnly && <div className="screenshot-external">
+            <h3>Import from screenshots</h3>
+            <p>ChatGPT can turn registration screenshots into a player list. Add your screenshots there with these instructions.</p>
+            <div className="screenshot-external-actions">
+              <button type="button" onClick={async () => {
+                try { await navigator.clipboard.writeText(prompt); setPasteStatus('Instructions copied'); }
+                catch { setPasteStatus('Couldn’t copy. Open Advanced and copy the instructions by hand.'); }
+              }}>Copy instructions</button>
+              <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" className="screenshot-link">Open ChatGPT</a>
+            </div>
+          </div>}
+          <label>{powerOnly ? 'Paste troop power' : 'Paste your player list'}<textarea rows={6} value={paste} placeholder={rosterPasteHeader} disabled={loading || recoveryFailed || saving.current} onChange={event => {
             checkpoint({ ...latest.current, paste: null, pasteText: event.target.value, pasteGroups: null, pasteDrafts: {}, pastedSavedIds: [] });
             setPasteErrors([]);
             setPasteStatus('');
           }}/></label>
-          <p>Use tabs, commas, pipes, or one username and troop power per line. Rows without a legion use Legion {activeLegion}.</p>
-          <details><summary>Extract a list with AI</summary>
-            <textarea readOnly rows={6} aria-label="AI extraction prompt" value={prompt}/>
-            <button type="button" onClick={async () => {
-              try { await navigator.clipboard.writeText(prompt); setPasteStatus('Extraction prompt copied.'); }
-              catch { setPasteStatus('Select the extraction prompt and copy it manually.'); }
-            }}>Copy extraction prompt</button>
-            {onSaveExtractionInstructions && (promptDraft === null ? <button type="button" onClick={() => setPromptDraft(extractionInstructions || defaultExtractionInstructions)}>Edit instructions</button> : <div><label>Custom extraction instructions<textarea rows={10} maxLength={12000} value={promptDraft} onChange={e => setPromptDraft(e.target.value)}/></label><p>The TSV header and output requirements are protected.</p><button type="button" disabled={promptSaving || !promptDraft.trim()} onClick={() => savePrompt(promptDraft.trim())}>Save prompt</button><button type="button" disabled={promptSaving} onClick={() => setPromptDraft(null)}>Cancel</button><button type="button" disabled={promptSaving} onClick={() => savePrompt(null)}>Reset to default</button></div>)}
+          <details><summary>Advanced</summary>
+            <p>One player per line: name and troop power, separated by a tab, comma or |. Lines without a legion go to Legion {activeLegion}.</p>
+            <label>Instructions for ChatGPT<textarea readOnly rows={6} value={prompt}/></label>
+            {onSaveExtractionInstructions && (promptDraft === null ? <button type="button" onClick={() => setPromptDraft(extractionInstructions || defaultExtractionInstructions)}>Edit instructions</button> : <div><label>Custom instructions<textarea rows={10} maxLength={12000} value={promptDraft} onChange={e => setPromptDraft(e.target.value)}/></label><p>The table header and output format can’t be changed.</p><button type="button" disabled={promptSaving || !promptDraft.trim()} onClick={() => savePrompt(promptDraft.trim())}>Save instructions</button><button type="button" disabled={promptSaving} onClick={() => setPromptDraft(null)}>Cancel</button><button type="button" disabled={promptSaving} onClick={() => savePrompt(null)}>Reset to default</button></div>)}
           </details>
-          {stale && <p role="alert">This draft is from a different event. Match the list again to review it for the current event.</p>}
+          {stale && <p role="alert">This list was for a different battle. Match players again.</p>}
           {pasteErrors.length > 0 && <ul role="alert">{pasteErrors.map(({ line, message }) => <li key={line}>Line {line}: {message}</li>)}</ul>}
           {pasteStatus && <p role="status">{pasteStatus}</p>}
           {!stale && groups.length > 0 ? groups.map(group => <button key={group.legion} type="button" className="screenshot-primary" onClick={() => setReview(group)}>
             Review Legion {group.legion} · {group.rows.length} readings
-          </button>) : <button type="button" className="screenshot-primary" disabled={loading || recoveryFailed || saving.current || !paste.trim()} onClick={reviewPaste}>{stale ? 'Match list for current event' : 'Match players'}</button>}
+          </button>) : <button type="button" className="screenshot-primary" disabled={loading || recoveryFailed || saving.current || !paste.trim()} onClick={reviewPaste}>{stale ? 'Match players again' : 'Match players'}</button>}
         </section>}
         {recoveryError && <p role="alert">{recoveryError}</p>}
         {review && <ScreenshotReview key={String(powerOnly)+':'+review.legion} powerOnly={powerOnly} {...review} sources={[]} counts={[]} players={players} preferredIds={preferredIds} storage={storage} onSave={saveOnce} onRememberOcrAlias={onRememberOcrAlias}

@@ -63,8 +63,8 @@ function EventReport({event, reliability, onProfile, onPlanner, onClose, previou
   const exceptions = substitutes.length-unused-m.participated;
   const lists = [
     ['Attended combatants',combatants.filter(row => row.status === 'attended')],['Excused combatants',excused],
-    ['Participating substitutes',participating],
-    ...(m.pending ? [['Pending combatants',combatants.filter(row => !row.status)]] : []),
+    ['Substitutes who participated',participating],
+    ...(m.pending ? [['Combatants not recorded',combatants.filter(row => !row.status)]] : []),
   ];
   const names = rows => rows.map(name).join(', ') || 'None recorded';
   const heading = eventTitle(event) + ' · ' + utcTime(event.start);
@@ -75,7 +75,7 @@ function EventReport({event, reliability, onProfile, onPlanner, onClose, previou
     'Net registered power: ' + powerText(power.net),
     'Repeat combatant no-shows in recorded history: ' + names(absent.filter(row => reliability.get(row.id)?.noShows >= 2))].join('\n');
   const completion = !plan || m.completion == null ? 'Completion unavailable' :
-    m.completion === 100 ? 'Attendance complete' : 'Attendance in progress';
+    m.completion === 100 ? 'Attendance complete' : 'Attendance not fully recorded';
   const signedPower = power.net == null ? '—' : power.net === 0 ? '0' :
     (power.net < 0 ? '−' : '+')+powerText(Math.abs(power.net));
   const stamp = new Date(event.start);
@@ -141,17 +141,17 @@ function EventReport({event, reliability, onProfile, onPlanner, onClose, previou
           ['Registered substitutes',plan ? substitutes.length : 'Unavailable'],
           ['Unused substitutes',plan ? unused : 'Unavailable'],
           ['Substitute utilisation',plan ? percent(attendancePercent(m.participated,substitutes.length)) : 'Unavailable'],
-          ...(exceptions>0 ? [['Historical substitute exceptions',exceptions]] : []),
+          ...(exceptions>0 ? [['Other substitute outcomes',exceptions]] : []),
         ]}/>
-        {!plan && <p className="command-muted">Registration totals require the historical roster.</p>}</>}
+        {!plan && <p className="command-muted">Registration totals aren’t available for this battle.</p>}</>}
       </details>)}
       <details>
         <summary>Team attendance{teams.length > 0 && <span>{teams.length}</span>}</summary>
         {teams.length ? <><p className="command-muted">Team assignments from the archived roster. Ranked by no-shows.</p>
           {teams.map(team => <div className="command-team" key={team.id}><strong>{team.name} · {rateText(team.metrics)}</strong>
-            <small>{team.metrics.registered} assigned · {team.metrics.attended} attended · {team.metrics.noShows} no-shows · {team.metrics.excused} excused · {team.metrics.pending} pending</small>
+            <small>{team.metrics.registered} assigned · {team.metrics.attended} attended · {team.metrics.noShows} no-shows · {team.metrics.excused} excused · {team.metrics.pending} not recorded</small>
             <small>No-show power · {coverage(team.power)}</small></div>)}</> :
-          <p className="command-muted">A historical team assignment snapshot is unavailable.</p>}
+          <p className="command-muted">Teams weren’t kept for this battle.</p>}
       </details>
     </div>
     <div className="report-actions">
@@ -319,7 +319,7 @@ export default function LeadershipReports({events,now,selected,onSelect,onProfil
         className="command-archive-row" onClick={()=>onSelect(event.key)}>
         <span><strong>{eventTitle(event)}</strong><small>{utcTime(event.start)}</small></span>
         <span><strong>{rateText(event.metrics)}</strong><small>{event.plan&&event.metrics.completion===100?'Complete':event.plan?'Partial':'Roster unavailable'}</small></span>
-      </button>)}</div> : <p className="command-empty">No historical events match these filters.</p>}
+      </button>)}</div> : <p className="command-empty">No past battles match these filters.</p>}
       {filtered.length>limit && <button type="button" className="command-button" onClick={()=>setLimit(limit+20)}>Show older events</button>}
     </section>}
   </div>;

@@ -1,6 +1,5 @@
 import {useId,useState} from 'react';
 import {EVENT_LIMITS,EVENT_NAMES} from '../../../src/services/eventPlanner.js';
-import {remainingLabel} from '../../../src/services/eventVisibility.js';
 import {allianceSummary} from '../../../src/services/eventOverview.js';
 import {utcTime} from './eventPresentation.js';
 
@@ -19,17 +18,17 @@ const KindIcon = ({kind}) => <span className="events-icon" aria-hidden="true"><s
 const ClipboardCheck = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2m1 11 2 2 4-4"/></svg>;
 
 export const STATE_LABELS = {ready:'Ready', planning:'Planning', 'not-started':'Not started', completed:'Completed'};
-const PHASE_LABELS = {'battle-completed':'Battle completed', 'attendance-pending':'Attendance pending', completed:'Completed'};
+const PHASE_LABELS = {'battle-completed':'Battle completed', 'attendance-pending':'Attendance to complete', completed:'Completed'};
 export const slotLabel = slot => slot.state === 'completed' ? PHASE_LABELS[slot.phase] : STATE_LABELS[slot.state];
 const tone = slot => slot.state === 'completed' ? (slot.phase === 'attendance-pending' ? 'attention' : slot.phase === 'completed' ? 'ready' : 'neutral') : slot.state;
 
 function detail(slot) {
-  if (slot.state === 'not-started') return 'No planner started';
+  if (slot.state === 'not-started') return 'Not set up';
   const limit = EVENT_LIMITS[slot.kind];
   const teams = new Set(Object.values(slot.plan.teams || {})).size;
   const parts = [slot.counts.combatants + '/' + limit.join + ' combatants'];
-  if (slot.counts.substitutes) parts.push(slot.counts.substitutes + ' subs');
-  parts.push(teams ? teams + (teams === 1 ? ' team' : ' teams') : 'Teams pending');
+  if (slot.counts.substitutes) parts.push(slot.counts.substitutes + ' substitutes');
+  parts.push(teams ? teams + (teams === 1 ? ' team' : ' teams') : 'No teams yet');
   return parts.join(' · ');
 }
 
@@ -68,7 +67,7 @@ export function EventKindCard({row, alliance, attentionOnly, expanded, now = Dat
   const header = <header className="ev3-card-head">
     <KindIcon kind={kind}/>
     <span className="ev3-card-title"><h3>{label}</h3>
-      <small>{current ? (alliance || 'All alliances') + ' · ' + dateLabel(current) : 'No active event'}</small></span>
+      <small>{current ? dateLabel(current) : 'No upcoming battle'}</small></span>
   </header>;
 
   if (attentionOnly) {
@@ -100,9 +99,9 @@ export function EventKindCard({row, alliance, attentionOnly, expanded, now = Dat
             </div>;
           })}</div>}
     </> : null}
-    <button type="button" className="ev3-start" data-prominent={current ? undefined : 'true'} onClick={() => onStartCycle(kind)}><Plus/><span>Start next event cycle</span></button>
+    <button type="button" className="ev3-start" data-prominent={current ? undefined : 'true'} onClick={() => onStartCycle(kind)}><Plus/><span>Plan next battle</span></button>
     <AttendanceSummary tasks={historicalTasks} now={now} onOpen={onHistoricalTask}/>
-    <button type="button" className="ev3-previous" onClick={() => onPrevious(kind)}><History/><span>Previous events</span>
+    <button type="button" className="ev3-previous" onClick={() => onPrevious(kind)}><History/><span>Event history</span>
       {previousCount > 0 && <small>{previousCount}</small>}<Chevron/></button>
   </article>;
 }
@@ -115,16 +114,16 @@ function AttendanceSummary({tasks, now, onOpen}) {
   const [open, setOpen] = useState(false);
   const panel = useId();
   if (!tasks.length) return null;
-  return <section className="ev3-outstanding" aria-label="Attendance outstanding">
+  return <section className="ev3-outstanding" aria-label="Attendance to complete">
     <button type="button" className="ev3-outstanding-head" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(value => !value)}>
       <ClipboardCheck/>
-      <span className="ev3-outstanding-text"><strong>Attendance outstanding</strong>
-        <small>{plural(tasks.length, 'legion')} · {remainingLabel(tasks, now)}</small></span>
+      <span className="ev3-outstanding-text"><strong>Attendance to complete</strong>
+        <small>{plural(tasks.length, 'legion')} · {plural(tasks.reduce((sum, task) => sum + task.pending, 0), 'player')}</small></span>
       <Chevron down/>
     </button>
     <div id={panel} className="ev3-rows" hidden={!open}>{tasks.map(task => <button key={task.occurrenceId + task.legion} type="button" className="ev3-legion" onClick={() => onOpen(task)}>
       <span className="ev3-legion-main"><strong>{task.alliance} · Legion {task.legion}</strong>
-        <small>{shortDate(task.start)} · {plural(task.pending, 'combatant')} pending · clears {shortDate(task.clearsAt)}</small></span>
+        <small>{shortDate(task.start)} · {task.pending} not recorded · clears {shortDate(task.clearsAt)}</small></span>
       <span className="ev3-chevron"><Chevron/></span>
     </button>)}</div>
   </section>;

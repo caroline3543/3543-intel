@@ -40,6 +40,9 @@ export function StartCycleSheet({kind,storage,players=[],alliances,alliance:init
   const chosen = rows.filter(row => legions.includes(row.legion));
   const reviewTotal = chosen.reduce((total,row) => total + Object.keys(row.preview?.plan.review || {}).length,0);
   const skipped = chosen.reduce((total,row) => total + (row.preview?.skipped.length || 0),0);
+  const missing = chosen.filter(row => !row.inCycle);
+  const title = existing ? 'Set up ' + alliance : 'Plan next ' + EVENT_NAMES[kind];
+  const action = !existing ? 'Create planners' : !missing.length ? 'Open existing planner' : missing.length < chosen.length ? 'Add ' + missing.map(row => 'Legion ' + row.legion).join(' and ') : 'Set up ' + alliance;
   async function submit(event) {
     event.preventDefault();
     if (busy || !validCycleDate(date) || !chosen.length) return;
@@ -53,7 +56,7 @@ export function StartCycleSheet({kind,storage,players=[],alliances,alliance:init
       if (row.blocker) { setError(alliance + ' Legion ' + row.legion + ': ' + row.blocker.message); setBusy(false); return; }
       const duplicate = mode === 'reuse' && row.sources[0] ? {sourceOccurrenceId:row.sources[0].occurrenceId,include} : undefined;
       const result = await onStart(startEventAction(storage,{kind,alliance,legion:row.legion,cycle,duplicate}));
-      if (result?.error || result?.changed === false) { setError('Legion ' + row.legion + ' changed on another device. Review it and try again.'); setBusy(false); return; }
+      if (result?.error || result?.changed === false) { setError('Legion ' + row.legion + ' was changed by another organiser. Review it and try again.'); setBusy(false); return; }
       opened ??= row.legion;
     }
     setBusy(false);
@@ -61,37 +64,37 @@ export function StartCycleSheet({kind,storage,players=[],alliances,alliance:init
     onClose();
   }
   return <div className="start-sheet-backdrop" onMouseDown={event => {if (event.target === event.currentTarget) onClose();}}>
-    <form ref={dialog} className="start-sheet" role="dialog" aria-modal="true" aria-label={'Start new ' + EVENT_NAMES[kind] + ' event cycle'} onSubmit={submit}
+    <form ref={dialog} className="start-sheet" role="dialog" aria-modal="true" aria-label={title} onSubmit={submit}
       onKeyDown={event => {if (event.key === 'Escape') onClose();}}>
-      <header><h2>Start new {EVENT_NAMES[kind]} cycle</h2>
+      <header><h2>{title}</h2>
         <button type="button" className="start-sheet-close" aria-label="Close" onClick={onClose}>×</button></header>
-      <p className="start-sheet-note">One shared battle. Each alliance and legion keeps its own roster and attendance; previous attendance is unchanged.</p>
+      <p className="start-sheet-note">Previous battle plans and attendance are kept.</p>
       <div className="start-sheet-where">
         <label>Battle date (UTC)<input type="date" value={date} onChange={event => setDate(event.target.value)} required/></label>
         <label>Alliance<select value={alliance} onChange={event => setAlliance(event.target.value)}>{alliances.map(tag => <option key={tag}>{tag}</option>)}</select></label>
       </div>
-      {existing && <p className="start-sheet-note" role="status">This cycle already exists. It will be opened, and only your planners are added to it.</p>}
-      <fieldset className="start-sheet-mode"><legend>Planners to set up for {alliance}</legend>
+      {existing && <p className="start-sheet-note" role="status">This battle already exists. Only your alliance’s planners are added to it.</p>}
+      <fieldset className="start-sheet-mode"><legend>Legions</legend>
         {rows.map(row => <label key={row.legion}><input type="checkbox" checked={legions.includes(row.legion)} onChange={() => setLegions(previous => previous.includes(row.legion) ? previous.filter(value => value !== row.legion) : [...previous,row.legion].sort())}/>
-          {' '}Legion {row.legion}{row.inCycle ? <small> · already in this cycle</small> : row.blocker ? <small> · {row.blocker.state === 'completed' ? 'attendance not open yet' : 'has an event in ' + row.blocker.state}</small> : eventLifecycle(plannerSlot(storage,kind,alliance,row.legion),{now}) === 'draft' ? <small> · clean draft will be reused</small> : null}</label>)}
+          {' '}Legion {row.legion}{row.inCycle ? <small> · Already planned</small> : row.blocker ? <small> · {row.blocker.state === 'completed' ? 'Attendance not open yet' : 'Already ' + row.blocker.state}</small> : eventLifecycle(plannerSlot(storage,kind,alliance,row.legion),{now}) === 'draft' ? <small> · Empty planner will be reused</small> : null}</label>)}
       </fieldset>
       <fieldset className="start-sheet-mode"><legend>Starting point</legend>
         <label><input type="radio" name="cycle-mode" checked={mode === 'fresh'} onChange={() => setMode('fresh')}/> Start fresh</label>
-        <label><input type="radio" name="cycle-mode" checked={mode === 'reuse'} disabled={!rows.some(row => row.sources.length)} onChange={() => setMode('reuse')}/> Reuse previous planner{!rows.some(row => row.sources.length) && <small> · none for {alliance} yet</small>}</label>
+        <label><input type="radio" name="cycle-mode" checked={mode === 'reuse'} disabled={!rows.some(row => row.sources.length)} onChange={() => setMode('reuse')}/> Reuse a battle plan{!rows.some(row => row.sources.length) && <small> · No earlier plan for {alliance}</small>}</label>
       </fieldset>
-      {mode === 'reuse' && <fieldset className="start-sheet-copy"><legend>Reuse from the latest previous planner</legend>
+      {mode === 'reuse' && <fieldset className="start-sheet-copy"><legend>Reuse from your latest battle plan</legend>
         <div className="start-sheet-options">{DUPLICATE_OPTIONS.map(([id,label]) =>
           <label key={id}><input type="checkbox" checked={Boolean(include[id])} disabled={requires[id] && !include[requires[id]]} onChange={() => toggle(id)}/> {label}</label>)}</div>
-        {(include.roles || include.teams) && <small>{include.teams ? 'Team assignments need the roster and the combatant and substitute selections, so those stay on.' : 'Combatant and substitute selections need the roster, so it stays on.'}</small>}
-        <small>Attendance, no-shows, availability confirmations, outstanding tasks, completion status and the previous event identity are never copied.</small>
-        {reviewTotal > 0 && <small role="status">{reviewTotal} copied {reviewTotal === 1 ? 'registration is' : 'registrations are'} flagged for review. Copied players are not confirmed for this event.</small>}
-        {skipped > 0 && <small role="status">{skipped} {skipped === 1 ? 'player is' : 'players are'} not carried over (left the state or assigned to another legion).</small>}
+        {(include.roles || include.teams) && <small>{include.teams ? 'Teams need the roster and roles, so those stay on.' : 'Roles need the roster, so it stays on.'}</small>}
+        <small>Attendance and completion status aren’t copied.</small>
+        {reviewTotal > 0 && <small role="status">{reviewTotal} {reviewTotal === 1 ? 'registration needs' : 'registrations need'} review. Copied players aren’t confirmed yet.</small>}
+        {skipped > 0 && <small role="status">{skipped} {skipped === 1 ? 'player isn’t' : 'players aren’t'} carried over (left the state or in another legion).</small>}
         {chosen.some(row => Object.values(row.preview?.plan.review || {}).some(reasons => reasons.length > 1)) && <small>Review reasons: {[...new Set(chosen.flatMap(row => Object.values(row.preview?.plan.review || {}).flat()))].filter(reason => reason !== 'unconfirmed').map(reason => reasonText[reason]).join(', ')}.</small>}
       </fieldset>}
       {error && <p className="start-sheet-error" role="alert">{error}</p>}
       <footer>
         <button type="button" className="start-sheet-secondary" onClick={onClose}>Cancel</button>
-        <button type="submit" className="start-sheet-primary" disabled={busy || !validCycleDate(date) || !chosen.length}>{busy ? 'Starting…' : existing ? 'Open cycle' : 'Start event cycle'}</button>
+        <button type="submit" className="start-sheet-primary" disabled={busy || !validCycleDate(date) || !chosen.length}>{busy ? 'Working…' : action}</button>
       </footer>
     </form>
   </div>;

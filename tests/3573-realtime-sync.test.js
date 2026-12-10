@@ -352,13 +352,13 @@ test('the status indicator reports exactly the five required states',()=>{
 test('the header uses the five explicit user-facing states and never calls unconfirmed changes synced',()=>{
  const base={joined:true,realtime:'live',online:true,dirty:false,syncing:false,conflicts:[]};
  const label=patch=>syncIndicator({...base,...patch}).label;
- assert.equal(label({}),'Synced');
- assert.equal(label({syncing:true}),'Syncing');
- assert.equal(label({dirty:true}),'Saved locally');
- assert.equal(label({dirty:true,online:false}),'Saved locally');
- assert.equal(label({conflicts:[{}],dirty:true}),'Review required');
- assert.equal(label({issue:'x',issueKind:'storage',dirty:true}),'Sync failed');
- assert.match(syncIndicator({...base,dirty:true}).title,/not yet confirmed as shared/i);
- assert.equal(syncIndicator({...base,online:false}).label,'Synced','a clean device that is offline still holds the last confirmed copy');
- assert.match(syncIndicator({...base,online:false}).title,/last copy/i);
+ assert.equal(label({}),'Up to date');
+ assert.equal(label({syncing:true}),'Sharing changes…');
+ assert.equal(label({dirty:true}),'Saved on this device');
+ assert.equal(label({dirty:true,online:false}),'Saved on this device');
+ assert.equal(label({conflicts:[{}],dirty:true}),'Another organiser made a change');
+ assert.equal(label({issue:'x',issueKind:'storage',dirty:true}),'Not shared yet');
+ assert.match(syncIndicator({...base,dirty:true}).title,/haven’t been shared yet/i);
+ assert.equal(syncIndicator({...base,online:false}).label,'Up to date','a clean device that is offline still holds the last confirmed copy');
+ assert.match(syncIndicator({...base,online:false}).title,/last shared copy/i);
 });

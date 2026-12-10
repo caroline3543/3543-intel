@@ -91,10 +91,10 @@ export function PlanOrganisers({attribution,label,players=[],onAssign,onRestore,
     </span>
     {onAssign&&<CarolineIcon name="next"/>}
   </>;
-  return <section className="plan-organisers" aria-label={label?label+' organisers':'Plan organisers'}>
+  return <section className="plan-organisers" aria-label={label?label+' organisers':'Organisers'}>
     <div className="plan-organisers-header">
       <h2><button type="button" ref={toggle} aria-expanded={expanded} aria-controls={bodyId}
-        onClick={()=>setExpanded(value=>!value)}><span>Plan organisers</span><CarolineIcon name={expanded?'down':'next'}/></button></h2>
+        onClick={()=>setExpanded(value=>!value)}><span>Organisers</span><CarolineIcon name={expanded?'down':'next'}/></button></h2>
       {onAssign&&<button type="button" className="plan-organisers-manage" aria-haspopup="dialog" onClick={openManager}>Manage</button>}
     </div>
     {label&&<p className="plan-organisers-context">{label}</p>}
@@ -102,8 +102,8 @@ export function PlanOrganisers({attribution,label,players=[],onAssign,onRestore,
       <span>{recordedName(primary)||'No organiser assigned'}</span>
       {recordedName(editor)&&<small>Last edited by {recordedName(editor)} <RecordedTime value={lastEditedAt}/></small>}
     </p>}
-    {pending&&<CarolineNotice tone="pending">Plan changes are waiting for shared confirmation.</CarolineNotice>}
-    {!pending&&cached&&<CarolineNotice>Showing attribution from the last confirmed shared copy.</CarolineNotice>}
+    {pending&&<CarolineNotice tone="pending">Saved on this device · Not shared yet.</CarolineNotice>}
+    {!pending&&cached&&<CarolineNotice>Showing the last shared copy.</CarolineNotice>}
     <div id={bodyId} hidden={!expanded} className="plan-organisers-body">
       {onAssign?<button type="button" className="plan-organisers-identity" aria-haspopup="dialog" onClick={openManager}>{primaryRow}</button>:
         <div className="plan-organisers-identity">{primaryRow}</div>}
@@ -113,7 +113,7 @@ export function PlanOrganisers({attribution,label,players=[],onAssign,onRestore,
         {recordedName(editor)?<span className="plan-organisers-text">
           <small>Last edited by</small><strong>{recordedName(editor)}</strong>
           {linkedIdentity(editor)&&<small>{linkedIdentity(editor)}</small>}<RecordedTime value={lastEditedAt}/>
-        </span>:<small>No edit recorded</small>}
+        </span>:<small>No edits recorded</small>}
       </section>
       <Disclosure icon="activity" label="Activity history" onFeedback={onFeedback}>
         <dl className="plan-organisers-creation"><dt>Created by</dt><dd><strong>{recordedName(createdBy)||'Not recorded'}</strong>
@@ -121,14 +121,14 @@ export function PlanOrganisers({attribution,label,players=[],onAssign,onRestore,
         {activity.length?<ol className="plan-organisers-timeline">{[...activity].reverse().map((entry,index)=><li key={entry.at+':'+index}>
           <p><strong>{recordedName(entry.editor)||'Unknown organiser'}</strong> {entry.fields.includes('restoration')?'restored a previous version':'updated '+entry.fields.map(activityFieldLabel).join(', ')}</p>
           {linkedIdentity(entry.editor)&&<small>{linkedIdentity(entry.editor)}</small>}<RecordedTime value={entry.at}/>
-        </li>)}</ol>:<p>No recorded activity yet.</p>}
+        </li>)}</ol>:<p>No activity yet.</p>}
         {!!attendanceActivity.length&&<><strong>Attendance activity</strong><ul className="plan-organisers-timeline">{attendanceActivity.slice(-30).reverse().map(receipt=><li key={receipt.id}>{receipt.organiser.name} updated attendance ({receipt.changed} changes)</li>)}</ul></>}
       </Disclosure>
       <Disclosure icon="versions" label="Previous versions" onFeedback={onFeedback}>
         {versions.length?<ol className="plan-organisers-timeline">{[...versions].map((version,index)=>({version,index})).reverse().map(({version,index})=><li key={version.at+':'+index}>
           <RecordedTime value={version.at}/><p>Replaced by {recordedName(version.editor)||'Unknown organiser'}</p>
           {onRestore&&<CarolineButton onClick={()=>setReview({index,at:version.at,reviewedAt:lastEditedAt,fields:Object.keys(version.plan||{})})}>Review version</CarolineButton>}
-        </li>)}</ol>:<p>No previous versions available.</p>}
+        </li>)}</ol>:<p>No earlier versions.</p>}
         {review&&<div className="plan-restoration-review"><p>Restore {review.fields.map(activityFieldLabel).join(', ')}? Attendance and player profiles will not be restored.</p>
           <div className="plan-management-actions">
             <CarolineButton disabled={!onRestore||review.reviewedAt!==lastEditedAt} onClick={()=>{if(window.confirm('Restore this previous plan?')){onRestore({index:review.index,at:review.at,reviewedAt:review.reviewedAt});setReview(null);}}}>Confirm restoration</CarolineButton>

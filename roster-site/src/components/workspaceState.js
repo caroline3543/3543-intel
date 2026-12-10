@@ -58,11 +58,11 @@ export function workspaceServices({sync,sheet,refreshing,refreshResult,lastRefre
 }
 
 // One compact, honest status for the header, using exactly five explicit states:
-//   Synced          the shared backend has confirmed everything this device holds
-//   Syncing         changes are being sent or received right now
-//   Saved locally   changes are on this device only; they have NOT been confirmed as shared
-//   Review required another organiser changed the same thing; a person has to choose
-//   Sync failed     the backend refused or could not complete a save; changes stay on this device and retry
+//   Up to date                       the shared backend has confirmed everything this device holds
+//   Sharing changes…                 changes are being sent or received right now
+//   Saved on this device             changes are on this device only; they have NOT been confirmed as shared
+//   Another organiser made a change  the same thing was changed twice; a person has to choose
+//   Not shared yet / Changes not saved  the backend could not complete a save (or this device could not keep it)
 // `live` below means the realtime channel is connected; with it down the app still checks periodically.
 export function syncIndicator(sync,fallback=false){
   const online=sync.online!==false;
@@ -78,12 +78,13 @@ export function syncIndicator(sync,fallback=false){
     sync.syncing?'syncing':
     'live';
   const state={live:'synced',syncing:'syncing',offline:'saved-locally',pending:'saved-locally',review:'review-required',failed:'sync-failed'}[kind];
-  const label={synced:'Synced',syncing:'Syncing','saved-locally':'Saved locally','review-required':'Review required','sync-failed':'Sync failed'}[state];
-  const title={live:!online?'Offline. Showing the last copy the shared backend confirmed.':sync.realtime==='live'?'Everything is confirmed by the shared backend. Live updates are on.':'Everything is confirmed by the shared backend. Checking for other organisers\' changes every few seconds.',
-    syncing:'Saving or retrieving changes',offline:'Saved on this device only. Not yet shared with other organisers. It will sync when you are back online.',
-    pending:'Saved on this device only. Not yet confirmed as shared with other organisers.',
-    review:'You and another organiser changed the same thing. Review required before this can be shared.',
-    failed:'The shared backend could not save. Your changes are kept on this device and will retry.'}[kind];
+  const notSaved=kind==='failed'&&sync.savedOnDevice===false;
+  const label=notSaved?'Changes not saved':{synced:'Up to date',syncing:'Sharing changes…','saved-locally':'Saved on this device','review-required':'Another organiser made a change','sync-failed':'Not shared yet'}[state];
+  const title=notSaved?'Keep this page open and try again.':{live:!online?'Offline. Showing the last shared copy.':'All changes are saved and shared.',
+    syncing:'Saved on this device. Sharing now.',offline:'Saved on this device. We’ll share your changes when you’re back online.',
+    pending:'Your latest changes haven’t been shared yet.',
+    review:'You both changed the same information. Choose which version to keep.',
+    failed:'Your changes are saved on this device.'}[kind];
   return {kind,state,label,title,color:{live:'#9DDDC6',syncing:'#bdd7ee',pending:'#e6bf7b',offline:'#e6bf7b',review:'#F5AC36',failed:'#E5A0A4'}[kind],fallback};
 }
 export function connectionLabel(sync){

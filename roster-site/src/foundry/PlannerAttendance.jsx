@@ -35,7 +35,7 @@ export function PlannerSchedule({plan,onSchedule,onNewEvent,card,button}) {
         <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
           <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/>
         </svg>
-        Event schedule · {currentStart?utc(currentStart):'Set UTC start'}
+        Battle time · {currentStart?utc(currentStart):'Set time'}
       </summary>
       <form onSubmit={e=>{e.preventDefault();if(canSave)onSchedule(typedDate,typedTime);}} style={{display:'grid',gap:10,marginTop:8}}>
         <label>Date (YYYY-MM-DD)
@@ -52,16 +52,16 @@ export function PlannerSchedule({plan,onSchedule,onNewEvent,card,button}) {
             onChange={e=>setTime(e.target.value)} onBlur={()=>setTimeTouched(true)} style={fieldStyle}/>
           {timeError&&<span id="planner-time-error" style={{display:'block',marginTop:4,color:'#f3adad'}}>Enter a UTC time from 00:00 to 23:59.</span>}
         </label>
-        {!started&&<button type="submit" style={{...button,justifySelf:'start'}} disabled={!canSave}>Save schedule</button>}
+        {!started&&<button type="submit" style={{...button,justifySelf:'start'}} disabled={!canSave}>Save time</button>}
       </form>
       {started&&<button type="button" style={{...button,marginTop:8}} disabled={!attendanceOpen(currentStart,clock)} onClick={()=>{
-        if(window.confirm('Start a new event for this legion? The previous attendance and power history are kept.')){onNewEvent();}
-      }}>Start a new event</button>}
+        if(window.confirm('Plan the next battle for this legion? Previous attendance and power history are kept.')){onNewEvent();}
+      }}>Plan next battle</button>}
     </details>
   </>;
 }
 
-const statuses = [['','Pending'],['no-show','No show'],['excused','Excused'],['attended','Attended']];
+const statuses = [['','Not recorded'],['no-show','No-show'],['excused','Excused'],['attended','Attended']];
 const labels = Object.fromEntries([...statuses,['not-called','Not called up']]);
 
 export function PlannerAttendance({kind,alliance,legion,plan,players,operations,attendanceRevision,onAttendance,onOpenPlayerProfile,historicalView=false}) {
@@ -145,7 +145,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
     try {
       const result=await onAttendance(action);
       if(result?.error) throw Error(result.error);
-      if(!Number.isInteger(result?.changed)) throw Error('Attendance save could not be verified.');
+      if(!Number.isInteger(result?.changed)) throw Error('Couldn’t confirm this was saved. Check before trying again.');
       setBulkPreview({action,occurrenceId:action.occurrenceId,phase:'saved',revision:result.revision});
       if(action.type==='bulk'&&result.changed||action.type==='undo'){
         const next={...bulkIds};
@@ -154,7 +154,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
         setBulkIds(next);
         try{sessionStorage.setItem('3573-attendance-undo',JSON.stringify(next));}catch{}
       }
-      setFeedback({text:action.type==='bulk'?result.changed+' marked attended.':action.type==='undo'?result.changed+' restored to pending.':'Attendance saved.'});
+      setFeedback({text:action.type==='bulk'?result.changed+' marked attended.':action.type==='undo'?result.changed+' restored to pending.':'Attendance saved'});
     }catch(error){
       setBulkPreview(null);
       setFeedback({error:true,text:error.message});
@@ -190,7 +190,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
       try{
         const result=await onAttendance(action);
         if(result?.error)throw Error(result.error);
-        if(!Number.isInteger(result?.changed))throw Error('Attendance save could not be verified.');
+        if(!Number.isInteger(result?.changed))throw Error('Couldn’t confirm this was saved. Check before trying again.');
         finish({phase:'saved',revision:result.revision});
       }catch(error){
         finish({phase:'failed',error:error.message});
@@ -215,8 +215,8 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
       else setConfirmation({title:'Mark as not called up?',text:'The recorded attendance for '+name+' will be cleared.',action,name});
     }
     const actions=sub
-      ? [['no-show','Mark no show'],['excused','Mark excused'],['attended','Mark attended']]
-      : [['attended','Mark attended'],['excused','Mark excused'],['','Reset to pending']];
+      ? [['no-show','Mark no-show'],['excused','Mark excused'],['attended','Mark attended']]
+      : [['attended','Mark attended'],['excused','Mark excused'],['','Mark as not recorded']];
     // A previous event is read-only once a result is recorded. Only an audited correction changes it.
     if(historical&&record.result){
       return <div key={player.id} className="attendance-row" data-status={status}>
@@ -231,7 +231,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
       <div className="attendance-player"><strong>{name}</strong><small><AttendanceIcon status={status} size={15}/>{labels[status]}{rowSaving&&' · Saving…'}</small></div>
       {sub ? status==='not-called'&&<button type="button" className="attendance-participated" aria-label={'Mark '+name+' as participated'}
         disabled={disabled} onClick={()=>saveIndividual({...individual,calledUp:true,result:'attended'},name)}>Participated</button>
-        : <button type="button" aria-label={'Mark no show for '+name} aria-pressed={status==='no-show'} disabled={disabled}
+        : <button type="button" aria-label={'Mark no-show for '+name} aria-pressed={status==='no-show'} disabled={disabled}
           onClick={()=>saveIndividual({...individual,result:status==='no-show'?'':'no-show'},name)}>No show</button>}
       {(status!=='not-called'||legacyCallUp)&&<button type="button" className="attendance-menu" aria-label={'Attendance actions for '+name}
         disabled={disabled} aria-expanded={menu===player.id} onClick={()=>setMenu(menu===player.id?null:player.id)}>•••</button>}
@@ -246,22 +246,22 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
     {start&&!historicalView&&<h2>Attendance</h2>}
     {start&&!historicalView&&<div>{alliance} · Legion {legion}</div>}
     {start&&!historicalView&&<div className="attendance-secondary">{utc(start)}</div>}
-    {historical&&!historicalView&&<p className="attendance-historical" role="note">🔒 Historical event · Read-only. Recorded results change only through a correction that needs a reason and is kept in an audit trail.</p>}
+    {historical&&!historicalView&&<p className="attendance-historical" role="note">Past battle · Read only. Records change only through a correction, which needs a reason.</p>}
     {choices.size>1&&!historicalView&&<label>Attendance event <select value={selected} disabled={saving||savingRows} onChange={e=>{setOccurrence(e.target.value);setFeedback(null);setRetry(null);setMenu(null);}}>
       {[...choices].sort((a,b)=>b[1].localeCompare(a[1])).map(([id,date])=><option value={id} key={id}>{utc(date)}{id===plan.occurrenceId?' · Current':''}</option>)}
     </select></label>}
-    {!start&&<div className="attendance-empty"><h2>Attendance not started</h2><small>Set the event start time under Players. Attendance records are independent for every event, alliance and legion.</small></div>}
+    {!start&&<div className="attendance-empty"><h2>Attendance not started</h2><small>Set the battle time under Players.</small></div>}
     {start&&!open&&<div className="attendance-card">
-      <strong>Attendance is locked</strong>
-      <p>Attendance opens one hour after the event starts.</p>
+      <strong>Attendance opens later</strong>
+      <p>It opens an hour after the battle starts.</p>
       <div>{new Date(unlockAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})} local</div>
       <small>{utc(unlockAt)}</small>
     </div>}
     {open&&<>
       <div className="attendance-card">
-        <div className="attendance-counts">{[['attended','Attended'],['no-show','No show'],['excused','Excused'],['','Pending']].map(([id,label])=><div key={id} data-status={id}><strong>{counts[id]}</strong><small>{label}</small></div>)}</div>
-        {participated>0&&<small className="attendance-secondary">Participating substitutes: {participated}</small>}
-        {uncalled>0&&<small className="attendance-secondary">Not called up: {uncalled} {uncalled===1?'substitute':'substitutes'} excluded from attendance.</small>}
+        <div className="attendance-counts">{[['attended','Attended'],['no-show','No-show'],['excused','Excused'],['','Not recorded']].map(([id,label])=><div key={id} data-status={id}><strong>{counts[id]}</strong><small>{label}</small></div>)}</div>
+        {participated>0&&<small className="attendance-secondary">Participated: {participated}</small>}
+        {uncalled>0&&<small className="attendance-secondary">Not called up: {uncalled}</small>}
         <progress value={resolved} max={total||1} aria-label="Attendance completion"/>
         {rate!==null&&<small className="attendance-secondary attendance-rate">Attendance rate {rate}%</small>}
       </div>
@@ -275,7 +275,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
       </div>
       <footer className="attendance-footer">
         {feedback&&<p role={feedback.error?'alert':'status'}>{feedback.text} {retry&&<button type="button" onClick={()=>save(retry)}>Retry</button>}</p>}
-        {(saving||savingRows)&&<span role="status">Saving to shared workspace…</span>}
+        {(saving||savingRows)&&<span role="status">Saving…</span>}
         {failedRows.map(({action,name,error})=>{
           const key=JSON.stringify([action.occurrenceId,action.playerId]);
           return <p key={key} role="alert">{name} · {error}{' '}
@@ -284,13 +284,14 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
           </p>;
         })}
         <div>{undoId&&<button disabled={saving||savingRows||failedRows.length>0} type="button" onClick={()=>save({type:'undo',bulkId:undoId})}>Undo</button>}
+          {selected===plan.occurrenceId&&pending.length>0&&<small className="attendance-secondary">{pending.length} {pending.length===1?'combatant':'combatants'} remaining</small>}
           {selected===plan.occurrenceId&&pending.length>0&&<button className="attendance-primary" type="button" disabled={saving||savingRows||failedRows.length>0} onClick={()=>setConfirmation({
-            title:'Confirm attendance',
-            text:pending.length+' pending '+(pending.length===1?'combatant':'combatants')+' will be marked attended, including players hidden by search or filters. Recorded results are kept.',
+            title:'Mark remaining as attended?',
+            text:pending.length+' '+(pending.length===1?'combatant':'combatants')+' not recorded will be marked attended, including any hidden by search or filters. Recorded results and substitutes are not changed.',
             action:{type:'bulk',occurrenceId:selected,playerIds:pending.map(({player})=>player.id)}
-          })}>Mark remaining {pending.length} combatants as attended</button>}
+          })}>Mark remaining combatants as attended</button>}
           {complete&&<span className="attendance-complete" role="status"><AttendanceIcon status="attended" size={16}/>Attendance complete</span>}
-          {!total&&<span className="attendance-secondary attendance-footer-note">No eligible players</span>}
+          {!total&&<span className="attendance-secondary attendance-footer-note">No players to record</span>}
         </div>
       </footer>
     </>}
@@ -299,7 +300,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
         const action={type:'correct',occurrenceId:selected,operationId:crypto.randomUUID(),playerId:correcting.player.id,expectedEdit:correcting.expectedEdit,result,reason};
         const response=await onAttendance(action);
         if(response?.error)throw Error(response.error);
-        if(!Number.isInteger(response?.changed))throw Error('The correction could not be verified.');
+        if(!Number.isInteger(response?.changed))throw Error('Couldn’t confirm the correction was saved. Check before trying again.');
         setCorrecting(null);
         setFeedback({text:'Correction saved for '+correcting.name+'.'});
       }}/>}

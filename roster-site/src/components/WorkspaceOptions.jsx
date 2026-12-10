@@ -97,7 +97,7 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
       <details>
         <ServiceSummary icon="cloud" title="Cross-device sync" subtitle={lastSynced?'Last synced '+lastSynced+' · '+connectionLabel(sync):last?'Shared data updated '+last:'Shared workspace'} state={states.cloud}/>
         <div className="ws-details"><h4>{status.title}</h4><p>{status.description}</p>
-          {sync.issue&&!sync.conflicts?.length&&<button className="ws-link" onClick={onRetry} disabled={sync.syncing}>Check shared changes</button>}
+          {sync.issue&&!sync.conflicts?.length&&<button className="ws-link" onClick={onRetry} disabled={sync.syncing}>Check for changes</button>}
         </div>
       </details>
       <details>
@@ -114,7 +114,7 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
       </details>
     </section>
     {risk&&<section className="ws-card ws-risk" aria-label="Device backup warning">
-      <h3><Icon name="alert"/>{sync.conflicts?.length?'Changes need reviewing':sync.savedOnDevice?'Changes waiting to sync':'Changes aren’t saved yet'}</h3>
+      <h3><Icon name="alert"/>{sync.conflicts?.length?'Another organiser made a change':sync.savedOnDevice?'Saved on this device':'Changes not saved'}</h3>
       <p>Download a backup before signing out or switching devices.</p>
       <button type="button" className="ws-link" onClick={()=>downloadDeviceBackup(data)}><Icon name="backup"/>Download device backup</button>
     </section>}
