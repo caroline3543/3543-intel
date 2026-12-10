@@ -27,6 +27,9 @@ async function open(width, dataset = '180', height = 900) {
 }
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 const text = (page, sel) => page.locator(sel).first().innerText()
+// Redesigned strategy page: objectives are tappable battlefield cells (aria-pressed); the plan changes on Confirm.
+const pickObj = async (page, name, on) => { const o = page.locator(`.f27-obj2[aria-label^="${name}"]`); if (((await o.getAttribute('aria-pressed')) === 'true') !== on) await o.click() }
+const confirmStrategy = async page => { await page.click('button:has-text("Confirm battle strategy")'); if (await page.locator('[role=alertdialog] button:has-text("Confirm change")').count()) await page.click('[role=alertdialog] button:has-text("Confirm change")') }
 
 // Registration V3 approval needs confirmed leaders: suggest them from the Rally leaders view, then approve.
 async function approveRoster(page, tap = false) {
@@ -199,8 +202,8 @@ for (const [label, vp] of [['phone', { width: 390, height: 844 }], ['ipad', { wi
   const page = await ctx.newPage()
   page.on('pageerror', e => consoleErrors.push(e.message))
   await page.goto(`${BASE}/frostdragon-preview.html?dataset=180`); await page.evaluate(() => localStorage.clear()); await page.reload()
-  await page.tap('.f27-jrow:has-text("Battle strategy")'); await page.check('input[aria-label="Select Blade Spire"]')
-  await page.tap('text=Confirm battle strategy'); await page.tap('button:has-text("Recommend shortlist")')
+  await page.tap('.f27-jrow:has-text("Battle strategy")'); await pickObj(page, 'Blade Spire', true)
+  await confirmStrategy(page); await page.tap('button:has-text("Recommend shortlist")')
 check(`[${label}] Alliance leader can choose spires (Capital + 4 = 5 objectives)`, (await page.locator('section.f27-card[aria-label="Capital"], section.f27-card[aria-label$="Spire"]').count()) === 5)
   await page.tap('button:has-text("Suggest leaders")'); await page.waitForSelector('text=Why these leaders')
   check(`[${label}] Suggestion explains itself and gives the Capital to the strongest`, /Strongest available leader/.test(await text(page, 'details:has-text("Why these leaders") li')))
@@ -287,22 +290,23 @@ await page.click('button:has-text("Suggest leaders")')
 await page.click('button:has-text("Suggest leaders")'); await page.waitForSelector('text=Why these leaders')
   const cards = () => page.locator(`section.f27-card[aria-label="Capital"], section.f27-card[aria-label$="Spire"]`).count()
   const before = await cards()
-  await stratTab(); await page.uncheck('input[aria-label="Select Shield Spire"]').catch(() => {})
-  check('V2.6 removing an assigned objective shows an impact preview', (await page.locator('[role=alertdialog]:has-text("Switch off")').count()) === 1 && /leader assignment/.test(await text(page, '[role=alertdialog]')))
+  await stratTab(); await pickObj(page, 'Shield Spire', false); await page.click('button:has-text("Confirm battle strategy")')
+  check('V2.6 removing an assigned objective shows an impact preview', (await page.locator('[role=alertdialog]:has-text("changes work you have already planned")').count()) === 1 && /leader assignment/.test(await text(page, '[role=alertdialog]')))
   await page.click('[role=alertdialog] button:has-text("Cancel")')
-  await page.click('.f27-stepper button:has-text("Registration")');check('V2.6 cancel leaves the plan unchanged', (await cards()) === before)
-  await stratTab(); await page.uncheck('input[aria-label="Select Shield Spire"]').catch(() => {}); await page.click('[role=alertdialog] button:has-text("Switch off")')
-  await page.click('.f27-stepper button:has-text("Registration")');check('V2.6 confirm switches the objective off', (await cards()) === before - 1)
-  await stratTab(); await page.check('input[aria-label="Select Shield Spire"]'); await page.click('.f27-stepper button:has-text("Registration")');check('V2.6 switching back on restores its leader', (await cards()) === before && (await page.locator('section.f27-card[aria-label="Shield Spire"] .f27-row').count()) >= 1)
-  await stratTab(); await page.uncheck('input[aria-label="Select Capital"]').catch(() => {}); if (await page.locator('[role=alertdialog] button:has-text("Switch off")').count()) await page.click('[role=alertdialog] button:has-text("Switch off")')
+  await page.click('.f27-s-back'); await page.click('.f27-cta, .f27-jrow:has-text("Registration")'); check('V2.6 cancel leaves the plan unchanged', (await cards()) === before)
+  await stratTab(); check('V2.6 an unconfirmed draft is kept when you leave and return', (await page.locator('.f27-obj2[aria-label^="Shield Spire"]').getAttribute('aria-pressed')) === 'false')
+  await confirmStrategy(page); await page.waitForSelector('[data-page="selection"]');check('V2.6 confirm switches the objective off', (await cards()) === before - 1)
+  await stratTab(); await pickObj(page, 'Shield Spire', true); await confirmStrategy(page); await page.waitForSelector('[data-page="selection"]');check('V2.6 switching back on restores its leader', (await cards()) === before && (await page.locator('section.f27-card[aria-label="Shield Spire"] .f27-row').count()) >= 1)
+  await stratTab(); await pickObj(page, 'Frostdragon Capital', false)
   check('V2.6 the Capital is optional and hides Capital leadership', (await page.locator('[aria-label="Capital leadership"]').count()) === 0)
-  check('Spires show fixed compass positions and no target-alliance picker', (await page.locator('.f27-owner select').count()) === 0 && /South of the Capital/.test(await text(page, 'section[aria-label="Spires"]')) && /North of the Capital/.test(await text(page, 'section[aria-label="Spires"]')) && /East of the Capital/.test(await text(page, 'section[aria-label="Spires"]')) && /West of the Capital/.test(await text(page, 'section[aria-label="Spires"]')))
-  for (const n of ['Life Spire', 'Shield Spire', 'Dragonbane Spire', 'Blade Spire']) { await page.uncheck(`input[aria-label="Select ${n}"]`).catch(() => {}); if (await page.locator('[role=alertdialog] button:has-text("Switch off")').count()) await page.click('[role=alertdialog] button:has-text("Switch off")') }
-  await page.check('label:has-text("Personal points only") input'); await page.waitForTimeout(50)
-  if (await page.locator('[role=alertdialog] button:has-text("Switch off")').count()) await page.click('[role=alertdialog] button:has-text("Switch off")')
-  check('V2.6 personal points preset is a valid plan', (await page.locator('button:has-text("Confirm battle strategy")').isEnabled()))
-  await page.uncheck('label:has-text("Personal points only") input')
-  check('V2.6 an empty plan blocks Confirm and explains why', (await page.locator('button:has-text("Confirm battle strategy")').isDisabled()) && /Choose at least one/.test(await text(page, '#f27-strategy-why')), await page.evaluate(() => [...document.querySelectorAll('input[type=checkbox]')].map(i => i.checked).join()))
+  const labels = await page.locator('.f27-obj2').evaluateAll(els => els.map(e => e.getAttribute('aria-label')))
+  check('Objectives sit at fixed compass positions with no target-alliance picker', (await page.locator('.f27-owner select').count()) === 0 && labels.some(l => /^Shield Spire, north/.test(l)) && labels.some(l => /^Life Spire, south/.test(l)) && labels.some(l => /^Dragonbane Spire, east/.test(l)) && labels.some(l => /^Blade Spire, west/.test(l)))
+  for (const n of ['Life Spire', 'Shield Spire', 'Dragonbane Spire', 'Blade Spire']) await pickObj(page, n, false)
+  check('V2.6 an empty selection blocks Confirm and explains why', (await page.locator('button:has-text("Confirm battle strategy")').isDisabled()) && /Select at least one/.test(await text(page, '#f27-s-next')))
+  await page.click('[role=radio]:has-text("Personal points only")')
+  check('V2.6 personal points only is a valid strategy and hides the battlefield', (await page.locator('button:has-text("Confirm battle strategy")').isEnabled()) && (await page.locator('.f27-cross').count()) === 0)
+  await page.click('[role=radio]:has-text("Battle objectives")')
+  check('V2.6 returning to Battle objectives restores the earlier draft (still empty and blocked)', (await page.locator('button:has-text("Confirm battle strategy")').isDisabled()))
   await ctx.close()
 }
 
@@ -380,10 +384,10 @@ check('Rally leaders tab shows the objectives', (await page.locator('[aria-label
 {
   const { ctx, page } = await open(390, '56', 844)
   check('Overview has no stage navigation bar (no duplicate navigation)', (await page.locator('.f27-stepper').count()) === 0)
-  check('Overview shows genuine progress: 1 of 5 completed', /1 of 5 stages/.test(await text(page, '.f27-prog')))
-  check('Progress bar has five segments', (await page.locator('.f27-jbar i').count()) === 5)
+  check('Overview shows genuine progress: 1 of 5 completed', /1 of 5 completed/.test(await text(page, '.f27-prog')))
+  check('Progress bar has five segments', (await page.locator('.f27-seg5 i').count()) === 5)
   check('Exactly one primary action on the overview', (await page.locator('.f27-cta').count()) === 1)
-  check('Current step is numbered consistently (02 · Registration)', /2 · YOUR NEXT STEP/i.test(await text(page, '.f27-jkicker')))
+  check('Current step is numbered consistently (02 · Registration)', /02 \/ 05 · NEXT STEP/i.test(await text(page, '.f27-jkicker')))
   check('Completed and future steps are compact rows without status pills', (await page.locator('.f27-jrow').count()) === 4 && (await page.locator('.f27-pill').count()) === 0)
   check('Demo data is identified unobtrusively in the header', /Demo data/.test(await text(page, '.f27-hsub')))
   const stats = await page.locator('.f27-hstats b').allInnerTexts()
@@ -414,7 +418,7 @@ check('Rally leaders tab shows the objectives', (await page.locator('[aria-label
   await page.reload(); await page.waitForSelector('.f27-home')
   check('Reloading restores saved progress and the same next action', (await text(page, '.f27-cta')) === third)
   // Changing strategy after approval flags the roster step.
-  await page.click('.f27-jrow:has-text("Battle strategy")'); await page.check('input[aria-label="Select Blade Spire"]').catch(() => {}); await page.uncheck('input[aria-label="Select Blade Spire"]').catch(() => {})
+  await page.click('.f27-jrow:has-text("Battle strategy")'); await pickObj(page, 'Blade Spire', true); await pickObj(page, 'Blade Spire', false)
   await ctx.close()
   for (const w of [320, 375, 390, 430, 768, 1024, 1440]) {
     const c = await open(w, '56', 900)

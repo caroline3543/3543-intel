@@ -317,3 +317,13 @@ export function SlotStrip({ plan, windows, label }) {
     {slots.map(s => { const a = availabilityAt(windows, s); return <span key={s.start} className={`f27-cell f27-cell-${a}`} title={`${clockRange(s)} UTC ${a}`}/> })}
   </div>
 }
+
+// Five equal segments, one per planning stage. The same component is used on the overview and on every stage page.
+// done = completed, current = the stage to work on now, todo = upcoming, locked = not available in this build.
+export function ProgressSegments({ rows, info, label = 'Battle preparation progress' }) {
+  const done = rows.filter(r => r.status === 'done').length
+  const currentId = (rows.find(r => r.status !== 'done') ?? rows.at(-1)).id
+  const state = i => { const r = rows.find(x => x.id === i.id); return !r ? 'locked' : r.status === 'done' ? 'done' : r.id === currentId ? 'current' : 'todo' }
+  return <div className="f27-seg5" role="img" aria-label={`${label}: ${done} of ${info.length} stages completed`}>
+    {info.map(i => <i key={i.id} data-s={state(i)}/>)}</div>
+}

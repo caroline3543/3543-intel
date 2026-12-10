@@ -1,4 +1,5 @@
-import { stageAvailable, STAGE_INFO } from '../stages.js'
+import { stageAvailable, STAGE_INFO, STAGE_LIMIT } from '../stages.js'
+import { ProgressSegments } from '../ui.jsx'
 import { validateBattleDetails, toFormValues, hoursText } from '../battleDetails.js'
 import { useEffect, useRef, useState } from 'react'
 import { usePlan } from '../context.js'
@@ -74,7 +75,6 @@ export function HomeHeader({ onBack, backLabel }) {
     return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', key) }
   }, [menu])
   const done = stages.rows.filter(r => r.status === 'done').length
-  const currentId = (stages.rows.find(r => r.status !== 'done') ?? stages.rows.at(-1)).id
   return <header className="f27-hhead">
     <div className="f27-htop">
       {onBack ? <button type="button" className="f27-hback" onClick={onBack}><Icon name="back"/>{backLabel === 'Back' ? 'Events' : backLabel.replace(/^[←‹]\s*/, '')}</button> : <span/>}
@@ -86,15 +86,17 @@ export function HomeHeader({ onBack, backLabel }) {
         </div>}
       </div>
     </div>
-    <h1>Frostdragon Tyrant <span className="f27-beta">Beta</span></h1>
+    <h1>Frostdragon Tyrant{STAGE_LIMIT < STAGE_INFO.length && <span className="f27-beta">Beta</span>}</h1>
     {dataset !== 'live' && <p className="f27-hsub"><span className="f27-demo">Demo data</span> · {longDate(e.battle.start)} · {names(e.alliances)}</p>}
-    <div className="f27-prog" aria-label="Battle preparation progress"><span>Battle preparation</span><span>{done} of {STAGE_INFO.length} stages</span></div>
-    <div className="f27-jbar" role="img" aria-label={`${done} of ${STAGE_INFO.length} stages completed`}>
-      {STAGE_INFO.map(info => { const r = stages.rows.find(x => x.id === info.id); return <i key={info.id} data-s={!r ? 'locked' : r.status === 'done' ? 'done' : r.id === currentId ? 'current' : 'todo'}/> })}</div>
+    <div className="f27-prog" aria-label="Battle preparation progress"><span>Battle preparation</span><span>{done} of {STAGE_INFO.length} completed</span></div>
+    <ProgressSegments rows={stages.rows} info={STAGE_INFO}/>
     {dialog === 'settings' && <Settings onClose={() => setDialog(null)}/>}
     {dialog === 'guide' && <WorkflowGuide onClose={() => setDialog(null)}/>}
   </header>
 }
+
+// Approved one-line descriptions for the overview rows (the longer purposes stay in the guide and the stage pages).
+const OVERVIEW_COPY = { selection: 'Review applicants and select rally leaders', teams: 'Build your battle teams', readiness: 'Review coverage and resolve gaps', approval: 'Finalise your preparations' }
 
 const longDay = ms => utcDate(ms, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -123,12 +125,15 @@ function BattleDetails() {
   return <section className="f27-bcard" aria-label="Battle details">
     <div className="f27-bhead"><h2>Battle details</h2>{!editing && <button type="button" className="f27-bedit" onClick={begin}>Edit</button>}</div>
     {!editing ? <>
-      <div className="f27-bwhen"><Icon name="cal" size={22}/><div>
-        <b>{e.battleUnconfirmed ? 'Date not confirmed' : longDate(e.battle.start)}</b>
-        <span>{clock(e.battle.start)}–{clock(e.battle.end)} UTC{overnight ? ' (+1 day)' : ''}</span>
-        {e.battleUnconfirmed && <em>Set the real date and times with Edit. {longDate(e.battle.start)} is only a placeholder.</em>}
-      </div></div>
-      <div className="f27-bdl"><span><Icon name="clock"/>Registration deadline</span><b data-unset={deadline ? undefined : 'true'}>{deadline ? `${shortDate(deadline)} · ${clock(deadline)} UTC` : 'Not set'}</b></div>
+      {e.battleUnconfirmed
+        // An unconfirmed date is never shown as event information: the stored placeholder stays out of sight until Edit saves a real one.
+        ? <div className="f27-bwhen"><Icon name="cal" size={22}/><div><b>Date not confirmed</b><span>Battle time and registration deadline not set.</span></div></div>
+        : <>
+          <div className="f27-bwhen"><Icon name="cal" size={22}/><div>
+            <b>{longDate(e.battle.start)}</b>
+            <span>{clock(e.battle.start)}–{clock(e.battle.end)} UTC{overnight ? ' (+1 day)' : ''}</span>
+          </div></div>
+          <div className="f27-bdl"><span><Icon name="clock"/>Registration deadline</span><b data-unset={deadline ? undefined : 'true'}>{deadline ? `${shortDate(deadline)} · ${clock(deadline)} UTC` : 'Not set'}</b></div></>}
     </> : <form className="f27-bform" onSubmit={save} noValidate>
       {field('date', 'Battle date', { type: 'date', required: true })}
       <div className="f27-bpair">
@@ -156,7 +161,7 @@ function focusFor(row, plan, derived, analysis) {
   const teams = Object.keys(plan.teams)
   const unplaced = teams.filter(id => !plan.teams[id].alliance).length
   switch (row.id) {
-    case 'strategy': return { heading: 'Define your battle strategy', body: 'Select the objectives: the Capital, the Spires, or personal points only.', cta: row.status === 'todo' ? 'Define strategy' : 'Continue strategy' }
+    case 'strategy': return { heading: 'Define battle strategy', body: 'Choose what your alliances will fight for.', cta: row.status === 'todo' ? 'Define strategy' : 'Continue strategy' }
     case 'selection':
       if (!sel.participants.length) return { heading: 'Choose your battle roster', body: `Review ${plan.players.length} applicants and select the players who will execute your strategy.`, cta: 'Review applicants' }
       if (!sel.approved) return { heading: 'Continue participant selection', body: `${sel.participants.length} shortlisted · ${sel.waitlist.length} waitlisted. Approve the roster when you are happy with it.`, cta: 'Continue selection' }
@@ -174,10 +179,6 @@ function focusFor(row, plan, derived, analysis) {
   }
 }
 
-const Dot = ({ status }) => status === 'done'
-  ? <span className="f27-dot is-done"><Icon name="check" size={16}/></span>
-  : <span className={`f27-dot${status === 'review' ? ' is-review' : ''}`} aria-hidden="true"/>
-
 export function Home() {
   const { plan, stages, derived, open, analysis } = usePlan()
   const rows = stages.rows
@@ -186,9 +187,10 @@ export function Home() {
   const unknownAvail = plan.players.filter(p => p.availability == null).length
   const targetLeaders = plan.objectives.length
   const blockedElsewhere = analysis.summary.errors > 0 && current.id !== 'readiness'
+  const pad = n => String(n).padStart(2, '0')
   const jrow = r => <button type="button" className="f27-jrow" data-status={r.status} onClick={() => open(r.id)}>
-    <Dot status={r.status}/>
-    <span className="f27-jname">{r.number} · {r.name}{r.status === 'review' ? <small className="f27-jwarn">Needs another look</small> : <small>{r.purpose}</small>}</span>
+    <span className="f27-jnum" aria-hidden="true">{r.status === 'done' ? <Icon name="check" size={16}/> : pad(r.number)}</span>
+    <span className="f27-jname"><b>{r.name}</b>{r.status === 'review' ? <small className="f27-jwarn">Needs another look</small> : <small>{OVERVIEW_COPY[r.id] ?? r.purpose}</small>}</span>
     <Icon name="chev" size={18}/></button>
   const ordered = STAGE_INFO.map(info => rows.find(r => r.id === info.id) ?? { ...info, locked: true })
   return <div className="f27-page f27-home" data-page="home">
@@ -203,12 +205,12 @@ export function Home() {
       <h2 className="f27-jlabel">Your battle plan</h2>
       <ol className="f27-jlist">
         {ordered.map(r => r.locked
-          ? <li key={r.id}><button type="button" className="f27-jrow f27-jlocked" aria-disabled="true" aria-label={`${r.name}, coming soon`}>
-            <span className="f27-dot is-locked" aria-hidden="true"><Icon name="lock" size={14}/></span>
-            <span className="f27-jname">{r.number} · {r.name}<small>Coming soon</small></span><span/></button></li>
+          ? <li key={r.id}><button type="button" className="f27-jrow f27-jlocked" aria-disabled="true" aria-label={`${r.name}, coming soon. ${r.purpose}`}>
+            <span className="f27-jnum" aria-hidden="true">{pad(r.number)}</span>
+            <span className="f27-jname"><b>{r.name}</b><small>{OVERVIEW_COPY[r.id] ?? r.purpose}</small></span><Icon name="lock" size={16}/></button></li>
           : r.id === current.id
             ? <li key={r.id} className="f27-jcurrent">
-              <p className="f27-jkicker">{r.number} · Your next step</p>
+              <p className="f27-jkicker">{pad(r.number)} / {pad(STAGE_INFO.length)} · Next step</p>
               <h3>{focus.heading}</h3>
               <p className="f27-jbody">{focus.body}</p>
               {r.status === 'review' && <p className="f27-jwarn">Something earlier changed, so this step needs another look.</p>}

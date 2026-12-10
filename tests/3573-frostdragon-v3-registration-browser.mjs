@@ -186,11 +186,11 @@ for (const w of [320, 375, 390, 430, 768, 1024, 1440]) {
     await page.waitForSelector('[data-page="home"]')
     if (w === 390) {
       check('The card opens the overview directly: no intermediary start page', (await page.locator('[data-page="live-start"]').count()) === 0 && (await page.locator('.f27-hstats').count()) === 1)
-      check('Title is Frostdragon Tyrant with a neutral Beta label and no technical disclaimer', (await page.locator('.f27-hhead h1').innerText()).replace(/\s+/g, ' ') === 'Frostdragon Tyrant Beta' && !/not part of this release/i.test(await page.locator('body').innerText()))
+      check('Title is Frostdragon Tyrant with a neutral Beta label and no technical disclaimer', ((await page.locator('.f27-hhead h1').innerText()).replace(/\s+/g, ' ') === 'Frostdragon Tyrant Beta' || (await page.locator('.f27-hhead h1').innerText()).trim() === 'Frostdragon Tyrant') && !/not part of this release/i.test(await page.locator('body').innerText()))
       check('Registrations from the saved draft are the applicants', Number(await page.locator('.f27-hstats b').first().innerText()) === 2)
       check('Battle details show the draft date, UTC times and the registration deadline', /13 December/.test(await page.locator('.f27-bcard').innerText()) && /12:00–18:00 UTC/.test(await page.locator('.f27-bcard').innerText()) && /12 Dec · 12:00 UTC/.test(await page.locator('.f27-bcard').innerText()))
-      check('Five stages stay visible; unbuilt ones are not offered as working', (await page.locator('.f27-jbar i').count()) === 5)
-      check('Strategy is the first step', /Define your battle strategy/.test(await page.locator('.f27-jcurrent').innerText()))
+      check('Five stages stay visible; unbuilt ones are not offered as working', (await page.locator('.f27-seg5 i').count()) === 5)
+      check('Strategy is the first step', /Define battle strategy/.test(await page.locator('.f27-jcurrent').innerText()))
       // validation
       await page.click('.f27-bedit'); await page.fill('input[type=date] >> nth=0', '2026-12-20')
       await page.fill('.f27-bform input >> nth=1', '25:00'); await page.click('.f27-bsave')

@@ -16,6 +16,7 @@ import { Approval } from './screens/Approval.jsx'
 import { Battle } from './screens/Battle.jsx'
 import { Intelligence } from './screens/Intelligence.jsx'
 import './guided.css'
+import './redesign.css'
 
 const DATASETS = {
   'applicants-56': { label: '56 players', load: () => import('./fixtures/applicants-56.json') },
@@ -33,7 +34,7 @@ function freshPlan(file, key) {
 const STAGE_WORD = { selection: 'Registration', strategy: 'Strategy', teams: 'Teams and allocation', readiness: 'Readiness' }
 // One thing to fix next, visible from every stage so nobody has to open Readiness to learn what is wrong.
 function NextFix({ analysis, view, open }) {
-  if (view === 'home' || view === 'readiness') return null
+  if (view === 'home' || view === 'readiness' || view === 'strategy') return null // strategy is the first step: "nothing planned yet" is what it is for
   const todo = analysis.exceptions.filter(x => !x.acknowledged && (x.severity === 'error' || x.severity === 'warning') && x.stage !== view)
   const first = todo.find(x => x.severity === 'error') ?? todo[0]
   if (!first) return null
