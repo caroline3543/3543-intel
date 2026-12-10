@@ -6,7 +6,9 @@ import {createSharedWorkspace} from '../roster-site/src/sharedWorkspace.js';
 import {createRealtimeBell,bellStats} from '../roster-site/src/realtimeBell.js';
 import {shareStructure} from '../roster-site/src/structuralSharing.js';
 import {syncIndicator} from '../roster-site/src/components/workspaceState.js';
-import {mintRealtimeToken,realtimeConfig,REALTIME_TOPIC} from '../roster-site/server/realtimeToken.js';
+import {realtimeSession,resetRealtimeSessionCache,REALTIME_TOPIC} from '../supabase/functions/caroline3573-workspace/realtimeSession.ts';
+import realtimeTokenHandler from '../roster-site/api/realtime-token.js';
+import {sessionToken} from '../roster-site/server/access.js';
 import {sharedData} from '../roster-site/shared/workspace.js';
 import {workspaceServer} from './support/workspaceServer.js';
 
@@ -41,6 +43,29 @@ test('a leader edit reaches the other leader without any manual or periodic sync
  assert.equal(b.c.getState().revision,server.revision);
 });
 
+test('with a live channel a local edit is pushed in one request, without a revision check first',async()=>{
+ const {server,a,b}=await pair();
+ b.live=false;a.c.setLive(true);await wait(30);
+ const before=server.log.length;
+ await edit(a.c,'a',{notes:'fast'});
+ assert.ok(await until(()=>server.revision===2));
+ await until(()=>!a.c.getState().syncing);
+ assert.deepEqual(server.log.slice(before),['POST']);
+ // Without the channel the revision check still happens first.
+ a.c.setLive(false);const mark=server.log.length;
+ await edit(a.c,'a',{notes:'slow'});
+ assert.ok(await until(()=>server.revision===3));
+ assert.deepEqual(server.log.slice(mark,mark+2),['GET:since','POST']);
+});
+test('a stale fast push is merged as a conflict, never lost or overwritten',async()=>{
+ const {server,a,b}=await pair();
+ a.c.setLive(true);b.live=false;a.live=false;await wait(20);
+ await edit(b.c,'b',{notes:'B changed b'});await b.c.sync({manual:false}); // server moves on; A was not told
+ await edit(a.c,'a',{notes:'A changed a'});
+ assert.ok(await until(()=>server.data.players.find(p=>p.id==='a').notes==='A changed a',3000));
+ assert.equal(server.data.players.find(p=>p.id==='b').notes,'B changed b');
+ assert.equal(player_(a.c,'b').notes,'B changed b');
+});
 test('own announcements cause no extra requests (no feedback loop)',async()=>{
  const {server,a,b}=await pair();
  await edit(a.c,'a',{notes:'x'});await until(()=>server.revision===2&&!a.c.getState().syncing&&b.c.getState().revision===2&&!b.c.getState().syncing);
@@ -245,30 +270,59 @@ test('a hidden app closes its socket and resumes when visible',async()=>{
 });
 
 // ---- security -----------------------------------------------------------------------------
-const decode=part=>JSON.parse(Buffer.from(part,'base64url'));
-test('realtime tokens are short-lived, signed, and scoped to one receive-only topic',()=>{
- const env={GAME_API_URL:'https://nrksysaynoklqzhyhnmd.supabase.co',GAME_API_PUBLIC_KEY:'anon-public',GAME_SITE_TOKEN:'x'.repeat(40),REALTIME_JWT_SECRET:'s'.repeat(40)};
- const config=realtimeConfig(env);
- assert.ok(config);
- const {token,expiresAt}=mintRealtimeToken({actor:'abc123',workspaceId:'3573-leaders'},config,Date.UTC(2026,11,10));
- const [h,p,sig]=token.split('.');
- assert.equal(createHmac('sha256',config.secret).update(h+'.'+p).digest('base64url'),sig);
- const claims=decode(p);
- assert.deepEqual(Object.keys(claims).sort(),['aud','exp','iat','role','sub','workspace']);
- assert.equal(claims.role,'authenticated');assert.equal(claims.workspace,'3573-leaders');
- assert.ok(claims.exp-claims.iat<=600);assert.equal(expiresAt,claims.exp*1000);
- assert.match(claims.sub,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
- assert.ok(!token.includes('abc123'),'raw actor id is not exposed');
- assert.equal(realtimeConfig({...env,REALTIME_JWT_SECRET:'short'}),null);
- assert.equal(realtimeConfig({...env,REALTIME_JWT_SECRET:undefined}),null);
- // Preview builds must never reach the production project.
- assert.equal(realtimeConfig({...env,VERCEL_ENV:'preview'}),null);
+function authClients(calls){
+ const admin={auth:{admin:{
+  generateLink:async args=>{calls.push(['generateLink',args.email]);return {data:{user:{id:'u1',app_metadata:calls.metadata?{workspace:'3573-leaders'}:{}},properties:{hashed_token:'h'}},error:null};},
+  updateUserById:async(id,patch)=>{calls.push(['updateUserById',patch]);calls.metadata=true;return {error:null};},
+ }}};
+ const anon={auth:{verifyOtp:async args=>{calls.push(['verifyOtp',args.type]);return {data:{session:{access_token:'jwt.'+calls.length,expires_at:Math.floor(Date.now()/1000)+3600}},error:null};}}};
+ return {admin,anon};
+}
+test('the realtime session is minted by Supabase Auth, scoped by trusted app_metadata, and reused',async()=>{
+ resetRealtimeSessionCache();const calls=[];const {admin,anon}=authClients(calls);
+ const first=await realtimeSession(admin,anon);
+ assert.equal(first.topic,REALTIME_TOPIC);assert.ok(first.token.startsWith('jwt.'));
+ assert.deepEqual(calls.find(c=>c[0]==='updateUserById')[1],{app_metadata:{workspace:'3573-leaders'}},'workspace claim set with the service role only');
+ const again=await realtimeSession(admin,anon);
+ assert.equal(again.token,first.token,'cached session reused (Auth rate-limits verification per address)');
+ assert.equal(calls.filter(c=>c[0]==='verifyOtp').length,1);
+ const later=await realtimeSession(admin,anon,Date.now()+45*60*1000);
+ assert.notEqual(later.token,first.token,'refreshed before expiry');
+ await assert.rejects(realtimeSession({auth:{admin:{generateLink:async()=>({error:new Error('down')})}}},anon,Date.now()+99*3600*1000));
+});
+function call(handler,{method='POST',cookie,origin='https://leaders.example',env={}}={}){
+ const prior={...process.env};Object.assign(process.env,env);
+ const res={code:null,body:null,headers:{},setHeader(k,v){this.headers[k]=v;},status(c){this.code=c;return this;},json(b){this.body=b;return this;}};
+ const req={method,headers:{host:'leaders.example',origin,cookie:cookie||''}};
+ return Promise.resolve(handler(req,res)).then(()=>{for(const k of Object.keys(process.env))if(!(k in prior))delete process.env[k];Object.assign(process.env,prior);return res;});
+}
+test('the token endpoint requires a signed-in leader on the same origin and never leaks credentials',async()=>{
+ const env={SESSION_SECRET:'s'.repeat(40),ACCESS_PASSWORD_HASH:'salt:'+'a'.repeat(64),GAME_API_URL:'https://example-project.supabase.co',GAME_API_PUBLIC_KEY:'anon-public',GAME_SITE_TOKEN:'t'.repeat(40)};
+ const cookie='__Host-caroline_access='+sessionToken(env);
+ assert.equal((await call(realtimeTokenHandler,{env})).code,401);
+ assert.equal((await call(realtimeTokenHandler,{env,cookie,origin:'https://evil.example'})).code,403);
+ assert.equal((await call(realtimeTokenHandler,{env,cookie,method:'GET'})).code,405);
+ const original=globalThis.fetch;let sent;
+ globalThis.fetch=async(url,init)=>{sent={url,init};return new Response(JSON.stringify({token:'jwt.x',expiresAt:Date.now()+3600000,topic:REALTIME_TOPIC}),{status:200});};
+ try{
+  const ok=await call(realtimeTokenHandler,{env,cookie});
+  assert.equal(ok.code,200);assert.deepEqual(Object.keys(ok.body).sort(),['anonKey','expiresAt','token','topic','url']);
+  assert.equal(JSON.parse(sent.init.body).action,'realtime-session');
+  const text=JSON.stringify(ok.body);
+  for(const secret of [env.SESSION_SECRET,env.GAME_SITE_TOKEN,env.ACCESS_PASSWORD_HASH])assert.ok(!text.includes(secret));
+  globalThis.fetch=async()=>new Response(JSON.stringify({error:'x'}),{status:503});
+  assert.equal((await call(realtimeTokenHandler,{env,cookie})).body.code,'realtime_unconfigured');
+  globalThis.fetch=async()=>new Response(JSON.stringify({token:'jwt',expiresAt:Date.now(),topic:'workspace:other'}),{status:200});
+  assert.equal((await call(realtimeTokenHandler,{env,cookie})).code,503,'a session for any other topic is refused');
+ }finally{globalThis.fetch=original;}
+ assert.equal((await call(realtimeTokenHandler,{env:{...env,GAME_API_URL:undefined},cookie})).code,503);
 });
 test('the migration announces only a revision and grants receive-only access to one topic',()=>{
  const sql=readFileSync(new URL('../supabase/migrations/20261211000000_3573_workspace_revision_bell.sql',import.meta.url),'utf8');
  assert.match(sql,/jsonb_build_object\('revision', new\.revision\)/);
  assert.doesNotMatch(sql,/new\.data|old\.data|to_jsonb\(new\)/);
  assert.match(sql,/for select to authenticated/);
+ assert.match(sql,/app_metadata' ->> 'workspace'\) = '3573-leaders'/);
  assert.doesNotMatch(sql,/for (insert|update|delete|all)/i);
  assert.match(sql,/realtime\.topic\(\)\) = 'workspace:3573-leaders'/);
  assert.match(sql,/exception when others then/);

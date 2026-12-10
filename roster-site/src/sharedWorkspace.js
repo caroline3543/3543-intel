@@ -8,8 +8,8 @@ import {shareStructure} from './structuralSharing.js';
 const equal=sameWorkspaceValue;
 const FALLBACK_POLL_MS=[10000,20000,30000];
 const LIVE_SAFETY_POLL_MS=300000;
-const PUSH_DEBOUNCE_MS=250;
-const BELL_DEBOUNCE_MS=60;
+const PUSH_DEBOUNCE_MS=150;
+const BELL_DEBOUNCE_MS=20;
 const meaningful=data=>Boolean(data?.players?.length||data?.events?.length||data?.customRoles?.length||data?.talPlan);
 export function mergeEventWorkspace(base,mine,shared) {
  const generic=mergeWorkspace(base,mine,shared);
@@ -75,7 +75,10 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
   lastIdleCheck=null;
   clearTimeout(retryTimer);retryTimer=null;running=true;normalSync=true;state.syncing=true;state.status='Syncing…';emit();
   try{
-   let remote=await request('GET',state.joined&&state.base?{revision:state.revision}:undefined);
+   // With a live channel and nothing announced that we have not applied, our copy is current: push at once.
+   // The save is revision-checked, so a missed change comes back as a conflict that is merged, never lost.
+   const fresh=state.live&&state.joined&&state.base&&!state.conflicts.length&&latestSeen<=state.revision&&!equal(state.local,state.base);
+   let remote=fresh?{unchanged:true,revision:state.revision}:await request('GET',state.joined&&state.base?{revision:state.revision}:undefined);
    if(Object.hasOwn(remote,'deltas')){
     try{remote={...remote,data:applyWorkspaceDeltas(state.base,state.revision,remote)};}
     catch{remote=await request('GET');}

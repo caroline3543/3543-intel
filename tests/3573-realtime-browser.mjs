@@ -6,9 +6,8 @@
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {createRequire} from 'node:module';
-import {startMock,SECRET} from './support/mockSupabase.mjs';
+import {startMock,SECRET,mintTestToken,REALTIME_TOPIC} from './support/mockSupabase.mjs';
 import {sharedData} from '../roster-site/shared/workspace.js';
-import {mintRealtimeToken,REALTIME_TOPIC} from '../roster-site/server/realtimeToken.js';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const dist=resolve(process.argv[2]||'roster-site/dist-realtime');
 const LATENCY=Number(process.env.MOCK_LATENCY_MS||40);
@@ -172,10 +171,10 @@ await check('unauthorised clients cannot obtain a token, join the topic, or hear
  assert.equal(await anon.page.locator('[data-player]').count(),0,'no data without a leader session');
  const tokenResponse=await anon.page.evaluate(async()=>(await fetch('/api/realtime-token',{method:'POST'})).status);
  assert.equal(tokenResponse,401);
- const good=mintRealtimeToken({actor:'z',workspaceId:'3573-leaders'},{secret:SECRET}).token;
- const forged=mintRealtimeToken({actor:'z',workspaceId:'3573-leaders'},{secret:'f'.repeat(48)}).token;
- const expired=mintRealtimeToken({actor:'z',workspaceId:'3573-leaders'},{secret:SECRET},Date.now()-3600_000).token;
- const otherWorkspace=mintRealtimeToken({actor:'z',workspaceId:'3573-other'},{secret:SECRET}).token;
+ const good=mintTestToken(SECRET);
+ const forged=mintTestToken('f'.repeat(48));
+ const expired=mintTestToken(SECRET,{now:Date.now()-3600_000});
+ const otherWorkspace=mintTestToken(SECRET,{workspace:'3573-other'});
  const attempts=[[forged,'realtime:'+REALTIME_TOPIC],[expired,'realtime:'+REALTIME_TOPIC],[otherWorkspace,'realtime:'+REALTIME_TOPIC],[good,'realtime:workspace:3543-leaders'],['',`realtime:${REALTIME_TOPIC}`]];
  const heard=[];
  const outcomes=await Promise.all(attempts.map(([token,topic])=>new Promise(done=>{

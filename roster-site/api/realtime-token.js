@@ -1,14 +1,21 @@
 import {accessContext,sameOrigin,respond} from '../server/access.js';
-import {mintRealtimeToken,realtimeConfig,REALTIME_TOPIC} from '../server/realtimeToken.js';
+import {gameApiConfig} from '../server/gameApi.js';
 import {WORKSPACE_ID} from '../shared/workspace.js';
-export default function handler(req,res){
+// Leaders receive a receive-only Realtime session minted by the workspace function. The website holds
+// no signing secret and no service-role key; it only relays the function's answer to a signed-in leader.
+export default async function handler(req,res){
  if(req.method!=='POST')return respond(res,405,{error:'Method not allowed'});
  const access=accessContext(req);
  if(!access)return respond(res,401,{error:'Sign in again.'});
  if(access.role!=='leader'||access.workspaceId!==WORKSPACE_ID||!sameOrigin(req))return respond(res,403,{error:'Leader access is required.'});
- const config=realtimeConfig();
+ const config=gameApiConfig();
  // Unconfigured live updates are not an error for the app: it keeps its controlled polling fallback.
  if(!config)return respond(res,503,{error:'Live updates are not available.',code:'realtime_unconfigured'});
- const {token,expiresAt}=mintRealtimeToken(access,config);
- return respond(res,200,{url:config.url,anonKey:config.anonKey,token,expiresAt,topic:REALTIME_TOPIC});
+ try{
+  const response=await fetch(`${config.base}/functions/v1/caroline3573-workspace`,{method:'POST',headers:{'Content-Type':'application/json',apikey:config.key,Authorization:`Bearer ${config.key}`,'x-caroline-site-key':config.token},body:JSON.stringify({action:'realtime-session',workspaceId:access.workspaceId,actor:access.actor,role:access.role}),signal:AbortSignal.timeout(10000)});
+  const body=await response.json();
+  if(!response.ok||typeof body.token!=='string'||!Number.isFinite(body.expiresAt)||body.topic!=='workspace:3573-leaders')
+   return respond(res,503,{error:'Live updates are not available.',code:'realtime_unconfigured'});
+  return respond(res,200,{url:config.base,anonKey:config.key,token:body.token,expiresAt:body.expiresAt,topic:body.topic});
+ }catch{return respond(res,503,{error:'Live updates are not available.',code:'realtime_unconfigured'});}
 }

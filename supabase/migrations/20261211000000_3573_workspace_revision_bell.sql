@@ -24,7 +24,9 @@ after update of revision on public.caroline_workspaces
 for each row when (old.revision is distinct from new.revision and new.id = '3573-leaders')
 execute function caroline_sync.announce_workspace_revision();
 
--- Receive-only access to exactly one private topic, for tokens minted by /api/realtime-token.
+-- Receive-only access to exactly one private topic. Tokens come from the workspace function's
+-- `realtime-session` action (a Supabase Auth session for one service user whose app_metadata
+-- names the workspace), so no JWT signing secret is ever held by the website.
 -- There is no INSERT policy, so a browser can never publish. The `authenticated` role still has
 -- no table grants on workspace data (see caroline_shared_workspace.sql).
 drop policy if exists "3573 leaders receive the revision bell" on realtime.messages;
@@ -33,7 +35,7 @@ for select to authenticated
 using (
   realtime.messages.extension = 'broadcast'
   and (select realtime.topic()) = 'workspace:3573-leaders'
-  and (select auth.jwt() ->> 'workspace') = '3573-leaders'
+  and (select auth.jwt() -> 'app_metadata' ->> 'workspace') = '3573-leaders'
 );
 
 commit;

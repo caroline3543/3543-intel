@@ -6,7 +6,11 @@ import {createReadStream,existsSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {gunzipSync} from 'node:zlib';
 import {extname,join} from 'node:path';
-import {mintRealtimeToken,REALTIME_TOPIC} from '../../roster-site/server/realtimeToken.js';
+export const REALTIME_TOPIC='workspace:3573-leaders';
+export function mintTestToken(secret,{workspace='3573-leaders',now=Date.now()}={}){
+ const unsigned=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url')+'.'+Buffer.from(JSON.stringify({aud:'authenticated',role:'authenticated',app_metadata:{workspace},iat:Math.floor(now/1000),exp:Math.floor(now/1000)+600})).toString('base64url');
+ return unsigned+'.'+createHmac('sha256',secret).update(unsigned).digest('base64url');
+}
 import {workspaceServer} from './workspaceServer.js';
 export const SECRET='t'.repeat(48);
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
@@ -68,7 +72,7 @@ export async function startMock({dist,page,seed,latencyMs=0}){
   if(url.pathname==='/api/realtime-token'&&req.method==='POST'){
    if(!leader)return json(401,{error:'Sign in again.'});
    stats.tokensIssued++;
-   const {token,expiresAt}=mintRealtimeToken({actor:leader,workspaceId:'3573-leaders'},{secret:SECRET});
+   const token=mintTestToken(SECRET),expiresAt=Date.now()+600000;
    return json(200,{url:'http://127.0.0.1:'+server.address().port,anonKey:'anon-public',token,expiresAt,topic:REALTIME_TOPIC});
   }
   const file=join(dist,url.pathname==='/'?page:url.pathname);
@@ -100,7 +104,7 @@ export async function startMock({dist,page,seed,latencyMs=0}){
    if(event==='heartbeat')return reply(null,ref,'phoenix','ok');
    if(event==='phx_join'){
     const claims=verifyToken(body?.access_token);
-    const allowed=claims&&claims.workspace==='3573-leaders'&&topic==='realtime:'+REALTIME_TOPIC&&body?.config?.private===true;
+    const allowed=claims&&claims.app_metadata?.workspace==='3573-leaders'&&topic==='realtime:'+REALTIME_TOPIC&&body?.config?.private===true;
     if(!allowed){stats.rejected++;return reply(join_ref,ref,topic,'error',{reason:'Unauthorized: You do not have permissions to read from this Channel topic'});}
     stats.joins++;s.joined.set(topic,join_ref);return reply(join_ref,ref,topic,'ok',{postgres_changes:[]});
    }

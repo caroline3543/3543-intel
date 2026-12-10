@@ -1,6 +1,7 @@
 import {rallyPlayerIds} from '../../../src/services/castleRally.js';
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 import {validateWorkspace} from './workspace.js';
+import {realtimeSession} from './realtimeSession.ts';
 import {sameWorkspaceValue} from '../../../roster-site/shared/workspace.js';
 import {attributionIdentity,ORGANISER_COMMIT_ACTION,stampEventPlans} from '../../../roster-site/shared/organiserAttribution.js';
 import {commitCastleOperation} from '../../../roster-site/server/castleOperation.js';
@@ -28,6 +29,11 @@ Deno.serve(async req=>{
   const input=await req.json();
   if(input.workspaceId!=='3573-leaders'||input.role!=='leader')return reply({error:'Leader workspace access required'},403);
   const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
+  if(input.action==='realtime-session'){
+   const anon=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_ANON_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
+   try{return reply(await realtimeSession(db,anon));}
+   catch{return reply({error:'Live updates are not available.',code:'realtime_unavailable'},503);}
+  }
   if(input.action==='player-sheet-snapshot'){
    const {data,error}=await db.rpc('caroline_3573_player_sheet_snapshot');
    if(error)throw error;
