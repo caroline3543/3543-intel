@@ -30,7 +30,8 @@ event type → shared **event cycle** (`foundry.eventCycles`, id `cycle:<kind>:<
 ## 4. Test results (actually executed)
 - `npm test`: **1107 / 1107 pass** (baseline was 1060). New files: event-cycles (11), event-overview (9), attendance-corrections (9), event-preferences (6), planner-context (5), v3-multi-leader (6); realtime-sync updated for the five-state indicator.
 - Vite builds (app and V3 preview) succeed.
-- **Not run:** existing Playwright browser suites (`tests/*-browser.mjs`), hosted Supabase suites, true multi-browser multi-principal runs. Browser suites may assert old Events text and need review.
+- **Browser suites run and failing against V3 (not yet ported):** `event-lifecycle`, `event-planner`, `command-centre`, `attendance` all time out on old-UI selectors (e.g. `article[aria-label="Foundry"]`, `Foundry registration alliance` combobox, `Events views` nav, `lifecycle-lab`). They fail before exercising behaviour, so they say nothing about V3 correctness either way; they need porting to the new Events/planner markup. (Playwright had to be symlinked into `node_modules` for the ES-module suites to load.)
+- **Not run:** other existing Playwright browser suites (`tests/*-browser.mjs`), hosted Supabase suites, true multi-browser multi-principal runs. Browser suites may assert old Events text and need review.
 
 ## 5. Multi-leader simulation (in-memory shared workspace, `tests/3573-v3-multi-leader.test.js`)
 Executed with four independent workspace clients against the revision-checked test server:
