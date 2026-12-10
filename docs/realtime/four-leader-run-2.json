@@ -1,0 +1,115 @@
+{
+ "startedAt": "2026-12-10T22:27:17.004Z",
+ "allLiveMs": 2538,
+ "fanoutMs": {
+  "n": 120,
+  "min": 510,
+  "p50": 1160,
+  "p95": 1826,
+  "max": 3509
+ },
+ "fanoutByWriter": {
+  "alice": {
+   "n": 30,
+   "min": 741,
+   "p50": 1157,
+   "p95": 1841,
+   "max": 1993
+  },
+  "bob": {
+   "n": 30,
+   "min": 760,
+   "p50": 908,
+   "p95": 1707,
+   "max": 1857
+  },
+  "carol": {
+   "n": 30,
+   "min": 510,
+   "p50": 1074,
+   "p95": 3409,
+   "max": 3509
+  },
+  "dan": {
+   "n": 30,
+   "min": 510,
+   "p50": 1208,
+   "p95": 1791,
+   "max": 2093
+  }
+ },
+ "convergenceMs": {
+  "n": 5,
+  "min": 2316,
+  "p50": 2599,
+  "p95": 3148,
+  "max": 3148
+ },
+ "sameFieldConflict": {
+  "values": [
+   "alice-mxi4nkwc",
+   "bob-mxi4nkwc",
+   "bob-mxi4nkwc",
+   "bob-mxi4nkwc"
+  ],
+  "states": [
+   "review",
+   "live",
+   "live",
+   "live"
+  ],
+  "converged": false
+ },
+ "rejoinMs": 1731,
+ "finalRevisions": [
+  "341",
+  "341",
+  "341",
+  "341"
+ ],
+ "revisionFrames": 256,
+ "api": {
+  "workspaceCalls": 305,
+  "tokenCalls": 4,
+  "gets": 214,
+  "posts": 91,
+  "getAvgMs": 518,
+  "postAvgMs": 441
+ },
+ "checks": [
+  {
+   "name": "four leaders open at the same instant and each holds one authorised realtime connection",
+   "ok": true
+  },
+  {
+   "name": "every leader edits in turn and the other three see it automatically (40 edits, 120 observations)",
+   "ok": true
+  },
+  {
+   "name": "all four edit different players at the same instant and all four converge on every edit (5 rounds)",
+   "ok": true
+  },
+  {
+   "name": "two leaders edit the same field at once: no silent divergence",
+   "ok": true
+  },
+  {
+   "name": "a leader who goes offline keeps editing, then rejoins and everyone converges",
+   "ok": true
+  },
+  {
+   "name": "after all of that, every leader shows the same revision and one live socket",
+   "ok": true
+  },
+  {
+   "name": "realtime frames carry only a revision number and Realtime's message id",
+   "ok": true
+  },
+  {
+   "name": "the pages raised no errors",
+   "ok": true
+  }
+ ],
+ "passed": 8,
+ "total": 8
+}
