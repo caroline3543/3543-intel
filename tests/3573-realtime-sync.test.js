@@ -256,6 +256,11 @@ test('unconfigured or unauthorised realtime degrades quietly and retries later',
   assert.ok(h.timers.some(t=>t.live&&t.ms>=60000));
  }
 });
+test('a transient 503 from the session endpoint retries with backoff instead of giving up',async()=>{
+ const h=harness({fetchSession:async()=>{throw Object.assign(Error('x'),{status:503,code:'realtime_unavailable'});}});
+ h.bell.start();await wait();
+ assert.equal(h.bell.state,'degraded');assert.ok(h.timers.some(t=>t.live&&t.ms===2000));
+});
 test('transient token failures retry with exponential backoff',async()=>{
  const h=harness({fetchSession:async()=>{throw Error('network');}});
  h.bell.start();await wait();
@@ -311,7 +316,7 @@ test('the token endpoint requires a signed-in leader on the same origin and neve
   const text=JSON.stringify(ok.body);
   for(const secret of [env.SESSION_SECRET,env.GAME_SITE_TOKEN,env.ACCESS_PASSWORD_HASH])assert.ok(!text.includes(secret));
   globalThis.fetch=async()=>new Response(JSON.stringify({error:'x'}),{status:503});
-  assert.equal((await call(realtimeTokenHandler,{env,cookie})).body.code,'realtime_unconfigured');
+  assert.equal((await call(realtimeTokenHandler,{env,cookie})).body.code,'realtime_unavailable','a failed session request is transient, not a missing configuration');
   globalThis.fetch=async()=>new Response(JSON.stringify({token:'jwt',expiresAt:Date.now(),topic:'workspace:other'}),{status:200});
   assert.equal((await call(realtimeTokenHandler,{env,cookie})).code,503,'a session for any other topic is refused');
  }finally{globalThis.fetch=original;}
