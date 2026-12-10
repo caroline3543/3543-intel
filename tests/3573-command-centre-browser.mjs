@@ -107,32 +107,19 @@ try{
     const tabs=section.getByRole('navigation',{name:'Events views'});
     assert.deepEqual(await tabs.getByRole('button').allTextContents(),['Events','Calendar','Reliability']);
     assert.equal(await tabs.getByRole('button',{name:'Events',exact:true}).getAttribute('aria-pressed'),'true');
-    assert.deepEqual(await section.locator('.events-card-heading strong').allTextContents(),['Canyon Clash','Foundry','Castle Battle','Tundra Arms League']);
+    assert.deepEqual(await section.locator('.events-card-heading strong').allTextContents(),['Frostdragon Tyrant Beta','Canyon Clash','Foundry','Castle Battle','Tundra Arms League']);
     assert.ok(await section.getByRole('button',{name:/^Castle Battle/}).isEnabled());
     assert.equal(await section.getByText(/Needs attention|Recently completed|Attendance complete|Event planners/).count(),0);
     const foundry=section.getByRole('article',{name:'Foundry',exact:true});
     const canyon=section.getByRole('article',{name:'Canyon Clash',exact:true});
-    assert.match(await foundry.locator('.events-legion-row').innerText(),/^ARC · Legion 1\s+1 no-show\s+50%$/);
+    // The Events tab leads with active events. Finished results live in event details, Previous events and Reliability.
+    assert.match(await foundry.getByRole('button',{name:/ARC · Legion 1/}).innerText(),/Completed/);
+    assert.equal(await section.locator('.events-legion-row').count(),0,'no inline results on the Events tab');
     await capture('events');
-    await canyon.getByRole('button',{name:'Collapse Canyon Clash attendance'}).click();
-    assert.equal(await canyon.locator('.events-legion-row').count(),0);
-    await canyon.getByRole('button',{name:'Expand Canyon Clash attendance'}).click();
-    assert.equal(await canyon.locator('.events-legion-row').count(),1);
-    await foundry.getByRole('button',{name:/ARC · Legion 1/}).click();
-    await foundry.getByText('eligible combatants attended').waitFor();
-    const profile=foundry.getByRole('button',{name:new RegExp(names[0])});
-    await profile.locator('img').evaluate(img=>img.decode());
-    await foundry.getByRole('button',{name:'Copy summary'}).click();
-    assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/1 no-show: Northvale/);
-    await capture('expanded');
-    await profile.click();
-    const playerProfile=page.getByRole(width>=1024?'region':'dialog',{name:/Player profile: Northvale/});
-    await playerProfile.getByRole('button',{name:'Close profile'}).click();
-    await page.getByRole('button',{name:'← Back to Events'}).click();
-    await foundry.getByRole('list',{name:'Absent players'}).waitFor();
-    await canyon.getByRole('button',{name:/ARC · Legion 2/}).click();
-    assert.equal(await section.locator('.events-legion-row[aria-expanded=true]').count(),1);
-    assert.equal(await foundry.getByRole('list',{name:'Absent players'}).count(),0);
+    await canyon.getByRole('button',{name:'Collapse Canyon Clash events'}).click();
+    assert.equal(await canyon.locator('.events-active-row').count(),0);
+    await canyon.getByRole('button',{name:'Expand Canyon Clash events'}).click();
+    assert.equal(await canyon.locator('.events-active-row').count(),2);
     let releaseDetails;
     const waitForDetails=new Promise(resolve=>{releaseDetails=resolve;});
     await page.route('**/assets/LeadershipReports-*.js',async route=>{
@@ -151,7 +138,6 @@ try{
     await canyonReport.getByRole('img',{name:'50% power retained'}).waitFor();
     await capture('power-impact');
     await canyonReport.getByRole('button',{name:'Back to events'}).click();
-    await foundry.getByRole('button',{name:/ARC · Legion 1/}).click();
     await foundry.getByRole('button',{name:'Event details'}).click();
     const report=section.getByRole('article',{name:'Event attendance report'});
     await report.getByRole('img',{name:'1 of 2 eligible combatants attended'}).waitFor();
@@ -184,7 +170,7 @@ try{
     await report.getByText('Team attendance',{exact:true}).click();
     await report.getByText(/historical team assignment snapshot is unavailable/).waitFor();
     await report.getByRole('button',{name:'Back to events'}).click();
-    await foundry.getByRole('list',{name:'Absent players'}).waitFor();
+    await foundry.getByRole('button',{name:/ARC · Legion 1/}).waitFor();
     await tabs.getByRole('button',{name:'Calendar',exact:true}).click();
     assert.equal(await tabs.getByRole('button',{name:'Calendar',exact:true}).getAttribute('aria-pressed'),'true');
     const upcoming=section.getByRole('button',{name:/Canyon Clash HOT · Legion 2/});

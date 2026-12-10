@@ -58,7 +58,7 @@ try {
 
     const menu=button('Planner options');
     await menu.click();
-    await button('Reset planner').waitFor();
+    await button('Reset current planner').waitFor();
     await capture('overflow');
     if(width===320){
       const widerFont=await page.addStyleTag({content:'.planner-view-switch button { font-family: DejaVu Sans, monospace; font-size:14px; }'});
@@ -66,7 +66,7 @@ try {
       await capture('overflow-wide-font');
       await widerFont.evaluate(el=>el.remove());
     }
-    await button('Reset planner').click();
+    await button('Reset current planner').click();
     await button('Confirm reset').click();
     await page.getByRole('heading',{name:'Your roster is empty'}).waitFor();
     assert.equal(await page.locator('.legion-player').count(),0);

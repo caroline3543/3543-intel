@@ -3,6 +3,7 @@ import {currentAllianceTag} from '../../../src/services/formerAllianceNames.js';
 import {createPlannerUndo} from '../planner/plannerUndo.js';
 import {FoundryTab} from './FoundryTab.jsx';
 import {eventAssignments,plannerKey,plannerSlot,prepareEventRoles,sameRegistrationRoles} from '../../../src/services/eventPlanner.js';
+import {resetEventAction,startEventAction} from '../../../src/services/eventLifecycle.js';
 
 export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,onAttendanceUpdate,attendanceTarget,renderOrganisers,...props}) {
   const storageKey='caroline3573_'+kind+'_alliance';
@@ -58,8 +59,7 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
     sharedFoundry={plan} onSaveFoundry={(next,powers)=>update({plan:next,powers})}
     onSaveTroopPower={(id,value)=>update({powers:[{id,value}]})}
     onAttendance={action=>onAttendanceUpdate({...action,kind,alliance,legion})}
-    onResetPlanner={scope=>update({resetPlanner:{slots:(scope==='both'?[1,2]:[Number(scope)]).map(number=>({legion:number,expectedOccurrenceId:plannerSlot(storage,kind,alliance,number).occurrenceId,occurrenceId:plannerKey(kind,alliance,number)+':'+crypto.randomUUID()}))}})}
-    onNewEvent={()=>update({plan:{occurrenceId:plannerKey(kind,alliance,legion)+':'+crypto.randomUUID(),
-      teamCount:plan.teamCount,teamNames:plan.teamNames,shareInstructions:plan.shareInstructions,
-      registrations:{},registeredUnder:{},teams:{},assignments:{}}})}/>;
+    onResetPlanner={scope=>onUpdate(resetEventAction(storage,{kind,alliance,legions:scope==='both'?[1,2]:[Number(scope)]}))}
+    onLifecycle={action=>onUpdate(action)}
+    onNewEvent={()=>onUpdate(startEventAction(storage,{kind,alliance,legion}))}/>;
 }

@@ -11,7 +11,9 @@ import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
 import {playerAvatarUrl} from '../../../src/services/playerAvatarService.js';
 import {playerSearchFields} from '../../../src/services/playerNames.js';
 import {PlannerAttendance,PlannerSchedule} from './PlannerAttendance.jsx';
-import {EVENT_NAMES,EVENT_LIMITS,REGISTRATION_ROLES,isParticipant,TEAM_NAMES,plannerAlliances,eventStart,recentNoShow,formatPlannerPower} from '../../../src/services/eventPlanner.js';
+import {EVENT_NAMES,EVENT_LIMITS,REGISTRATION_ROLES,isParticipant,TEAM_NAMES,plannerAlliances,eventStart,attendanceOpen,recentNoShow,formatPlannerPower} from '../../../src/services/eventPlanner.js';
+import {archiveEventAction,eventLifecycle,LIFECYCLE_LABELS} from '../../../src/services/eventLifecycle.js';
+import {StartEventSheet} from '../events/StartEventSheet.jsx';
 import {gameLanguageName,gameLanguageCode,recordedLanguageNames} from '../../../src/services/gameLanguageService.js';
 const supportedLanguageCodes=new Set(['en','ko','zh-TW','zh-CN','tr','ar','ru','es','pl','uk','it','fr','ka','de','pt','ja']);
 const languageOptions=['English','Korean','Traditional Chinese','Simplified Chinese','Turkish','Arabic','Russian','Spanish','Polish','Ukrainian','Italian','French','Georgian','German','Portuguese','Japanese'];
@@ -74,7 +76,7 @@ function InlinePower({player,onSave,metric,onClose}){
  </div>;
 }
 export function FoundryTab({players=[],attendancePlayers=players,attendanceRevision,kind='foundry',chosen,legion,changeSelection,storedAlliances=[],organisers,sharedFoundry={},
-  otherPlan,otherLegion,eventRegistrations,onChangeRoles,onValidateRegistration,onSaveRegistration,onRoleFeedback,onSaveScreenshotPowers,onRememberOcrAlias,screenshotStorage,onSaveFoundry,onUndo,onSaveTroopPower,onAttendance,attendanceView,initialView,onAttendanceView,onNewEvent,onResetPlanner,teamworkPreferences={},onSaveTeamworkPreferences,onUpdatePlayerLanguage,onOpenPlayerProfile,extractionInstructions,onSaveExtractionInstructions}){
+  otherPlan,otherLegion,eventRegistrations,onChangeRoles,onValidateRegistration,onSaveRegistration,onRoleFeedback,onSaveScreenshotPowers,onRememberOcrAlias,screenshotStorage,onSaveFoundry,onUndo,onSaveTroopPower,onAttendance,attendanceView,initialView,onAttendanceView,onNewEvent,onLifecycle,onResetPlanner,teamworkPreferences={},onSaveTeamworkPreferences,onUpdatePlayerLanguage,onOpenPlayerProfile,extractionInstructions,onSaveExtractionInstructions}){
  const title=EVENT_NAMES[kind],isFoundry=kind==='foundry',metric=isFoundry?'Troop power':'Canyon Clash power';
  const limits=EVENT_LIMITS[kind];
  const colours=TEAM_NAMES.slice(0,sharedFoundry.teamCount||4);
@@ -85,6 +87,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const [paste,setPaste]=useState(''),[showPaste,setShowPaste]=useState(false),[notice,setNotice]=useState(''),[selected,setSelected]=useState(null);
  const [undo,setUndo]=useState(null);
  const [plannerMenu,setPlannerMenu]=useState(false);
+ const [startSheet,setStartSheet]=useState(null);
  const [rosterAction,setRosterAction]=useState('');
  const [swapOpen,setSwapOpen]=useState(false),[swapFrom,setSwapFrom]=useState(''),[swapTo,setSwapTo]=useState('');
  const teamRefs=useRef({});
@@ -358,14 +361,29 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   <div className="planner-segments planner-view-switch" role="group" aria-label="Planner views">{[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[]),['attendance','Attendance']].map(([id,label])=><PlannerChoice key={id} selected={view===id} onClick={()=>{setView(id);onAttendanceView?.(id==='attendance');}}>{label}</PlannerChoice>)}</div>
   {organisers}
   {notice&&<div role="status" style={{...style,fontSize:13,color:'#f5bd5b'}}>{notice}</div>}
-   {onResetPlanner&&plannerMenu&&<div style={style}>
-     {!resetScope?<button type="button" style={btn} onClick={()=>setResetScope('both')}>Reset planner</button>:<div role="group" aria-label="Reset planner confirmation" style={{display:'grid',gap:8}}>
+   {onResetPlanner&&plannerMenu&&(()=>{
+     const stage=eventLifecycle(saved,{now:Date.now()}),started=stage==='completed',canArchive=started&&attendanceOpen(eventStart(saved.date,saved.time),Date.now());
+     return <div style={style}>
+     {!resetScope?<div role="group" aria-label="Planner actions" style={{display:'grid',gap:8}}>
+       <small style={{color:'#adc2d6'}}>{chosen} · Legion {legion} · {LIFECYCLE_LABELS[stage]}</small>
+       <button type="button" style={btn} onClick={()=>setResetScope('both')}>Reset current planner</button>
+       <button type="button" style={{...btn,opacity:canArchive?1:.55}} disabled={!canArchive} onClick={()=>{
+         const pending=Object.entries(saved.registrations||{}).filter(([id,role])=>role==='join'&&!(attendancePlayers||players).find(p=>String(p.id)===id)?.plannerAttendance?.[saved.occurrenceId]?.result).length;
+         if(!window.confirm('Archive this '+title+' event?'+(pending?' '+pending+' combatants still have pending attendance; they stay pending in the history.':' Its attendance and reliability history is kept.')))return;
+         onLifecycle?.(archiveEventAction(screenshotStorage,{kind,alliance:chosen,legion}));setPlannerMenu(false);setNotice('Event archived · syncing');
+       }}>Archive completed event</button>
+       {!canArchive&&<small style={{color:'#adc2d6'}}>{started?'Attendance opens one hour after the start.':'Available once the event has started.'}</small>}
+       <button type="button" style={btn} onClick={()=>{setStartSheet('blank');setPlannerMenu(false);}}>Start new event</button>
+       <button type="button" style={btn} onClick={()=>{setStartSheet('copy');setPlannerMenu(false);}}>Duplicate previous event</button>
+     </div>:<div role="group" aria-label="Reset planner confirmation" style={{display:'grid',gap:8}}>
        <strong>Reset {chosen} {title} planner?</strong>
        <label>Legions <select style={btn} value={resetScope} onChange={e=>setResetScope(e.target.value)}><option value="both">Both legions</option><option value="1">Legion 1 only</option><option value="2">Legion 2 only</option></select></label>
-       <small>Clears registrations, teams, assignments and schedule. Previous roster, troop power and attendance history are preserved.</small>
+       <small>Clears the current registrations, teams, assignments, schedule and outstanding planning tasks. An event that has not started is discarded. Recorded attendance and reliability history are preserved, and a started event moves to previous events.</small>
        <div style={{display:'flex',gap:8}}><button type="button" style={btn} onClick={()=>setResetScope('')}>Cancel</button><button type="button" style={{...btn,color:'#f3adad'}} onClick={()=>{onResetPlanner(resetScope);setPlannerMenu(false);setResetScope('');setUndo(null);endSelection();setConfirmMove(null);setManaging(null);setNotice('Planner reset requested · syncing');}}>Confirm reset</button></div>
      </div>}
-   </div>}
+   </div>;})()}
+  {startSheet&&onLifecycle&&<StartEventSheet kind={kind} storage={screenshotStorage||{}} players={players} alliances={alliances} alliance={chosen} legion={legion} fixed startWithCopy={startSheet==='copy'}
+    onStart={onLifecycle} onOpen={(tag,number)=>{setUndo(null);endSelection();setConfirmMove(null);setManaging(null);selectPlannerContext(tag,number);setNotice('New event started · syncing');}} onClose={()=>setStartSheet(null)}/>}
   {view==='attendance'&&<PlannerAttendance key={saved.occurrenceId} kind={kind} alliance={chosen} legion={legion}
     plan={saved} players={attendancePlayers} attendanceRevision={attendanceRevision} operations={screenshotStorage?.attendanceOperations} onAttendance={onAttendance} onOpenPlayerProfile={onOpenPlayerProfile}/>}
   {view==='players'&&<>

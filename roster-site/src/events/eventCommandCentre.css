@@ -346,3 +346,72 @@ body:has(.caroline-command-main){background:#0c1625}
 .report-actions > button {justify-self:center}
 
 .events-beta{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:#2b3646;color:#b7c2d0;font-size:12px;font-weight:600;letter-spacing:.04em;vertical-align:middle}
+
+/* Events tab: active and upcoming events first; history lives under Previous events and Reliability. */
+.events-active {display:grid;gap:10px;padding:2px 13px 13px}
+.events-none {display:grid;gap:5px;padding:10px 0 2px;color:var(--command-muted);font-size:14px}
+.events-none strong {color:var(--command-text);font-size:15px;font-weight:600}
+.events-active-list {display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.events-active-item {display:grid;border-radius:12px;background:var(--command-button)}
+.command-centre .events-active-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto 17px;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  min-height:56px;
+  padding:6px 12px;
+  border:0;
+  background:none;
+  color:inherit;
+  text-align:left;
+}
+.events-active-row > span:first-child {display:grid;gap:3px}
+.events-active-row strong {font-size:15px;font-weight:600}
+.events-active-row small {font-size:12px;color:var(--command-muted)}
+.events-stage {
+  padding:3px 9px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:600;
+  background:rgb(173 194 214 / 16%);
+  color:var(--command-muted);
+}
+.events-stage[data-stage=ready] {background:rgb(156 224 195 / 16%);color:var(--command-green)}
+.events-stage[data-stage=planning] {background:rgb(245 173 54 / 14%);color:#edbd6f}
+.events-stage[data-stage=completed] {background:rgb(180 216 247 / 16%);color:#b4d8f7}
+.events-active-item .events-task-list {padding:0 12px 6px}
+.events-active-actions {display:flex;gap:2px;padding:0 4px 6px 8px}
+.command-centre .events-start {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  width:100%;
+  min-height:48px;
+  border:1px solid rgb(173 194 214 / 38%);
+  border-radius:999px;
+  background:none;
+  color:var(--command-text);
+  font-size:14px;
+  font-weight:600;
+}
+.command-centre .events-start[data-prominent=true] {min-height:52px;border-color:#b4d8f7;background:rgb(180 216 247 / 8%)}
+.command-centre .events-previous {
+  display:grid;
+  grid-template-columns:20px minmax(0,1fr) auto 17px;
+  align-items:center;
+  gap:9px;
+  width:100%;
+  min-height:44px;
+  border:0;
+  background:none;
+  color:var(--command-muted);
+  text-align:left;
+  font-size:14px;
+}
+.events-previous small {font-size:12px;padding:1px 7px;border-radius:999px;background:var(--command-button)}
+.events-previous-list {padding:3px 13px}
+.events-previous-list > .events-legion-row + .events-legion-row {border-top:1px solid rgb(173 194 214 / 12%)}
+.command-centre .events-previous-list .events-legion-row {grid-template-columns:minmax(0,1fr) auto 17px;min-height:56px}
+.events-sync {color:var(--command-gold);font-size:12px}

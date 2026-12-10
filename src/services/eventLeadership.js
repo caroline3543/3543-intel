@@ -1,5 +1,6 @@
 import {attendanceHistory, attendancePercent, attendanceStatus, combatantAttendance, substituteParticipated} from './attendanceHistory.js';
 import {attendanceOpen, EVENT_NAMES, eventStart, isParticipant} from './eventPlanner.js';
+import {eventLifecycle, isActiveLifecycle} from './eventLifecycle.js';
 
 const contextKey = (kind, alliance, legion, time) => JSON.stringify([kind, alliance, legion, time]);
 const validContext = (kind, alliance, legion) => Object.hasOwn(EVENT_NAMES, kind) && alliance && [1, 2].includes(legion);
@@ -11,7 +12,7 @@ function historicalPower(player, event) {
   return reading?.kind === event.kind && validPower(reading.value) && Date.parse(reading.at) <= event.start ? reading.value : null;
 }
 
-export function indexLeadershipEvents(workspace) {
+export function indexLeadershipEvents(workspace, now = Date.now()) {
   const events = new Map();
   const scheduled = new Map();
   const players = new Map((workspace.players || []).map(player => [String(player.id), player]));
@@ -28,8 +29,10 @@ export function indexLeadershipEvents(workspace) {
       }
     }
   }
-  for (const {kind, alliance, legion, plan} of Object.values(workspace.foundry?.eventArchives || {}))
-    addPlan(kind, alliance, legion, plan, false);
+  const archives = workspace.foundry?.eventArchives || {};
+  // A discarded instance (reset before it started) never took place: it is neither history nor a schedule entry.
+  for (const {kind, alliance, legion, plan, discarded} of Object.values(archives))
+    if (!discarded) addPlan(kind, alliance, legion, plan, false);
   for (const [key, plan] of Object.entries(workspace.foundry?.eventPlans || {})) {
     let context;
     try { context = JSON.parse(key); } catch { continue; }
@@ -38,7 +41,7 @@ export function indexLeadershipEvents(workspace) {
   for (const [id, player] of players) {
     for (const {id: occurrenceId, record, start} of attendanceHistory(player.plannerAttendance)) {
       const {kind, alliance, legion} = record;
-      if (!validContext(kind, alliance, legion)) continue;
+      if (!validContext(kind, alliance, legion) || (archives[occurrenceId]?.discarded && !record.result)) continue;
       const key = contextKey(kind, alliance, legion, occurrenceId);
       const scheduleKey = contextKey(kind, alliance, legion, start);
       const exact = events.get(key);
@@ -57,7 +60,8 @@ export function indexLeadershipEvents(workspace) {
       power: historicalPower(row.player, {...event, occurrenceId: row.occurrenceId || event.occurrenceId}),
       team: event.current ? null : event.plan?.teams?.[row.id],
     }));
-    return {...event, rows, metrics: combatantAttendance(rows.map(row => row.record))};
+    return {...event, rows, metrics: combatantAttendance(rows.map(row => row.record)),
+      lifecycle: eventLifecycle(event.plan, {now, archived: !event.current})};
   }).sort((a, b) => (b.start || 0) - (a.start || 0));
 }
 
@@ -66,6 +70,10 @@ export function eventLeadershipState(event, now) {
   const opened = scheduled && attendanceOpen(new Date(event.start).toISOString(), now);
   const ended = scheduled && event.start <= now;
   const {metrics, rows, plan} = event;
+  // Only the current instance of a slot has planning tasks: an empty slot or an archived event has none.
+  if (!event.current || !isActiveLifecycle(eventLifecycle(plan, {now}))) {
+    return {scheduled, opened, ended, completion: event.plan ? metrics.completion : null, tasks: [], needsAttention: false};
+  }
   const registered = Boolean(rows.length);
   const combatants = rows.filter(row => row.record.role === 'join');
   const power = rows.filter(row => validPower(plan?.powerByPlayer?.[row.id]) || row.power !== null).length;
@@ -155,3 +163,6 @@ export function leadershipWatchlist(events, window, now) {
       noShow, streak:streak < 0 ? resolved.length : streak};
   });
 }
+
+// The events a leader still has to act on: the current instance of each slot that is not empty.
+export const activeLeadershipEvents = (events, now) => events.filter(event => event.current && isActiveLifecycle(eventLifecycle(event.plan, {now})));

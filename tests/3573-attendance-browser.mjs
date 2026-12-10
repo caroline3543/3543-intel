@@ -203,13 +203,14 @@ try{
  assert.equal(await attendance.getByText('Attendance complete',{exact:true}).count(),0);
  await attendance.getByRole('button',{name:'Retry',exact:true}).click();
  await attendance.getByText('Attendance complete',{exact:true}).waitFor();
- await eventCard(viewer).getByRole('button',{name:/ARC · Legion 1.*100%/}).waitFor();
+ // The viewer's dashboard drops the outstanding task and shows the event as completed (results live in history and Reliability).
+ await eventCard(viewer).getByText('1 outstanding task').waitFor({state:'detached'});
+ await eventCard(viewer).getByRole('button',{name:/ARC · Legion 1.*Completed/}).waitFor();
  for(const width of [320,390,428,820,1180,1280]){
    await viewer.setViewportSize({width,height:844});
    await viewer.screenshot({path:captures+'/events-'+width+'-attendance.png'});
  }
- await eventCard(viewer).getByRole('button',{name:/ARC · Legion 1.*100%/}).click();
- await eventCard(viewer).getByRole('button',{name:'Open attendance',exact:true}).click();
+ await eventCard(viewer).getByRole('button',{name:/ARC · Legion 1.*Completed/}).click();
  const northvale=viewer.locator('.attendance-row[data-status="no-show"]').filter({hasText:'Northvale'});
  await viewer.getByRole('button',{name:'Mark no show for Northvale'}).click();
  await northvale.getByText(/No show · Saving/).waitFor();

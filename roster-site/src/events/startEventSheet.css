@@ -1,0 +1,53 @@
+.start-sheet-backdrop {
+  position:fixed;
+  inset:0;
+  z-index:60;
+  display:grid;
+  align-items:end;
+  justify-items:center;
+  padding:12px;
+  background:rgb(4 9 16 / 72%);
+}
+.start-sheet {
+  --sheet-card:#142335;
+  --sheet-button:#203448;
+  --sheet-selected:#30465c;
+  --sheet-muted:#adc2d6;
+  --sheet-gold:#f5ad36;
+  width:min(100%,520px);
+  max-height:calc(100dvh - 24px);
+  overflow:auto;
+  display:grid;
+  gap:12px;
+  padding:16px;
+  border:1px solid rgb(173 194 214 / 22%);
+  border-radius:18px;
+  background:#101c2c;
+  color:#e9f4ff;
+  font-size:14px;
+}
+.start-sheet :is(h2,p,fieldset,legend) {margin:0}
+.start-sheet fieldset {border:0;padding:0;min-width:0;display:grid;gap:8px}
+.start-sheet legend {color:var(--sheet-muted);font-size:12px;padding:0 0 5px}
+.start-sheet header {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.start-sheet h2 {font-size:18px}
+.start-sheet small,.start-sheet-backdrop .start-sheet label {color:var(--sheet-muted)}
+.start-sheet-backdrop .start-sheet label {display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px}
+.start-sheet-backdrop .start-sheet .start-sheet-where label {display:grid;gap:4px;font-size:12px;min-height:0}
+.start-sheet-where {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:end}
+.start-sheet-where fieldset > div {display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.start-sheet select,.start-sheet button {font:inherit;min-height:44px;color:inherit;cursor:pointer}
+.start-sheet select {width:100%;padding:0 10px;border:1px solid rgb(173 194 214 / 22%);border-radius:10px;background:var(--sheet-button)}
+.start-sheet button {border:0;border-radius:10px;background:var(--sheet-button);padding:0 14px;font-weight:650}
+.start-sheet button[aria-pressed=true] {background:var(--sheet-selected);outline:1px solid var(--sheet-gold)}
+.start-sheet .start-sheet-close {width:44px;padding:0;background:none;font-size:24px;color:var(--sheet-muted)}
+.start-sheet input {accent-color:var(--sheet-gold);width:18px;height:18px}
+.start-sheet-slot {color:var(--sheet-muted)}
+.start-sheet-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));column-gap:10px}
+.start-sheet-note {padding:9px 11px;border-radius:10px;background:var(--sheet-card);color:#edbd6f}
+.start-sheet-error {color:#f29a9a}
+.start-sheet footer {display:flex;gap:8px;justify-content:flex-end}
+.start-sheet .start-sheet-primary {background:#b4d8f7;color:#0c1625}
+.start-sheet .start-sheet-primary:disabled {opacity:.5;cursor:default}
+.start-sheet :is(select,button,input):focus-visible {outline:2px solid var(--sheet-gold);outline-offset:2px}
+@media (min-width:640px) {.start-sheet-backdrop {align-items:center}}

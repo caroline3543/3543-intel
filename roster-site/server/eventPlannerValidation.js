@@ -34,6 +34,10 @@ export function validateEventPlannerData(data,now=Date.now()) {
      if(pins!=null&&(!plain(pins)||Object.entries(pins).some(([id,value])=>value!==true||!Object.hasOwn(plan.teams,id))))throw Error('Invalid team assignment protection.');
     }
     if(plan.teamLeaders!=null&&(!plain(plan.teamLeaders)||Object.entries(plan.teamLeaders).some(([team,id])=>!Object.hasOwn(plan.teams,id)||plan.teams[id]!==team)))throw Error('Invalid team leader.');
+    // An archived event instance is history: an older snapshot must not be able to reopen it.
+    if(f.eventArchives!=null&&plain(f.eventArchives)&&Object.hasOwn(f.eventArchives,plan.occurrenceId))throw Error('An archived event cannot be reopened.');
+    if(plan.lifecycle!=null&&plan.lifecycle!=='draft')throw Error('Invalid event lifecycle.');
+    if(plan.timeHint!=null&&(typeof plan.timeHint!=='string'||!eventStart('2026-01-01',plan.timeHint)))throw Error('Invalid event time.');
     const roles=Object.values(plan.registrations);
     if(roles.some(role=>!['','join','sub','out'].includes(role))||roles.filter(role=>role==='join').length>EVENT_LIMITS[kind].join||
        roles.filter(role=>role==='sub').length>EVENT_LIMITS[kind].sub||Object.entries(plan.teams).some(([id,team])=>

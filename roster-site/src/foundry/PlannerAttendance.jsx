@@ -11,7 +11,7 @@ const utc = value => new Date(value).toISOString().slice(0,16).replace('T',' ')+
 export function PlannerSchedule({plan,onSchedule,onNewEvent,card,button}) {
   const [clock,setClock] = useState(Date.now);
   const [date,setDate] = useState(plan.date||'');
-  const [time,setTime] = useState(plan.time||'');
+  const [time,setTime] = useState(plan.time||plan.timeHint||'');
   const [dateTouched,setDateTouched] = useState(false);
   const [timeTouched,setTimeTouched] = useState(false);
   useEffect(()=>{
@@ -19,7 +19,7 @@ export function PlannerSchedule({plan,onSchedule,onNewEvent,card,button}) {
     const interval=setInterval(tick,1000);
     return ()=>clearInterval(interval);
   },[]);
-  useEffect(()=>{setDate(plan.date||'');setTime(plan.time||'');setDateTouched(false);setTimeTouched(false);},[plan.date,plan.time,plan.occurrenceId]);
+  useEffect(()=>{setDate(plan.date||'');setTime(plan.time||plan.timeHint||'');setDateTouched(false);setTimeTouched(false);},[plan.date,plan.time,plan.occurrenceId]);
   const currentStart = eventStart(plan.date,plan.time);
   const started = currentStart!==null && Date.parse(currentStart)<=clock;
   const typedDate=date.trim(), typedTime=time.trim();

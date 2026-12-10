@@ -3,11 +3,16 @@ import {failureKind,systemMessage} from '../shared/systemMessages.js';
 import {EVENT_NAMES,eventAssignments} from '../../src/services/eventPlanner.js';
 import {sharedData,mergeWorkspace,resolveConflicts,validateWorkspace,sameWorkspaceValue} from '../shared/workspace.js';
 import {applyWorkspaceDeltas} from './workspaceDeltas.js';
+import {reconcileEventOccurrences} from '../../src/services/eventOccurrences.js';
 const equal=sameWorkspaceValue;
 const IDLE_POLL_INTERVAL_MS=30000;
 const meaningful=data=>Boolean(data?.players?.length||data?.events?.length||data?.customRoles?.length||data?.talPlan);
 export function mergeEventWorkspace(base,mine,shared) {
- const merged=mergeWorkspace(base,mine,shared);
+ const generic=mergeWorkspace(base,mine,shared);
+ // Resolve every planner slot by event-instance identity before trusting the field-wise merge.
+ const reconciled=reconcileEventOccurrences(base,mine,shared,generic.data);
+ const open=generic.conflicts.filter(item=>!(item.path[0]==='foundry'&&item.path[1]==='eventPlans'&&reconciled.resolved.has(item.path[2])));
+ const merged={data:reconciled.data,conflicts:[...open,...reconciled.conflicts],superseded:reconciled.superseded};
  for(const kind of Object.keys(EVENT_NAMES)){
   const local=eventAssignments(mine?.foundry,kind),remote=eventAssignments(shared?.foundry,kind);
   if([...eventAssignments(merged.data.foundry,kind)].some(([id,rows])=>
@@ -41,15 +46,17 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
    state.mode='unpublished';state.issue=null;state.status='Saved on this device · not shared yet';state.remote=remote;return;
   }
   validateWorkspace(remote.data);
+  let staleEdits=false;
   if(!state.joined){
    if(meaningful(state.local)){state.mode='join';state.issue=null;state.remote=remote;state.status='A shared roster is ready. Choose which copy to open.';return;}
    state.local=structuredClone(remote.data);state.joined=true;
   }else{
-   const merged=mergeEventWorkspace(state.base,state.local,remote.data);state.local=merged.data;state.conflicts=merged.conflicts;
+   const merged=mergeEventWorkspace(state.base,state.local,remote.data);state.local=merged.data;state.conflicts=merged.conflicts;staleEdits=merged.superseded?.some(item=>item.edited)||false;
   }
   state.base=structuredClone(remote.data);state.revision=remote.revision;state.updatedAt=remote.updatedAt;state.mode='active';
   if(state.conflicts.length||equal(state.local,state.base))state.issue=null;
   state.status=state.conflicts.length?'Conflicting edits · review below':equal(state.local,state.base)?'Shared · all changes saved':'Syncing changes…';
+  if(staleEdits&&!state.conflicts.length)state.status+=' · edits to an event that was reset or archived on another device were not applied';
  }
  async function initialize(){
   try{const saved=await cache.read();if(saved){state={...state,...saved,ready:false,mode:saved.joined?'active':'connecting'};state.local=sharedData(state.local);cachedLocal=state.local;}}
