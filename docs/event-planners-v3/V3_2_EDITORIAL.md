@@ -79,5 +79,5 @@ These are desk walkthroughs by the author against the preview build. They are **
 - `npm test`: 1125/1125 pass after updating the sync-label assertions in `tests/3573-realtime-sync.test.js`.
 - `BUILD_PLANNERS_V3_PREVIEW=1 vite build`: succeeds.
 - Browser suites (`tests/*-browser.mjs`) were **not** run and several assert old strings (Previous events, Squad Balancer, Needs review, Check shared changes, No show, Confirm attendance). They need updating before they can be trusted again.
-- Screenshots: `docs/event-planners-v3/v32/` at 390, 430, 768 and 1280 px, produced from the V3.1 state script against the preview build. They cover the Events dashboard states only; planner, import, conflict and failure states were not captured.
+- Screenshots: `docs/event-planners-v3/v32/` at 390, 430, 768 and 1280 px, 40 images (10 dashboard states × 4 widths) from the V3.1 state script against the preview build, all re-captured for V3.2. They cover the Events dashboard states only; planner, import, conflict and failure states were not captured.
 - Visual fidelity: no CSS tokens changed except new import-screen rules (`.screenshot-steps`, `.screenshot-external`, `.screenshot-link`) using existing navy tokens and 44 px targets. Not compared pixel by pixel with V3.1.
