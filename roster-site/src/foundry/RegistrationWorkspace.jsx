@@ -213,7 +213,7 @@ export function RegistrationWorkspace({kind,title,alliance,legion,draftKey,entri
         <small>{powerFor(p)===null?'Power not recorded':format(powerFor(p))}</small></div>)}</div></details>;
     return <section key={id} aria-label={label}><h3>{label}</h3><div className="registration-group">{rows.map(p=><label className="registration-player" key={p.id}>
       {identity(p)}<input aria-label={'Draft troop power for '+p.name} inputMode="numeric" type="text" maxLength={20}
-        placeholder="Not recorded" aria-invalid={powers[p.id]!==undefined&&powers[p.id]!==''&&!validPower(powers[p.id])||undefined}
+        placeholder="Enter troop power" aria-invalid={powers[p.id]!==undefined&&powers[p.id]!==''&&!validPower(powers[p.id])||undefined}
         value={powers[p.id]??(p.hasPower?String(p.power):'')} onFocus={()=>setEditingPower(p.id)} onBlur={()=>finishPowerEdit(p)} onChange={e=>editPower(p,e.target.value)}/>
     </label>)}{!rows.length&&<p className="registration-empty">{scope==='missing'?'Everyone here has power recorded.':'No '+label.toLowerCase()+' selected.'}</p>}</div></section>;
   }
@@ -247,7 +247,7 @@ export function RegistrationWorkspace({kind,title,alliance,legion,draftKey,entri
           </button>;
         })}{!candidates.length&&<p className="registration-empty">No matching players.</p>}</div></>:<>
           {summary()}
-          {step===3&&<><div className="registration-filter-row"><div className="planner-segments" aria-label="Power filter">
+          {step===3&&<><p className="registration-hint">Record troop power for this battle.</p><div className="registration-filter-row"><div className="planner-segments" aria-label="Power filter">
             {[['all','All players'],['missing','Power not recorded']].map(([value,label])=><button key={value} type="button" aria-pressed={scope===value} onClick={()=>setScope(value)}>{label}</button>)}</div>
             <button type="button" aria-expanded={pasteOpen} onClick={()=>setPasteOpen(open=>!open)}>Paste troop power</button></div>
             {pasteOpen&&<div className="registration-paste"><label>Player and troop power<textarea value={paste} onChange={e=>setPaste(e.target.value)} placeholder={'Player name\t443581938'}/></label>

@@ -123,10 +123,8 @@ test('dashboard: alliances and legions with different battle times clear indepen
   assert.ok(!tasks(ws, END + HOUR).includes('RKG1'));
   // An expired planner does not stay visible because another legion in the cycle is still within its window.
   const row = canyon(ws, saturday);
-  const hotRows = row.byAlliance.get('HOT');
-  assert.equal(hotRows.find(slot => slot.legion === 1).state, 'not-started');
-  assert.equal(hotRows.find(slot => slot.legion === 1).issues.length, 0);
-  assert.equal(hotRows.find(slot => slot.legion === 2).finishedEvent, true, 'a finished event is summarised as a task, not shown as a live legion');
+  // A finished event is history: its alliance is not a participant of any live event, so it is not listed as a row.
+  assert.equal(row.byAlliance.has('HOT'), false, 'a finished event is summarised as a task, not shown as a live legion');
   assert.ok(row.historicalTasks.some(task => task.alliance === 'HOT' && task.legion === 2 && task.pending === 2), 'Sunday legion keeps its own task and countdown');
 });
 

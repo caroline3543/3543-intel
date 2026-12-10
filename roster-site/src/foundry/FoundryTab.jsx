@@ -33,9 +33,6 @@ const allBuildings=Object.values(standardBuildings).flat();
 const style={background:'#142438',border:'1px solid #30465a',borderRadius:16,padding:12,marginBottom:10};
 const btn={border:'1px solid #40546a',borderRadius:12,background:'#21354b',color:'#e9f2fa',padding:'9px 12px',minHeight:40,fontWeight:650,cursor:'pointer'};
 const name=p=>p.username||p.alias||p.name||String(p.fid||p.id);
-const power=(p,kind)=>kind==='foundry'
- ?p.lastFoundryTroopPower??p.troopPower??p.lastTroopPower
- :p.lastCanyonClashTroopPower??p.lastCanyonTroopPower;
 const alliance=p=>String(p.allianceTag||p.alliance||p.homeAlliance||p.alliance_name||'Unassigned').trim()||'Unassigned';
 const rank=p=>{const r=String(p.allianceRank??'').toUpperCase();return /^R[1-5]$/.test(r)?r:'Unranked'};
 
@@ -75,7 +72,7 @@ function InlinePower({player,onSave,metric,onClose}){
    onClose();
  };
  return <div style={{width:112,maxWidth:"100%"}}>
-  <input autoFocus id={'foundry-power-'+player.id} aria-label={metric+' for '+player.name} inputMode="numeric" type="text" value={focused?value:latest} onFocus={()=>{setValue(latest);setFocused(true)}} onChange={e=>{setValue(e.target.value);setError(false)}} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){cancel.current=true;setValue(latest);e.currentTarget.blur()}}} style={{width:'100%',boxSizing:'border-box',height:32,minHeight:32,padding:'4px 6px',fontSize:13,fontWeight:600,textAlign:'center',fontVariantNumeric:'tabular-nums',color:'#eef5fc',background:'#20344a',border:'1px solid '+(error?'#f1a9a9':'#496077'),borderRadius:999}} placeholder="0"/>
+  <input autoFocus placeholder="Enter troop power" id={'foundry-power-'+player.id} aria-label={metric+' for '+player.name} inputMode="numeric" type="text" value={focused?value:latest} onFocus={()=>{setValue(latest);setFocused(true)}} onChange={e=>{setValue(e.target.value);setError(false)}} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){cancel.current=true;setValue(latest);e.currentTarget.blur()}}} style={{width:'100%',boxSizing:'border-box',height:32,minHeight:32,padding:'4px 6px',fontSize:13,fontWeight:600,textAlign:'center',fontVariantNumeric:'tabular-nums',color:'#eef5fc',background:'#20344a',border:'1px solid '+(error?'#f1a9a9':'#496077'),borderRadius:999}} placeholder="0"/>
   {error&&<span role="alert" style={{fontSize:10,color:'#f1a9a9'}}>Whole number only</span>}
  </div>;
 }
@@ -121,7 +118,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  useEffect(()=>setInstructions(saved.shareInstructions||FOUNDRY_DEFAULT_INSTRUCTIONS),[saved.shareInstructions]);
  const avatarFor=p=>players.find(x=>String(x.id??x.fid??name(x))===p.id)||{username:p.name};
  const entries=useMemo(()=>{
-  const map=new Map(players.map(p=>{const id=String(p.id??p.fid??name(p));const reading=saved.powerByPlayer?.[id]??power(p,kind);return [id,{id,name:name(p),power:Number(reading)||0,hasPower:reading!=null&&reading!==''&&Number.isFinite(Number(reading)),rank:rank(p),alliance:alliance(p),matched:true,tierScore:tierScore(p),furnaceLevel:p.furnaceLevel??p.furnace??p.furnace_level??null,cityPower:p.cityPower??p.powerLevel??p.power??null,languages:recordedLanguageNames(p),playerId:p.fid,fid:p.fid,nickname:p.alias||p.nickname,ocrAliases:Array.isArray(p.ocrAliases)?p.ocrAliases:[],avatarUrl:playerAvatarUrl(p),searchFields:[...playerSearchFields(p),p.id,p.nickname].filter(Boolean).map(String),recentNoShow:recentNoShow(p.plannerAttendance,eventStart(saved.date,saved.time),kind)}]}));
+  const map=new Map(players.map(p=>{const id=String(p.id??p.fid??name(p));const reading=saved.powerByPlayer?.[id];const hasPower=reading!=null&&reading!==''&&Number.isFinite(Number(reading));return [id,{id,name:name(p),power:hasPower?Number(reading):null,hasPower,rank:rank(p),alliance:alliance(p),matched:true,tierScore:tierScore(p),furnaceLevel:p.furnaceLevel??p.furnace??p.furnace_level??null,cityPower:p.cityPower??p.powerLevel??p.power??null,languages:recordedLanguageNames(p),playerId:p.fid,fid:p.fid,nickname:p.alias||p.nickname,ocrAliases:Array.isArray(p.ocrAliases)?p.ocrAliases:[],avatarUrl:playerAvatarUrl(p),searchFields:[...playerSearchFields(p),p.id,p.nickname].filter(Boolean).map(String),recentNoShow:recentNoShow(p.plannerAttendance,eventStart(saved.date,saved.time),kind)}]}));
   for(const p of saved.imports||[]){const current=map.get(p.id);map.set(p.id,current?{...current,power:saved.powerByPlayer?.[p.id]??p.power??current.power,hasPower:(saved.powerByPlayer?.[p.id]??p.power)!=null||current.hasPower}:{...p,hasPower:p.power!=null,alliance:p.alliance||'Unassigned',matched:false});}
   return [...map.values()].sort((a,b)=>b.power-a.power||a.name.localeCompare(b.name));
  },[players,kind,saved.imports,saved.powerByPlayer,saved.date,saved.time]);
@@ -373,7 +370,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   {id:'history',label:'Event history',onSelect:()=>{onCycle?.(cycles?.find(c=>c.key!==cycleValue)?.key||cycleValue);}}
  ];
  return <section style={{padding:'10px 16px 110px',background:'#0c1625',color:'#eef5fc'}}>
-  <PlannerContextBar title={title} status={LIFECYCLE_LABELS[eventLifecycle(saved,{now:Date.now()})]} cycles={cycles||[]} cycleValue={cycleValue} onCycle={onCycle||(()=>{})} onNewEvent={()=>setStartSheet('blank')}
+  <PlannerContextBar title={title} kind={kind} status={LIFECYCLE_LABELS[eventLifecycle(saved,{now:Date.now()})]} cycles={cycles||[]} cycleValue={cycleValue} onCycle={onCycle||(()=>{})} onNewEvent={()=>setStartSheet('blank')}
     alliances={alliances} alliance={chosen} onAlliance={tag=>selectPlannerContext(tag,1)} legion={legion} onLegion={number=>selectPlannerContext(chosen,number)}
     presence={organisers} views={[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[]),['attendance','Attendance']]} view={view}
     onView={id=>{setView(id);onAttendanceView?.(id==='attendance');}} menu={plannerMenuItems}/>

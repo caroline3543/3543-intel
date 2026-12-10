@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {EVENT_NAMES,plannerSlot} from '../../../src/services/eventPlanner.js';
+import {BetaBadge} from '../components/BetaBadge.jsx';
 import {DUPLICATE_OPTIONS,duplicateSources,duplicatedPlan,eventLifecycle,startBlocker,startEventAction} from '../../../src/services/eventLifecycle.js';
 import {findCycleByKey,newCycleId,validCycleDate} from '../../../src/services/eventCycles.js';
 import {nextEventDate} from '../../../src/services/eventOverview.js';
@@ -66,7 +67,7 @@ export function StartCycleSheet({kind,storage,players=[],alliances,alliance:init
   return <div className="start-sheet-backdrop" onMouseDown={event => {if (event.target === event.currentTarget) onClose();}}>
     <form ref={dialog} className="start-sheet" role="dialog" aria-modal="true" aria-label={title} onSubmit={submit}
       onKeyDown={event => {if (event.key === 'Escape') onClose();}}>
-      <header><h2>{title}</h2>
+      <header><h2>{title}<BetaBadge kind={kind}/></h2>
         <button type="button" className="start-sheet-close" aria-label="Close" onClick={onClose}>×</button></header>
       <p className="start-sheet-note">Previous battle plans and attendance are kept.</p>
       <div className="start-sheet-where">

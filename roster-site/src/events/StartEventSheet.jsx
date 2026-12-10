@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {EVENT_NAMES,eventStart,plannerSlot} from '../../../src/services/eventPlanner.js';
+import {BetaBadge} from '../components/BetaBadge.jsx';
 import {DUPLICATE_OPTIONS,duplicateSources,duplicatedPlan,eventLifecycle,startBlocker,startEventAction} from '../../../src/services/eventLifecycle.js';
 import './startEventSheet.css';
 
@@ -59,7 +60,7 @@ export function StartEventSheet({kind,storage,players=[],alliances,alliance:init
   return <div className="start-sheet-backdrop" onMouseDown={event => {if (event.target === event.currentTarget) onClose();}}>
     <form ref={dialog} className="start-sheet" role="dialog" aria-modal="true" aria-label={'Plan next ' + EVENT_NAMES[kind]} onSubmit={submit}
       onKeyDown={event => {if (event.key === 'Escape') onClose();}}>
-      <header><h2>Plan next {EVENT_NAMES[kind]}</h2>
+      <header><h2>Plan next {EVENT_NAMES[kind]}<BetaBadge kind={kind}/></h2>
         <button type="button" className="start-sheet-close" aria-label="Close" onClick={onClose}>×</button></header>
       {!fixed && <div className="start-sheet-where">
         <label>Alliance<select aria-label="Alliance" value={alliance} onChange={event => {setAlliance(event.target.value);setSourceId('');}}>{alliances.map(tag => <option key={tag}>{tag}</option>)}</select></label>

@@ -2,6 +2,7 @@ import {useId,useState} from 'react';
 import {EVENT_LIMITS,EVENT_NAMES} from '../../../src/services/eventPlanner.js';
 import {allianceSummary} from '../../../src/services/eventOverview.js';
 import {utcTime} from './eventPresentation.js';
+import {BetaBadge} from '../components/BetaBadge.jsx';
 
 function Chevron({down=false}) {
   return <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={down ? 'm3 6 5 5 5-5' : 'm6 3 5 5-5 5'}/></svg>;
@@ -66,8 +67,8 @@ export function EventKindCard({row, alliance, attentionOnly, expanded, now = Dat
   // The heading and the selector already say which event and alliance this is, so an idle card says one thing.
   const header = <header className="ev3-card-head">
     <KindIcon kind={kind}/>
-    <span className="ev3-card-title"><h3>{label}</h3>
-      <small>{current ? dateLabel(current) : 'No upcoming battle'}</small></span>
+    <span className="ev3-card-title"><h3>{label}<BetaBadge kind={kind}/></h3>
+      <small>{current && row.participants?.length ? dateLabel(current) : 'No upcoming battle'}</small></span>
   </header>;
 
   if (attentionOnly) {
@@ -83,7 +84,7 @@ export function EventKindCard({row, alliance, attentionOnly, expanded, now = Dat
   const legionsFor = tag => (byAlliance.get(tag) || []).filter(slot => current?.slots.includes(slot) || slot.state === 'not-started');
   return <article className="ev3-card" aria-label={label}>
     {header}
-    {current ? <>
+    {current && tags.length ? <>
       <Counts summary={summary}/>
       {alliance
         ? <div className="ev3-rows">{(byAlliance.get(alliance) || []).map(slot => <LegionRow key={slot.legion} slot={slot} onOpen={onOpen}/>)}</div>
@@ -98,7 +99,7 @@ export function EventKindCard({row, alliance, attentionOnly, expanded, now = Dat
               {open && <div className="ev3-rows">{slots.map(slot => <LegionRow key={slot.legion} slot={slot} onOpen={onOpen}/>)}</div>}
             </div>;
           })}</div>}
-    </> : null}
+    </> : <div className="ev3-empty"><strong>No battle plans yet</strong><p>Start planning for your alliance.</p></div>}
     <button type="button" className="ev3-start" data-prominent={current ? undefined : 'true'} onClick={() => onStartCycle(kind)}><Plus/><span>Plan battle</span></button>
     <AttendanceSummary tasks={historicalTasks} now={now} onOpen={onHistoricalTask}/>
     <button type="button" className="ev3-previous" onClick={() => onPrevious(kind)}><History/><span>Event history</span>

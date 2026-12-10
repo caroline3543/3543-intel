@@ -48,7 +48,7 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
     try{const [event,tag]=JSON.parse(key);return event===kind&&typeof tag==='string'?[tag]:[];}catch{return [];}
   });
   if(resolved&&!resolved.current)return <section className="pc-historical-view" style={{padding:'10px 16px 110px',background:'#0c1625',color:'#eef5fc'}}>
-    <PlannerContextBar title={EVENT_NAMES[kind]} status={resolved.label} historical cycles={options} cycleValue={cycle} onCycle={setPickedCycle} onNewEvent={()=>setPickedCycle(null)}
+    <PlannerContextBar title={EVENT_NAMES[kind]} kind={kind} status={resolved.label} historical cycles={options} cycleValue={cycle} onCycle={setPickedCycle} onNewEvent={()=>setPickedCycle(null)}
       alliances={plannerAlliances([...storedAlliances,alliance])} alliance={alliance} onAlliance={tag=>selectSlot(tag,1)} legion={legion} onLegion={n=>selectSlot(alliance,n)}
       presence={null} views={[['attendance','Attendance']]} view="attendance" onView={()=>{}}
       menu={[{id:'back',label:'Back to current planner',onSelect:()=>setPickedCycle(null)},{id:'reset',label:'Reset current draft',danger:true,disabled:true,note:'Not available for historical events',onSelect:()=>{}},{id:'archive',label:'Archive completed event',disabled:true,note:'Not available for historical events',onSelect:()=>{}}]}/>

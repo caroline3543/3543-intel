@@ -128,7 +128,7 @@ test('copying a roster never confirms availability: copied players are under rev
   const copy = duplicatedPlan(reset, {kind:'canyon', alliance:'HOT', legion:1, occurrenceId:key + ':new', sourceOccurrenceId:source, include:{roster:true, roles:true, teams:true}});
   assert.equal(Object.keys(copy.plan.review).length, 30, 'every copied registration needs confirming');
   assert.deepEqual(copy.plan.review.p0, ['unconfirmed', 'alliance-changed']);
-  assert.deepEqual(copy.plan.review.p1, ['unconfirmed', 'no-troop-info']);
+  assert.deepEqual(copy.plan.review.p1, ['unconfirmed']);
   for (const never of ['attendance', 'noShows', 'tasks', 'completion']) assert.equal(copy.plan[never], undefined);
   assert.equal(copy.plan.copiedFrom, source);
   assert.notEqual(copy.plan.occurrenceId, source);

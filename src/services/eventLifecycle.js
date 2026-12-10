@@ -156,12 +156,10 @@ export function duplicatedPlan(workspace, {kind, alliance, legion, occurrenceId,
   // Copied registrations are NOT confirmed availability. Every one starts under review, and players whose
   // circumstances may have changed carry the reason, so a leader confirms them before the planner is ready.
   const people = new Map((workspace.players || []).map(player => [String(player.id), player]));
-  const powerField = kind === 'canyon' ? 'lastCanyonClashTroopPower' : 'lastFoundryTroopPower';
   const review = {};
   for (const id of Object.keys(registrations)) {
     const player = people.get(id), reasons = ['unconfirmed'];
     if (player?.allianceTag && player.allianceTag !== alliance) reasons.push('alliance-changed');
-    if (!(Number(player?.[powerField]) > 0)) reasons.push('no-troop-info');
     review[id] = reasons;
   }
   if (Object.keys(review).length) plan.review = review;

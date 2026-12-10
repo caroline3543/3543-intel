@@ -213,8 +213,8 @@ export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,pow
     if(current.occurrenceId!==expectedOccurrenceId||new Set(powers.map(row=>row.id)).size!==powers.length||
       powers.some(row=>!validIds.has(row.id)||!Number.isSafeInteger(row.value)||row.value<0))return workspace;
     for(const row of powers){
-      const player=workspace.players.find(p=>String(p.id)===row.id);
-      const previous=current.powerByPlayer?.[row.id]??player?.[powerFields[kind][0]]??(kind==='canyon'?player?.lastCanyonTroopPower:player?.troopPower??player?.lastTroopPower);
+      // Troop power belongs to this event occurrence only: a profile's last-known value is history, not a baseline.
+      const previous=current.powerByPlayer?.[row.id]??null;
       if(suspiciousPowerChange(previous,row.value)&&(row.powerApproval?.previous!==previous||row.powerApproval?.next!==row.value))return workspace;
     }
   }

@@ -1,5 +1,6 @@
 import {useEffect,useId,useRef,useState} from 'react';
 import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
+import {BetaBadge} from '../components/BetaBadge.jsx';
 import './plannerContext.css';
 
 const initials = name => String(name || '?').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
@@ -46,13 +47,13 @@ function Menu({items, onClose}) {
 }
 
 // Event cycle, alliance, legion, presence, view switch and the contextual overflow menu of a planner.
-export function PlannerContextBar({title, cycles, cycleValue, onCycle, onNewEvent, alliances, alliance, onAlliance, legion, onLegion,
+export function PlannerContextBar({title, kind, cycles, cycleValue, onCycle, onNewEvent, alliances, alliance, onAlliance, legion, onLegion,
   presence, views, view, onView, menu, status, historical = false}) {
   const id = useId();
   const [menuOpen, setMenuOpen] = useState(false);
   return <div className="pc-bar">
     <div className="pc-title">
-      <div><h1>{title}</h1>{status && <small>{status}</small>}</div>
+      <div><h1>{title}<BetaBadge kind={kind}/></h1>{status && <small>{status}</small>}</div>
       <div className="pc-menu-wrap">
         <button type="button" className="pc-icon-button" aria-label="Planner options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}><Dots/></button>
         {menuOpen && <Menu items={menu} onClose={() => setMenuOpen(false)}/>}

@@ -130,8 +130,12 @@ export function eventsOverview(workspace, {alliance = '', now = Date.now(), kind
     const events = new Map(); // all slots, for per-alliance expansion
     // A legion whose planner is a finished event stays reachable as an empty row; its follow-up work lives in the summary.
     const inView = slot => slot.state !== 'completed' || Boolean(current?.slots.includes(slot));
-    for (const tag of scoped) events.set(tag, slots.filter(slot => slot.alliance === tag).map(slot => inView(slot) ? slot : {...slot, state:'not-started', issues:[], finishedEvent:true}));
-    return {kind, slots, cycles, current, summary:summarise(current ? current.slots.concat(slots.filter(slot => slot.state === 'not-started' && !current.slots.includes(slot))) : slots),
+    // Participation is per occurrence: an alliance is listed only when one of its legions has a real planning record in
+    // the current event. The directory, rankings, membership, past events and empty placeholder records never count.
+    const participants = new Set((current?.slots || []).map(slot => slot.alliance));
+    for (const tag of scoped) if (participants.has(tag)) events.set(tag, slots.filter(slot => slot.alliance === tag).map(slot => inView(slot) ? slot : {...slot, state:'not-started', issues:[], finishedEvent:true}));
+    const counted = [...events.values()].flat().filter(slot => current?.slots.includes(slot) || slot.state === 'not-started');
+    return {kind, slots, cycles, current, participants:[...participants], summary:summarise(counted),
       historicalTasks, byAlliance:events,
       nextSuggestion:nextEventDate(now), attention:(current?.attention || []).sort((a, b) => (rank[a.phase] ?? 2) - (rank[b.phase] ?? 2) || (a.start ?? Infinity) - (b.start ?? Infinity))};
   });
