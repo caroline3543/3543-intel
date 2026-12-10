@@ -40,7 +40,9 @@ export function migrateLeadershipDirectories(grids) {
     const norah = typeof heroes === 'string' && /(?:^|;)\s*Norah:([1-5])\s*(?:;|$)/i.exec(heroes);
     const directory = [id, username, alliance, rank, furnace, power, ...[3, 4, 5].map(i => tiers[i]),
       event[3], event[4], labRank, null, norah ? Number(norah[1]) : null, teamwork[6], null];
-    const tab = allianceTabs.slice(0, -1).find(name => name === String(alliance ?? '').toUpperCase()) ?? 'Other alliances';
+    // The spreadsheet tab is still named RKG; the alliance itself is now BAD.
+    const tag = String(alliance ?? '').toUpperCase();
+    const tab = allianceTabs.slice(0, -1).find(name => name === (tag === 'BAD' ? 'RKG' : tag)) ?? 'Other alliances';
     if (!['transferred_out', 'removed'].includes(status)) directories[tab].push(directory);
     registry.push([...directory.slice(0, noteColumn), status, verified, updated, labScore,
       heroes, legacy['Joiner heroes']?.[4], event[5], ...event.slice(6, 9),
