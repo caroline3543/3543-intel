@@ -79,7 +79,7 @@ await check('remote edits do not disturb focus, caret, scroll or filter',async()
 await check('realtime frames carry only revision numbers',async()=>{
  // Supabase Realtime v2 sends broadcasts as binary frames; decode the JSON payload that follows the header.
  const bodies=B.frames.filter(t=>t.includes('"revision"')&&t.includes('broadcast'));
- assert.ok(bodies.length>10,'broadcast frames received: '+bodies.length+' of '+B.frames.length+' frames');
+ assert.ok(bodies.length>10,'broadcast frames received: '+bodies.length+' of '+B.frames.length+' frames; sample: '+JSON.stringify(B.frames.filter(f=>f.includes('revision')).slice(0,2).map(f=>f.slice(0,200))));
  // Text frames are a JSON array [join_ref, ref, topic, event, {event, payload, type}]; binary frames carry the JSON after a header.
  const revisionPayload=t=>{const parsed=JSON.parse(t.startsWith('[')?t:t.slice(t.indexOf('{')));return Array.isArray(parsed)?parsed[4]?.payload:parsed.payload??parsed;};
  for(const t of bodies){assert.deepEqual(Object.keys(revisionPayload(t)),['revision'],t.slice(0,160));}
