@@ -137,3 +137,27 @@ Order, with a check after each step:
 The session function needs the production site key to call, which was not available here, and leaders'
 sessions require a signed-in leader. So the first real connection can only be confirmed from production logs
 once a leader opens the app. The deployment record below says what was and was not observed.
+
+## Deployment record (2026-12-10)
+
+Authorised by the user ("Deploy"), in this order.
+
+| Step | What | Observed |
+| --- | --- | --- |
+| 1 | Migration `3573_workspace_revision_bell` on production | Applied. Trigger `caroline_3573_workspace_bell` enabled, policy present, RLS on `realtime.messages`, trigger function not executable by `authenticated`, workspace row untouched (revision 8592 before and after). |
+| 2 | Function `caroline3573-realtime` v1 | ACTIVE, `verify_jwt` false. Deployed files match what was sent. `caroline3573-workspace` still v21, unchanged. |
+| 3 | Site `dpl_JDruEf3K1pF9DXTb8FWixMFDrogf` (commit `5fd6c94`) | READY, aliased to `3573-caroline.vercel.app`, no alias error. |
+
+Rollback target for the site: `dpl_F1D3pDwjUYerzVeCBXNx7kAJ2VfB` (commit `c027e5b`).
+
+Checks after deploy:
+
+* `GET /api/realtime-token` answers 405 (route exists, method refused).
+* The home page still serves `/assets/index-DtDIdwfC.js`. This is expected: the client realtime code was already
+  in that bundle, and this deploy changed only the serverless token handler, not the front-end source.
+* Production function and Auth logs (22:40 to 22:56 UTC) show no call to `caroline3573-realtime` and no
+  realtime service-user login yet. Only the unrelated membership worker appears (503s, not part of this work).
+
+Not observed: a boot of the new function (the sandbox cannot reach the production Supabase host), a
+successful session mint, a subscription, or a bell message on production. The first leader to open the app
+will produce those. Until then the claim is "deployed and wired", not "proven live".
