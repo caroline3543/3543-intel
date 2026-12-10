@@ -82,7 +82,7 @@ export function EventKindCard({row, alliance, attentionOnly, expanded, onToggleA
             const open = Boolean(expanded[kind + ':' + tag]);
             return <div className="ev3-group" key={tag}>
               <button type="button" className="ev3-group-head" aria-expanded={open} onClick={() => onToggleAlliance(kind + ':' + tag)}>
-                <strong>{tag}</strong><Dots slots={slots}/><small>{summaryRow.label}</small><Chevron down={open}/>
+                <strong>{tag}</strong><Dots slots={slots}/><small>{summaryRow.label}</small><Chevron down/>
               </button>
               {open && <div className="ev3-rows">{slots.map(slot => <LegionRow key={slot.legion} slot={slot} onOpen={onOpen}/>)}</div>}
             </div>;

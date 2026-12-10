@@ -59,3 +59,5 @@
 .attendance-correction-facts{margin:0;display:grid;gap:4px}
 .attendance-correction-facts div{display:flex;justify-content:space-between;gap:12px}
 .attendance-correction-facts dt{color:#adc2d6}.attendance-correction-facts dd{margin:0;text-align:right}
+
+.attendance-empty{display:grid;gap:10px;justify-items:center;text-align:center;padding:36px 8px}.attendance-empty h2{font-size:18px}.attendance-empty small{color:#A9BED2;font-size:12px;max-width:34ch}

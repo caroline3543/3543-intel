@@ -10,12 +10,12 @@ const reasonText = {unconfirmed:'copied, not confirmed',  'alliance-changed':'al
 
 // Start new event cycle: create or open the shared cycle for a date, then initialise this alliance's
 // independent planner for each chosen legion, either fresh or from a previous planner.
-export function StartCycleSheet({kind,storage,players=[],alliances,alliance:initialAlliance,onStart,onOpen,onClose}) {
+export function StartCycleSheet({kind,storage,players=[],alliances,alliance:initialAlliance,startWithCopy=false,onStart,onOpen,onClose}) {
   const [now] = useState(Date.now);
   const [alliance,setAlliance] = useState(initialAlliance || alliances[0]);
   const [date,setDate] = useState(() => nextEventDate(now,storage,kind) || '');
   const [legions,setLegions] = useState([1,2]);
-  const [mode,setMode] = useState('fresh');
+  const [mode,setMode] = useState(() => startWithCopy && duplicateSources(storage,{kind,alliance:initialAlliance || alliances[0],legion:1},Date.now()).length + duplicateSources(storage,{kind,alliance:initialAlliance || alliances[0],legion:2},Date.now()).length > 0 ? 'reuse' : 'fresh');
   const [include,setInclude] = useState({roster:true,roles:true,teams:true,teamNames:true,time:true,settings:true});
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
@@ -65,7 +65,7 @@ export function StartCycleSheet({kind,storage,players=[],alliances,alliance:init
       onKeyDown={event => {if (event.key === 'Escape') onClose();}}>
       <header><h2>Start new {EVENT_NAMES[kind]} cycle</h2>
         <button type="button" className="start-sheet-close" aria-label="Close" onClick={onClose}>×</button></header>
-      <p className="start-sheet-note">A cycle is one battle shared by the alliances. Each alliance and legion keeps its own roster, teams and start time. Previous events and their attendance are not changed.</p>
+      <p className="start-sheet-note">One shared battle. Each alliance and legion keeps its own roster and attendance; previous attendance is unchanged.</p>
       <div className="start-sheet-where">
         <label>Battle date (UTC)<input type="date" value={date} onChange={event => setDate(event.target.value)} required/></label>
         <label>Alliance<select value={alliance} onChange={event => setAlliance(event.target.value)}>{alliances.map(tag => <option key={tag}>{tag}</option>)}</select></label>

@@ -71,7 +71,7 @@ export function PlannerContextBar({title, cycles, cycleValue, onCycle, onNewEven
     </div>
     {presence}
     {historical && <p className="pc-historical" role="note">🔒 Historical event · Read-only</p>}
-    <div className="pc-segment pc-views" role="group" aria-label="Planner views">{views.map(([key, label]) => <button key={key} type="button" aria-pressed={view === key} onClick={() => onView(key)}>{label}</button>)}</div>
+    {views.length > 1 && <div className="pc-segment pc-views" role="group" aria-label="Planner views">{views.map(([key, label]) => <button key={key} type="button" aria-pressed={view === key} onClick={() => onView(key)}>{label}</button>)}</div>}
   </div>;
 }
 
@@ -86,9 +86,9 @@ export function ResetDraftDialog({event, alliance, legion, cycle, started, onCan
       <div><dt>Alliance</dt><dd>{alliance}</dd></div>
       <div><dt>Legion</dt><dd>Legion {legion}</dd></div>
     </dl>
-    <p>Clears this planner's registrations, teams, schedule and settings. {started
-      ? 'This event has started, so it moves to previous events with its attendance.'
-      : 'This event has not started, so the draft is discarded.'} Attendance history and every other alliance and legion planner are not affected.</p>
+    <p>Clears this draft's registrations, teams, schedule and settings. {started
+      ? 'The started event moves to previous events with its attendance.'
+      : 'It has not started, so the draft is discarded.'} Historical attendance and other planners are not affected.</p>
     <div className="pc-dialog-actions"><button type="button" onClick={onCancel}>Cancel</button><button type="button" className="pc-danger" onClick={onConfirm}>Reset draft</button></div>
   </dialog>;
 }

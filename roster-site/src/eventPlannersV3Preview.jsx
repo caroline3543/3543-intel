@@ -5,6 +5,7 @@ import {updateEventPlanner} from '../../src/services/eventPlanner.js';
 import {EventPlanner} from './foundry/EventPlanner.jsx';
 import {EventCommandCentre} from './events/EventCommandCentre.jsx';
 import {syncIndicator} from './components/workspaceState.js';
+import {PresenceRow} from './foundry/PlannerContextBar.jsx';
 import {v3Workspace} from './v3Fixture.js';
 
 // Synthetic data only: nothing here reads or writes the live workspace. Every organiser has their own
@@ -36,6 +37,7 @@ function Preview() {
   const [syncMode,setSyncMode] = useState(params.get('sync') || 'synced');
   const [target,setTarget] = useState(null);
   const [view,setView] = useState({id:'events'});
+  const [syncPanel,setSyncPanel] = useState(false);
   useEffect(() => { current.current = workspace; try { sessionStorage.setItem(storageKey,JSON.stringify(workspace)); } catch {} },[workspace]);
   const commit = next => { current.current = next; setWorkspace(next); };
   const apply = change => { const next = change(current.current); if (next === current.current) return {changed:false}; commit(next); return {changed:true}; };
@@ -47,7 +49,10 @@ function Preview() {
       <label>Sync <select aria-label="Preview sync state" value={syncMode} onChange={event => setSyncMode(event.target.value)}>{Object.keys(SYNC).map(id => <option key={id}>{id}</option>)}</select></label>
       <a href="?fresh=1">Reset sample data</a></p>
     <header className="v3-appbar"><span><strong>3573 · Caroline</strong><small>State coordination</small></span>
-      <button type="button" className="v3-sync" data-sync-state={indicator.kind} title={indicator.title} aria-label={'Workspace sync status: ' + indicator.label}><i style={{background:indicator.color}}/><span style={{color:indicator.color}}>{indicator.label}</span></button></header>
+      <button type="button" className="v3-sync" data-sync-state={indicator.kind} title={indicator.title} aria-label={'Workspace sync status: ' + indicator.label} aria-expanded={syncPanel} onClick={() => setSyncPanel(open => !open)}><i style={{background:indicator.color}}/><span style={{color:indicator.color}}>{indicator.label}</span></button></header>
+    {syncPanel && <section className="v3-syncpanel" aria-label="Sync states"><div className="v3-syncpanel-head"><strong>Sync states</strong><button type="button" aria-label="Close" onClick={() => setSyncPanel(false)}>×</button></div>
+      {Object.keys(SYNC).map(id => <label key={id}><input type="radio" name="sync" checked={syncMode === id} onChange={() => setSyncMode(id)}/> {syncIndicator(SYNC[id]).label}</label>)}
+      <small>Saved locally does not mean shared with other organisers.</small></section>}
     {view.id === 'events'
       ? <EventCommandCentre workspace={workspace} players={workspace.players} eventCards={eventCards} onPlanner={open} onProfile={() => {}}
           prefsScope={organiser} syncPending={indicator.state === 'saved-locally'}
@@ -57,7 +62,7 @@ function Preview() {
         <EventPlanner key={view.key} kind={view.id} players={workspace.players} attendancePlayers={workspace.players} storage={workspace.foundry}
           attendanceTarget={target} onUpdate={action => apply(prev => updateEventPlanner(prev,action))}
           onAttendanceUpdate={action => { const result = applyAttendanceOperation(current.current,action,organiser,Date.now(),{name:ORGANISERS.find(([id]) => id === organiser)?.[1]}); if (result.workspace) commit(result.workspace); return result; }}
-          onRoleFeedback={() => {}} teamworkPreferences={{}} onSaveTeamworkPreferences={() => {}} onOpenPlayerProfile={() => {}}/>
+          renderOrganisers={() => <PresenceRow assigned={[{name:'Leader B'},{name:'Leader C'}]} active={[{name:'Leader B'},{name:'Leader C'}]} live="live"/>} onRoleFeedback={() => {}} teamworkPreferences={{}} onSaveTeamworkPreferences={() => {}} onOpenPlayerProfile={() => {}}/>
       </>}
     <nav className="v3-tabbar" aria-label="Application"><span>Members</span><span className="on">Events</span><span>Compare</span><span>Changes</span><span>Intelligence</span></nav>
   </main>;

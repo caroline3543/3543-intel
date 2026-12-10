@@ -64,3 +64,12 @@
 @media (min-width:1100px){
   .command-centre{max-width:1040px}
 }
+
+.cal-list{display:grid;gap:16px}
+.cal-month{display:grid}
+.cal-month h2{margin:0 0 4px;font-size:18px}
+.command-centre .cal-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;min-height:56px;padding:10px 0;border:0;border-top:1px solid #304458;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.cal-info{display:grid;gap:2px;min-width:0}.cal-info strong{font-size:14px;font-weight:650}.cal-info small{color:#A9BED2;font-size:12px}
+.cal-row time{font-variant-numeric:tabular-nums}.cal-chevron{color:#F5AC36}
+.ev3-group-head[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.command-centre > .command-segments button,.command-segments button{font-weight:500}

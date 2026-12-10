@@ -54,21 +54,24 @@ function Calendar({events,onPlanner,onFrostdragon,onCastle,hasCastle}) {
     if (!days.has(key)) days.set(key,[]);
     days.get(key).push(event);
   }
-  return <section className="events-schedule" aria-label="Calendar">
-    {days.size === 0 && <p className="command-empty">No upcoming planner events scheduled.</p>}
-    {[...days].map(([key,rows]) => <div className="ev3-day" key={key}>
-      <h3>{dayLabel(Date.parse(key))}</h3>
-      {rows.sort((a,b) => a.start-b.start || a.alliance.localeCompare(b.alliance) || a.legion-b.legion).map(event => {
+  const months = new Map();
+  for (const [key,rows] of days) { const month = key.slice(0,7); if (!months.has(month)) months.set(month,[]); months.get(month).push(...rows.sort((x,y) => x.start-y.start || x.alliance.localeCompare(y.alliance) || x.legion-y.legion)); }
+  const chevron = <svg className="cal-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>;
+  return <section className="events-schedule cal-list" aria-label="Calendar">
+    {months.size === 0 && <p className="command-empty">No upcoming planner events scheduled.</p>}
+    {[...months].map(([month,rows]) => <div className="cal-month" key={month}>
+      <h2>{new Date(month + '-01T00:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})}</h2>
+      {rows.map(event => {
         const stamp = new Date(event.start);
-        return <button type="button" className="command-card events-calendar-row" key={event.key} onClick={() => onPlanner(event.kind,{...plannerTarget(event,'players'),occurrenceId:event.occurrenceId})}>
-          <span className="events-date"><strong>{stamp.getUTCDate()}</strong><small>{monthFormat.format(stamp)}</small></span>
-          <span className="events-calendar-info"><strong>{EVENT_NAMES[event.kind]} · {event.alliance}</strong><small>Legion {event.legion} · <time dateTime={stamp.toISOString()} title={localTime.format(stamp)}>{stamp.toISOString().slice(11,16)} UTC</time> · {localTime.format(stamp)} local</small></span>
+        return <button type="button" className="cal-row" key={event.key} onClick={() => onPlanner(event.kind,{...plannerTarget(event,'players'),occurrenceId:event.occurrenceId})}>
+          <span className="cal-info"><strong>{stamp.getUTCDate()} {monthFormat.format(stamp).toUpperCase()} · {EVENT_NAMES[event.kind]} · {event.alliance}</strong>
+            <small>Legion {event.legion} · <time dateTime={stamp.toISOString()} title={localTime.format(stamp) + ' local'}>{stamp.toISOString().slice(11,16)} UTC</time></small></span>{chevron}
         </button>;
       })}
     </div>)}
-    <div className="ev3-statewide"><h3>State-wide events</h3>
-      <button type="button" className="command-card events-calendar-row" onClick={onFrostdragon}><span className="events-calendar-info"><strong>Frostdragon Tyrant</strong><small>All alliances · open the battle planner</small></span></button>
-      {hasCastle && <button type="button" className="command-card events-calendar-row" onClick={onCastle}><span className="events-calendar-info"><strong>Castle Battle</strong><small>All alliances · open the joiner finder</small></span></button>}
+    <div className="cal-month"><h2>State-wide</h2>
+      <button type="button" className="cal-row" onClick={onFrostdragon}><span className="cal-info"><strong>Frostdragon Tyrant</strong><small>All alliances · battle planner</small></span>{chevron}</button>
+      {hasCastle && <button type="button" className="cal-row" onClick={onCastle}><span className="cal-info"><strong>Castle Battle</strong><small>All alliances · joiner finder</small></span>{chevron}</button>}
     </div>
   </section>;
 }

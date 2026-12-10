@@ -64,7 +64,7 @@ export function PlannerSchedule({plan,onSchedule,onNewEvent,card,button}) {
 const statuses = [['','Pending'],['no-show','No show'],['excused','Excused'],['attended','Attended']];
 const labels = Object.fromEntries([...statuses,['not-called','Not called up']]);
 
-export function PlannerAttendance({kind,alliance,legion,plan,players,operations,attendanceRevision,onAttendance,onOpenPlayerProfile}) {
+export function PlannerAttendance({kind,alliance,legion,plan,players,operations,attendanceRevision,onAttendance,onOpenPlayerProfile,historicalView=false}) {
   const [clock,setClock]=useState(Date.now);
   const [occurrence,setOccurrence]=useState('');
   const [query,setQuery]=useState('');
@@ -94,7 +94,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
   }
   const selected=choices.has(occurrence)?occurrence:current?plan.occurrenceId:[...choices.keys()].sort((a,b)=>choices.get(b).localeCompare(choices.get(a)))[0];
   const start=choices.get(selected);
-  const historical=selected!==plan.occurrenceId;
+  const historical=Boolean(start)&&(historicalView||selected!==plan.occurrenceId);
   const unlockAt=Date.parse(start)+3600000;
   const open=attendanceOpen(start,clock);
   const settled=edit=>edit.phase==='saved'&&(operations?.[edit.action.operationId]||
@@ -243,14 +243,14 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
   }
 
   return <section className="planner-attendance" aria-label="Record attendance">
-    <h2>Attendance</h2>
-    <div>{alliance} · Legion {legion}</div>
-    {start&&<div className="attendance-secondary">{utc(start)}</div>}
-    {historical&&<p className="attendance-historical" role="note">🔒 Historical event · Read-only. Recorded results change only through a correction that needs a reason and is kept in an audit trail.</p>}
-    {choices.size>1&&<label>Attendance event <select value={selected} disabled={saving||savingRows} onChange={e=>{setOccurrence(e.target.value);setFeedback(null);setRetry(null);setMenu(null);}}>
+    {start&&!historicalView&&<h2>Attendance</h2>}
+    {start&&!historicalView&&<div>{alliance} · Legion {legion}</div>}
+    {start&&!historicalView&&<div className="attendance-secondary">{utc(start)}</div>}
+    {historical&&!historicalView&&<p className="attendance-historical" role="note">🔒 Historical event · Read-only. Recorded results change only through a correction that needs a reason and is kept in an audit trail.</p>}
+    {choices.size>1&&!historicalView&&<label>Attendance event <select value={selected} disabled={saving||savingRows} onChange={e=>{setOccurrence(e.target.value);setFeedback(null);setRetry(null);setMenu(null);}}>
       {[...choices].sort((a,b)=>b[1].localeCompare(a[1])).map(([id,date])=><option value={id} key={id}>{utc(date)}{id===plan.occurrenceId?' · Current':''}</option>)}
     </select></label>}
-    {!start&&<p className="attendance-card">Set the event schedule under Players to record attendance.</p>}
+    {!start&&<div className="attendance-empty"><h2>Attendance not started</h2><small>Set the event start time under Players. Attendance records are independent for every event, alliance and legion.</small></div>}
     {start&&!open&&<div className="attendance-card">
       <strong>Attendance is locked</strong>
       <p>Attendance opens one hour after the event starts.</p>
@@ -353,7 +353,7 @@ function AttendanceCorrection({target,eventLabel,onCancel,onSave}) {
       </dl>
       <label>Corrected value<select value={result} onChange={event=>setResult(event.target.value)}>{options.map(([id,text])=><option key={id} value={id}>{text}</option>)}</select></label>
       <label>Reason for correction<textarea required minLength={8} maxLength={500} value={reason} placeholder="Why is the recorded value wrong?" onChange={event=>setReason(event.target.value)}/></label>
-      <p className="attendance-secondary">{label(current)} → {label(result)}. Only this player and this event change. The original value is kept, and your organiser name, the time and the reason are logged. Attendance rates that include this event are recalculated.</p>
+      <p className="attendance-secondary">{label(current)} → {label(result)} · the original value, your name and the reason are kept in the audit trail.</p>
       {error&&<p role="alert">{error}</p>}
       <div><button type="button" onClick={onCancel}>Cancel</button><button className="attendance-primary" type="submit" disabled={!valid||busy}>{busy?'Saving…':'Save correction'}</button></div>
     </form>
