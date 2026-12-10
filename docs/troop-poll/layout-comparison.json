@@ -1,0 +1,618 @@
+[
+ {
+  "width": 320,
+  "label": "overflow",
+  "reference": 0,
+  "implementation": 0,
+  "ok": true
+ },
+ {
+  "width": 320,
+  "label": "title font",
+  "reference": 25,
+  "implementation": 25,
+  "ok": true
+ },
+ {
+  "width": 320,
+  "label": "section font",
+  "reference": 19,
+  "implementation": 19,
+  "ok": true
+ },
+ {
+  "width": 320,
+  "label": "row height",
+  "reference": 58,
+  "implementation": 58,
+  "ok": true
+ },
+ {
+  "width": 320,
+  "label": "search height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 320,
+  "label": "tier select height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 320,
+  "label": "gold button height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 320,
+  "label": "type button height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 320,
+  "label": "panel radius",
+  "reference": 12,
+  "implementation": 12,
+  "ok": true
+ },
+ {
+  "width": 320,
+  "label": "gold colour",
+  "reference": "rgb(217, 180, 119)",
+  "implementation": "rgb(217, 180, 119)",
+  "ok": true
+ },
+ {
+  "width": 320,
+  "label": "panel colour",
+  "reference": "rgb(25, 43, 61)",
+  "implementation": "rgb(25, 43, 61)",
+  "ok": true
+ },
+ {
+  "width": 375,
+  "label": "overflow",
+  "reference": 0,
+  "implementation": 0,
+  "ok": true
+ },
+ {
+  "width": 375,
+  "label": "title font",
+  "reference": 25,
+  "implementation": 25,
+  "ok": true
+ },
+ {
+  "width": 375,
+  "label": "section font",
+  "reference": 19,
+  "implementation": 19,
+  "ok": true
+ },
+ {
+  "width": 375,
+  "label": "row height",
+  "reference": 58,
+  "implementation": 58,
+  "ok": true
+ },
+ {
+  "width": 375,
+  "label": "search height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 375,
+  "label": "tier select height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 375,
+  "label": "gold button height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 375,
+  "label": "type button height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 375,
+  "label": "panel radius",
+  "reference": 12,
+  "implementation": 12,
+  "ok": true
+ },
+ {
+  "width": 375,
+  "label": "gold colour",
+  "reference": "rgb(217, 180, 119)",
+  "implementation": "rgb(217, 180, 119)",
+  "ok": true
+ },
+ {
+  "width": 375,
+  "label": "panel colour",
+  "reference": "rgb(25, 43, 61)",
+  "implementation": "rgb(25, 43, 61)",
+  "ok": true
+ },
+ {
+  "width": 390,
+  "label": "overflow",
+  "reference": 0,
+  "implementation": 0,
+  "ok": true
+ },
+ {
+  "width": 390,
+  "label": "title font",
+  "reference": 28,
+  "implementation": 28,
+  "ok": true
+ },
+ {
+  "width": 390,
+  "label": "section font",
+  "reference": 19,
+  "implementation": 19,
+  "ok": true
+ },
+ {
+  "width": 390,
+  "label": "row height",
+  "reference": 58,
+  "implementation": 58,
+  "ok": true
+ },
+ {
+  "width": 390,
+  "label": "search height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 390,
+  "label": "tier select height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 390,
+  "label": "gold button height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 390,
+  "label": "type button height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 390,
+  "label": "panel radius",
+  "reference": 12,
+  "implementation": 12,
+  "ok": true
+ },
+ {
+  "width": 390,
+  "label": "gold colour",
+  "reference": "rgb(217, 180, 119)",
+  "implementation": "rgb(217, 180, 119)",
+  "ok": true
+ },
+ {
+  "width": 390,
+  "label": "panel colour",
+  "reference": "rgb(25, 43, 61)",
+  "implementation": "rgb(25, 43, 61)",
+  "ok": true
+ },
+ {
+  "width": 430,
+  "label": "overflow",
+  "reference": 0,
+  "implementation": 0,
+  "ok": true
+ },
+ {
+  "width": 430,
+  "label": "title font",
+  "reference": 28,
+  "implementation": 28,
+  "ok": true
+ },
+ {
+  "width": 430,
+  "label": "section font",
+  "reference": 19,
+  "implementation": 19,
+  "ok": true
+ },
+ {
+  "width": 430,
+  "label": "row height",
+  "reference": 58,
+  "implementation": 58,
+  "ok": true
+ },
+ {
+  "width": 430,
+  "label": "search height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 430,
+  "label": "tier select height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 430,
+  "label": "gold button height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 430,
+  "label": "type button height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 430,
+  "label": "panel radius",
+  "reference": 12,
+  "implementation": 12,
+  "ok": true
+ },
+ {
+  "width": 430,
+  "label": "gold colour",
+  "reference": "rgb(217, 180, 119)",
+  "implementation": "rgb(217, 180, 119)",
+  "ok": true
+ },
+ {
+  "width": 430,
+  "label": "panel colour",
+  "reference": "rgb(25, 43, 61)",
+  "implementation": "rgb(25, 43, 61)",
+  "ok": true
+ },
+ {
+  "width": 540,
+  "label": "overflow",
+  "reference": 0,
+  "implementation": 0,
+  "ok": true
+ },
+ {
+  "width": 540,
+  "label": "title font",
+  "reference": 28,
+  "implementation": 28,
+  "ok": true
+ },
+ {
+  "width": 540,
+  "label": "section font",
+  "reference": 19,
+  "implementation": 19,
+  "ok": true
+ },
+ {
+  "width": 540,
+  "label": "row height",
+  "reference": 58,
+  "implementation": 58,
+  "ok": true
+ },
+ {
+  "width": 540,
+  "label": "search height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 540,
+  "label": "tier select height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 540,
+  "label": "gold button height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 540,
+  "label": "type button height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 540,
+  "label": "panel radius",
+  "reference": 12,
+  "implementation": 12,
+  "ok": true
+ },
+ {
+  "width": 540,
+  "label": "gold colour",
+  "reference": "rgb(217, 180, 119)",
+  "implementation": "rgb(217, 180, 119)",
+  "ok": true
+ },
+ {
+  "width": 540,
+  "label": "panel colour",
+  "reference": "rgb(25, 43, 61)",
+  "implementation": "rgb(25, 43, 61)",
+  "ok": true
+ },
+ {
+  "width": 768,
+  "label": "overflow",
+  "reference": 0,
+  "implementation": 0,
+  "ok": true
+ },
+ {
+  "width": 768,
+  "label": "title font",
+  "reference": 28,
+  "implementation": 28,
+  "ok": true
+ },
+ {
+  "width": 768,
+  "label": "section font",
+  "reference": 19,
+  "implementation": 19,
+  "ok": true
+ },
+ {
+  "width": 768,
+  "label": "row height",
+  "reference": 58,
+  "implementation": 58,
+  "ok": true
+ },
+ {
+  "width": 768,
+  "label": "search height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 768,
+  "label": "tier select height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 768,
+  "label": "gold button height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 768,
+  "label": "type button height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 768,
+  "label": "panel radius",
+  "reference": 12,
+  "implementation": 12,
+  "ok": true
+ },
+ {
+  "width": 768,
+  "label": "gold colour",
+  "reference": "rgb(217, 180, 119)",
+  "implementation": "rgb(217, 180, 119)",
+  "ok": true
+ },
+ {
+  "width": 768,
+  "label": "panel colour",
+  "reference": "rgb(25, 43, 61)",
+  "implementation": "rgb(25, 43, 61)",
+  "ok": true
+ },
+ {
+  "width": 1194,
+  "label": "overflow",
+  "reference": 0,
+  "implementation": 0,
+  "ok": true
+ },
+ {
+  "width": 1194,
+  "label": "title font",
+  "reference": 28,
+  "implementation": 28,
+  "ok": true
+ },
+ {
+  "width": 1194,
+  "label": "section font",
+  "reference": 19,
+  "implementation": 19,
+  "ok": true
+ },
+ {
+  "width": 1194,
+  "label": "row height",
+  "reference": 58,
+  "implementation": 58,
+  "ok": true
+ },
+ {
+  "width": 1194,
+  "label": "search height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 1194,
+  "label": "tier select height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 1194,
+  "label": "gold button height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 1194,
+  "label": "type button height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 1194,
+  "label": "panel radius",
+  "reference": 12,
+  "implementation": 12,
+  "ok": true
+ },
+ {
+  "width": 1194,
+  "label": "gold colour",
+  "reference": "rgb(217, 180, 119)",
+  "implementation": "rgb(217, 180, 119)",
+  "ok": true
+ },
+ {
+  "width": 1194,
+  "label": "panel colour",
+  "reference": "rgb(25, 43, 61)",
+  "implementation": "rgb(25, 43, 61)",
+  "ok": true
+ },
+ {
+  "width": 1440,
+  "label": "overflow",
+  "reference": 0,
+  "implementation": 0,
+  "ok": true
+ },
+ {
+  "width": 1440,
+  "label": "title font",
+  "reference": 28,
+  "implementation": 28,
+  "ok": true
+ },
+ {
+  "width": 1440,
+  "label": "section font",
+  "reference": 19,
+  "implementation": 19,
+  "ok": true
+ },
+ {
+  "width": 1440,
+  "label": "row height",
+  "reference": 58,
+  "implementation": 58,
+  "ok": true
+ },
+ {
+  "width": 1440,
+  "label": "search height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 1440,
+  "label": "tier select height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 1440,
+  "label": "gold button height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 1440,
+  "label": "type button height",
+  "reference": 44,
+  "implementation": 44,
+  "ok": true
+ },
+ {
+  "width": 1440,
+  "label": "panel radius",
+  "reference": 12,
+  "implementation": 12,
+  "ok": true
+ },
+ {
+  "width": 1440,
+  "label": "gold colour",
+  "reference": "rgb(217, 180, 119)",
+  "implementation": "rgb(217, 180, 119)",
+  "ok": true
+ },
+ {
+  "width": 1440,
+  "label": "panel colour",
+  "reference": "rgb(25, 43, 61)",
+  "implementation": "rgb(25, 43, 61)",
+  "ok": true
+ }
+]

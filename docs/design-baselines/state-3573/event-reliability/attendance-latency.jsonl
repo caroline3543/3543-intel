@@ -1,0 +1,12 @@
+{"version":"before","kind":"foundry","result":"no-show","hold":800,"samples":[12,10,11,10,11],"median":11}
+{"version":"before","kind":"foundry","result":"excused","hold":800,"samples":[829,828,829,827,829],"median":829}
+{"version":"before","kind":"foundry","result":"attended","hold":800,"samples":[845,814,823,828,827],"median":827}
+{"version":"before","kind":"canyon","result":"no-show","hold":800,"samples":[8,11,12,9,12],"median":11}
+{"version":"before","kind":"canyon","result":"excused","hold":800,"samples":[815,829,827,829,815],"median":827}
+{"version":"before","kind":"canyon","result":"attended","hold":800,"samples":[830,828,830,829,829],"median":829}
+{"version":"after","kind":"foundry","result":"no-show","hold":800,"samples":[12,13,12,13,12],"median":12}
+{"version":"after","kind":"foundry","result":"excused","hold":800,"samples":[12,13,12,13,13],"median":13}
+{"version":"after","kind":"foundry","result":"attended","hold":800,"samples":[13,13,13,11,12],"median":13}
+{"version":"after","kind":"canyon","result":"no-show","hold":800,"samples":[13,14,9,11,12],"median":12}
+{"version":"after","kind":"canyon","result":"excused","hold":800,"samples":[12,12,13,13,13],"median":13}
+{"version":"after","kind":"canyon","result":"attended","hold":800,"samples":[5,12,12,13,13],"median":12}

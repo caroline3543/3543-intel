@@ -1,0 +1,34 @@
+name: 3573 edge compatibility
+on:
+  push:
+    branches: [fix/3573-independent-api-refresh, work/3573-backend-phase-3]
+permissions:
+  contents: read
+jobs:
+  edge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Resolve workspace edge dependencies without production credentials
+        run: deno cache supabase/functions/caroline3573-workspace/index.ts
+      - name: Smoke test edge HTTP authentication without a database
+        run: |
+          deno run --allow-net=0.0.0.0:8000 --allow-env supabase/functions/caroline3573-workspace/index.ts > /tmp/edge.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/edge.log' EXIT
+          for i in $(seq 1 30); do
+            if curl -s -o /tmp/edge-response -w '%{http_code}' http://127.0.0.1:8000 | grep -qx 405; then break; fi
+            sleep 1
+          done
+          test "$(curl -s -o /tmp/edge-response -w '%{http_code}' http://127.0.0.1:8000)" = 405
+          test "$(curl -s -o /tmp/edge-response -w '%{http_code}' -X POST -d '{}' http://127.0.0.1:8000)" = 401
+      - name: Exercise organiser commands against the Edge handler with a synthetic database
+        run: deno test --no-check --allow-env=CAROLINE3573_SITE_KEY_HASH,SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY --import-map=tests/3573-edge-organiser-imports.json tests/3573-edge-organiser-runtime.mjs
+      - name: Inventory Vercel API entry points
+        run: |
+          find roster-site/api -type f | sort
+          echo "API files:"
+          find roster-site/api -type f | wc -l

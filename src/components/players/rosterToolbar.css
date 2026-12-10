@@ -1,0 +1,26 @@
+/* Members toolbar: sort dropdown, direction button and the troop poll entry share one row when there is room. */
+.roster-toolbar-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:8px}
+.roster-sort-group {display:flex;align-items:center;gap:8px;flex:1 1 200px;min-width:0}
+.roster-sort-control {
+  position:relative;display:flex;align-items:center;flex:1;min-width:0;height:44px;box-sizing:border-box;
+  border:1px solid #2d4054;border-radius:10px;background:#0f1e30;color:#e9eef3;
+}
+.roster-sort-control:focus-within {outline:2px solid #F5A623;outline-offset:2px}
+.roster-toolbar-label {flex:none;padding-left:12px;font-size:12px;color:#a5bdcf}
+.roster-sort-select {
+  flex:1;min-width:0;height:100%;box-sizing:border-box;padding:0 36px 0 10px;border:0;border-radius:10px;background:transparent;
+  color:inherit;font:inherit;font-size:14px;cursor:pointer;-webkit-appearance:none;appearance:none;text-overflow:ellipsis;
+}
+.roster-sort-select:focus-visible {outline:none}
+.roster-sort-select option {background:#0f1e30;color:#e9eef3}
+.roster-sort-chevron {position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:#a5bdcf}
+.roster-sort-direction {
+  flex:none;width:44px;height:44px;display:grid;place-items:center;padding:0;box-sizing:border-box;
+  border:1px solid #2d4054;border-radius:10px;background:#0f1e30;color:#e9eef3;cursor:pointer;
+}
+.roster-sort-direction:focus-visible,.roster-troop-poll-button:focus-visible {outline:2px solid #F5A623;outline-offset:2px}
+/* Permanent entry point to the troop poll workspace (restrained secondary action). */
+.roster-troop-poll-button {
+  flex:none;display:inline-flex;align-items:center;gap:8px;height:44px;box-sizing:border-box;padding:0 14px;
+  border:1px solid #2d4054;border-radius:10px;background:#152236;color:#e9eef3;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;
+}

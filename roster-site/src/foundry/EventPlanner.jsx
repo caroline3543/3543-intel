@@ -1,0 +1,86 @@
+import {useMemo,useState} from 'react';
+import {currentAllianceTag} from '../../../src/services/formerAllianceNames.js';
+import {createPlannerUndo} from '../planner/plannerUndo.js';
+import {FoundryTab} from './FoundryTab.jsx';
+import {eventAssignments,plannerKey,plannerSlot,prepareEventRoles,sameRegistrationRoles} from '../../../src/services/eventPlanner.js';
+import {resetEventAction,startEventAction} from '../../../src/services/eventLifecycle.js';
+import {cycleOptions,cycleLabel,defaultCycleKey,resolveSlotInCycle} from '../../../src/services/plannerContext.js';
+import {PlannerContextBar} from './PlannerContextBar.jsx';
+import {PlannerAttendance} from './PlannerAttendance.jsx';
+import {EVENT_NAMES,plannerAlliances} from '../../../src/services/eventPlanner.js';
+import './plannerContext.css';
+
+export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,onAttendanceUpdate,attendanceTarget,renderOrganisers,...props}) {
+  const storageKey='caroline3573_'+kind+'_alliance';
+  const [alliance,setAlliance]=useState(()=>currentAllianceTag(attendanceTarget?.alliance||localStorage.getItem(storageKey)||'ARC'));
+  const [attendanceView,setAttendanceView]=useState(Boolean(attendanceTarget)&&(!attendanceTarget.view||attendanceTarget.view==='attendance'));
+  const [legion,setLegion]=useState(attendanceTarget?.legion||1);
+  const plan=plannerSlot(storage,kind,alliance,legion);
+  const otherLegion=legion===1?2:1;
+  const otherPlan=plannerSlot(storage,kind,alliance,otherLegion);
+  const assignments=useMemo(()=>eventAssignments(storage,kind),[storage,kind]);
+  const workspace=useMemo(()=>({foundry:storage,players}),[storage,players]);
+  const options=useMemo(()=>cycleOptions(workspace,kind).map(o=>({...o,label:cycleLabel(o)})),[workspace,kind]);
+  const [pickedCycle,setPickedCycle]=useState(null);
+  const ownCycle=useMemo(()=>defaultCycleKey(workspace,kind,alliance,legion),[workspace,kind,alliance,legion]);
+  const cycle=pickedCycle&&options.some(o=>o.key===pickedCycle)?pickedCycle:ownCycle;
+  const resolved=useMemo(()=>resolveSlotInCycle(workspace,{kind,alliance,legion,cycle}),[workspace,kind,alliance,legion,cycle]);
+  const selectSlot=(tag,number)=>{setAlliance(tag);setLegion(number);localStorage.setItem(storageKey,tag);};
+  const context={kind,alliance,legion,expectedOccurrenceId:plan.occurrenceId};
+  const update=fields=>onUpdate({kind,alliance,legion,expectedOccurrenceId:plan.occurrenceId,...fields});
+  const validateRegistration=(changes,original)=>{
+    if(!sameRegistrationRoles(plan.registrations,original))return 'The roster changed while this draft was open. Cancel and start a fresh draft.';
+    return changes.length?prepareEventRoles(storage,{...context,protectStartedRoster:true},changes).error:undefined;
+  };
+  async function saveRegistration({changes,powers,original},verifyOnly){
+    if(!verifyOnly){
+      const error=validateRegistration(changes,original);
+      if(error)return {error};
+    }
+    const action={...context,protectStartedRoster:true,expectedRegistrations:original,powers,
+      ...(changes.length?{roleChanges:changes}:{})};
+    const after=!verifyOnly&&changes.length?prepareEventRoles(storage,context,changes).slots?.at(-1)?.plan:undefined;
+    if(onScreenshotUpdate){const result=await onScreenshotUpdate(action,{verifyOnly,purpose:'registration'});return result?.error?result:{...result,after};}
+    if(!verifyOnly)onUpdate(action);
+    return {after};
+  }
+  const storedAlliances=Object.keys(storage?.eventPlans||{}).flatMap(key=>{
+    try{const [event,tag]=JSON.parse(key);return event===kind&&typeof tag==='string'?[tag]:[];}catch{return [];}
+  });
+  if(resolved&&!resolved.current)return <section className="pc-historical-view" style={{padding:'10px 16px 110px',background:'#0c1625',color:'#eef5fc'}}>
+    <PlannerContextBar title={EVENT_NAMES[kind]} kind={kind} status={resolved.label} historical cycles={options} cycleValue={cycle} onCycle={setPickedCycle} onNewEvent={()=>setPickedCycle(null)}
+      alliances={plannerAlliances([...storedAlliances,alliance])} alliance={alliance} onAlliance={tag=>selectSlot(tag,1)} legion={legion} onLegion={n=>selectSlot(alliance,n)}
+      presence={null} views={[['attendance','Attendance']]} view="attendance" onView={()=>{}}
+      menu={[{id:'back',label:'Back to current planner',onSelect:()=>setPickedCycle(null)},{id:'reset',label:'Reset current draft',danger:true,disabled:true,note:'Not available for historical events',onSelect:()=>{}},{id:'archive',label:'Archive completed event',disabled:true,note:'Not available for historical events',onSelect:()=>{}}]}/>
+    {resolved.retained?<PlannerAttendance key={resolved.occurrenceId} historicalView kind={kind} alliance={alliance} legion={legion} plan={resolved.plan} players={players} operations={storage?.attendanceOperations} onAttendance={action=>onAttendanceUpdate({...action,kind,alliance,legion})} onOpenPlayerProfile={props.onOpenPlayerProfile}/>
+      :<p role="note" className="pc-empty">Planning data for this event was not retained. Its attendance record stays in Reliability.</p>}
+  </section>;
+  return <FoundryTab key={plan.occurrenceId} cycles={options} cycleValue={cycle} onCycle={setPickedCycle} {...props} storedAlliances={storedAlliances} organisers={renderOrganisers?.(alliance,legion)} attendanceView={attendanceView} initialView={attendanceTarget?.view} onAttendanceView={setAttendanceView} kind={kind} chosen={alliance} legion={legion} players={players}
+    changeSelection={(tag,number)=>{setAlliance(tag);setLegion(number);localStorage.setItem(storageKey,tag);}}
+    otherLegion={otherLegion} otherPlan={otherPlan}
+    screenshotStorage={storage}
+    onSaveScreenshotPowers={onScreenshotUpdate || ((action, {verifyOnly=false}={}) => {
+      if(verifyOnly){
+        const slot=plannerSlot(storage,action.kind,action.alliance,action.legion);
+        const matches=slot.occurrenceId===action.expectedOccurrenceId&&(action.powers??[]).every(row=>slot.powerByPlayer?.[row.id]===row.value)&&(action.roleChanges??[]).every(row=>(slot.registrations[row.id]||'')===row.role&&(!row.moveFrom||!plannerSlot(storage,action.kind,row.moveFrom.alliance,row.moveFrom.legion).registrations[row.id]));
+        return matches?{message:'Preview save verified.'}:{error:'Preview save not confirmed.',pending:true};
+      }
+      onUpdate(action);
+      return { message: 'Changes applied to this preview session.' };
+    })}
+    eventRegistrations={assignments} onValidateRegistration={validateRegistration} onSaveRegistration={saveRegistration}
+    onChangeRoles={(roleChanges,powers=[])=>{
+      const {error,slots}=roleChanges.length?prepareEventRoles(storage,context,roleChanges):{};
+      if(error)return {error};
+      update({...(roleChanges.length?{roleChanges}:{}),powers});
+      const undo=!powers.length&&slots?.length===1?createPlannerUndo(plan,slots[0].plan):null;
+      return {undo,after:slots?.at(-1)?.plan};
+    }}
+    onUndo={undo=>update({undo,expectedOccurrenceId:undo.expected.occurrenceId})}
+    sharedFoundry={plan} onSaveFoundry={(next,powers)=>update({plan:next,powers})}
+    onSaveTroopPower={(id,value)=>update({powers:[{id,value}]})}
+    onAttendance={action=>onAttendanceUpdate({...action,kind,alliance,legion})}
+    onResetPlanner={scope=>onUpdate(resetEventAction(storage,{kind,alliance,legions:scope==='both'?[1,2]:[Number(scope)]}))}
+    onLifecycle={action=>onUpdate(action)}
+    onNewEvent={()=>onUpdate(startEventAction(storage,{kind,alliance,legion}))}/>;
+}

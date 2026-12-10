@@ -1,0 +1,64 @@
+.plan-organisers {
+  background:var(--caroline-panel,#121a28);color:var(--caroline-text);border-radius:16px;
+  max-inline-size:35rem;margin-block:8px 14px;padding:8px 14px 12px;min-width:0;
+  --plan-divider:var(--caroline-line,#2d394a);
+}
+.plan-organisers :where(button,summary):focus-visible,.plan-management-dialog button:focus-visible {
+  outline:2px solid var(--caroline-accent);outline-offset:2px;border-radius:6px;
+}
+.plan-organisers :where(button,summary) {font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+.plan-organisers button {background:transparent;border:0;cursor:pointer}
+.plan-organisers .ws-icon,.plan-management-dialog .ws-icon {width:19px;height:19px;flex:none;color:var(--caroline-muted)}
+.tal-plan-organisers {padding-inline:16px}
+.plan-organisers-header {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.plan-organisers-header h2 {font-size:18px;font-weight:650;margin:0;min-width:0}
+.plan-organisers-header h2 button {display:flex;align-items:center;gap:7px;text-align:left;padding:0;min-height:44px}
+.plan-organisers-header h2 .ws-icon {width:14px;height:14px}
+button.plan-organisers-manage {font-size:14px;font-weight:600;color:var(--caroline-accent);min-width:56px;min-height:44px;padding:0 4px}
+.plan-organisers-context,.plan-organisers-summary,.plan-organisers-support {margin:0;color:var(--caroline-muted);font-size:13px;overflow-wrap:anywhere}
+.plan-organisers-summary {display:grid;gap:3px;margin-top:6px}
+.plan-organisers-summary span {font-size:14px;color:var(--caroline-text)}
+.plan-organisers-summary time {display:inline;margin-inline-start:.45em}
+.plan-organisers-summary small {font-size:12px;line-height:1.4}
+.plan-organisers-body {padding-block-start:4px}
+.plan-organisers-body:not([hidden]) {animation:plan-appear 140ms ease-out}
+@keyframes plan-appear {from{opacity:.65}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.plan-organisers-body:not([hidden]){animation:none}}
+.plan-organisers-identity {display:flex;align-items:center;gap:11px;width:100%;min-height:54px;padding:11px 0;text-align:left}
+.plan-organisers-identity > .ws-icon {margin-inline-start:auto;width:16px}
+.plan-organisers-avatar {display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--caroline-control)}
+.plan-organisers-text {display:grid;min-width:0;gap:4px;overflow-wrap:anywhere}
+.plan-organisers-text strong {font-size:16px;font-weight:650;line-height:1.25}
+.plan-organisers small,.plan-organisers time {color:var(--caroline-muted);font-size:13px}
+.plan-organisers-edit {align-items:flex-start;border-top:1px solid var(--plan-divider);padding-block:13px}
+.plan-organisers-edit:has(>small) {align-items:center}
+.plan-organisers-support {padding-bottom:10px}
+.plan-disclosure {border-top:1px solid var(--plan-divider)}
+.plan-organisers summary {list-style:none;cursor:pointer}
+.plan-organisers summary::-webkit-details-marker {display:none}
+.plan-disclosure summary {display:flex;align-items:center;gap:10px;min-height:48px;font-size:15px}
+.plan-disclosure summary .ws-icon:last-child {width:16px;margin-inline-start:auto;transition:transform 140ms ease}
+.plan-disclosure[open] > summary .ws-icon:last-child {transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){.plan-disclosure summary .ws-icon:last-child{transition:none}}
+.plan-disclosure-content {padding:0 0 10px 29px;font-size:13px;overflow-wrap:anywhere}
+.plan-disclosure-content p,.plan-organisers-timeline {margin:5px 0}
+.plan-organisers-timeline {list-style:none;padding:0}
+.plan-organisers-timeline li {padding:8px 0;border-top:1px solid var(--plan-divider)}
+.plan-organisers :is(.plan-organisers-timeline,.plan-organisers-creation) :is(time,small) {display:block;margin-top:2px}
+.plan-organisers-creation {margin:0 0 9px}
+.plan-organisers-creation dt {color:var(--caroline-muted)}
+.plan-organisers-creation dd {margin:2px 0 0}
+.plan-organisers-info {font-size:12px;color:var(--caroline-muted)}
+.plan-organisers-info summary {display:flex;align-items:center;gap:8px;min-height:44px}
+.plan-organisers-info .ws-icon {width:15px;height:15px}
+.plan-organisers-info p {margin:0 0 5px 23px;line-height:1.5}
+.plan-organisers :where(button,summary):active {opacity:.78}
+.plan-organisers .caroline-button {background:var(--caroline-control);padding-inline:10px}
+.plan-management-dialog p {font-size:14px;overflow-wrap:anywhere}
+.plan-management-results {list-style:none;padding:0;margin:12px 0}
+.plan-management-results li {display:grid;gap:6px;padding:8px 0;border-top:1px solid #34465a}
+.plan-management-identity {display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+.plan-management-identity small {display:block;color:var(--caroline-muted)}
+.plan-management-actions {display:flex;gap:8px;flex-wrap:wrap}
+.plan-management-actions .caroline-button {padding-inline:10px}
+.plan-management-dialog .profile-close {display:grid;place-items:center}

@@ -58,6 +58,13 @@ export async function importFromXlsxFile(file) {
       marksmanCampLevel: row.marksmanCampLevel || null,
       troops: parseJsonCell(row.troops, { infantry:null, lancer:null, marksman:null }),
       joinerHeroes: parseJsonCell(row.joinerHeroes, []),
+      marchCapacity: row.marchCapacity ?? null,
+      leaderProfile: parseJsonCell(row.leaderProfile, null),
+      talTroopInventory: parseJsonCell(row.talTroopInventory, null),
+      talTroopInventoryRecordedAt: row.talTroopInventoryRecordedAt || null,
+      leadershipRank: row.leadershipRank ?? null,
+      talTroopPower: row.talTroopPower ?? null,
+      importedSheet: parseJsonCell(row.importedSheet, null),
       roles: parseJsonCell(row.roles, []),
       teamAssignment: row.teamAssignment || null,
       notes: row.notes || '',
@@ -74,6 +81,18 @@ export async function importFromXlsxFile(file) {
       createdAt: row.createdAt || new Date().toISOString(),
       updatedAt: row.updatedAt || new Date().toISOString(),
       snapshots: parseJsonCell(row.snapshots, []),
+      tal: parseJsonCell(row.tal, null),
+      kind: row.kind || undefined,
+      title: row.title || undefined,
+      sourceTeamId: row.sourceTeamId || undefined,
+      sourceLabel: row.sourceLabel || undefined,
+      participants: parseJsonCell(row.participants, undefined),
+      battleTeams: parseJsonCell(row.battleTeams, undefined),
+      rallyTeamDraft: parseJsonCell(row.rallyTeamDraft, undefined),
+      rallyMatchOverrides: parseJsonCell(row.rallyMatchOverrides, undefined),
+      rallyTeamPreferences: parseJsonCell(row.rallyTeamPreferences, undefined),
+      officer: row.officer || '',
+      opponent: row.opponent || '',
     })).filter(e => e.id);
 
     const svsPlans = sheet('Plans Data').map(row => ({
@@ -91,8 +110,11 @@ export async function importFromXlsxFile(file) {
       updatedAt: row.updatedAt || new Date().toISOString(),
     })).filter(r => r.id && !r.builtin); // never import the built-in Rally Lead row as a custom role
 
-    const stateId = sheet('Workspace Data')[0]?.stateId;
-    return { players, events, svsPlans, customRoles, ...(stateId ? {settings:{stateId:String(stateId)}} : {}) };
+    const workspaceRow = sheet('Workspace Data')[0] || {};
+    const stateId = workspaceRow.stateId;
+    const talTeamPreferences=parseJsonCell(workspaceRow.talTeamPreferences,null);
+    return { players, events, svsPlans, customRoles, ...(stateId ? {settings:{stateId:String(stateId)}} : {}),
+      ...(talTeamPreferences && typeof talTeamPreferences==='object' && !Array.isArray(talTeamPreferences) ? {talTeamPreferences} : {}) };
   } catch (err) {
     throw new Error('Could not read this spreadsheet — make sure it was exported from this app.');
   }

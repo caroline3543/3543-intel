@@ -28,7 +28,7 @@ export function interpretHeroGear(item={},heroTroop){
  const quality=red?'Red':label(item.quality_label) || label(item.quality) || {1:'Common',2:'Uncommon',3:'Rare',4:'Epic',5:'Mythic'}[match?.[3] ?? item.quality];
  const slotKey={Goggles:'goggles',Helmet:'goggles',Gloves:'gloves',Belt:'belt',Armor:'belt',Boots:'boots'}[slot];
  const path=slotKey && ['Infantry','Lancer','Marksman'].includes(troop)?`/images/hero-gear/${slotKey}-${troop.toLowerCase()}.png`:null;
- return {...item,name:label(item.name) || slot || 'Unidentified equipment',icon:normalizeAvatarUrl(item.icon) || image(path),troop,quality,red,
+ return {...item,slotLabel:slot || null,name:label(item.name) || slot || 'Unidentified equipment',icon:normalizeAvatarUrl(item.icon) || image(path),troop,quality,red,
  enhancement:enhancement==null?null:enhancement>=101?enhancement-100:enhancement,mastery:item.refine_level ?? item.rlv};
 }
 export function interpretedStars(hero){
