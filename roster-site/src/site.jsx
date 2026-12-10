@@ -31,7 +31,7 @@ import {renameFormerAlliances} from '../../src/services/formerAllianceNames.js';
 import {applyTroopChanges,troopsVerified} from '../../src/services/troopPoll.js';
 import {fetchMightpulsePlayer} from '../../src/services/mightpulseService.js';
 import {WorkspaceOptions} from './components/WorkspaceOptions.jsx';
-import {describeWorkspace,relativeTime} from './components/workspaceState.js';
+import {describeWorkspace,relativeTime,syncIndicator} from './components/workspaceState.js';
 import {publicFailure,systemMessage} from '../shared/systemMessages.js';
 import {usePlayerSpreadsheet} from './usePlayerSpreadsheet.js';
 import {plannedMemberIds} from '../../src/services/talRosterService.js';
@@ -412,8 +412,9 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const sheet=usePlayerSpreadsheet(workspaceOpen,sync,retry);
   const {dirty}=sync;
   const syncStatus=describeWorkspace(sync,{},false,sheet.fallback,dirty);
-  const syncLabel=({healthy:'Synced',updating:'Updating',pending:'Waiting to sync',fallback:'Spreadsheet data'})[syncStatus.kind]||'Check sync';
-  const syncColor=syncStatus.kind==='healthy'?'#9DDDC6':syncStatus.kind==='updating'?C.icy:C.gold;
+  const indicator=syncIndicator(sync,sheet.fallback);
+  const syncLabel=indicator?indicator.label:({healthy:'Synced',updating:'Updating',pending:'Waiting to sync',fallback:'Spreadsheet data'})[syncStatus.kind]||'Check sync';
+  const syncColor=indicator?indicator.color:syncStatus.kind==='healthy'?'#9DDDC6':syncStatus.kind==='updating'?C.icy:C.gold;
   const syncAge=relativeTime(sync.updatedAt);
   const latest=useRef(data);latest.current=data;
   const pendingTalSync=useRef({active:false,sawDirty:false});
@@ -574,7 +575,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
         <div style={{minWidth:0}}><h1 style={{margin:0,fontSize:19,letterSpacing:'-.025em',fontWeight:750}}>3573 · Caroline</h1><p style={{margin:'3px 0 0',fontSize:12,color:C.icy}}>{tab==='members'?activePlayers.length+' active players':({tal:'TAL',changes:'Name Changes',battle:'Battle planner',canyon:'Canyon Clash',foundry:'Foundry',castle:'Castle Battle',events:'Events',intelligence:'Opponent intelligence'})[tab]||'SvS comparison'}</p></div>
         <div className="caroline-header-controls">
           <GlobalSearchButton onClick={event=>{searchOpener.current=event.currentTarget;setPlayerSearchOpen(true);}}/>
-          <button type="button" aria-label="Workspace sync status and details" onClick={openWorkspace} style={{background:'transparent',border:0,color:syncColor,minHeight:44,padding:'5px 2px',fontSize:12,display:'flex',alignItems:'center',gap:5}}>
+          <button type="button" aria-label={"Workspace sync status and details: "+syncLabel} title={indicator?.title} data-sync-state={indicator?.kind} onClick={openWorkspace} style={{background:'transparent',border:0,color:syncColor,minHeight:44,padding:'5px 2px',fontSize:12,display:'flex',alignItems:'center',gap:5}}>
             <span aria-hidden="true" style={{width:7,height:7,borderRadius:'50%',background:syncColor}}/>
             <span style={{display:'grid',textAlign:'left',gap:2}}><span>{syncLabel}</span>{syncAge&&<span className="caroline-header-sync-age" style={{fontSize:10,color:C.icy,whiteSpace:'nowrap'}}>{syncAge}</span>}</span>
           </button>

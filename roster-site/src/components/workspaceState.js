@@ -56,3 +56,27 @@ export function workspaceServices({sync,sheet,refreshing,refreshResult,lastRefre
     sheet.message||sheet.connected===false?service('Unavailable','action'):service('Not checked');
   return {player,cloud,sheet:spreadsheet};
 }
+
+// One compact, honest status for the header. `live` means the realtime channel is connected;
+// with the channel down the app still checks periodically, which is reported in Workspace.
+export function syncIndicator(sync,fallback=false){
+  const online=sync.online!==false;
+  if(!sync.joined)return null;
+  const waiting=Boolean(sync.dirty||sync.conflicts?.length);
+  const kind=!online&&(waiting||sync.issue)?'offline':
+    sync.issue&&sync.issueKind!=='offline'?'failed':
+    sync.issue?(online?'failed':'offline'):
+    waiting&&sync.syncing&&!sync.conflicts?.length?'syncing':
+    waiting?'pending':
+    sync.syncing?'syncing':
+    'live';
+  const label={live:'Live',syncing:'Syncing',offline:'Offline',pending:'Changes pending',failed:'Sync failed'}[kind];
+  const title={live:sync.realtime==='live'?'Live updates are on':'Checking for changes every few seconds',
+    syncing:'Saving or retrieving changes',offline:'Changes are kept on this device and will sync when you are back online',
+    pending:sync.conflicts?.length?'Changes need reviewing':'Changes are saved on this device and waiting to sync',
+    failed:'Shared saving failed. Changes are kept on this device and will retry'}[kind];
+  return {kind,label,title,color:{live:'#9DDDC6',syncing:'#bdd7ee',pending:'#e6bf7b',offline:'#afbed0',failed:'#f2a3a3'}[kind],fallback};
+}
+export function connectionLabel(sync){
+  return sync.realtime==='live'?'Live updates':sync.online===false?'Offline':'Periodic checks';
+}

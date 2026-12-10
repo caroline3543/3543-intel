@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {WorkspaceSync,downloadDeviceBackup} from './WorkspaceSync.jsx';
 import {PortableLeadership} from './PortableLeadership.jsx';
 import {LeadershipBackup} from './LeadershipBackup.jsx';
-import {relativeTime,workspaceServices,workspaceBackupRisk} from './workspaceState.js';
+import {relativeTime,workspaceServices,workspaceBackupRisk,connectionLabel} from './workspaceState.js';
 import './workspace.css';
 
 function Row({icon,children,onClick,disabled,expanded,href}) {
@@ -35,7 +35,7 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
     document.addEventListener('keydown',key);
     return()=>{document.body.style.overflow=overflow;document.removeEventListener('keydown',key);if(previous?.isConnected)previous.focus();};
   },[]);
-  const last=relativeTime(sync.updatedAt);
+  const last=relativeTime(sync.updatedAt),lastSynced=relativeTime(sync.checkedAt);
   const risk=workspaceBackupRisk(sync,data);
   // Retrieval and saving are different events. The device-recorded times describe what the
   // provider returned; the workspace's lastApiRefresh only says when a refresh was last
@@ -95,7 +95,7 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
         </div>
       </details>
       <details>
-        <ServiceSummary icon="cloud" title="Cross-device sync" subtitle={last?'Shared data updated '+last:'Shared workspace'} state={states.cloud}/>
+        <ServiceSummary icon="cloud" title="Cross-device sync" subtitle={lastSynced?'Last synced '+lastSynced+' · '+connectionLabel(sync):last?'Shared data updated '+last:'Shared workspace'} state={states.cloud}/>
         <div className="ws-details"><h4>{status.title}</h4><p>{status.description}</p>
           {sync.issue&&!sync.conflicts?.length&&<button className="ws-link" onClick={onRetry} disabled={sync.syncing}>Check shared changes</button>}
         </div>

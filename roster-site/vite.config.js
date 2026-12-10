@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react';
 const intelligencePreview = process.env.BUILD_INTELLIGENCE_PREVIEW === '1';
 const comparePreview = process.env.BUILD_COMPARE_PREVIEW === '1';
 const lifecyclePreview = process.env.BUILD_EVENT_LIFECYCLE_PREVIEW === '1';
+const realtimePreview = process.env.BUILD_REALTIME_PREVIEW === '1';
 const includeProfilePreview = process.env.VERCEL_ENV === 'preview' || process.env.BUILD_PROFILE_FIXTURE === '1';
 
 export default defineConfig({
@@ -14,7 +15,9 @@ export default defineConfig({
     'import.meta.env.VITE_FD_MAX_STAGE':JSON.stringify(process.env.VITE_FD_MAX_STAGE ?? (process.env.BUILD_FROSTDRAGON_PREVIEW === '1' ? '' : '2'))},
   build:{
     outDir:'dist',
-    ...(lifecyclePreview ? {
+    ...(realtimePreview ? {
+      rollupOptions:{input:resolve('realtime-preview.html')},
+    } : lifecyclePreview ? {
       rollupOptions:{input:resolve('event-lifecycle-preview.html')},
     } : comparePreview ? {
       rollupOptions:{input:{comparePreview:resolve('compare-preview.html')}},
