@@ -16,6 +16,7 @@
 //   archive  moves a started instance to history and leaves the slot with no active event.
 //   start    opens a clean instance; it can selectively copy PLANNING choices from a previous one.
 import {EVENT_LIMITS,EVENT_NAMES,TEAM_NAMES,attendanceOpen,eventAssignments,eventStart,isParticipant,plannerKey,plannerSlot} from './eventPlanner.js';
+import {ensureCycle} from './eventCycles.js';
 
 export const EVENT_LIFECYCLE = Object.freeze(['draft','planning','ready','completed','archived']);
 export const DUPLICATE_OPTIONS = Object.freeze([
@@ -53,7 +54,7 @@ export function eventLifecycle(plan, {now = Date.now(), archived = false} = {}) 
   const scheduled = planStart(plan) !== null;
   if (!scheduled && !participants) return 'draft';
   const combatants = Object.entries(plan.registrations || {}).filter(([, role]) => role === 'join').map(([id]) => id);
-  if (scheduled && combatants.length && combatants.every(id => plan.teams?.[id])) return 'ready';
+  if (scheduled && combatants.length && combatants.every(id => plan.teams?.[id]) && !count(plan.review)) return 'ready';
   return 'planning';
 }
 export const isActiveLifecycle = state => ['draft', 'planning', 'ready', 'completed'].includes(state);
@@ -63,6 +64,9 @@ export const LIFECYCLE_LABELS = Object.freeze({draft:'Draft', planning:'Planning
 function blankPlan(kind, alliance, legion, occurrenceId, fields = {}) {
   return {occurrenceId, teamCount:4, registrations:{}, registeredUnder:{}, teams:{}, assignments:{}, ...fields};
 }
+// A reset of an event that never started is a fresh draft of the SAME cycle; anything that took place is
+// history and the slot's next plan is not part of that cycle.
+const cycleFields = (prior, now) => prior?.cycleId && !planStarted(prior, now) ? {cycleId:prior.cycleId} : {};
 const validNewId = (kind, alliance, legion, occurrenceId) =>
   typeof occurrenceId === 'string' && occurrenceId.startsWith(slotKey(kind, alliance, legion) + ':') && occurrenceId.length > slotKey(kind, alliance, legion).length + 1;
 
@@ -100,7 +104,7 @@ export function resetPlanner(workspace, {kind, alliance, slots}, now) {
     const prior = plannerSlot(next.foundry, kind, alliance, slot.legion);
     // An untouched slot has nothing to clear.
     if (!planHasContent(prior) && prior.lifecycle !== 'draft') continue;
-    next = retire(next, kind, alliance, slot.legion, prior, blankPlan(kind, alliance, slot.legion, slot.occurrenceId), 'reset', now);
+    next = retire(next, kind, alliance, slot.legion, prior, blankPlan(kind, alliance, slot.legion, slot.occurrenceId, cycleFields(prior, now)), 'reset', now);
   }
   return next;
 }
@@ -149,6 +153,19 @@ export function duplicatedPlan(workspace, {kind, alliance, legion, occurrenceId,
     }
   }
   const plan = blankPlan(kind, alliance, legion, occurrenceId, {registrations, registeredUnder, lifecycle:'draft'});
+  // Copied registrations are NOT confirmed availability. Every one starts under review, and players whose
+  // circumstances may have changed carry the reason, so a leader confirms them before the planner is ready.
+  const people = new Map((workspace.players || []).map(player => [String(player.id), player]));
+  const powerField = kind === 'canyon' ? 'lastCanyonClashTroopPower' : 'lastFoundryTroopPower';
+  const review = {};
+  for (const id of Object.keys(registrations)) {
+    const player = people.get(id), reasons = ['unconfirmed'];
+    if (player?.allianceTag && player.allianceTag !== alliance) reasons.push('alliance-changed');
+    if (!(Number(player?.[powerField]) > 0)) reasons.push('no-troop-info');
+    review[id] = reasons;
+  }
+  if (Object.keys(review).length) plan.review = review;
+  plan.copiedFrom = sourceOccurrenceId;
   const teamCount = [2, 3, 4, 5, 6].includes(source.teamCount) ? source.teamCount : 4;
   if (options.teams || options.teamNames) plan.teamCount = teamCount;
   if (options.teams) {
@@ -167,22 +184,35 @@ export function duplicatedPlan(workspace, {kind, alliance, legion, occurrenceId,
   return {plan, skipped};
 }
 
-export function startEvent(workspace, {kind, alliance, legion, expectedOccurrenceId, occurrenceId, duplicate}, now) {
-  const prior = plannerSlot(workspace.foundry, kind, alliance, legion);
+export function startEvent(workspace, {kind, alliance, legion, expectedOccurrenceId, occurrenceId, duplicate, cycle}, now) {
+  const storage = workspace.foundry || {};
+  const prior = plannerSlot(storage, kind, alliance, legion);
   if (prior.occurrenceId !== expectedOccurrenceId || !validNewId(kind, alliance, legion, occurrenceId)) return workspace;
   const state = eventLifecycle(prior, {now});
-  let next = blankPlan(kind, alliance, legion, occurrenceId, {lifecycle:'draft'});
+  // Create-or-open the shared cycle first. Its natural key makes this idempotent.
+  let ensured = null;
+  if (cycle) {
+    ensured = ensureCycle(storage, {kind, date:cycle.date, ordinal:cycle.ordinal, id:cycle.id});
+    if (!ensured) return workspace;
+    const id = ensured.cycle.id;
+    // This alliance and legion already has its planner in the cycle (current, or one that took place).
+    const archived = Object.values(storage.eventArchives || {}).some(entry => !entry.discarded && entry.kind === kind &&
+      entry.alliance === alliance && entry.legion === legion && entry.plan?.cycleId === id);
+    if (prior.cycleId === id || archived) return ensured.created ? {...workspace, foundry:{...storage, eventCycles:ensured.eventCycles}} : workspace;
+  }
+  let next = blankPlan(kind, alliance, legion, occurrenceId, {lifecycle:'draft', ...(ensured ? {cycleId:ensured.cycle.id} : {})});
   if (duplicate) {
     const copy = duplicatedPlan(workspace, {kind, alliance, legion, occurrenceId, sourceOccurrenceId:duplicate.sourceOccurrenceId, include:duplicate.include});
     if (!copy) return workspace;
-    next = copy.plan;
+    next = {...copy.plan, ...(ensured ? {cycleId:ensured.cycle.id} : {})};
   }
+  const withCycle = result => ensured?.created ? {...result, foundry:{...result.foundry, eventCycles:ensured.eventCycles}} : result;
   // A slot that already has a clean draft is simply opened, so no duplicate instance is created.
-  if (state === 'draft' && !duplicate) return workspace;
-  if (state === 'none' || state === 'draft') return retire(workspace, kind, alliance, legion, prior, next, 'replaced', now);
+  if (state === 'draft' && !duplicate && !ensured) return workspace;
+  if (state === 'none' || state === 'draft') return withCycle(retire(workspace, kind, alliance, legion, prior, next, 'replaced', now));
   // A planned event that has not started must be reset or played first; a started one needs attendance open.
   if (state !== 'completed' || !attendanceOpen(eventStart(prior.date, prior.time), now)) return workspace;
-  return retire(workspace, kind, alliance, legion, prior, next, 'replaced', now);
+  return withCycle(retire(workspace, kind, alliance, legion, prior, next, 'replaced', now));
 }
 
 export function applyLifecycleAction(workspace, action, now = Date.now()) {
@@ -202,9 +232,9 @@ export function previousEvents(workspace, kind, alliance, legion) {
 
 // Action builders shared by the Events dashboard and the planner menu. Each new instance gets a unique id.
 const newOccurrenceId = (kind, alliance, legion) => slotKey(kind, alliance, legion) + ':' + globalThis.crypto.randomUUID();
-export function startEventAction(storage, {kind, alliance, legion, duplicate}) {
+export function startEventAction(storage, {kind, alliance, legion, duplicate, cycle}) {
   return {kind, alliance, legion, lifecycle:{type:'start', expectedOccurrenceId:plannerSlot(storage, kind, alliance, legion).occurrenceId,
-    occurrenceId:newOccurrenceId(kind, alliance, legion), ...(duplicate ? {duplicate} : {})}};
+    occurrenceId:newOccurrenceId(kind, alliance, legion), ...(duplicate ? {duplicate} : {}), ...(cycle ? {cycle} : {})}};
 }
 export function archiveEventAction(storage, {kind, alliance, legion}) {
   return {kind, alliance, legion, lifecycle:{type:'archive', expectedOccurrenceId:plannerSlot(storage, kind, alliance, legion).occurrenceId,

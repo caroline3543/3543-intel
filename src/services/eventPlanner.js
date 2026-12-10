@@ -136,6 +136,7 @@ export function prepareEventRoles(storage,{kind,alliance,legion,expectedOccurren
   to.registeredUnder={...destination.registeredUnder};
   to.teams={...destination.teams};
   to.assignments={...destination.assignments};
+  if(destination.review)to.review={...destination.review};
   const seen=new Set();
   for(const {id,role,expectedRole,moveFrom} of changes){
     if(seen.has(id)||!['','out','join','sub'].includes(role)||(destination.registrations[id]||'')!==expectedRole){
@@ -160,6 +161,11 @@ export function prepareEventRoles(storage,{kind,alliance,legion,expectedOccurren
         ...(prior.teamLeaders?{teamLeaders:Object.fromEntries(Object.entries(prior.teamLeaders).filter(([,leader])=>leader!==id))}:{})}});
       if(prior.powerByPlayer?.[id]!=null&&to.powerByPlayer?.[id]==null)to.powerByPlayer={...to.powerByPlayer,[id]:prior.powerByPlayer[id]};
     }else if(moveFrom)return fail('The original assignment changed. Review the rosters before moving the player.');
+    // Deliberately re-deciding a player's role is the leader's confirmation of that player.
+    if(to.review&&to.review[id]){
+      delete to.review[id];
+      if(!Object.keys(to.review).length)delete to.review;
+    }
     if(role){
       to.registrations[id]=role;
       to.registeredUnder[id]=alliance;
@@ -186,10 +192,21 @@ export function suspiciousPowerChange(previous,next){
   return Number.isFinite(previous)&&previous>0&&Number.isFinite(next)&&next>=0&&(next>=previous*10||next<=previous/10);
 }
 
-export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,powers=[],attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations},now=Date.now()) {
+export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,powers=[],attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations,confirmReview},now=Date.now()) {
   if(!Object.hasOwn(EVENT_NAMES,kind)||![1,2].includes(legion))return workspace;
   if(resetPlanner)return resetEventPlanner(workspace,{kind,alliance,slots:resetPlanner.slots},now);
   if(lifecycle)return applyLifecycleAction(workspace,{kind,alliance,legion,lifecycle},now);
+  if(confirmReview){
+    const current=plannerSlot(workspace.foundry,kind,alliance,legion);
+    if(current.occurrenceId!==expectedOccurrenceId||!current.review)return workspace;
+    const ids=confirmReview==='all'?Object.keys(current.review):Array.isArray(confirmReview)?confirmReview.filter(id=>current.review[id]):[];
+    if(!ids.length)return workspace;
+    const review={...current.review};
+    for(const id of ids)delete review[id];
+    const {review:_removed,...rest}=current;
+    const next=Object.keys(review).length?{...rest,review}:rest;
+    return {...workspace,foundry:{...workspace.foundry,eventPlans:{...workspace.foundry?.eventPlans,[plannerKey(kind,alliance,legion)]:next}}};
+  }
   if(screenshotImport){
     const current=plannerSlot(workspace.foundry,kind,alliance,legion);
     const validIds=new Set(workspace.players.filter(player=>player.membershipStatus!=='transferred_out').map(player=>String(player.id)));

@@ -6,6 +6,7 @@
 // backup, portable import or recovery would silently resurrect the old instance. This resolves every slot
 // by instance identity (occurrenceId) first, and treats an instance that the other copy has archived or
 // moved on from as superseded: its planning edits are not carried into the newer instance.
+import {planCycleKey} from './eventCycles.js';
 const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 
@@ -20,6 +21,17 @@ export function reconcileEventOccurrences(base, mine, shared, merged) {
     if (!plain(local) || !plain(remote) || local.occurrenceId === remote.occurrenceId) continue;
     const mineOld = Boolean(archives(shared)[local.occurrenceId]) || (origin !== undefined && local.occurrenceId === origin.occurrenceId);
     const sharedOld = Boolean(archives(mine)[remote.occurrenceId]) || (origin !== undefined && remote.occurrenceId === origin.occurrenceId);
+    // Two organisers started the same cycle for this alliance and legion at the same moment: both new
+    // instances are untouched drafts of one cycle, so there is nothing to conflict. Every device keeps the
+    // lowest occurrence id, which leaves exactly one planner.
+    const clean = plan => !plan.date && !plan.time && !Object.keys(plan.registrations || {}).length && !Object.keys(plan.teams || {}).length;
+    const kind = JSON.parse(key)[0];
+    const sameCycle = local.cycleId && remote.cycleId && planCycleKey(data.foundry, kind, local) === planCycleKey(data.foundry, kind, remote);
+    if (mineOld === sharedOld && sameCycle && clean(local) && clean(remote)) {
+      resolved.add(key);
+      data.foundry = {...data.foundry, eventPlans:{...data.foundry.eventPlans, [key]:structuredClone(local.occurrenceId < remote.occurrenceId ? local : remote)}};
+      continue;
+    }
     if (mineOld === sharedOld) {
       // Two different new instances for one slot: a real conflict. Keep this device's copy until it is resolved.
       resolved.add(key);

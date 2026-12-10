@@ -1,3 +1,4 @@
+import {validateEventCycles} from '../../src/services/eventCycles.js';
 import {ATTENDANCE_RESULTS,EVENT_LIMITS,EVENT_NAMES,attendanceOpen,eventStart,plannerKey,TEAM_NAMES} from '../../src/services/eventPlanner.js';
 const plain=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 
@@ -16,6 +17,7 @@ export function validateEventPlannerData(data,now=Date.now()) {
   }
  }
  const f=data.foundry;
+  validateEventCycles(f);
   if(f?.eventPlans!=null){
    if(!plain(f.eventPlans))throw Error('Invalid event plans.');
    for(const [key,plan] of Object.entries(f.eventPlans)){
@@ -37,6 +39,9 @@ export function validateEventPlannerData(data,now=Date.now()) {
     // An archived event instance is history: an older snapshot must not be able to reopen it.
     if(f.eventArchives!=null&&plain(f.eventArchives)&&Object.hasOwn(f.eventArchives,plan.occurrenceId))throw Error('An archived event cannot be reopened.');
     if(plan.lifecycle!=null&&plan.lifecycle!=='draft')throw Error('Invalid event lifecycle.');
+    if(plan.cycleId!=null&&typeof plan.cycleId!=='string')throw Error('Invalid event cycle.');
+    if(plan.review!=null&&(!plain(plan.review)||Object.entries(plan.review).some(([id,reasons])=>!Object.hasOwn(plan.registrations,id)||
+       !Array.isArray(reasons)||reasons.length>6||reasons.some(reason=>!['unconfirmed','alliance-changed','no-troop-info','other-legion'].includes(reason)))))throw Error('Invalid event review flags.');
     if(plan.timeHint!=null&&(typeof plan.timeHint!=='string'||!eventStart('2026-01-01',plan.timeHint)))throw Error('Invalid event time.');
     const roles=Object.values(plan.registrations);
     if(roles.some(role=>!['','join','sub','out'].includes(role))||roles.filter(role=>role==='join').length>EVENT_LIMITS[kind].join||

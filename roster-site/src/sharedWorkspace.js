@@ -4,6 +4,7 @@ import {EVENT_NAMES,eventAssignments} from '../../src/services/eventPlanner.js';
 import {sharedData,mergeWorkspace,resolveConflicts,validateWorkspace,sameWorkspaceValue} from '../shared/workspace.js';
 import {applyWorkspaceDeltas} from './workspaceDeltas.js';
 import {reconcileEventOccurrences} from '../../src/services/eventOccurrences.js';
+import {dedupeEventCycles} from '../../src/services/eventCycles.js';
 import {shareStructure} from './structuralSharing.js';
 const equal=sameWorkspaceValue;
 const FALLBACK_POLL_MS=[10000,20000,30000];
@@ -16,7 +17,9 @@ export function mergeEventWorkspace(base,mine,shared) {
  // Resolve every planner slot by event-instance identity before trusting the field-wise merge.
  const reconciled=reconcileEventOccurrences(base,mine,shared,generic.data);
  const open=generic.conflicts.filter(item=>!(item.path[0]==='foundry'&&item.path[1]==='eventPlans'&&reconciled.resolved.has(item.path[2])));
- const merged={data:reconciled.data,conflicts:[...open,...reconciled.conflicts],superseded:reconciled.superseded};
+ // Two devices that started the same cycle at once each created a cycle: keep one, re-point the planners.
+ const deduped=dedupeEventCycles(reconciled.data);
+ const merged={data:deduped.data,conflicts:[...open,...reconciled.conflicts],superseded:reconciled.superseded,mergedCycles:deduped.merged};
  for(const kind of Object.keys(EVENT_NAMES)){
   const local=eventAssignments(mine?.foundry,kind),remote=eventAssignments(shared?.foundry,kind);
   if([...eventAssignments(merged.data.foundry,kind)].some(([id,rows])=>
