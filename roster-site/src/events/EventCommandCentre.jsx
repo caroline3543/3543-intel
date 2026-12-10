@@ -1,88 +1,32 @@
 import {lazy, Suspense, useEffect, useMemo, useState} from 'react';
 import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
 import {EVENT_NAMES, attendanceLabel, attendanceOpen, plannerAlliances} from '../../../src/services/eventPlanner.js';
-import {LIFECYCLE_LABELS, archiveEventAction} from '../../../src/services/eventLifecycle.js';
 import {activeLeadershipEvents, eventLeadershipState, groupLeadershipEvents, indexLeadershipEvents, leadershipWatchlist} from '../../../src/services/eventLeadership.js';
 import {eventTitle, legionTitle, noShowLabel, percent, playerName, utcTime} from './eventPresentation.js';
-import {StartEventSheet} from './StartEventSheet.jsx';
+import {StartCycleSheet} from './StartCycleSheet.jsx';
+import {AllianceSelector} from './AllianceSelector.jsx';
+import {EventKindCard} from './EventsOverview.jsx';
+import {eventsOverview,overviewAlliances} from '../../../src/services/eventOverview.js';
+import {DEVICE_SCOPE,readEventContext,readEventPrefs,resolveAlliance,saveEventContext,saveEventPrefs,shouldShowAllianceHint} from '../../../src/services/eventPreferences.js';
 import './eventCommandCentre.css';
+import './eventsWorkspace.css';
 
 const Frostdragon = lazy(() => import('../frostdragon/Frostdragon.jsx').then(module => ({default:module.Frostdragon})));
 const LivePlanner = lazy(() => import('../frostdragon/LivePlanner.jsx').then(module => ({default:module.LivePlanner})));
 const LeadershipReports = lazy(() => import('./LeadershipReports.jsx'));
-const priority = ['ARC','HOT','BAD','WAR','LUN'];
-const filterKey = 'caroline3573-events-alliance';
 const monthFormat = new Intl.DateTimeFormat('en-NZ',{month:'short',timeZone:'UTC'});
 const localTime = new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
 const plannerTarget = (event,view) => ({alliance:event.alliance,legion:event.legion,view});
-
-function Chevron({down=false}) {
-  return <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d={down ? 'm3 6 5 5 5-5' : 'm6 3 5 5-5 5'}/>
-  </svg>;
-}
 
 function Lock() {
   return <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
     <rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2m-3 3v1"/>
   </svg>;
 }
-
-const byStart = (a,b) => (Number.isFinite(a.start) ? a.start : Infinity) - (Number.isFinite(b.start) ? b.start : Infinity) || a.alliance.localeCompare(b.alliance) || a.legion-b.legion;
-const when = event => Number.isFinite(event.start) ? utcTime(event.start) : 'No start time yet';
-const History = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l3 2"/></svg>;
-const Plus = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>;
-
-// The card leads with what a leader can act on: active and upcoming events. Results of finished events live
-// under Previous events and Reliability, so a reset or archived event never lingers here.
-function PlannerCard({card,events,alliance,now,collapsed,onCollapse,onPlanner,onStart,onPrevious,onArchive,onReport}) {
-  const {id,label,available,icon,description} = card;
-  const hasPlanner = Boolean(EVENT_NAMES[id]);
-  const scoped = events.filter(event => event.kind === id);
-  const active = activeLeadershipEvents(scoped,now).sort(byStart);
-  const previous = scoped.filter(event => !active.includes(event) && Number.isFinite(event.start) && event.start <= now).length;
-  return <article className="command-card events-card" aria-label={label}>
-    <div className={'events-card-heading'+(hasPlanner ? ' events-playable' : '')}>
-      <button type="button" className="events-planner-link" disabled={!available}
-        onClick={() => onPlanner(id,alliance && (hasPlanner || id==='castle') ? {alliance,legion:1,view:'players'} : null)}>
-        <span className="events-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon}/></svg></span>
-        <span className="events-card-title"><strong>{label}</strong>{!hasPlanner && <small>{id==='castle'?description:'Coming soon'}</small>}</span>
-      </button>
-      {hasPlanner ? <button type="button" className="events-card-toggle" aria-label={(collapsed ? 'Expand ' : 'Collapse ')+label+' events'}
-        aria-expanded={!collapsed} onClick={onCollapse}><Chevron down={!collapsed}/></button> : id==='castle' ? <Chevron/> : <Lock/>}
-    </div>
-    {hasPlanner && !collapsed && <div className="events-active">
-      {active.length === 0 ? <div className="events-none">
-        <p><strong>No active event</strong></p>
-        <p>Ready for your next battle.</p>
-      </div> : <ul className="events-active-list" aria-label={'Active '+label+' events'}>{active.map(event => {
-        const state = eventLeadershipState(event,now);
-        const tasks = state.tasks.filter(task => task.outstanding && !task.optional);
-        const archivable = event.lifecycle === 'completed' && attendanceOpen(new Date(event.start).toISOString(),now);
-        const first = tasks[0];
-        return <li key={event.key} className="events-active-item">
-          <button type="button" className="events-active-row" onClick={() => onPlanner(id,plannerTarget(event,event.lifecycle === 'completed' ? 'attendance' : first?.view || 'players'))}>
-            <span><strong>{legionTitle(event)}</strong><small>{when(event)}</small></span>
-            <span className="events-stage" data-stage={event.lifecycle}>{LIFECYCLE_LABELS[event.lifecycle]}</span>
-            <span className="events-chevron"><Chevron/></span>
-          </button>
-          {tasks.length > 0 && <details className="events-task-list">
-            <summary>{tasks.length} outstanding {tasks.length === 1 ? 'task' : 'tasks'}</summary>
-            {tasks.map(task => <button key={task.title} type="button" className="events-secondary"
-              onClick={() => onPlanner(id,plannerTarget(event,task.view))}>{legionTitle(event)} · {task.value}</button>)}
-          </details>}
-          {event.lifecycle === 'completed' && <div className="events-active-actions">
-            <button type="button" className="events-secondary" onClick={() => onReport(event.key)}>Event details</button>
-            {archivable && <button type="button" className="events-secondary events-archive" onClick={() => onArchive(event)}>Archive event</button>}
-          </div>}
-        </li>;
-      })}</ul>}
-      <button type="button" className="events-start" data-prominent={active.length === 0 ? 'true' : undefined} onClick={() => onStart(id)}><Plus/><span>Start new event</span></button>
-      <button type="button" className="events-previous" onClick={() => onPrevious(id)}>
-        <History/><span>Previous events</span>{previous > 0 && <small>{previous}</small>}<Chevron/>
-      </button>
-    </div>}
-  </article>;
+function Chevron({down=false}) {
+  return <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={down ? 'm3 6 5 5 5-5' : 'm6 3 5 5-5 5'}/>
+  </svg>;
 }
 
 function PreviousEvents({card,events,now,onBack,onReport}) {
@@ -98,21 +42,38 @@ function PreviousEvents({card,events,now,onBack,onReport}) {
   </section>;
 }
 
-function Schedule({events,onPlanner}) {
-  if (!events.length) return <p className="command-empty">No upcoming events scheduled.</p>;
-  return <section className="events-schedule" aria-label="Upcoming events">
-    <h3>Upcoming events</h3>
-    {events.map(event => {
-      const stamp = new Date(event.start);
-      return <button type="button" className="command-card events-calendar-row" key={event.key} onClick={() => onPlanner(event.kind,plannerTarget(event,'players'))}>
-        <span className="events-date"><strong>{stamp.getUTCDate()}</strong><small>{monthFormat.format(stamp)}</small></span>
-        <span className="events-calendar-info"><strong>{EVENT_NAMES[event.kind]}</strong><small>{legionTitle(event)} · <time dateTime={stamp.toISOString()} title={localTime.format(stamp)}>{stamp.toISOString().slice(11,16)} UTC</time></small></span>
-      </button>;
-    })}
+
+const dayLabel = ms => new Date(ms).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+
+// Calendar: this alliance's planners plus state-wide events, grouped by day. A planner appears once, under
+// its own alliance and legion, and state-wide battles are listed once however many alliances are in view.
+function Calendar({events,onPlanner,onFrostdragon,onCastle,hasCastle}) {
+  const days = new Map();
+  for (const event of events) {
+    const key = new Date(event.start).toISOString().slice(0,10);
+    if (!days.has(key)) days.set(key,[]);
+    days.get(key).push(event);
+  }
+  return <section className="events-schedule" aria-label="Calendar">
+    {days.size === 0 && <p className="command-empty">No upcoming planner events scheduled.</p>}
+    {[...days].map(([key,rows]) => <div className="ev3-day" key={key}>
+      <h3>{dayLabel(Date.parse(key))}</h3>
+      {rows.sort((a,b) => a.start-b.start || a.alliance.localeCompare(b.alliance) || a.legion-b.legion).map(event => {
+        const stamp = new Date(event.start);
+        return <button type="button" className="command-card events-calendar-row" key={event.key} onClick={() => onPlanner(event.kind,{...plannerTarget(event,'players'),occurrenceId:event.occurrenceId})}>
+          <span className="events-date"><strong>{stamp.getUTCDate()}</strong><small>{monthFormat.format(stamp)}</small></span>
+          <span className="events-calendar-info"><strong>{EVENT_NAMES[event.kind]} · {event.alliance}</strong><small>Legion {event.legion} · <time dateTime={stamp.toISOString()} title={localTime.format(stamp)}>{stamp.toISOString().slice(11,16)} UTC</time> · {localTime.format(stamp)} local</small></span>
+        </button>;
+      })}
+    </div>)}
+    <div className="ev3-statewide"><h3>State-wide events</h3>
+      <button type="button" className="command-card events-calendar-row" onClick={onFrostdragon}><span className="events-calendar-info"><strong>Frostdragon Tyrant</strong><small>All alliances · open the battle planner</small></span></button>
+      {hasCastle && <button type="button" className="command-card events-calendar-row" onClick={onCastle}><span className="events-calendar-info"><strong>Castle Battle</strong><small>All alliances · open the joiner finder</small></span></button>}
+    </div>
   </section>;
 }
 
-function Reliability({events,alliance,now,onProfile,onReport,onAnalytics}) {
+function Reliability({events,alliance,alliances,now,onProfile,onReport,onAnalytics}) {
   const historical = events.filter(event => Number.isFinite(event.start) && event.start <= now);
   const totals = new Map(groupLeadershipEvents(historical,event => event.alliance).map(group => [group.label,group.metrics]));
   const threshold = Number(localStorage.getItem('caroline3573-repeat-no-show')) || 2;
@@ -124,7 +85,7 @@ function Reliability({events,alliance,now,onProfile,onReport,onAnalytics}) {
       <header><h3>Alliance attendance</h3><button type="button" className="events-analytics" aria-label="Attendance history & trends"
         onClick={onAnalytics}>···</button></header>
       <div>
-        {(alliance ? [alliance] : priority).map(tag => {
+        {(alliance ? [alliance] : alliances).map(tag => {
           const metrics = totals.get(tag);
           return <div className="events-alliance-row" key={tag}>
             <strong>{tag}</strong>
@@ -155,29 +116,55 @@ function Reliability({events,alliance,now,onProfile,onReport,onAnalytics}) {
   </div>;
 }
 
-export function EventCommandCentre({workspace, players = workspace.players || [], eventCards, onPlanner, onProfile, onLifecycle, syncPending = false}) {
+
+const browserStorage = () => { try { return window.localStorage; } catch { return null; } };
+const sessionStore = () => { try { return window.sessionStorage; } catch { return null; } };
+
+export function EventCommandCentre({workspace, players = workspace.players || [], eventCards, onPlanner, onProfile, onLifecycle, syncPending = false, prefsScope = null, storage = browserStorage(), session = sessionStore()}) {
+  const scope = prefsScope || DEVICE_SCOPE;
   const [frostdragon,setFrostdragon] = useState(false);
   const [fdPlanner,setFdPlanner] = useState(false);
-  const [view,setView] = useState('Events');
-  const [alliance,setAlliance] = useState(() => localStorage.getItem(filterKey) || '');
+  const [prefs,setPrefs] = useState(() => readEventPrefs(storage,scope));
+  const [context,setContext] = useState(() => readEventContext(session,scope));
+  const {view,attention,expanded} = context;
   const [starting,setStarting] = useState(null);
   const [previousKind,setPreviousKind] = useState(null);
   const [archiveError,setArchiveError] = useState('');
-  const [collapsed,setCollapsed] = useState({});
   const [details,setDetails] = useState(null);
   const [selected,setSelected] = useState(null);
   const [now,setNow] = useState(Date.now);
+  // The organiser identity can arrive after first paint; read that organiser's own preferences when it does.
+  useEffect(() => { setPrefs(readEventPrefs(storage,scope)); setContext(readEventContext(session,scope)); },[scope,storage,session]);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()),30000);
     return () => clearInterval(timer);
   },[]);
+  const updateContext = patch => setContext(previous => { const next = {...previous,...patch}; saveEventContext(session,scope,next); return next; });
+  const available = useMemo(() => overviewAlliances(workspace),[workspace]);
+  const resolved = useMemo(() => resolveAlliance(prefs.alliance,available),[prefs.alliance,available]);
+  const alliance = resolved.alliance;
+  const showHint = shouldShowAllianceHint({...prefs,alliance});
+  const choose = tag => {
+    // Only this organiser's remembered scope changes; planners opened from here never touch it.
+    setPrefs(saveEventPrefs(storage,scope,{alliance:tag,hintDismissed:true}).prefs);
+    setPreviousKind(null);
+    closeDetails();
+  };
+  const dismissHint = () => setPrefs(saveEventPrefs(storage,scope,{hintDismissed:true}).prefs);
   const events = useMemo(() => indexLeadershipEvents(workspace,now),[workspace,now]);
-  const alliances = [...priority,...new Set([...events.map(event => event.alliance),alliance]
-    .filter(tag => tag && !priority.includes(tag)).sort())];
+  const overview = useMemo(() => eventsOverview(workspace,{alliance,now}),[workspace,alliance,now]);
   const filtered = events.filter(event => !alliance || event.alliance === alliance);
   const upcoming = filtered.filter(event => event.current && event.start > now).sort((a,b) => a.start-b.start);
   const closeDetails = () => {setDetails(null);setSelected(null);};
   const showReport = key => {setSelected(key);setDetails('event');window.scrollTo(0,0);};
+  const cardFor = id => eventCards.find(card => card.id === id);
+  const openSlot = (kind,slot,view) => onPlanner(kind,{alliance:slot.alliance,legion:slot.legion,view:view || 'players',occurrenceId:slot.occurrenceId});
+  const openHistorical = task => {
+    const match = events.find(event => event.occurrenceId === task.occurrenceId && event.alliance === task.alliance && event.legion === task.legion && event.kind === task.kind);
+    if (match) showReport(match.key); else onPlanner(task.kind,{alliance:task.alliance,legion:task.legion,view:'attendance',occurrenceId:task.occurrenceId});
+  };
+  const legionsInView = alliance ? [1,2].filter(legion => overview.some(row => row.slots.some(slot => slot.alliance === alliance && slot.legion === legion && slot.state !== 'not-started'))) : [1,2];
+  const anyAttention = overview.some(row => row.attention.length || row.historicalTasks.length);
 
   if (fdPlanner) return <Suspense fallback={<p role="status">Opening the Frostdragon planner…</p>}>
     <LivePlanner players={players} onBack={() => setFdPlanner(false)}/>
@@ -188,21 +175,16 @@ export function EventCommandCentre({workspace, players = workspace.players || []
   </Suspense>;
 
   return <section className="command-centre" aria-label="Events">
-    {!selected && <><header className="command-heading">
-      <h2>Events</h2>
-      <div className="events-filter"><select aria-label="Alliance" value={alliance} onChange={event => {
-        setAlliance(event.target.value);
-        localStorage.setItem(filterKey,event.target.value);
-        closeDetails();
-      }}><option value="">All alliances</option>{alliances.map(tag => <option key={tag}>{tag}</option>)}</select><span><Chevron down/></span></div>
-    </header>
+    {!selected && <><header className="command-heading"><h2>Events</h2></header>
+    <AllianceSelector alliances={available} value={alliance} onChange={choose} legions={legionsInView.length ? legionsInView : [1,2]}
+      hint={showHint} onDismissHint={dismissHint} notice={resolved.notice}/>
     <nav className="command-segments" aria-label="Events views">{['Events','Calendar','Reliability'].map(tab =>
-      <button key={tab} type="button" aria-pressed={view === tab} onClick={() => {setView(tab);setPreviousKind(null);closeDetails();}}>{tab}</button>
+      <button key={tab} type="button" aria-pressed={view === tab} onClick={() => {updateContext({view:tab});setPreviousKind(null);closeDetails();}}>{tab}</button>
     )}</nav></>}
-    {syncPending && !selected && <p className="events-sync" role="status">Saved on this device · waiting to sync</p>}
+    {syncPending && !selected && <p className="events-sync" role="status">Saved locally · not yet confirmed as shared</p>}
     {archiveError && !selected && <p className="events-sync" role="alert">{archiveError}</p>}
-    {starting && <StartEventSheet kind={starting} storage={workspace.foundry || {}} players={workspace.players || players}
-      alliances={plannerAlliances((workspace.players || players).map(player => player.allianceTag))} alliance={alliance || undefined}
+    {starting && <StartCycleSheet kind={starting} storage={workspace.foundry || {}} players={workspace.players || players}
+      alliances={available} alliance={alliance || undefined}
       onStart={onLifecycle} onOpen={(tag,legion) => onPlanner(starting,{alliance:tag,legion,view:'players'})} onClose={() => setStarting(null)}/>}
     {details ? <Suspense fallback={<p role="status">Opening details…</p>}>
       {details !== 'event' && !selected && <button type="button" className="events-secondary" onClick={closeDetails}>‹ Back to {view}</button>}
@@ -215,30 +197,40 @@ export function EventCommandCentre({workspace, players = workspace.players || []
         onProfile={onProfile} onPlanner={onPlanner} returnLabel={details === 'event' ? view : undefined}/>
     </Suspense> : <>
       {view === 'Events' && <div className="events-stack">
-        <article className="command-card events-card" aria-label="Frostdragon Tyrant">
-          <div className="events-card-heading events-playable">
-            <button type="button" className="events-planner-link" onClick={() => setFdPlanner(true)}>
-              <span className="events-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 2v20M4.2 7l15.6 10M4.2 17 19.8 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/></svg></span>
-              <span className="events-card-title"><strong>Frostdragon Tyrant <span className="events-beta">Beta</span></strong><small>Battle planner</small></span>
-            </button>
-            <Chevron/>
-          </div>
-        </article>
-        {previousKind ? <PreviousEvents card={eventCards.find(card => card.id === previousKind)} events={filtered} now={now}
-          onBack={() => setPreviousKind(null)} onReport={showReport}/> : eventCards.map(card => <PlannerCard key={card.id} card={card} events={filtered} alliance={alliance}
-          now={now} collapsed={Boolean(collapsed[card.id])}
-          onCollapse={() => setCollapsed(previous => ({...previous,[card.id]:!previous[card.id]}))}
-          onPlanner={onPlanner} onStart={setStarting} onPrevious={setPreviousKind} onReport={showReport}
-          onArchive={async event => {
-            const {pending} = event.metrics;
-            if (!window.confirm('Archive '+eventTitle(event)+'?'+(pending ? ' '+pending+' combatants still have pending attendance; they stay pending in the history.' : ' Its attendance and reliability history is kept.'))) return;
-            setArchiveError('');
-            const result = await onLifecycle(archiveEventAction(workspace.foundry || {},event));
-            if (result?.error || result?.changed === false) setArchiveError('The event changed on another device. Review it and try again.');
-          }}/>)}
+        {previousKind ? <PreviousEvents card={cardFor(previousKind)} events={filtered} now={now}
+          onBack={() => setPreviousKind(null)} onReport={showReport}/> : <>
+          <div className="ev3-toolbar"><h3>{attention ? 'Needs attention' : 'Upcoming events'}</h3>
+            <button type="button" className="ev3-filter" aria-pressed={attention} onClick={() => updateContext({attention:!attention})}>
+              {attention ? 'Needs attention' : 'All planners'} <Chevron down/></button></div>
+          {attention && !anyAttention && <p className="ev3-quiet" role="status">Nothing needs attention{alliance ? ' for ' + alliance : ''}. Every planner is ready or not started.</p>}
+          {!attention && <article className="command-card events-card" aria-label="Frostdragon Tyrant">
+            <div className="events-card-heading events-playable">
+              <button type="button" className="events-planner-link" onClick={() => setFdPlanner(true)}>
+                <span className="events-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 2v20M4.2 7l15.6 10M4.2 17 19.8 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/></svg></span>
+                <span className="events-card-title"><strong>Frostdragon Tyrant <span className="events-beta">Beta</span></strong><small>State-wide battle planner</small></span>
+              </button>
+              <Chevron/>
+            </div>
+          </article>}
+          <div className="ev3-cards">{overview.map(row => <EventKindCard key={row.kind} row={row} alliance={alliance} attentionOnly={attention}
+            expanded={expanded} onToggleAlliance={key => updateContext({expanded:{...expanded,[key]:!expanded[key]}})}
+            onOpen={(slot,view) => openSlot(row.kind,slot,view)} onStartCycle={setStarting} onPrevious={setPreviousKind}
+            previousCount={filtered.filter(event => event.kind === row.kind && event.lifecycle === 'archived' && Number.isFinite(event.start) && event.start <= now).length}
+            onHistoricalTask={openHistorical}/>)}</div>
+          {!attention && eventCards.filter(card => !EVENT_NAMES[card.id]).map(({available,...card}) => <article key={card.id} className="command-card events-card" aria-label={card.label}>
+            <div className="events-card-heading events-playable">
+              <button type="button" className="events-planner-link" disabled={!available} onClick={() => onPlanner(card.id,null)}>
+                <span className="events-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={card.icon}/></svg></span>
+                <span className="events-card-title"><strong>{card.label}</strong><small>{card.id === 'castle' ? 'State-wide battle planner' : 'Coming soon'}</small></span>
+              </button>
+              {card.id === 'castle' ? <Chevron/> : <Lock/>}
+            </div>
+          </article>)}
+          {attention && <p className="ev3-quiet">State-wide events (Frostdragon Tyrant, Castle Battle) are under <button type="button" className="ev3-link" onClick={() => updateContext({attention:false})}>All planners</button>.</p>}
+        </>}
       </div>}
-      {view === 'Calendar' && <Schedule events={upcoming} onPlanner={onPlanner}/>}
-      {view === 'Reliability' && <Reliability events={filtered} alliance={alliance} now={now}
+      {view === 'Calendar' && <Calendar events={upcoming} onPlanner={onPlanner} onFrostdragon={() => setFdPlanner(true)} hasCastle={Boolean(cardFor('castle'))} onCastle={() => onPlanner('castle',null)}/>}
+      {view === 'Reliability' && <Reliability events={filtered} alliance={alliance} alliances={available} now={now}
         onProfile={onProfile} onReport={showReport} onAnalytics={() => setDetails('analytics')}/>}
     </>}
   </section>;

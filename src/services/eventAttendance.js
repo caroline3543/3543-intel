@@ -101,9 +101,11 @@ export function applyAttendanceOperation(workspace, action, actor, now = Date.no
     add(player, record, {calledUp: next.calledUp, result: next.result,
       original: record.original || before, corrections: [...(record.corrections || []), entry].slice(-50)});
   } else {
-    if (slot.occurrenceId !== occurrenceId) throw Error('A previous event is read-only. Record a correction with a reason instead.');
     const row = rows.find(({player}) => player.id === action.playerId);
     if (!row || (row.record.attendanceEdit || row.record.markedAt || '') !== action.expectedEdit) throw Error('This attendance record changed. Review the latest status and retry.');
+    // A previous event is read-only once something has been recorded: only an audited correction can change
+    // it. Recording attendance that was never entered is finishing the event, not correcting it.
+    if (slot.occurrenceId !== occurrenceId && row.record.result) throw Error('A recorded result on a previous event is read-only. Record a correction with a reason instead.');
     const {player, record} = row;
     const calledUp = action.calledUp ?? (record.calledUp === true && record.result !== 'not-called');
     if (action.calledUp !== undefined && record.role !== 'sub') throw Error('Only substitutes can be called up.');

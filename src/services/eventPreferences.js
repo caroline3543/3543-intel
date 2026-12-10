@@ -50,3 +50,18 @@ export function resolveAlliance(remembered, available) {
 
 // Amber guidance appears on the first relevant visit only: no alliance chosen yet and not dismissed.
 export const shouldShowAllianceHint = prefs => !prefs.hintDismissed && !prefs.alliance;
+
+// Where the organiser was inside Events (segment, attention filter, expanded alliances). Session scoped, so
+// returning to Events from a planner or another tab lands on the same workspace context.
+const CONTEXT_PREFIX = '3573:events-context:v1:';
+const contextKey = scope => CONTEXT_PREFIX + (/^[a-z0-9_-]{1,80}$/i.test(scope || '') ? scope : DEVICE_SCOPE);
+export function readEventContext(storage, scope = DEVICE_SCOPE) {
+  return safe(storage, store => {
+    const value = JSON.parse(store.getItem(contextKey(scope)) || '{}');
+    return {view:['Events', 'Calendar', 'Reliability'].includes(value.view) ? value.view : 'Events', attention:value.attention === true,
+      expanded:value.expanded && typeof value.expanded === 'object' && !Array.isArray(value.expanded) ? value.expanded : {}};
+  }, {view:'Events', attention:false, expanded:{}});
+}
+export function saveEventContext(storage, scope, context) {
+  safe(storage, store => store.setItem(contextKey(scope), JSON.stringify({view:context.view, attention:Boolean(context.attention), expanded:context.expanded || {}})), false);
+}

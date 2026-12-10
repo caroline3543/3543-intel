@@ -26,9 +26,15 @@ function workspace() {
 const base = {kind:'canyon', alliance:'HOT', legion:1};
 const record = (w, id, occ = OLD) => w.players.find(p => p.id === id).plannerAttendance[occ];
 
-test('a previous event is read-only to ordinary attendance edits', () => {
+test('a recorded result on a previous event is read-only to ordinary edits; unrecorded attendance can still be finished', () => {
   const w = workspace();
   assert.throws(() => applyAttendanceOperation(w, {...base, occurrenceId:OLD, operationId:uid(1), type:'individual', playerId:'p25', expectedEdit:record(w, 'p25').markedAt, result:'attended'}, 'principal-a', NOW), /read-only/);
+  // p0..p27 are recorded; a pending combatant on a previous event can still be completed normally.
+  const open = structuredClone(w);
+  open.players[3].plannerAttendance[OLD] = {...open.players[3].plannerAttendance[OLD], result:'', markedAt:undefined};
+  const done = applyAttendanceOperation(open, {...base, occurrenceId:OLD, operationId:uid(90), type:'individual', playerId:'p3', expectedEdit:'', result:'attended'}, 'principal-a', NOW).workspace;
+  assert.equal(record(done, 'p3').result, 'attended');
+  assert.equal(record(done, 'p3').corrections, undefined, 'finishing attendance is not a correction');
 });
 
 test('a correction names the player and event, preserves the original, records who/when/why and recalculates reliability', () => {

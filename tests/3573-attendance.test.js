@@ -167,8 +167,8 @@ test('bulk confirmation cannot change a historical occurrence',()=>{
  workspace.foundry.eventPlans[occurrenceId].occurrenceId=nextId;
  assert.throws(()=>apply(workspace,bulkFor(workspace)),/only available for the current event/);
  assert.ok(rows(workspace).every(row=>!row.result));
- // A previous event is read-only to ordinary edits (V3): changes go through an audited correction.
- assert.throws(()=>apply(workspace,edit(workspace,0,'excused')),/read-only/);
+ // Finishing attendance that was never recorded on a previous event is still allowed.
+ assert.equal(rows(apply(workspace,edit(workspace,0,'excused')).workspace)[0].result,'excused');
 });
 
 for (const eventKind of ['foundry','canyon']) {
