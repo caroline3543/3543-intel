@@ -6,7 +6,7 @@ export function validateAttendanceOperation(input) {
   const {kind, alliance, legion, occurrenceId, operationId, type} = input || {};
   if (!Object.hasOwn(EVENT_NAMES, kind) || typeof alliance !== 'string' || !alliance || alliance.length > 100 ||
       ![1, 2].includes(legion) || typeof occurrenceId !== 'string' || occurrenceId.length > 250 || !uuid(operationId) ||
-      !['bulk', 'undo', 'individual'].includes(type)) throw Error('Invalid attendance request.');
+      !['bulk', 'undo', 'individual', 'correct'].includes(type)) throw Error('Invalid attendance request.');
   if (type === 'bulk' && (!Array.isArray(input.playerIds) || input.playerIds.length > 50 ||
       input.playerIds.some(id => typeof id !== 'string'))) throw Error('Invalid attendance roster.');
   if (type === 'undo' && !uuid(input.bulkId)) throw Error('Invalid attendance confirmation.');
@@ -14,6 +14,9 @@ export function validateAttendanceOperation(input) {
       (input.result !== undefined && !['', 'attended', 'no-show', 'excused'].includes(input.result)) ||
       (input.calledUp !== undefined && typeof input.calledUp !== 'boolean') ||
       (input.clearResult !== undefined && typeof input.clearResult !== 'boolean'))) throw Error('Invalid attendance edit.');
+  if (type === 'correct' && (typeof input.playerId !== 'string' || typeof input.expectedEdit !== 'string' ||
+      !['attended', 'no-show', 'excused', ''].includes(input.result) || typeof input.reason !== 'string' ||
+      input.reason.trim().length < 8 || input.reason.length > 500)) throw Error('Invalid attendance correction.');
   return input;
 }
 
@@ -26,7 +29,7 @@ export async function commitAttendance(input, actor, read, commit, organiserIden
   for (let attempt = 0; attempt < 4; attempt++) {
     const snapshot = await read(scope);
     if (!snapshot?.data || !Number.isSafeInteger(snapshot.revision)) throw Error('Open the shared workspace before recording attendance.');
-    const {workspace, changed} = applyAttendanceOperation(snapshot.data, action, actor);
+    const {workspace, changed} = applyAttendanceOperation(snapshot.data, action, actor, Date.now(), organiserIdentity);
     if (workspace === snapshot.data) return {changed, revision:snapshot.revision};
     const records = Object.fromEntries(workspace.players.flatMap(player => {
       const record = player.plannerAttendance[occurrenceId];

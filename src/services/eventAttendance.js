@@ -44,7 +44,8 @@ export function attendanceReliability(records, kind) {
   return stats;
 }
 
-export function applyAttendanceOperation(workspace, action, actor, now = Date.now()) {
+export const CORRECTION_REASON_MIN = 8;
+export function applyAttendanceOperation(workspace, action, actor, now = Date.now(), identity = null) {
   const {kind, alliance, legion, occurrenceId, operationId, type} = action;
   const key = plannerKey(kind, alliance, legion);
   if (occurrenceId !== key && !occurrenceId.startsWith(key + ':')) throw Error('Invalid attendance occurrence.');
@@ -78,7 +79,29 @@ export function applyAttendanceOperation(workspace, action, actor, now = Date.no
     for (const {player, record} of rows) {
       if (canUndoBulkAttendance(record, action.bulkId)) add(player, record, {result: ''});
     }
+  } else if (type === 'correct') {
+    // A correction of a PREVIOUS event: it names the player and event, needs a reason, keeps the original
+    // value and appends to an audit trail on the record. Reliability is derived from the records, so every
+    // statistic that reads this player and event recalculates.
+    if (slot.occurrenceId === occurrenceId) throw Error('Use the attendance controls for the current event.');
+    const reason = typeof action.reason === 'string' ? action.reason.trim() : '';
+    if (reason.length < CORRECTION_REASON_MIN || reason.length > 500) throw Error('A correction needs a reason.');
+    if (!actor) throw Error('A correction needs an authorised organiser.');
+    const row = rows.find(({player}) => player.id === action.playerId);
+    if (!row || (row.record.attendanceEdit || row.record.markedAt || '') !== action.expectedEdit) throw Error('This attendance record changed. Review the latest status and retry.');
+    const {player, record} = row;
+    const to = action.result;
+    const valid = record.role === 'join' ? ['attended', 'no-show', 'excused'].includes(to) : ['attended', 'no-show', 'excused', ''].includes(to);
+    if (!valid) throw Error('That correction is not available for this player.');
+    const next = {calledUp: record.role === 'sub' ? (to === '' ? false : true) : record.calledUp, result: to};
+    const before = {result: record.result || '', ...(record.role === 'sub' ? {calledUp: record.calledUp === true} : {})};
+    if (before.result === next.result && (record.role !== 'sub' || before.calledUp === next.calledUp)) throw Error('That is already the recorded value.');
+    const entry = {operationId, at, by: actor, ...(identity?.name ? {byName: String(identity.name).slice(0, 60)} : {}), from: before,
+      to: {result: next.result, ...(record.role === 'sub' ? {calledUp: next.calledUp} : {})}, reason};
+    add(player, record, {calledUp: next.calledUp, result: next.result,
+      original: record.original || before, corrections: [...(record.corrections || []), entry].slice(-50)});
   } else {
+    if (slot.occurrenceId !== occurrenceId) throw Error('A previous event is read-only. Record a correction with a reason instead.');
     const row = rows.find(({player}) => player.id === action.playerId);
     if (!row || (row.record.attendanceEdit || row.record.markedAt || '') !== action.expectedEdit) throw Error('This attendance record changed. Review the latest status and retry.');
     const {player, record} = row;
@@ -97,7 +120,8 @@ export function applyAttendanceOperation(workspace, action, actor, now = Date.no
       players: workspace.players.map(player => updates.has(player.id)
         ? {...player, plannerAttendance: {...player.plannerAttendance, [occurrenceId]: updates.get(player.id)}} : player),
       foundry: {...workspace.foundry, attendanceOperations: {
-        ...operations, [operationId]: {occurrenceId, type, actor, at, changed: updates.size}
+        ...operations, [operationId]: {occurrenceId, type, actor, at, changed: updates.size,
+          ...(type === 'correct' ? {playerId: action.playerId, reason: action.reason.trim()} : {})}
       }}
     }
   };

@@ -9,6 +9,9 @@ export function validateEventPlannerData(data,now=Date.now()) {
    for(const entry of Object.values(p.plannerAttendance)){
     if(!plain(entry)||!Object.hasOwn(EVENT_NAMES,entry.kind)||typeof entry.alliance!=='string'||![1,2].includes(entry.legion)||
        !['join','sub'].includes(entry.role)||!Number.isFinite(Date.parse(entry.startAt)))throw Error('Invalid scheduled event.');
+    if(entry.corrections!=null&&(!Array.isArray(entry.corrections)||entry.corrections.length>50||entry.corrections.some(item=>!plain(item)||
+       typeof item.by!=='string'||typeof item.reason!=='string'||item.reason.length<8||!Number.isFinite(Date.parse(item.at))||!plain(item.from)||!plain(item.to))||
+       !plain(entry.original)))throw Error('Invalid attendance correction.');
     if(entry.result&&(!ATTENDANCE_RESULTS.some(([value])=>value===entry.result)||!attendanceOpen(entry.startAt,now)||
        !attendanceOpen(entry.startAt,Date.parse(entry.markedAt))||
        (entry.result==='no-show'&&entry.role==='sub'&&entry.calledUp!==true)||
