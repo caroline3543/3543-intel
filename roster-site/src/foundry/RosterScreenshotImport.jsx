@@ -9,6 +9,7 @@ import { EVENT_LIMITS } from '../../../src/services/eventPlanner.js';
 import { newOperationId } from '../../../src/services/importOperations.js';
 import { ImportSaveStatus } from '../importSave/ImportSaveStatus.jsx';
 import './rosterScreenshot.css';
+import './importerV34.css';
 
 const noImportState = Object.freeze({});
 

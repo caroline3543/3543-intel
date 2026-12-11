@@ -136,7 +136,7 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
   const SETTLE_LIMIT_MS = 70000;
   function finish(result) {
     setReceipt({ powers: preview.action.powers.length, roles: preview.action.roleChanges?.length ?? 0, excluded: evaluated.length-active.length, shared: result.state === 'fully-saved' });
-    setStatus(result.state === 'fully-saved' ? 'Import saved' : 'Saved on this device. Other organisers can’t see these changes yet.');
+    setStatus(result.state === 'fully-saved' ? 'Saved on this device · Synced with organisers' : 'Saved on this device. Other organisers can’t see these changes yet.');
     setDone(true);
   }
   // Every save runs through the saver, which bounds it. The watchdog only guards against the host never answering.
@@ -189,7 +189,7 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
   return <section className="ocr-review" aria-label="Review imported players">
     {PreloadEvidence && !done && !preview && <PreloadEvidence files={upcomingFiles}/>}
     <ImportSteps current={done || preview ? 3 : 2} />
-    <h3 className="stage9-page-title">{stageHeading}</h3>
+    {!done && <h3 className="stage9-page-title">{stageHeading}</h3>}
     { done ? <div className="stage9-completion"><div className="stage9-completion-mark" aria-hidden="true">✓</div><h4>{receipt?.shared===false?'Saved on this device':'Import saved'}</h4><p role="status">{status}</p><div className="stage9-summary-grid"><div><strong>{receipt?.powers ?? 0}</strong><span>Troop power updates</span></div><div><strong>{receipt?.roles ?? 0}</strong><span>Registration updates</span></div></div><p>{receipt?.excluded ?? 0} players skipped. Registrations outside the submitted changes were not included in this import.</p><div className="stage9-action-footer">{onContinueTeams && <button type="button" className="screenshot-primary" onClick={onContinueTeams}>Continue to Teams</button>}<button type="button" className={!onContinueTeams?"screenshot-primary":undefined} onClick={onClose}>Done</button></div></div> : preview ? <>
       <section aria-label="Review import">
         {(() => {
@@ -197,10 +197,12 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
             excluded: evaluated.filter(item => item.edit.skip && item.player).map(item => ({ id: item.player.id, name: item.player.name, rowId: item.row.rowId })) });
           const rowOf = id => evaluated.find(item => item.player?.id === id)?.row.rowId;
           return <>
-            <ImportChangeReview summary={summary} alliance={alliance} legion={legion} disabled={working || !!outcome} total={new Set(preview.changes.map(change => change.id)).size}
+            <ImportChangeReview summary={summary} alliance={alliance} legion={legion}
+              totals={{ capacity, source: { join: rows.filter(row => row.registration === 'combatant').length, sub: rows.filter(row => row.registration === 'substitute').length },
+                matched: { join: evaluated.filter(item => item.player && !item.edit.skip && (item.edit.role ?? (item.row.registration === 'combatant' ? 'join' : null)) === 'join').length, sub: evaluated.filter(item => item.player && !item.edit.skip && (item.edit.role ?? (item.row.registration === 'substitute' ? 'sub' : null)) === 'sub').length },
+                projected: { join: Object.values(projected).filter(value => value === 'join').length, sub: Object.values(projected).filter(value => value === 'sub').length } }} disabled={working || !!outcome} total={new Set(preview.changes.map(change => change.id)).size}
               heldCount={heldCount} onExclude={id => { const rowId = rowOf(id); if (rowId) { update(rowId, { skip: true }); setFilter('all'); } }}
               onRestore={id => { const item = evaluated.find(entry => entry.player?.id === id); if (item) update(item.row.rowId, { skip: false }); }}/>
-            <p className="ri-places" role="status">{['join','sub'].map(role => roleName(role) + 's ' + Object.values(projected).filter(value=>value===role).length + ' / ' + capacity[role]).join(' · ')} after import</p>
           </>;
         })()}
         <p className="ri-places">Other registrations aren’t changed.</p>
@@ -212,10 +214,10 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
       {status && <p role="alert">{status}</p>}
     </> : <>
       {heldCount > 0 && <div className="ri-held-banner" role="status"><span><strong>{heldCount} {heldCount === 1 ? 'entry is' : 'entries are'} held back.</strong> {heldCount === 1 ? 'It isn’t' : 'They aren’t'} part of this import until you resolve {heldCount === 1 ? 'it' : 'them'}.</span>{onBackToList && <button type="button" onClick={onBackToList}>Back to list</button>}</div>}
-      <p className="stage9-review-counts" role="status">{rows.length} imported · {destinations.size} matched · {exceptions.length} to check{evaluated.length > active.length ? ' · '+(evaluated.length-active.length)+' skipped' : ''}</p>
+      <p className="stage9-review-counts" role="status">{rows.length} imported · <span className="ri-count-good">{destinations.size} matched</span> · <span className="ri-count-warn">{exceptions.length} to check</span>{evaluated.length > active.length ? ' · '+(evaluated.length-active.length)+' skipped' : ''}</p>
       <div className="compact-methods" role="group" aria-label="Filter players">
-        <button type="button" aria-pressed={filter==='all'} onClick={()=>setFilter('all')}>All</button>
         <button type="button" aria-pressed={filter==='review'} onClick={()=>setFilter('review')}>To check</button>
+        <button type="button" aria-pressed={filter==='all'} onClick={()=>setFilter('all')}>All players</button>
       </div>
       <fieldset className="compact-review-list" disabled={working} aria-label="Imported players">
         {visible.map(item => {
@@ -249,7 +251,8 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
               'aria-expanded':edit.skip ? undefined : showFields, 'aria-describedby':'reading-power-'+row.rowId, onClick:toggle,
             } : {})}>
               <span aria-label={edit.skip?'Skipped':requiresReview?'Check match':'Player found'} className={requiresReview?'compact-review-warning':'compact-review-check'}>{edit.skip?'↷':requiresReview?'!':'✓'}</span>
-              <strong title={player?.name || title}>{player?.name || title}</strong>
+              <span className="compact-review-id"><strong title={player?.name || title}>{player?.name || title}</strong>
+                <small data-tone={edit.skip||requiresReview?'attention':(edit.role ?? proposedRole ?? here)==='join'?'confirmed':undefined}>{edit.skip?'Set aside':requiresReview?'Confirm identity':roleName(edit.role ?? proposedRole ?? here ?? '')}</small></span>
               <span id={'reading-power-'+row.rowId} className="compact-review-power">{power?.toLocaleString() ?? '—'}</span>
               {actionable && <span className="compact-review-chevron" aria-hidden="true">{edit.skip?'Restore':showFields?'⌃':'›'}</span>}
             </Summary>

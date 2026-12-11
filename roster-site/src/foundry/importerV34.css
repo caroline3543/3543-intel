@@ -1,0 +1,146 @@
+/* Player Importer V3.4 visual contract (docs/importer-v34). Loaded after every other importer stylesheet.
+   Colours, type sizes and spacing come from tokens.json; importerV34.test.mjs fails if they drift. */
+.stage9-import-workspace.stage9-import-workspace {
+  --v-canvas: #131B28; --v-surface: #1C293A; --v-primary: #D5B57D; --v-confirmed: #91D3AD; --v-substitute: #9CBCEE;
+  --v-text: #E9EEF5; --v-secondary: #A6B5C8; --v-divider: #344252;
+  --v-pad-l: max(16px, env(safe-area-inset-left, 0px), calc((100cqw - 760px) / 2 + 16px));
+  --v-pad-r: max(16px, env(safe-area-inset-right, 0px), calc((100cqw - 760px) / 2 + 16px));
+  --ri-bg: var(--v-canvas); --ri-surface: var(--v-surface); --ri-inset: var(--v-surface); --ri-line: var(--v-divider); --ri-line-strong: var(--v-divider);
+  --ri-text: var(--v-text); --ri-muted: var(--v-secondary); --ri-gold: var(--v-primary); --ri-good: var(--v-confirmed); --ri-info: var(--v-substitute); --ri-warn: var(--v-primary);
+  container-type: inline-size;
+  background: var(--v-canvas); color: var(--v-text);
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+}
+.stage9-import-workspace.stage9-import-workspace * { letter-spacing: normal; }
+
+/* Header: context line and Close on one 44px row, page title beneath. */
+.stage9-import-workspace.stage9-import-workspace .stage9-import-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 44px auto; gap: 0 8px; align-items: start; padding: calc(16px + env(safe-area-inset-top, 0px)) var(--v-pad-r) 0 var(--v-pad-l); border: 0; background: var(--v-canvas); }
+.stage9-import-workspace.stage9-import-workspace .stage9-import-header > div { display: contents; }
+.stage9-import-workspace.stage9-import-workspace .stage9-import-header small { grid-area: 1 / 1; align-self: center; font-size: 12px; line-height: 1.45; color: var(--v-secondary); }
+.stage9-import-workspace.stage9-import-workspace .stage9-import-header > button { grid-area: 1 / 2; font-size: 12px; }
+.stage9-import-workspace.stage9-import-workspace .stage9-import-header h2 { grid-area: 2 / 1 / auto / -1; margin: 4px 0 16px; font-size: 22px; line-height: 1.45; font-weight: 650; }
+
+.stage9-import-workspace.stage9-import-workspace .stage9-import-content { max-width: none; padding-top: 0; padding-left: var(--v-pad-l); padding-right: var(--v-pad-r); }
+.stage9-import-workspace.stage9-import-workspace .ri-prepare, .stage9-import-workspace.stage9-import-workspace .ocr-review { gap: 8px; }
+.stage9-import-workspace.stage9-import-workspace p { margin: 0; }
+
+/* Controls: 44px targets, 10px radius, 14px type. */
+.stage9-import-workspace.stage9-import-workspace button, .stage9-import-workspace.stage9-import-workspace select { font: inherit; font-size: 14px; font-weight: 400; min-height: 44px; padding: 8px 12px; border: 1px solid var(--v-divider); border-radius: 10px; background: var(--v-surface); color: var(--v-text); }
+.stage9-import-workspace.stage9-import-workspace button:disabled { opacity: .55; }
+.stage9-import-workspace.stage9-import-workspace button:focus-visible, .stage9-import-workspace.stage9-import-workspace summary:focus-visible { outline: 2px solid var(--v-substitute); outline-offset: 2px; }
+.stage9-import-workspace.stage9-import-workspace .screenshot-primary, .stage9-import-workspace.stage9-import-workspace .ri-primary { background: var(--v-primary); color: var(--v-canvas); border: 0; font-weight: 650; width: 100%; }
+.stage9-import-workspace.stage9-import-workspace button[aria-pressed='true'] { background: var(--v-surface); border-color: var(--v-primary); color: var(--v-primary); }
+.stage9-import-workspace.stage9-import-workspace input, .stage9-import-workspace.stage9-import-workspace textarea { background: var(--v-surface); color: var(--v-text); border: 1px solid var(--v-divider); border-radius: 10px; padding: 12px; font-size: 16px; }
+.stage9-import-workspace.stage9-import-workspace input[type='checkbox'] { min-height: 0; padding: 0; }
+.stage9-import-workspace.stage9-import-workspace .ri-actions, .stage9-import-workspace.stage9-import-workspace .ri-choices li { display: flex; flex-wrap: wrap; gap: 8px; }
+.stage9-import-workspace.stage9-import-workspace .ri-choices { display: grid; gap: 8px; }
+.stage9-import-workspace.stage9-import-workspace .ri-actions button, .stage9-import-workspace.stage9-import-workspace .ri-choices button, .stage9-import-workspace.stage9-import-workspace .ri-received button, .stage9-import-workspace.stage9-import-workspace .ri-resolved button, .stage9-import-workspace.stage9-import-workspace .ri-held-banner button { min-height: 44px; border-radius: 10px; font-weight: 400; }
+.stage9-import-workspace.stage9-import-workspace .ri-actions a { min-height: 44px; border-radius: 10px; font-weight: 400; border-color: var(--v-divider); }
+
+/* Steps: three flat segments. */
+.stage9-import-workspace.stage9-import-workspace .ri-steps { display: flex; gap: 8px; margin: 0; padding: 0; font-size: 12px; color: var(--v-text); }
+.stage9-import-workspace.stage9-import-workspace .ri-steps li { flex: 1; min-width: 0; min-height: 44px; align-items: center; gap: 0; padding: 8px 12px; border-top: 2px solid var(--v-divider); font-weight: 400; color: var(--v-text); }
+.stage9-import-workspace.stage9-import-workspace .ri-steps li + li::before { content: none; }
+.stage9-import-workspace.stage9-import-workspace .ri-steps li[data-state='current'] { border-top-color: var(--v-primary); color: var(--v-primary); font-weight: 400; }
+
+/* Section headings and supporting text. */
+.stage9-import-workspace.stage9-import-workspace .ri-received h3, .stage9-import-workspace.stage9-import-workspace .stage9-page-title { margin: 0; font-size: 18px; line-height: 1.45; font-weight: 600; }
+.stage9-import-workspace.stage9-import-workspace .stage9-page-title { margin-top: 16px; }
+.stage9-import-workspace.stage9-import-workspace .ri-received { grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 0; border: 0; margin-top: 16px; }
+.stage9-import-workspace.stage9-import-workspace .ri-received-icon { display: none; }
+.stage9-import-workspace.stage9-import-workspace .ri-received p { font-size: 12px; line-height: 1.45; color: var(--v-secondary); }
+.stage9-import-workspace.stage9-import-workspace .ri-draft, .stage9-import-workspace.stage9-import-workspace .ri-footnote, .stage9-import-workspace.stage9-import-workspace .ri-places, .stage9-import-workspace.stage9-import-workspace .ri-held { font-size: 12px; line-height: 1.45; color: var(--v-secondary); background: none; padding: 0; }
+.stage9-import-workspace.stage9-import-workspace .ri-held { color: var(--v-primary); text-align: center; }
+.stage9-import-workspace.stage9-import-workspace .ri-note, .stage9-import-workspace.stage9-import-workspace .ri-status { padding: 12px; border-radius: 12px; font-size: 14px; background: var(--v-surface); }
+
+/* Stats. */
+.stage9-import-workspace.stage9-import-workspace .ri-stats, .stage9-import-workspace.stage9-import-workspace .ri-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 8px 0 16px; }
+.stage9-import-workspace.stage9-import-workspace .ri-stat { gap: 0; }
+.stage9-import-workspace.stage9-import-workspace .ri-stat strong, .stage9-import-workspace.stage9-import-workspace .ri-total strong { display: block; font-size: 28px; line-height: 1.45; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stage9-import-workspace.stage9-import-workspace .ri-stat span, .stage9-import-workspace.stage9-import-workspace .ri-total span { display: block; font-size: 12px; line-height: 1.7; color: var(--v-secondary); }
+.stage9-import-workspace.stage9-import-workspace .ri-total[data-tone='confirmed'] strong { color: var(--v-confirmed); }
+.stage9-import-workspace.stage9-import-workspace .ri-total[data-tone='substitute'] strong { color: var(--v-substitute); }
+.stage9-import-workspace.stage9-import-workspace .ri-total-line { grid-column: 1 / -1; font-size: 12px; color: var(--v-secondary); }
+
+/* Exceptions are flat 12px-padded panels, never bordered cards. */
+.stage9-import-workspace.stage9-import-workspace .ri-card { padding: 12px; gap: 8px; border: 0; border-radius: 12px; background: var(--v-surface); margin: 0; }
+.stage9-import-workspace.stage9-import-workspace .ri-icon { display: none; }
+.stage9-import-workspace.stage9-import-workspace .ri-card h3 { font-size: 14px; line-height: 1.45; font-weight: 600; }
+.stage9-import-workspace.stage9-import-workspace .ri-card > p { font-size: 14px; line-height: 1.45; color: var(--v-secondary); }
+.stage9-import-workspace.stage9-import-workspace .ri-entry { padding: 12px; gap: 4px; border-radius: 12px; background: var(--v-canvas); }
+.stage9-import-workspace.stage9-import-workspace .ri-entry small { font-size: 12px; }
+.stage9-import-workspace.stage9-import-workspace .ri-entry strong { font-size: 15px; font-weight: 550; line-height: 1.45; }
+.stage9-import-workspace.stage9-import-workspace .ri-entry > div { font-size: 14px; margin-top: 4px; }
+
+/* Flat disclosure rows. */
+.stage9-import-workspace.stage9-import-workspace .ri-disclosure { border: 0; }
+.stage9-import-workspace.stage9-import-workspace .ri-disclosure > summary { min-height: 50px; padding: 6px 0; border-bottom: 1px solid var(--v-divider); font-size: 14px; color: var(--v-text); }
+.stage9-import-workspace.stage9-import-workspace .ri-disclosure > summary::after { font-size: 14px; color: var(--v-secondary); }
+.stage9-import-workspace.stage9-import-workspace .ri-notes, .stage9-import-workspace.stage9-import-workspace .ri-resolved { font-size: 14px; }
+
+/* Footer: full-bleed bar, 728px inner measure, safe-area aware. */
+.stage9-import-workspace.stage9-import-workspace .stage9-action-footer { position: fixed; left: 0; right: 0; bottom: 0; transform: none; width: auto; margin: 0; gap: 8px; padding: 12px var(--v-pad-r) calc(12px + env(safe-area-inset-bottom, 0px)) var(--v-pad-l); background: var(--v-canvas); border-top: 1px solid var(--v-divider); }
+.stage9-import-workspace.stage9-import-workspace .stage9-action-footer .screenshot-primary { min-height: 44px; }
+.stage9-import-workspace.stage9-import-workspace .ri-footer .ri-footnote { text-align: center; font-size: 12px; margin-top: -2px; }
+.stage9-import-workspace.stage9-import-workspace .ri-save .stage9-action-footer { position: static; padding: 8px 0 0; border: 0; background: none; }
+
+/* Match. */
+.stage9-import-workspace.stage9-import-workspace .stage9-review-counts { font-size: 14px; color: var(--v-secondary); }
+.stage9-import-workspace.stage9-import-workspace .stage9-review-counts .ri-count-good { color: var(--v-confirmed); }
+.stage9-import-workspace.stage9-import-workspace .stage9-review-counts .ri-count-warn { color: var(--v-primary); }
+.stage9-import-workspace.stage9-import-workspace .compact-methods { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.stage9-import-workspace.stage9-import-workspace .compact-methods button { flex: 0 0 auto; width: auto; }
+.stage9-import-workspace.stage9-import-workspace .ri-review-scope { font-size: 12px; color: var(--v-secondary); }
+.stage9-import-workspace.stage9-import-workspace .compact-review-list { margin: 0; }
+.stage9-import-workspace.stage9-import-workspace .compact-review-item { border-bottom: 1px solid var(--v-divider); }
+.stage9-import-workspace.stage9-import-workspace .compact-review-item.is-expanded { margin: 8px 0; padding: 0 12px; border: 0; border-radius: 12px; background: var(--v-surface); }
+.stage9-import-workspace.stage9-import-workspace .compact-review-row, .stage9-import-workspace.stage9-import-workspace button.compact-review-row { display: flex; align-items: center; gap: 8px; width: 100%; height: auto; min-height: 50px; padding: 6px 0; border: 0; border-radius: 0; background: transparent; font-size: 14px; text-align: left; color: var(--v-text); }
+.stage9-import-workspace.stage9-import-workspace .compact-review-id { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.stage9-import-workspace.stage9-import-workspace .compact-review-row strong { overflow: visible; white-space: normal; text-overflow: clip; font-size: 15px; line-height: 1.45; font-weight: 550; }
+.stage9-import-workspace.stage9-import-workspace .compact-review-row small { font-size: 12px; line-height: 1.45; color: var(--v-secondary); }
+.stage9-import-workspace.stage9-import-workspace .compact-review-row small[data-tone='confirmed'] { color: var(--v-confirmed); }
+.stage9-import-workspace.stage9-import-workspace .compact-review-row small[data-tone='attention'] { color: var(--v-primary); }
+.stage9-import-workspace.stage9-import-workspace .compact-review-power { font-size: 14px; color: var(--v-primary); font-variant-numeric: tabular-nums; text-align: right; }
+.stage9-import-workspace.stage9-import-workspace .compact-review-check { color: var(--v-confirmed); }
+.stage9-import-workspace.stage9-import-workspace .compact-review-warning { color: var(--v-primary); }
+.stage9-import-workspace.stage9-import-workspace .compact-review-chevron { color: var(--v-secondary); }
+.stage9-import-workspace.stage9-import-workspace .compact-review-item .ocr-reading-fields { padding: 0 0 12px; gap: 8px; }
+.stage9-import-workspace.stage9-import-workspace .stage9-candidate-card { min-height: 50px; border-radius: 10px; }
+.stage9-import-workspace.stage9-import-workspace .stage9-candidate-identity strong { font-size: 15px; font-weight: 550; }
+.stage9-import-workspace.stage9-import-workspace .stage9-registration-comparison > div { background: var(--v-canvas); border-radius: 10px; }
+
+/* Review: flat, exception-first groups. */
+.stage9-import-workspace.stage9-import-workspace .ri-review { gap: 8px; }
+.stage9-import-workspace.stage9-import-workspace .ri-review-lead, .stage9-import-workspace.stage9-import-workspace .ri-review-clear { font-size: 14px; }
+.stage9-import-workspace.stage9-import-workspace .ri-change-group { border: 0; border-radius: 0; background: transparent; }
+.stage9-import-workspace.stage9-import-workspace .ri-change-group > summary { min-height: 50px; padding: 7px 0; border-bottom: 1px solid var(--v-divider); font-size: 14px; font-weight: 400; }
+.stage9-import-workspace.stage9-import-workspace .ri-group-label { flex: 1; min-width: 0; display: grid; }
+.stage9-import-workspace.stage9-import-workspace .ri-group-label small { font-size: 12px; line-height: 1.45; color: var(--v-secondary); }
+.stage9-import-workspace.stage9-import-workspace .ri-change-group > summary::after { font-size: 14px; color: var(--v-secondary); }
+.stage9-import-workspace.stage9-import-workspace .ri-attention > summary { color: var(--v-primary); }
+.stage9-import-workspace.stage9-import-workspace .ri-change-list { padding: 0; }
+.stage9-import-workspace.stage9-import-workspace .ri-change-item > summary { display: flex; align-items: center; gap: 8px; min-height: 50px; padding: 6px 0; border-bottom: 1px solid var(--v-divider); list-style: none; cursor: pointer; }
+.stage9-import-workspace.stage9-import-workspace .ri-change-item > summary::-webkit-details-marker { display: none; }
+.stage9-import-workspace.stage9-import-workspace .ri-change-item > summary::after { content: '›'; color: var(--v-secondary); }
+.stage9-import-workspace.stage9-import-workspace .ri-change-item[open] > summary::after { content: '⌄'; }
+.stage9-import-workspace.stage9-import-workspace .ri-change-row { display: flex; align-items: center; gap: 8px; min-height: 50px; padding: 6px 0; border-top: 0; border-bottom: 1px solid var(--v-divider); }
+.stage9-import-workspace.stage9-import-workspace .ri-change-item > summary.ri-change-row { border-bottom: 1px solid var(--v-divider); }
+.stage9-import-workspace.stage9-import-workspace .ri-change-name { flex: 1; min-width: 0; font-size: 15px; font-weight: 550; overflow-wrap: anywhere; }
+.stage9-import-workspace.stage9-import-workspace .ri-change-value { font-size: 14px; color: var(--v-primary); font-variant-numeric: tabular-nums; text-align: right; }
+.stage9-import-workspace.stage9-import-workspace .ri-change-value strong { color: var(--v-primary); font-weight: 400; }
+.stage9-import-workspace.stage9-import-workspace .ri-change-detail { margin: 8px 0; padding: 12px; border-radius: 12px; background: var(--v-surface); display: grid; gap: 4px; }
+.stage9-import-workspace.stage9-import-workspace .ri-change-detail small { font-size: 12px; color: var(--v-secondary); }
+.stage9-import-workspace.stage9-import-workspace .ri-change-detail p { font-size: 14px; }
+.stage9-import-workspace.stage9-import-workspace .ri-change-detail button { justify-self: start; margin-top: 4px; }
+.stage9-import-workspace.stage9-import-workspace .ri-change-note { padding: 8px 0; font-size: 14px; }
+
+/* Save outcomes and completion. */
+.stage9-import-workspace.stage9-import-workspace .ri-save { padding: 12px; gap: 8px; border-radius: 12px; border-color: var(--v-divider); background: var(--v-surface); }
+.stage9-import-workspace.stage9-import-workspace .ri-save-success { border-color: var(--v-confirmed); }
+.stage9-import-workspace.stage9-import-workspace .ri-save-title { font-size: 18px; font-weight: 600; }
+.stage9-import-workspace.stage9-import-workspace .ri-save-body, .stage9-import-workspace.stage9-import-workspace .ri-save-reason { font-size: 14px; line-height: 1.45; }
+.stage9-import-workspace.stage9-import-workspace .stage9-completion-mark { display: none; }
+.stage9-import-workspace.stage9-import-workspace .stage9-completion h4 { font-size: 18px; font-weight: 600; color: var(--v-confirmed); }
+.stage9-import-workspace.stage9-import-workspace .stage9-summary-grid > div { background: var(--v-surface); border-radius: 12px; }
+.stage9-import-workspace.stage9-import-workspace .stage9-summary-grid strong { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--v-text); }

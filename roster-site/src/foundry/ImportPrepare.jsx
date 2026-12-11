@@ -7,7 +7,7 @@ const registrationOptions = ['Combatant', 'Substitute', 'Unassigned', 'Other leg
 const registrationText = {combatant: 'Combatant', substitute: 'Substitute', unassigned: 'Unassigned', 'other-legion': 'Other legion'};
 
 export function ImportSteps({ current = 1 }) {
-  const steps = ['Prepare', 'Match', 'Review'];
+  const steps = ['Import', 'Match', 'Review'];
   return <ol className="ri-steps" aria-label="Import steps">
     {steps.map((label, i) => <li key={label} aria-current={i + 1 === current ? 'step' : undefined} data-state={i + 1 < current ? 'done' : i + 1 === current ? 'current' : 'todo'}>{i + 1}. {label}</li>)}
   </ol>;
