@@ -228,3 +228,19 @@
 .fv4 [data-fv4-confirm-main]:not(:disabled){display:none!important}
 .fv4-prio-rank{align-self:stretch;display:grid;place-items:center}
 .fv4 .planner-attendance .attendance-context,.fv4 .planner-attendance>h2:first-child{display:none}
+
+/* ---- Strategy steps, suggested vs confirmed ---- */
+.fv4-steps{display:flex;gap:4px;margin:0 0 8px;overflow-x:auto;scrollbar-width:none}
+.fv4-step{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;border:0;border-radius:8px;background:none;color:var(--fv4-text2);font:inherit;font-size:12px;padding:0 4px;cursor:pointer;white-space:nowrap}
+.fv4-step i{font-style:normal;width:18px;height:18px;border-radius:50%;border:1px solid var(--fv4-sep);display:inline-grid;place-items:center;font-size:11px;flex:none}
+.fv4-step[data-done] i{border-color:var(--fv4-ok);color:var(--fv4-ok)}
+.fv4-step[aria-current=step]{background:var(--fv4-selected);color:var(--fv4-text);font-weight:600}
+.fv4-step:disabled{opacity:.45;cursor:default}
+.fv4-status-line{margin:0 0 6px;min-height:22px}
+.fv4-status{font-size:12px;padding:3px 8px}
+.fv4-chip[data-tone=suggested]{background:none;border:1px dashed var(--fv4-action);color:var(--fv4-action)}
+.fv4-seg [role=radio][data-tentative]{background:none;box-shadow:inset 0 0 0 1px var(--fv4-action);border-radius:8px;color:var(--fv4-action)}
+.fv4-team-edit{display:grid;gap:8px;margin:0 0 10px}
+.fv4-team-select[data-unassigned]{background:none;border:1px dashed var(--fv4-sep);color:var(--fv4-text2);font-weight:400}
+.fv4-prio[data-suggested] .fv4-prio-name{color:var(--fv4-text2)}
+.fv4 [data-fv4-confirm-teams]:not(:disabled),.fv4 [data-fv4-save-order],.fv4 [data-fv4-apply-suggested]{display:none!important}

@@ -8,13 +8,12 @@ const INTERACTIVE = 'button,select,input,textarea,a,summary,label,[data-no-drag]
 const HOLD_MS = 280, SLOP = 8;
 
 export function useRowDrag({onMove}) {
-  const ref = useRef(null);
+  const [root, ref] = useState(null); // callback ref: the list may mount after the hook (a later workflow step)
   const [state, setState] = useState(null); // {from, over}
   const live = useRef({onMove});
   live.current.onMove = onMove;
 
   useEffect(() => {
-    const root = ref.current;
     if (!root) return undefined;
     let timer = null, start = null, drag = null;
     const rowAt = (x, y) => {
@@ -69,6 +68,6 @@ export function useRowDrag({onMove}) {
       root.removeEventListener('touchend', onTouchEnd); root.removeEventListener('mousedown', onMouseDown); root.removeEventListener('contextmenu', noMenu);
       window.removeEventListener('mousemove', onMouseMove); window.removeEventListener('mouseup', onMouseUp);
     };
-  }, []);
+  }, [root]);
   return {ref, dragging:state};
 }

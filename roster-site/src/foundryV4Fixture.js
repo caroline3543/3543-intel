@@ -19,7 +19,7 @@ export function v4Workspace({empty = false, withStrategy = false} = {}) {
   const registrations = {...Object.fromEntries(combatants.map(id => [id, 'join'])), ...Object.fromEntries(subs.map(id => [id, 'sub']))};
   const powerByPlayer = Object.fromEntries(combatants.slice(0, 27).map((id, i) => [id, POWER[i]]));
   const date = '2026-12-13', time = '19:00';
-  const plan = {occurrenceId:key, teamCount:5, registrations, registeredUnder:Object.fromEntries(Object.keys(registrations).map(id => [id, 'HOT'])), teams:{}, assignments:{},
+  const plan = {occurrenceId:key, registrations, registeredUnder:Object.fromEntries(Object.keys(registrations).map(id => [id, 'HOT'])), teams:{}, assignments:{},
     date, time, powerByPlayer};
   return {players, events:[], customRoles:[], settings:{stateId:'3573'}, foundry:{eventCycles:{}, eventPlans:empty ? {} : {[key]:plan}, eventArchives:{}}, _withStrategy:withStrategy};
 }

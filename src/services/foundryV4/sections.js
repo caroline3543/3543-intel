@@ -49,7 +49,7 @@ export function validateV4(v4) {
     if (!plain(s) || !plain(s.phases)) throw Error('Invalid strategy.');
     for (const phase of ['opening', 'main']) {
       const ranked = s.phases[phase]?.ranked;
-      if (ranked != null && (!Array.isArray(ranked) || ranked.length > 12 || ranked.some(r => !plain(r) || typeof r.b !== 'string' || r.b.length > 40 || typeof r.team !== 'string'))) throw Error('Invalid strategy.');
+      if (ranked != null && (!Array.isArray(ranked) || ranked.length > 12 || ranked.some(r => !plain(r) || typeof r.b !== 'string' || r.b.length > 40 || (r.team != null && typeof r.team !== 'string')))) throw Error('Invalid strategy.');
     }
   }
   if (v4.allocationMode != null && !['priority', 'equal'].includes(v4.allocationMode)) throw Error('Invalid allocation mode.');

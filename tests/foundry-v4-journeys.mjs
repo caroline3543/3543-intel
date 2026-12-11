@@ -15,6 +15,15 @@ const open = async (query, width = 390, height = 844) => {
 const tab = (page, name) => page.locator('.fv4-stage', {hasText:name}).click();
 const shot = (page, name) => page.screenshot({path:shots + name + '.png'});
 const noOverflow = page => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+const completeStrategy = async page => {
+  await tab(page, 'Strategy');
+  if (await page.getByRole('radio', {name:'5', exact:true}).getAttribute('aria-checked') !== 'true') await page.getByRole('radio', {name:'5', exact:true}).click();
+  for (let i = 0; i < 9; i++) {
+    const label = (await page.locator('[data-fv4-next]').innerText()).trim();
+    if (/Continue to teams/.test(label)) return;
+    await page.locator('[data-fv4-next]').click(); await page.waitForTimeout(150);
+  }
+};
 const next = page => page.locator('[data-fv4-next]').innerText();
 
 // J1 novice: empty event -> next action leads through every stage
@@ -30,6 +39,7 @@ const next = page => page.locator('[data-fv4-next]').innerText();
   for (let i = 0; i < 14; i++) {
     const label = (await next(page)).split('\n')[0].trim(); seen.push(label);
     if (/Go to review|Save review/.test(label)) break;
+    if (await page.locator('[data-fv4-next]').isDisabled()) await page.getByRole('radio', {name:'5', exact:true}).click();
     await page.locator('[data-fv4-next]').click(); await page.waitForTimeout(250);
     if (/Generate teams/.test(label)) { await page.getByRole('button', {name:'Apply teams'}).click(quick).catch(() => {}); await page.waitForTimeout(400); }
   }
@@ -39,7 +49,7 @@ const next = page => page.locator('[data-fv4-next]').innerText();
 // J2 expert: custom strategy, lock a player, regenerate, locked stays
 {
   const page = await open('?fresh=1');
-  await tab(page, 'Strategy'); await page.locator('[data-fv4-use-recommended]').click();
+  await completeStrategy(page);
   await page.getByRole('button', {name:'Move Boiler Room up'}).click();
   await tab(page, 'Teams'); await page.locator('[data-fv4-next]').click(); await page.getByRole('button', {name:'Apply teams'}).click(); await page.waitForTimeout(500);
   const before = await page.evaluate(() => JSON.parse(sessionStorage.getItem('foundry-v4-preview-v1')));
@@ -58,7 +68,7 @@ const next = page => page.locator('[data-fv4-next]').innerText();
 {
   const page = await open('?fresh=1&sync=review-required');
   await shot(page, 'conflict-390'); await page.close();
-  const resumed = await open('?fresh=1'); await tab(resumed, 'Strategy'); await resumed.locator('[data-fv4-use-recommended]').click();
+  const resumed = await open('?fresh=1'); await completeStrategy(resumed);
   await resumed.reload(); await resumed.waitForSelector('.fv4-stages'); await tab(resumed, 'Strategy');
   check('J4 co-organiser resumes with the saved strategy', await resumed.locator('.fv4-prio-row').count() >= 8);
   await resumed.close();
@@ -67,7 +77,7 @@ const next = page => page.locator('[data-fv4-next]').innerText();
 for (const width of [390, 430, 768, 1280]) {
   const page = await open('?fresh=1', width, width >= 768 ? 900 : 844);
   await tab(page, 'Players'); await shot(page, 'players-' + width); check('no overflow players ' + width, await noOverflow(page));
-  await tab(page, 'Strategy'); await page.locator('[data-fv4-use-recommended]').click(); await shot(page, 'strategy-' + width); check('no overflow strategy ' + width, await noOverflow(page));
+  await completeStrategy(page); await shot(page, 'strategy-' + width); check('no overflow strategy ' + width, await noOverflow(page));
   await tab(page, 'Teams'); await shot(page, 'teams-empty-' + width); check('no overflow teams ' + width, await noOverflow(page));
   await page.locator('[data-fv4-next]').click(); await page.waitForSelector('[data-tw-preview]'); await shot(page, 'teams-preview-' + width);
   await page.getByRole('button', {name:'Apply teams'}).click(); await page.waitForTimeout(500); await shot(page, 'teams-applied-' + width);

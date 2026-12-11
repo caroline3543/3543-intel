@@ -83,3 +83,13 @@ Scope: design drift only. No new functionality; strategy, allocation, handover a
 - Copy shortened (opening-buildings note, allocation hint, plan intro, looting/handover text).
 - Verified: `npm test` 1401 pass/0 fail; browser suite 61 PASS; journeys 31 PASS (journey script updated for new action labels). Screenshots at 390/430/768/1280 regenerated in `docs/foundry-v4/screenshots/` and checked by eye against the approved references (token and hierarchy comparison, not pixel-perfect; originals unavailable).
 - Known remaining drift: Players roster rows still use the existing roster markup (role button wraps to two lines at 390); Teams cards keep the app's card style; only layout was audited, not a human five-second test.
+
+## Strategy workflow correction (awaiting visual approval)
+A new event no longer shows a team count, team colours, building priorities or assignments as decisions.
+- Sequence enforced in Strategy: 1 Teams (choose a count, check colours, confirm) → 2 Priorities (rank buildings) → 3 Assign (give each building a team) → 4 Main battle (assign the new buildings, handover, looting, confirm) → Teams tab allocation. Later steps stay locked until the earlier ones are confirmed.
+- Suggested, unsaved and confirmed are labelled differently: a chosen but unconfirmed count and the default colours read "Suggested · not confirmed" (dashed); the starting order reads "Suggested order · not saved"; buildings without a team show a neutral "Assign team"; saved and confirmed values read "Confirmed", "Saved" or "All assigned". Suggested teams are only applied by an explicit "Apply suggested teams" action and only fill buildings that have no team.
+- The battle map draws team colours only for actual assignments; ranked buildings without a team are neutral dashed markers ("No team"), ignored buildings are dimmed.
+- Carrying the opening forward no longer assigns the three 15-minute buildings; customising the main battle no longer counts as confirming it. Reducing the team count unassigns affected buildings instead of moving them to the first team.
+- Readiness and the bottom action come from these confirmed decisions only (`strategySteps`): a team count in the plan, a default list or a suggestion never counts. Allocation needs confirmed teams; Building priority mode needs a finished strategy; the plan needs a confirmed strategy.
+- Existing saved strategies are preserved: a strategy with assigned teams and no confirmation flag is treated as confirmed, and "Reuse a battle plan" still copies a saved strategy only when the organiser asks for it.
+- Verified: `npm test` 1408 pass/0 fail (new strategy and readiness cases); browser suite 78 PASS; journeys 31 PASS. The row-drag hook now attaches when the list mounts on a later step.

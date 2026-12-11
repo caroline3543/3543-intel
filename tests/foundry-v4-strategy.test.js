@@ -129,3 +129,45 @@ test('warnings are scoped to the phase they concern', () => {
   assert.ok(r.warnings.length > 0 && r.warnings.every(w => w.phase === 'main'), 'a sensible default raises no opening-phase warnings');
   assert.deepEqual(resolveStrategy({phases:{opening:{ranked:[]}}}, 4).warnings.map(w => [w.id, w.phase]).filter(([id]) => id === 'no-opening'), [['no-opening', 'opening']]);
 });
+
+// ---- explicit decisions: suggested, unsaved and confirmed are different things ----
+import {suggestedStrategy, confirmTeams, teamsConfirmed, applySuggestedAssignments, strategySteps} from '../src/services/foundryV4/strategy.js';
+const resizeTeams = setTeamCount, resolveS = resolveStrategy;
+test('a suggested strategy carries no teams and is not stored or confirmed', () => {
+  const s = suggestedStrategy();
+  assert.equal(s.phases.opening.ranked.length, 8); assert.ok(s.phases.opening.ranked.every(row => row.team === null));
+  assert.equal(teamsConfirmed(s), false); assert.equal(teamsConfirmed(null), false);
+  assert.equal(strategySteps(null, 5).current, 'teams');
+});
+test('an organiser who has saved a strategy before keeps it as confirmed', () => {
+  const legacy = recommendedStrategy(5);
+  assert.equal(teamsConfirmed(legacy), true, 'legacy strategies have no flag but have teams assigned');
+  assert.equal(strategySteps({...legacy, mainConfirmed:true}, 5).done.assign, true);
+});
+test('new-flow steps need an explicit confirmation for teams and main battle', () => {
+  let s = confirmTeams(null, 5); assert.equal(s.teamsConfirmed, true);
+  assert.equal(strategySteps(s, 5).current, 'rank');
+  s = {...s, phases:{opening:suggestedStrategy().phases.opening}};
+  assert.equal(strategySteps(s, 5).current, 'assign');
+  s = applySuggestedAssignments(s, 'opening', 5);
+  assert.equal(strategySteps(s, 5).current, 'main', 'assignments done, main battle still open');
+  const main = resolveS(s, 5).main.ranked;
+  assert.ok(main.filter(row => ['imperial', 'munitions', 'mercenary'].includes(row.b)).every(row => row.team === null), 'carrying the opening forward does not decide who holds the new buildings');
+  s = applySuggestedAssignments(s, 'main', 5);
+  assert.equal(strategySteps(s, 5).current, 'main', 'customising the main battle is not confirming it');
+  s = {...s, mainConfirmed:true};
+  assert.equal(strategySteps(s, 5).current, 'done');
+});
+test('applying suggestions fills only buildings without a team', () => {
+  let s = confirmTeams(null, 5); s = {...s, phases:{opening:suggestedStrategy().phases.opening}};
+  s = setOwner(s, 'opening', 'boiler', 'Pink', 5);
+  const applied = applySuggestedAssignments(s, 'opening', 5);
+  assert.equal(applied.phases.opening.ranked.find(row => row.b === 'boiler').team, 'Pink');
+  assert.ok(applied.phases.opening.ranked.every(row => row.team));
+  assert.equal(applySuggestedAssignments(applied, 'opening', 5), applied, 'nothing to fill: unchanged');
+});
+test('reducing the team count unassigns buildings instead of silently reassigning them', () => {
+  const s = resizeTeams(recommendedStrategy(5), 3);
+  assert.ok(s.phases.opening.ranked.some(row => row.team === null));
+  assert.ok(s.phases.opening.ranked.every(row => row.team === null || ['Blue', 'Yellow', 'Green'].includes(row.team)));
+});

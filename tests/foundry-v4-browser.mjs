@@ -13,6 +13,19 @@ const open = async (query = '?fresh=1', width = 390) => {
   return page;
 };
 const tab = (page, name) => page.locator('.fv4-stage', {hasText:name}).click();
+const pick = (page, n) => page.getByRole('radio', {name:String(n), exact:true}).click();
+const nextBtn = page => page.locator('[data-fv4-next]');
+const step = (page, name) => page.locator('.fv4-step', {hasText:name}).click();
+// Walk the bar through every strategy decision, one explicit action at a time.
+const completeStrategy = async page => {
+  await tab(page, 'Strategy');
+  if (await page.getByRole('radio', {name:'5', exact:true}).getAttribute('aria-checked') !== 'true') await pick(page, 5);
+  for (let i = 0; i < 9; i++) {
+    const label = (await nextBtn(page).innerText()).trim();
+    if (/Continue to teams/.test(label)) return;
+    await nextBtn(page).click(); await page.waitForTimeout(150);
+  }
+};
 const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => rows.map(row => row.getAttribute('data-fv4-building')));
 
 // ---- M1: shell ----
@@ -28,30 +41,46 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
 {
   const page = await open();
   await tab(page, 'Strategy');
-  check('recommended strategy offered, not saved', await page.locator('[data-fv4-use-recommended]').isVisible());
-  await page.locator('[data-fv4-use-recommended]').click();
-  check('recommended note gone once used', await page.locator('[data-fv4-use-recommended]').count() === 0);
+  check('new event: no team count is selected', await page.locator('[role=radio][aria-checked=true]').count() === 0);
+  check('new event: no team colours are shown as decisions', await page.locator('.fv4-swatch').count() === 0);
+  check('new event: no building is listed or assigned', await page.locator('.fv4-prio-row').count() === 0);
+  check('new event: later steps are locked', await page.locator('.fv4-step:disabled').count() === 3);
+  check('new event: Confirm teams is the only action and is disabled until a count is chosen', /Confirm teams/.test(await nextBtn(page).innerText()) && await nextBtn(page).isDisabled());
+  await pick(page, 5);
+  check('a chosen count stays marked as suggested until confirmed', await page.getByText('Suggested · not confirmed').isVisible() && await page.locator('[data-tentative]').count() === 1);
+  check('suggested colours are labelled as suggestions', await page.getByText('Suggested colours.', {exact:false}).first().isVisible());
+  await nextBtn(page).click();
+  check('teams confirmed moves to priorities', await page.locator('[data-fv4-step="rank"]').count() === 1);
+  check('the order shown is labelled suggested, not saved', await page.getByText('Suggested order · not saved').isVisible());
+  check('no team is attached to any building yet', await page.locator('.fv4-team-select').count() === 0);
   const before = await order(page);
   check('8 opening buildings ranked', before.length === 8, before.join());
   // accessible move controls
   await page.getByRole('button', {name:'Move Boiler Room up'}).click();
   const afterUp = await order(page);
   check('move up button reorders', afterUp.indexOf('boiler') === before.indexOf('boiler') - 1);
+  // assignments: all neutral until applied
+  await nextBtn(page).click();
+  check('assign step starts neutral', await page.locator('.fv4-team-select[data-unassigned]').count() === 8 && await page.getByText('8 without a team').isVisible());
+  check('map shows no team colours before assignment', await page.locator('.fv4-map circle').count() === 0);
+  await nextBtn(page).click();
+  check('applying suggestions assigns every building', await page.locator('.fv4-team-select[data-unassigned]').count() === 0 && await page.locator('.fv4-map circle').count() === 8);
   // owner change
   await page.getByLabel('Boiler Room responsible team').selectOption('Green');
   check('owner select updates the row', await page.getByLabel('Boiler Room responsible team').inputValue() === 'Green');
   // whole-row mouse drag (press on the name area is a button; press on the rank gutter instead)
-  const rank = page.locator('[data-fv4-building="transit"] .fv4-prio-rank'), target = page.locator('[data-fv4-building="prototype-1"] .fv4-prio-rank');
+  await page.locator('[data-fv4-building="boiler"]').evaluate(el => el.scrollIntoView({block:'center'})); await page.evaluate(() => window.scrollBy(0, -110)); await page.waitForTimeout(300);
+  const rank = page.locator('[data-fv4-building="boiler"] .fv4-prio-rank'), target = page.locator('[data-fv4-building="prototype-1"] .fv4-prio-rank');
   const a = await rank.boundingBox(), b = await target.boundingBox();
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
   await page.mouse.move(a.x + 4, a.y - 20, {steps:4}); await page.mouse.move(b.x + b.width / 2, b.y + 2, {steps:8}); await page.mouse.up();
   const afterDrag = await order(page);
-  check('whole-row drag reorders', afterDrag[0] === 'transit' || afterDrag.indexOf('transit') < afterUp.indexOf('transit'), afterDrag.join());
+  check('whole-row drag reorders', afterDrag.indexOf('boiler') < afterUp.indexOf('boiler'), afterDrag.join());
   // persistence across reload
-  await page.reload(); await page.waitForSelector('.fv4-stages'); await tab(page, 'Strategy');
+  await page.reload(); await page.waitForSelector('.fv4-stages'); await tab(page, 'Strategy'); await step(page, 'Assign');
   check('strategy persists after reload', JSON.stringify(await order(page)) === JSON.stringify(afterDrag));
   // phases
-  await page.getByRole('button', {name:'After 15 min', exact:true}).click();
+  await step(page, 'Main battle');
   const main = await order(page);
   check('main battle has 11 buildings, Imperial Foundry first', main.length === 11 && main[0] === 'imperial', main.join());
   if (await page.getByText('things to check').count()) await page.getByText('things to check').click();
@@ -69,7 +98,7 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(String(error)));
   await page.goto(preview.url + '?fresh=1'); await page.waitForSelector('.fv4-stages'); await tab(page, 'Strategy');
-  await page.locator('[data-fv4-use-recommended]').click();
+  await completeStrategy(page); await step(page, 'Assign');
   const cdp = await context.newCDPSession(page);
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints:type === 'touchEnd' ? [] : [{x, y, id:1}]});
   const before = await order(page);
@@ -99,7 +128,7 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
 // ---- M3: allocation ----
 {
   const page = await open();
-  await tab(page, 'Strategy'); await page.locator('[data-fv4-use-recommended]').click();
+  await completeStrategy(page);
   await tab(page, 'Teams');
   check('two allocation modes only', await page.locator('[data-v4-mode]').count() === 2);
   check('no weighting inputs', await page.locator('.tw-weights, #tw-count').count() === 0);
@@ -122,10 +151,25 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
   } else check('equal mode reachable after apply', false, 'settings not found');
   await page.close();
 }
+// ---- Strategy-first sequence: allocation and the plan wait for confirmed decisions ----
+{
+  const page = await open();
+  await tab(page, 'Teams');
+  check('Teams (new event): the action sends you back to confirm teams, not to generate', /Confirm teams/.test(await nextBtn(page).innerText()));
+  check('Teams (new event): no allocation settings or generate button are offered yet', await page.locator('[data-v4-generate], [data-v4-mode]').count() === 0);
+  check('Teams (new event): says teams need confirming first', await page.getByText('Confirm your teams in Strategy first').isVisible());
+  await tab(page, 'Plan');
+  check('Plan (new event): points at the first unfinished strategy step', /Confirm teams/.test(await nextBtn(page).innerText()));
+  check('readiness shows Strategy as not started', await page.locator('.fv4-stage[data-state=todo]', {hasText:'Strategy'}).count() === 1);
+  await tab(page, 'Strategy'); await pick(page, 4); await nextBtn(page).click(); await nextBtn(page).click();
+  await tab(page, 'Teams');
+  check('Teams (strategy unfinished): priority mode is unavailable and says why', await page.locator('[data-v4-mode="priority"]').isDisabled() && await page.getByText('Strategy is not finished').first().isVisible());
+  await page.close();
+}
 // ---- M4: battle plan ----
 {
   const page = await open();
-  await tab(page, 'Strategy'); await page.locator('[data-fv4-use-recommended]').click();
+  await completeStrategy(page);
   await tab(page, 'Teams'); await page.locator('[data-fv4-next]').click(); await page.waitForSelector('[data-tw-preview]');
   await page.getByRole('button', {name:'Apply teams'}).click(); await page.waitForTimeout(600);
   await tab(page, 'Plan');
@@ -178,19 +222,20 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
   check('conflict state asks for review', /review|conflict|another organiser/.test(texts['review-required']), texts['review-required'].slice(0, 80));
   check('failed sync offers retry', /retry|failed|couldn/.test(texts['sync-failed']));
   const page = await open();
-  await tab(page, 'Strategy'); await page.locator('[data-fv4-use-recommended]').click();
+  await completeStrategy(page);
   await page.waitForTimeout(300);
   const stored = await page.evaluate(() => JSON.stringify(JSON.parse(sessionStorage.getItem('foundry-v4-preview-v1') || '{}')));
-  check('strategy section stored with a revision', /"rev":\{[^}]*"strategy":1/.test(stored));
+  check('strategy section stored with a revision', /"rev":\{[^}]*"strategy":[1-9]/.test(stored));
   check('stored data holds no secrets or private tokens', !/token|secret|password|apikey/i.test(stored));
   await page.close();
 }
 // ---- Review-pass fixes ----
 {
   const page = await open();
-  await tab(page, 'Strategy');
-  check('strategy page is titled Building priorities', await page.locator('[data-fv4-strategy] h2', {hasText:'Building priorities'}).count() === 1);
-  await page.locator('[data-fv4-use-recommended]').click();
+  await completeStrategy(page);
+  await step(page, 'Priorities');
+  check('priorities step is titled Building priorities', await page.locator('[data-fv4-strategy] h2', {hasText:'Building priorities'}).count() === 1);
+  await step(page, 'Assign');
   const heads = await page.$$eval('.fv4-prio-head', nodes => nodes.map(n => n.textContent));
   check('tied buildings are grouped under Priority N with an Equal priority label, no 1= notation', heads.length > 0 && heads.every((h, i) => h.startsWith('Priority ' + (i + 1))) && heads.some(h => /Equal priority/.test(h)) && !(await page.locator('[data-fv4-strategy]').innerText()).match(/\b\d=/), heads.join('|'));
   check('every building row keeps its team chip and reorder buttons', await page.locator('.fv4-prio-row').count() === await page.locator('.fv4-prio-row .fv4-team-select').count() && await page.getByLabel(/Move .* down/).count() > 0);
@@ -212,7 +257,7 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
   check('opening message carries the battle time', /^Foundry · .*19:00 UTC/.test(text), text.slice(0, 60));
   check('standing instructions message present', await page.locator('[data-fv4-message="instructions"]').count() === 1);
   check('Plan tab bar says Mark plan reviewed', /Mark plan reviewed/.test(await page.locator('[data-fv4-next]').innerText()));
-  check('stage dots have a non-colour shape', await page.evaluate(() => getComputedStyle(document.querySelector('.fv4-stage[data-state=partial] i'), '::before').content.includes('◐')));
+  check('stage dots have a non-colour shape', await page.evaluate(() => getComputedStyle(document.querySelector('.fv4-stage[data-state=todo] i'), '::before').content.includes('○') && document.querySelector('.fv4-stage[data-state=done] i').textContent === '✓'));
   await page.evaluate(() => window.scrollTo(0, 600));
   check('workspace tabs stay reachable while scrolling', (await page.locator('.fv4-stages').boundingBox()).y <= 1);
   await tab(page, 'Review');

@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 import {BUILDING_BY_ID, PHASES, chronology} from '../../../../src/services/foundryV4/buildings.js';
-import {resolveStrategy, recommendedStrategy, moveRow, setOwner, toggleSupport, ignoreBuilding, includeBuilding, setHandover, setGathering, setLooting, confirmMain, setTeamCount,
+import {resolveStrategy, suggestedStrategy, STRATEGY_STEPS, strategySteps, teamsConfirmed, confirmTeams, applySuggestedAssignments, moveRow, setOwner, toggleSupport, ignoreBuilding, includeBuilding, setHandover, setGathering, setLooting, confirmMain, setTeamCount,
   teamIdsFor, validateStrategy, HANDOVER_MODES, LOOTING_MODES, ownership} from '../../../../src/services/foundryV4/strategy.js';
 import {TEAM_PALETTE} from '../../../../src/services/teamPlanning.js';
 import {BattleMap} from './BattleMap.jsx';
@@ -18,7 +18,7 @@ export function Warnings({items, onAction}) {
   return <div role="region" aria-label="Warnings">{items.length === 1 ? list : <details className="fv4-details fv4-warnings"><summary><span style={{color:'var(--fv4-warn)'}}>{items.length} things to check</span></summary>{list}</details>}</div>;
 }
 
-function PriorityRow({row, index, phase, defs, count, onMove, onOwner, onSupport, onIgnore, drag, notes}) {
+function PriorityRow({row, index, phase, defs, count, onMove, onOwner, onSupport, onIgnore, drag, notes, showTeam}) {
   const [open, setOpen] = useState(false);
   const item = BUILDING_BY_ID[row.b], team = defs.find(def => def.id === row.team);
   const when = chronology(item);
@@ -30,81 +30,111 @@ function PriorityRow({row, index, phase, defs, count, onMove, onOwner, onSupport
         <span className="fv4-prio-meta">{pts(item.pointsPerMinute)}/min{notes.map(note => <span key={note}> · {note}</span>)}</span>
       </button>
     </div>
-    <select className="fv4-team-select" aria-label={item.name + ' responsible team'} value={row.team} style={{color:team?.colour, background:(team?.colour || '#888') + '22'}} onChange={event => onOwner(row.b, event.target.value)}>
+    {showTeam ? <select className="fv4-team-select" data-unassigned={!team || undefined} aria-label={item.name + ' responsible team'} value={team ? row.team : ''} style={team ? {color:team.colour, background:team.colour + '22'} : undefined} onChange={event => onOwner(row.b, event.target.value || null)}>
+      {!team && <option value="">Assign team</option>}
       {defs.map(def => <option key={def.id} value={def.id}>{def.name}</option>)}
-    </select>
+    </select> : <span/>}
     <button type="button" className="fv4-icon" aria-label={'Move ' + item.name + ' up'} disabled={index === 0} onClick={() => onMove(index, index - 1)}>↑</button>
     <button type="button" className="fv4-icon" aria-label={'Move ' + item.name + ' down'} disabled={index === count - 1} onClick={() => onMove(index, index + 1)}>↓</button>
     {open && <div className="fv4-prio-extra">
       <small className="fv4-prio-facts">{pts(item.pointsPerMinute)} points a minute · {pts(item.firstControlBonus)} bonus for first control{item.phase === 'main' && phase === 'main' ? ' · ' + when.label : ''}</small>
-      <small style={{color:'var(--fv4-text2)',width:'100%'}}>Support teams (optional)</small>
-      {defs.filter(def => def.id !== row.team).map(def => <button key={def.id} type="button" className="fv4-support-btn" aria-pressed={(row.support || []).includes(def.id)}
+      {showTeam && <small style={{color:'var(--fv4-text2)',width:'100%'}}>Support teams (optional)</small>}
+      {showTeam && defs.filter(def => def.id !== row.team).map(def => <button key={def.id} type="button" className="fv4-support-btn" aria-pressed={(row.support || []).includes(def.id)}
         style={(row.support || []).includes(def.id) ? {color:def.colour} : undefined} onClick={() => onSupport(row.b, def.id)}>{def.name}</button>)}
       <button type="button" className="fv4-support-btn" onClick={() => onIgnore(row.b)}>Ignore this building</button>
     </div>}
   </li>;
 }
 
-export function StrategyWorkspace({plan, teamCount, defs, combatants = [], phase, onPhase, onChange, onResize, onIdentity, onExit}) {
+const STEP_COPY = {
+  teams:['Teams', 'Choose how many teams you need and check their colours.'],
+  rank:['Building priorities', 'Put the buildings in order of importance.'],
+  assign:['Assign teams', 'Give each building one responsible team.'],
+  main:['Main battle', 'Set who holds what after 15 minutes, and what happens to the Boiler Room.'],
+};
+export const Status = ({tone, children}) => <span className="fv4-chip fv4-status" data-tone={tone}>{children}</span>;
+
+export function StrategyWorkspace({plan, teamCount, chosenCount, defs, combatants = [], step: requested, onStep, onChange, onResize, onIdentity}) {
   const stored = plan.v4?.strategy || null;
-  const view = stored || recommendedStrategy(teamCount);
+  const steps = strategySteps(stored, teamCount);
+  const order = STRATEGY_STEPS.map(([id]) => id);
+  const limit = order.indexOf(steps.current === 'done' ? 'main' : steps.current);
+  const step = order.includes(requested) && order.indexOf(requested) <= limit ? requested : order[limit];
+  const phase = step === 'main' ? 'main' : 'opening';
+  // The list shown before anything is saved is a suggested order with no teams. It becomes the strategy only when saved or edited.
+  const savedOrder = Boolean(stored?.phases?.opening?.ranked?.length);
+  const view = savedOrder ? stored : {...(stored || suggestedStrategy()), phases:{...(stored?.phases || {}), opening:suggestedStrategy().phases.opening}};
   const resolved = resolveStrategy(view, teamCount);
   const teams = teamIdsFor(teamCount);
   const names = Object.fromEntries(defs.map(def => [def.id, def.name])), colours = Object.fromEntries(defs.map(def => [def.id, def.colour]));
   const data = resolved[phase];
-  const save = next => next === view && stored ? null : onChange(next);
-  const edit = fn => save(fn(view));
+  const edit = fn => { const next = fn(view); if (next !== view) { if (!requested) onStep(step); onChange(next); } };
   const drag = useRowDrag({onMove:(from, to) => edit(s => moveRow(s, phase, from, to, teamCount))});
-  const owners = Object.fromEntries(data.ranked.map(row => [row.b, row.team]));
-  const [teamsOpen, setTeamsOpen] = useState(false);
-  // After the team count changes, rows pointing at removed teams move to the first team (once, idempotent).
+  const assigned = data.ranked.filter(row => row.team && teams.includes(row.team));
+  const owners = Object.fromEntries(assigned.map(row => [row.b, row.team]));
+  const missing = data.ranked.length - assigned.length;
+  const confirmed = teamsConfirmed(stored);
+  // After the team count changes, rows pointing at removed teams become unassigned (once, idempotent).
   useEffect(() => { if (stored && validateStrategy(stored, teamCount).some(error => /responsible team|support/.test(error))) onChange(setTeamCount(stored, teamCount)); }, [stored, teamCount]); // eslint-disable-line react-hooks/exhaustive-deps
   const notes = id => id === 'boiler' && phase === 'main'
     ? [resolved.handoverNotes.decide ? 'handover decided in battle' : resolved.handoverNotes.defenders ? resolved.handoverNotes.defenders + ' defender' + (resolved.handoverNotes.defenders > 1 ? 's' : '') : ''].filter(Boolean)
-    : id === 'boiler' && phase === 'opening' ? ['becomes the gathering team after 15 min'] : [];
+    : [];
   const warnings = resolved.warnings.filter(item => item.phase === phase).map(item => item.id === 'no-gathering' && resolved.gathering.proposal
     ? {...item, apply:() => edit(s => setGathering(s, {team:resolved.gathering.proposal, approved:true}, teamCount)), action:'Approve ' + names[resolved.gathering.proposal] + ' as gathering team'} : item);
+  const done = id => steps.done[id];
+  const [title, intro] = STEP_COPY[step];
 
-  return <section aria-label="Strategy" data-fv4-strategy>
-    <h2>Building priorities</h2>
-    <p className="fv4-sub">Rank buildings by importance and give each one a team.</p>
-    {!stored && <div className="fv4-warning" role="note" style={{borderColor:'var(--fv4-action)',background:'#A9BED711'}}>
-      <strong style={{color:'var(--fv4-action)'}}>Recommended start for {teamCount} teams</strong>
-      <span>Nothing is saved until you use it or change something.</span>
-      <button type="button" className="fv4-btn" onClick={() => onChange(view)} data-fv4-use-recommended>Use recommended strategy</button>
-    </div>}
-    <div className="fv4-seg" role="group" aria-label="Battle phase">{['opening', 'main'].map(id => <button key={id} type="button" aria-pressed={phase === id} onClick={() => onPhase(id)}>{PHASES[id].label}</button>)}</div>
-    <p className="fv4-sub">{PHASES[phase].note}</p>
-    <Warnings items={warnings}/>
-    {data.ranked.length === 0 && <p className="fv4-sub">No buildings ranked. Add one from the ignored list.</p>}
-    <ol className="fv4-prio" ref={drag.ref} aria-label={PHASES[phase].short + ' priorities'}>
-      {data.groups.map(group => <li key={'g' + group.rank} className="fv4-prio-group" data-equal={group.equal || undefined}>
-        <p className="fv4-prio-head"><span>Priority {group.rank}</span>{group.equal && <span className="fv4-chip">Equal priority</span>}</p>
-        <ol>{group.items.map(row => <PriorityRow key={row.b} row={row} index={row.index} count={data.ranked.length} phase={phase} defs={defs} drag={drag.dragging}
-          notes={notes(row.b)} onMove={(from, to) => edit(s => moveRow(s, phase, from, to, teamCount))} onOwner={(b, team) => edit(s => setOwner(s, phase, b, team, teamCount))}
-          onSupport={(b, team) => edit(s => toggleSupport(s, phase, b, team, teamCount))} onIgnore={b => edit(s => ignoreBuilding(s, phase, b, teamCount))}/>)}</ol>
-      </li>)}
-    </ol>
-    {data.ignored.length > 0 && <details className="fv4-details"><summary><span>Ignored buildings · {data.ignored.length}</span></summary>
-      <ul className="fv4-prio fv4-ignored" aria-label="Ignored buildings">{data.ignored.map(id => <li key={id}>
-        <div style={{flex:1}}>{BUILDING_BY_ID[id].name}</div>
-        <select aria-label={'Team for ' + BUILDING_BY_ID[id].name} className="fv4-team-select" value="" style={{background:'var(--fv4-selected)',color:'var(--fv4-text)'}} onChange={event => edit(s => includeBuilding(s, phase, id, event.target.value, teamCount))}>
-          <option value="" disabled>Add to…</option>{defs.map(def => <option key={def.id} value={def.id}>{def.name}</option>)}</select></li>)}</ul></details>}
-    <BattleMap owners={owners} colours={colours} names={names} active={teams.filter(team => Object.values(owners).includes(team))} phase={phase}/>
-    <details className="fv4-details" open={teamsOpen} onToggle={event => setTeamsOpen(event.currentTarget.open)}>
-      <summary><span>Teams · {teamCount} teams · {resolved.gathering.size} gatherers</span></summary>
-      <div className="fv4-details-body">
-        <label className="fv4-field">Teams<select aria-label="Number of teams" value={teamCount} onChange={event => onResize(Number(event.target.value))}>
-          {[2, 3, 4, 5, 6].map(count => <option key={count} value={count}>{count} teams</option>)}</select></label>
-        <p className="fv4-sub">Gatherers collect resources instead of fighting.</p>
-        <label className="fv4-field">Gathering team size<input type="number" min="1" max="30" inputMode="numeric" aria-label="Gathering team size" value={resolved.gathering.size}
-          onChange={event => { const size = Math.round(Number(event.target.value)); if (size >= 1 && size <= 30) edit(s => setGathering(s, {size}, teamCount)); }}/></label>
-        {defs.map(def => <div key={def.id} className="fv4-field"><span style={{color:def.colour}}>{def.name}</span>
+  return <section aria-label="Strategy" data-fv4-strategy data-fv4-step={step}>
+    <nav className="fv4-steps" aria-label="Strategy steps">{STRATEGY_STEPS.map(([id, label], index) => {
+      const locked = index > limit;
+      return <button key={id} type="button" className="fv4-step" aria-current={id === step ? 'step' : undefined} data-done={done(id) || undefined} disabled={locked} aria-disabled={locked || undefined}
+        onClick={() => onStep(id)}><i aria-hidden="true">{done(id) ? '✓' : index + 1}</i><span>{label}</span></button>;
+    })}</nav>
+    <h2>{title}</h2>
+    <p className="fv4-sub">{intro}</p>
+
+    {step === 'teams' && <div data-fv4-teams-step>
+      <p className="fv4-status-line">{confirmed ? <Status tone="ok">Confirmed</Status> : chosenCount ? <Status tone="suggested">Suggested · not confirmed</Status> : <Status>Not chosen yet</Status>}</p>
+      <div className="fv4-seg" role="radiogroup" aria-label="Number of teams">{[2, 3, 4, 5, 6].map(count =>
+        <button key={count} type="button" role="radio" aria-checked={chosenCount === count} data-tentative={(!confirmed && chosenCount === count) || undefined} onClick={() => onResize(count)}>{count}</button>)}</div>
+      {chosenCount ? <>
+        <p className="fv4-sub">{confirmed ? 'Team colours' : 'Suggested colours. Change any of them, then confirm.'}</p>
+        <div className="fv4-team-edit">{defs.map(def => <div key={def.id} className="fv4-field"><span style={{color:def.colour}}>{def.name}</span>
           <input type="text" aria-label={def.id + ' team name'} defaultValue={def.name} maxLength={40} onBlur={event => { if (event.target.value.trim() && event.target.value.trim() !== def.name) onIdentity(def.id, {name:event.target.value}); }}/>
-          <div className="fv4-swatches" role="group" aria-label={def.name + ' colour'}>{TEAM_PALETTE.filter((_, i) => i % 2 === 0).map(colour => <button key={colour} type="button" className="fv4-swatch" aria-label={'Colour ' + colour} aria-pressed={def.colour.toUpperCase() === colour} onClick={() => onIdentity(def.id, {colour})}><i style={{background:colour}}/></button>)}</div></div>)}
-      </div>
-    </details>
-    {phase === 'main' && <>
+          <div className="fv4-swatches" role="group" aria-label={def.name + ' colour'}>{TEAM_PALETTE.filter((_, i) => i % 2 === 0).map(colour => <button key={colour} type="button" className="fv4-swatch" aria-label={'Colour ' + colour} aria-pressed={def.colour.toUpperCase() === colour} onClick={() => onIdentity(def.id, {colour})}><i style={{background:colour}}/></button>)}</div></div>)}</div>
+        <button type="button" className="fv4-btn" data-fv4-confirm-teams disabled={confirmed} onClick={() => { onChange(confirmTeams(stored, teamCount)); onStep(null); }}>{confirmed ? 'Teams confirmed' : 'Confirm teams'}</button>
+      </> : <p className="fv4-sub">Nothing is chosen yet, so no colours are shown.</p>}
+    </div>}
+
+    {(step === 'rank' || step === 'assign' || step === 'main') && <>
+      <p className="fv4-status-line">
+        {step === 'rank' && (savedOrder ? <Status tone="ok">Saved</Status> : <Status tone="suggested">Suggested order · not saved</Status>)}
+        {step !== 'rank' && (missing ? <Status>{missing} without a team</Status> : data.ranked.length ? <Status tone="ok">All assigned</Status> : null)}
+      </p>
+      <Warnings items={step === 'main' ? warnings : []}/>
+      {data.ranked.length === 0 && <p className="fv4-sub">No buildings are ranked. Add one from the ignored list.</p>}
+      <ol className="fv4-prio" ref={drag.ref} aria-label={PHASES[phase].short + ' priorities'} data-suggested={!savedOrder || undefined}>
+        {data.groups.map(group => <li key={'g' + group.rank} className="fv4-prio-group" data-equal={group.equal || undefined}>
+          <p className="fv4-prio-head"><span>Priority {group.rank}</span>{group.equal && <span className="fv4-chip">Equal priority</span>}</p>
+          <ol>{group.items.map(row => <PriorityRow key={row.b} row={row} index={row.index} count={data.ranked.length} phase={phase} defs={defs} drag={drag.dragging} showTeam={step !== 'rank'}
+            notes={notes(row.b)} onMove={(from, to) => edit(s => moveRow(s, phase, from, to, teamCount))} onOwner={(b, team) => edit(s => setOwner(s, phase, b, team, teamCount))}
+            onSupport={(b, team) => edit(s => toggleSupport(s, phase, b, team, teamCount))} onIgnore={b => edit(s => ignoreBuilding(s, phase, b, teamCount))}/>)}</ol>
+        </li>)}
+      </ol>
+      {step === 'rank' && !savedOrder && <button type="button" className="fv4-btn" data-fv4-save-order onClick={() => { onChange(view); onStep(null); }}>Save this order</button>}
+      {step !== 'rank' && missing > 0 && <button type="button" className="fv4-btn" data-fv4-apply-suggested onClick={() => edit(s => applySuggestedAssignments(s, phase, teamCount))}>Apply suggested teams</button>}
+      {data.ignored.length > 0 && <details className="fv4-details"><summary><span>Ignored buildings · {data.ignored.length}</span></summary>
+        <ul className="fv4-prio fv4-ignored" aria-label="Ignored buildings">{data.ignored.map(id => <li key={id}>
+          <div style={{flex:1}}>{BUILDING_BY_ID[id].name}</div>
+          <button type="button" className="fv4-support-btn" aria-label={'Add ' + BUILDING_BY_ID[id].name + ' to the ranking'} onClick={() => edit(s => includeBuilding(s, phase, id, null, teamCount))}>Add</button></li>)}</ul></details>}
+      {step !== 'rank' && <BattleMap owners={owners} ranked={data.ranked.map(row => row.b)} colours={colours} names={names} active={teams.filter(team => Object.values(owners).includes(team))} phase={phase}/>}
+    </>}
+
+    {step === 'main' && <>
+      <p className="fv4-sub">{PHASES.main.note}</p>
+      <label className="fv4-field">Gathering team size<input type="number" min="1" max="30" inputMode="numeric" aria-label="Gathering team size" value={resolved.gathering.size}
+        onChange={event => { const size = Math.round(Number(event.target.value)); if (size >= 1 && size <= 30) edit(s => setGathering(s, {size}, teamCount)); }}/></label>
+      <p className="fv4-sub">Gatherers collect resources instead of fighting.</p>
       <details className="fv4-details" open data-fv4-handover><summary><span>Boiler Room handover</span></summary>
         <div className="fv4-details-body">
           {!resolved.opening.ranked.some(row => row.b === 'boiler') ? <p className="fv4-sub">The Boiler Room is ignored, so there is no handover.</p> : <>

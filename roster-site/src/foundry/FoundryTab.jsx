@@ -410,7 +410,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
    unplacedBuildings:isFoundry?joined.filter(p=>teams[p.id]&&!saved.assignments?.[p.id]).length:0});
  const legacyView=v4?({plan:joined.some(p=>saved.teams?.[p.id])?'buildings':'__empty',review:'attendance',strategy:'__strategy'}[view]||view):view;
  const readiness=v4?foundryReadiness(saved):null;
- const [strategyPhase,setStrategyPhase]=useState('opening');
+ const [strategyStep,setStrategyStep]=useState(null);
  useEffect(()=>{if(v4)hideToast()},[view]);// eslint-disable-line
  const attempt=useRef(null);
  const [v4Conflict,setV4Conflict]=useState(null);
@@ -425,8 +425,9 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const v4Resolved=v4?resolveStrategy(saved.v4?.strategy,saved.teamCount||4):null;
  const v4Own=v4Resolved?ownership(v4Resolved,'opening'):null;
  const v4Buildings=()=>Object.fromEntries(v4Resolved.teams.map(t=>[t,(v4Own[t]||[]).map(id=>BUILDING_BY_ID[id].name)]));
- const v4Mode=saved.v4?.allocationMode||(saved.v4?.strategy?'priority':'equal');
- const v4Alloc=v4?{resolved:v4Resolved,mode:v4Mode,roles:saved.v4?.roles||{},players:joined.map(p=>({id:p.id,name:p.name,power:p.hasPower?p.power:null})),
+ const v4Ready=v4?readiness.steps:null;
+ const v4Mode=v4Ready?.complete?(saved.v4?.allocationMode||'priority'):'equal';
+ const v4Alloc=v4?{resolved:v4Resolved,mode:v4Mode,strategyReady:v4Ready.complete,teamsReady:v4Ready.done.teams,roles:saved.v4?.roles||{},players:joined.map(p=>({id:p.id,name:p.name,power:p.hasPower?p.power:null})),
    onMode:m=>v4Set('allocationMode',m)}:null;
  const v4StartLabel=start==null?'':new Date(start).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC',hour12:false}).replace(',','')+' UTC';
  const v4Names=Object.fromEntries(joined.map(p=>[p.id,p.name]));
@@ -463,7 +464,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
     onCancel={()=>setResetOpen(false)} onConfirm={()=>{onResetPlanner(String(legion));setResetOpen(false);setUndo(null);endSelection();setConfirmMove(null);setManaging(null);setNotice('Planner cleared');}}/>}
   {startSheet&&onLifecycle&&<StartCycleSheet kind={kind} storage={screenshotStorage||{}} players={players} alliances={alliances} alliance={chosen} startWithCopy={startSheet==='copy'}
     onStart={onLifecycle} onOpen={(tag,number)=>{setUndo(null);endSelection();setConfirmMove(null);setManaging(null);selectPlannerContext(tag,number);setNotice('Battle planned');}} onClose={()=>setStartSheet(null)}/>}
-  {v4&&view==='strategy'&&<StrategyWorkspace plan={saved} teamCount={colours.length} defs={teamDefs(saved)} combatants={joined} phase={strategyPhase} onPhase={setStrategyPhase}
+  {v4&&view==='strategy'&&<StrategyWorkspace plan={saved} teamCount={colours.length} defs={teamDefs(saved)} chosenCount={saved.teamCount||null} combatants={joined} step={strategyStep} onStep={setStrategyStep}
     onChange={next=>v4Set('strategy',next)}
     onResize={count=>onTeamOp({id:opId(),type:'resize',count,releaseLocks:false},buildings)}
     onIdentity={(team,patch)=>onTeamOp({id:opId(),type:'identity',team,...patch},buildings)}/>}
@@ -619,6 +620,6 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
    </>}
    {(isFoundry?legacyView==='buildings':legacyView==='teams'&&joined.length>0)&&<PlanReview plan={saved} kind={kind} start={start} conflicts={joined.filter(p=>elsewhereFor(p.id).length).length} title={EVENT_NAMES[kind]} alliance={chosen} legion={legion} teams={colours.map(c=>({name:teamTitle(c),players:joined.filter(p=>teams[p.id]===c).map(p=>p.name)})).filter(t=>t.players.length)} onGo={v=>setView(v)} style={style} btn={btn}/>}
   </>}
-  {v4&&<V4ActionBar action={actionFor(readiness,view,saved,{phase:strategyPhase})} onAction={a=>{if(a.local){say('Review saved');return;}if(a.click){const c=document.querySelector(a.click);if(c&&!c.disabled){c.click();return}}if(a.generate){const g=document.querySelector('[data-v4-generate]');if(g){g.scrollIntoView?.({block:'center'});g.click();return}}if(view==='plan'&&a.go==='plan'){v4Plan();return}if(a.phase)setStrategyPhase(a.phase);setView(a.go);onAttendanceView?.(a.go==='review');window.scrollTo?.(0,0);}}/>}
+  {v4&&<V4ActionBar disabled={actionFor(readiness,view,saved,{step:strategyStep,countChosen:Boolean(saved.teamCount)}).disabled} action={actionFor(readiness,view,saved,{step:strategyStep,countChosen:Boolean(saved.teamCount)})} onAction={a=>{if(a.local){say('Review saved');return;}if(a.click){const c=document.querySelector(a.click);if(c&&!c.disabled){c.click();return}}if(a.generate){const g=document.querySelector('[data-v4-generate]');if(g){g.scrollIntoView?.({block:'center'});g.click();return}}if(view==='plan'&&a.go==='plan'){v4Plan();return}if(a.step!==undefined)setStrategyStep(a.step);setView(a.go);onAttendanceView?.(a.go==='review');window.scrollTo?.(0,0);}}/>}
  </section>;
 }
