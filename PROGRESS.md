@@ -33,7 +33,7 @@ Theoretical points are not earned points; the app labels them "available", never
 | M | status | commit |
 |---|---|---|
 | M0 baseline audit | VERIFIED | (this commit) |
-| M1 design foundation | pending | |
+| M1 design foundation | VERIFIED | 7c719c0 |
 | M2 strategy | pending | |
 | M3 allocation | pending | |
 | M4 battle plan | pending | |
@@ -43,6 +43,11 @@ Theoretical points are not earned points; the app labels them "available", never
 
 ## Test evidence log
 - M0: `npm test` → 1318 pass, 0 fail (before any V4 change).
+
+- M1: `npm test` 1326 pass/0 fail (new: tests/foundry-v4-readiness.test.js, 8). Preview build `BUILD_FOUNDRY_V4_PREVIEW=1 npx vite build` (cwd roster-site) ok; Playwright overflow/target check at 390/430/768/1280: no horizontal overflow, 0 controls <44px. Screenshot at 390 inspected.
+  - Changed: featureFlags.js (FOUNDRY_V4), teamPlanning.js (setTeamPalette, V4_TEAM_COLOURS), FoundryTab.jsx (flagged stage nav, readiness, action bar; legacy hex → `var(--fv4-*,legacy)`), foundry css files (same remap, legacy fallback keeps Canyon/flag-off identical), v4/v4.css, v4/V4Chrome.jsx, readiness.js, preview harness (foundry-v4-preview.html, foundryV4Preview.jsx, foundryV4Fixture.js, vite.config.js).
+  - Run preview locally: `cd roster-site && BUILD_FOUNDRY_V4_PREVIEW=1 npx vite build && (cd dist && python3 -m http.server 4180)`, open /foundry-v4-preview.html?fresh=1. Screenshot helpers were ad-hoc in the scratchpad (Playwright via createRequire).
+  - Strategy/Plan/Review views currently map to legacy views (strategy shows nothing yet) until M2/M4/M5.
 
 ## Known limitations / discrepancies
 (none yet)
