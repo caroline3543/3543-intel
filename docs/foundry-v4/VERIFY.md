@@ -1,0 +1,12 @@
+# Verification gates
+Record command, result, commit and evidence per milestone. Failures remain visible until fixed. No invented test results.
+
+- Baseline: current production commit/branch verified, existing tests run, schema/auth mapped, isolated branch.
+- UI: dark only at all widths; no overflow; 44px targets; safe areas; keyboard and touch; full language chips; avatar fallback; whole-row drag and accessible arrows; no iOS text selection; next action identifiable within five seconds (actual human test required to claim this).
+- Strategy: same-type/same-points consecutive grouping, split/rejoin, dense ranks, different types never merge, ignored excluded, one owner, optional support, main phase carry-forward/reorder, Boiler transition and each handover choice, conflicting duties warnings.
+- Allocation: exact raw power sums, no duplicate players, unknown not zero, 30 combatants/10 subs limits, equal vs priority modes, equal priority fairness, peak phase demand, locks, manual swaps, undo, specialist suitability, infeasible roster, deterministic repeat, no silent reshuffle, targeted replacements.
+- Plan: correct names/phase/owners, no fabricated instructions, support not double counted, copy all/individual, stale edited messages, intentional during-battle decisions allowed.
+- Review: combatant/sub attendance semantics, bulk multi-category selection, save & next, undo, draft recovery, dedupe concurrent recognitions, coordination groups, unknown neutral, history persists, private data not shared.
+- Persistence: refresh/reopen, offline/local save, shared sync failure, concurrent independent edits, conflicting edits, duplicate event clears power/attendance, existing events preserved, importer regression, organiser assignment persistence.
+- Four simulated journeys: novice from empty event, expert locks and custom strategy, mobile organiser reuses strategy and bulk reviews, co-organiser resumes and resolves conflicts. Document friction and fixes. Distinguish simulation from human research.
+- Integration: full existing test suite plus new tests, typecheck/lint/build, browser tests and screenshots at 390/430/768/1280. Verify no regressions outside Foundry. Deploy isolated preview only, no password or deployment protection on preview; verify fresh unauthenticated browser can open it, synthetic data only, private writes still protected. Production unchanged. Final report URL, commit, evidence, known limitations and explicit approval request.

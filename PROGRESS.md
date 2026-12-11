@@ -1,0 +1,48 @@
+# Foundry V4 programme — PROGRESS
+
+Durable handoff. Resume from the last milestone marked VERIFIED. Specs: `docs/foundry-v4/{SPEC,VISUAL,VERIFY}.md`, design reference `docs/foundry-v4/preview.html`, images `docs/foundry-v4/references/`.
+
+Branch: `claude/foundry-v4-implementation-loz8y9`. Production (3573-caroline.vercel.app) must stay unchanged. No production deploy without explicit approval.
+
+## Decisions (stable)
+- **Feature flag**: `VITE_FOUNDRY_V4=1` (build-time, set only for the V4 preview build). Flag off ⇒ the existing Foundry planner behaves exactly as before. Canyon Clash is untouched.
+- **Data**: all V4 data lives under `plan.v4` of the existing per-occurrence plan slot (`workspace.foundry.eventPlans[key].v4`). It is NOT `plan.review` (that is the existing registration-review flag). Server validator (`roster-site/server/eventPlannerValidation.js`) keeps unknown fields, so V4 adds bounded validation for `plan.v4`.
+- **Logic** is pure, deterministic and unit-tested in `src/services/foundryV4/*.js`; tests in `tests/foundry-v4-*.test.js` (picked up by `npm test`).
+- **UI** in `roster-site/src/foundry/v4/`, wired into `FoundryTab.jsx` behind the flag: Players · Strategy · Teams · Plan · Review.
+- **Preview**: new entry `roster-site/foundry-v4-preview.html` + `src/foundryV4Preview.jsx`, sandbox store (`sharedStore="sandbox"`), synthetic fixtures only, no network writes, own Vercel project with deployment protection OFF.
+- **Privacy**: review data (performance, coordination, notes) is organiser-only; never in share messages (`foundryShare`) or the preview fixtures' public surface except synthetic names.
+
+## Building reference (verified against `references/IMG_9831.png`, the Foundry Points sheet)
+8 opening buildings available at 3:00 (enter ≤30s, first control ≈5:30 w/o Boiler buff): Prototype Site I/II 1200/min +6000; Repair Facility I–IV 600/min +3000; Boiler Room 240/min +1200; Central Transit Station 240/min +1200.
+3 buildings at 15:00 (first control ≈16:30 with Boiler Room): Imperial Foundry 1800/min +9000; Munitions Warehouse 240/min +1200; Mercenary Camp 240/min +1200. Imperial etc. require Boiler Room.
+Workshops: 24 total, two waves of 12 (15:00 and 20:00), 4800 points each (240/min for 20 min). Sheet totals: occupation 386,940 + workshops 115,200 + first-control 37,800 = 539,940.
+**Discrepancy recorded**: the sheet's "Stage 2" column groups Transit Station with the 15-minute buildings, but its own notes (a i) and SPEC.md put Transit in the 3-minute opening set. Written notes + SPEC win: Transit is an opening building.
+Theoretical points are not earned points; the app labels them "available", never "expected".
+
+## M0 baseline audit — VERIFIED
+- Baseline commit `878d967` (branch tip at start; 50 commits ahead of `main`, includes V3.3/V3.5 planner work and Intelligence V2). Production commit not verifiable from this session (network blocks the host); per project notes production last had `dd620d1`+. Treated as: production unchanged by this work.
+- `npm ci` ok. `npm test`: **1318 pass / 0 fail** (node --test).
+- Existing Foundry surface: `roster-site/src/foundry/FoundryTab.jsx` (monolith: Players / Teams / Buildings / Attendance views), `RegistrationWorkspace`, `TeamsWorkspace`, `PlannerAttendance`, `ImportPrepare`/`RosterScreenshotImport` (importer), `foundryShare.js` (share messages), `balanceEventSquads.js` (balancer; counts unknown power as 0 — V4 allocator must not).
+- Services: `src/services/eventPlanner.js` (slot model, `updateEventPlanner`, 30 combatants/10 subs limits), `teamPlanning.js` (team ops, revisioned, undo, history, teamMeta colours), `eventPower.js` (shared raw power), `eventAttendance.js`, `registrationImpact.js`, `eventLifecycle.js`.
+- Plan slot fields: occurrenceId, teamCount, registrations, registeredUnder, teams, assignments (player→building), teamLeaders, teamLocks, manualTeams, teamMeta, teamVacancies, teamRevision, teamHistory, powerByPlayer, review (registration review), date/time, lifecycle.
+- Auth/write path: shared workspace via edge function `caroline3573-workspace`; app-level organiser authorisation; preview uses `createSandboxSaver` (no backend).
+- Existing browser tests (`tests/*-browser.mjs`) need `BUILD_PROFILE_FIXTURE=1 vite build` and Playwright via `createRequire`; several older ones are stale (pre-existing, not V4 regressions).
+- Migration plan: additive only. `plan.v4` absent ⇒ V4 derives defaults (recommended strategy) without writing; existing assignments (`plan.assignments`) are preserved and used as the starting point for the battle plan. No DB schema change.
+
+## Milestones
+| M | status | commit |
+|---|---|---|
+| M0 baseline audit | VERIFIED | (this commit) |
+| M1 design foundation | pending | |
+| M2 strategy | pending | |
+| M3 allocation | pending | |
+| M4 battle plan | pending | |
+| M5 review | pending | |
+| M6 persistence | pending | |
+| M7 integrated QA + preview | pending | |
+
+## Test evidence log
+- M0: `npm test` → 1318 pass, 0 fail (before any V4 change).
+
+## Known limitations / discrepancies
+(none yet)
