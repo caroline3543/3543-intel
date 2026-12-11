@@ -57,3 +57,8 @@ Theoretical points are not earned points; the app labels them "available", never
 (none yet)
 
 - M3 limitation: role recommendation and targeted-replacement ranking (`recommendRoles`, `rankReplacements`) are implemented and unit-tested; UI surfaces target/actual/spread in the preview and the two modes. Only floater marking is surfaced in the Plan view; other role chips and the replacement panel remain logic-only (known limitation).
+
+
+## Preview deployment (M7)
+- Project foundry-v4-preview, root roster-site, env BUILD_FOUNDRY_V4_PREVIEW=1 (builds only the preview entry; no API functions, no secrets, no Supabase access). Synthetic fixture only; sandbox store in sessionStorage.
+- Production 3573-caroline untouched. No PR opened.
