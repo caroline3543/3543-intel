@@ -1,6 +1,6 @@
 /* Intelligence V8 — tokens follow the approved visual contract. Layout adapts to the width of the
    content area (container queries and auto-fit grids), never to a device label. */
-.intel{--bg:#0B1420;--surface:#192638;--card:#152638;--border:#294359;--divider:#263748;--text:#EDF0F5;--muted:#A5BDCF;--gold:#D9B477;--green:#83B8A5;--warn:#C39445;--danger:#E28C85;--ctl:#304459;
+.intel{--bg:#101720;--surface:#19232E;--card:#19232E;--border:#2B3948;--divider:#2B3948;--text:#F0F3F7;--muted:#A8B5C3;--gold:#D8B66D;--green:#83B8A5;--warn:#D8B66D;--danger:#E8978F;--ctl:#2B3948;
  color:var(--text);padding:16px;max-width:1600px;margin:0 auto;box-sizing:border-box;container-type:inline-size;container-name:intel}
 .intel *{box-sizing:border-box}
 .intel h1,.intel h2,.intel h3,.intel p{margin:0}
@@ -25,24 +25,26 @@
 .intel-tabs button[aria-selected=true]{border-color:var(--gold);color:var(--gold)}
 .intel-chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .intel-chips button{border-radius:22px;min-height:44px;font-size:13px;padding:6px 14px}
-.intel-chips button[aria-pressed=true]{background:#49391F;border-color:#6b5630;color:#EBC17B}
+.intel-chips button{background:var(--card);border-color:transparent}
+.intel-chips button[aria-pressed=true]{background:#403727;border-color:transparent;color:#E3C58C}
 /* Sort fills the remaining width; direction and display controls stay fixed-size and adjacent. */
 .intel-toolbar{display:flex;gap:8px;margin:10px 0;align-items:stretch}
 .intel-toolbar select{flex:1 1 0;min-width:0;width:auto}
 .intel-toolbar button{flex:none;min-width:44px}
 .intel-search{width:100%}
 .intel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:10px;margin-top:12px}
-.intel-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;min-width:0}
+.intel-card{background:var(--card);border-radius:12px;padding:12px;min-width:0}
+.intel-card.selected{outline:1px solid var(--gold)}
 .intel-card button.intel-card-main{all:unset;display:block;width:100%;cursor:pointer;min-height:44px;text-align:left}
 .intel-card button.intel-card-main:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:8px}
-.intel-avatar{background:#30465A;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:13px}
+.intel-avatar{background:#2B3948;color:#B2C1D0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:13px}
 .intel-lines{display:grid;gap:4px;margin-top:8px}
 .intel-detail{border-top:1px solid var(--border);margin-top:10px;padding-top:10px;display:grid;gap:8px;font-size:13px}
 .intel-kv{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 .intel-kv>:first-child{color:var(--muted)}
 .intel-kv>:last-child{text-align:right;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
 .intel-name{font-weight:650;overflow-wrap:anywhere;min-width:0}
-.intel-score{font-size:19px;font-weight:650}
+.intel-score{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
 .intel-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 8px}
 .intel-metrics strong{display:block;font-size:24px;font-variant-numeric:tabular-nums}
 .intel-bar{height:7px;background:var(--divider);border-radius:8px;overflow:hidden;margin:8px 0}
@@ -94,3 +96,27 @@
 .intel-recent{display:grid;gap:6px}
 @container intel (max-width:360px){.intel-stats strong{font-size:17px}}
 .intel-card-troops{padding:0 12px 10px}
+
+/* Intelligence V2 visual fidelity: alliance cards */
+.intel h1{font-weight:600}
+.intel-tag{font-size:15px;font-weight:600}
+.intel-add{width:44px;min-width:44px;border-radius:50%;padding:0;font-size:24px;line-height:1;flex:none}
+.intel-metrics3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.intel .intel-metric{text-align:left;background:none;border:0;padding:0;min-width:0;display:block;border-radius:8px}
+.intel .intel-metric b{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.intel .intel-metric small{font-size:11px;display:block}
+.intel .intel-metric:disabled b{color:var(--muted)}
+.intel-fresh small,.intel-fresh button{font-size:11px}
+.intel .intel-fresh button{min-height:44px;padding:0 4px;border:0}
+.intel-detail{border-top:1px solid var(--divider);margin-top:2px;padding-top:8px;display:grid;gap:6px;font-size:12px;color:var(--muted);line-height:1.5}
+.intel-detail b{color:var(--text);font-size:12px}
+.intel-detail strong{color:var(--text)}
+.intel-metric-help summary{min-height:44px;font-size:12px}
+.intel-actions{border-top:1px solid var(--divider);margin-top:4px;padding-top:0}
+.intel .intel-actions button{font-size:13px;border:0}
+.intel .intel-info{min-height:44px;min-width:44px;border:0;background:none;color:var(--muted);padding:0}
+.intel-menu{background:#253442;border-radius:8px;padding:4px 10px;display:grid;gap:2px;margin:6px 0}
+.intel .intel-menu button{text-align:left;border:0;background:none}
+.intel-group{font-size:12px;font-weight:500;color:var(--muted)}
+.intel .intel-toolbar select{border:0;background:var(--card);font-size:13px}
+@media(min-width:700px){.intel-grid{align-items:start}}

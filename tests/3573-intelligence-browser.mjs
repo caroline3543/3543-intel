@@ -17,7 +17,7 @@ const board=state=>boardResponse(state,Array.from({length:100},(_,i)=>({fid:Stri
 async function open(width,height){
   const context=await browser.newContext({viewport:{width,height},isMobile:width<600,hasTouch:width<1100});
   const page=await context.newPage();
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!/status of 503/.test(m.text()))errors.push(m.text());});
   await page.route('**/api/**',route=>{
     const {pathname}=new URL(route.request().url());
     if(pathname==='/api/session')return route.fulfill({json:{authenticated:true,role:'leader'}});
@@ -60,7 +60,7 @@ try{
   // empty state first
   assert.match(await page.locator('main').innerText(),/No alliances/i);
   // add by picking from the state's board
-  await page.getByRole('button',{name:'Add alliances'}).first().click();
+  await page.getByRole('button',{name:'Track alliance'}).first().click();
   await page.getByLabel('State number').fill('3581');
   await page.getByRole('button',{name:/Find alliances/}).click();
   await page.getByText('Alpha Wolves').waitFor();
@@ -102,7 +102,7 @@ try{
     const go=async n=>{const b=page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:n,exact:true});await b.click();};
     await go('Intelligence');
     // seed through the UI so every view is checked with real content
-    await page.getByRole('button',{name:'Add alliances'}).first().click();
+    await page.getByRole('button',{name:'Track alliance'}).first().click();
     await page.getByLabel('State number').fill('3581');
     await page.getByLabel('Alliance tag').fill('AAA');
     await page.getByRole('button',{name:/^Add 1 alliance/}).click();

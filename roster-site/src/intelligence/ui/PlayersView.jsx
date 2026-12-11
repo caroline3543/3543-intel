@@ -2,7 +2,7 @@ import {useMemo,useState} from 'react';
 import {useIntel} from './ctx.js';
 import {Chips,Toolbar,Notice} from './parts.jsx';
 import {PlayerCard,PlayerTable,standardColumns,Kv,TroopTiers,whereLabel} from './PlayerList.jsx';
-import {playerDirectory,PLAYER_SORT_LABELS,trackedStates,defaultDir} from '../directory.js';
+import {playerDirectory,PLAYER_SORT_LABELS,trackedStates,defaultDir,metricFids} from '../directory.js';
 import {setWatch,setTroopTiers,setNote} from '../manual.js';
 import {changesFor} from '../analysis.js';
 import {exactNumber,signed,utc,ageLabel,locationLabel} from '../core.js';
@@ -14,14 +14,17 @@ export {fmtChange};
 const PAGE=60;
 export function toDisplay(row){return {...row,id:row.fid,where:whereLabel(row),lastKnown:row.lab?Date.now()-Date.parse(row.lab.at)>6*3600*1000:false};}
 
-export function PlayersView({preset}){
+const METRIC_LABELS={fc8:'FC8 members',helios:'Known Helios',top100:'Top 100 Lab'};
+export function PlayersView({preset,metric=null}){
  const {store,prefs,setPref}=useIntel();
  const [search,setSearch]=useState(''),[expanded,setExpanded]=useState(null),[limit,setLimit]=useState(PAGE),[filters,setFilters]=useState(false);
  const [alliances,setAlliances]=useState(preset?[preset]:[]),[states,setStates]=useState([]),[watchOnly,setWatchOnly]=useState(false),[known,setKnown]=useState(false),[min,setMin]=useState(''),[max,setMax]=useState('');
  const {sort,dir,view}=prefs.players;const set=p=>setPref('players',p);
  const allStates=trackedStates(store);
  const num=v=>v===''||!/^\d+$/.test(v.replace(/,/g,''))?null:Number(v.replace(/,/g,''));
- const rows=useMemo(()=>playerDirectory(store,{states,alliances,search,watchOnly,knownOnly:known,min:num(min),max:num(max),sort,dir}).map(toDisplay),[store,states,alliances,search,watchOnly,known,min,max,sort,dir]);
+ const [metricOn,setMetricOn]=useState(Boolean(metric&&preset));
+ const metricSet=useMemo(()=>metricOn&&preset&&store.alliances[preset]?metricFids(store,store.alliances[preset],metric):null,[metricOn,preset,metric,store]);
+ const rows=useMemo(()=>playerDirectory(store,{states,alliances,search,watchOnly,knownOnly:known,min:num(min),max:num(max),sort,dir,fids:metricSet}).map(toDisplay),[store,states,alliances,search,watchOnly,known,min,max,sort,dir,metricSet]);
  const total=useMemo(()=>playerDirectory(store,{}).length,[store]);
  const keys=Object.values(store.alliances).filter(a=>!a.archivedAt).map(a=>a.key);
  const shown=rows.slice(0,limit);
@@ -29,6 +32,7 @@ export function PlayersView({preset}){
  return <div>
   <input className="intel-search" type="search" aria-label="Search players" placeholder="Search name or player ID" value={search} onChange={e=>{setSearch(e.target.value);setLimit(PAGE);}}/>
   {allStates.length>1&&<Chips label="Filter by state" allLabel="All states" multi items={allStates.map(s=>[s,'S'+s])} value={states} onChange={v=>{setStates(v);setLimit(PAGE);}}/>}
+  {metricSet&&<div className="intel-chips"><button type="button" aria-pressed="true" aria-label={'Remove filter: '+METRIC_LABELS[metric]+' in '+locationLabel(preset)} onClick={()=>setMetricOn(false)}>{METRIC_LABELS[metric]} · {locationLabel(preset)} ✕</button></div>}
   <Toolbar sortLabel="Sort players" sort={sort} options={PLAYER_SORT_LABELS} onSort={v=>set({sort:v,dir:defaultDir(v)})} dir={dir} onDir={v=>set({dir:v})}>
    <button type="button" style={{width:76}} aria-pressed={view==='table'} onClick={()=>set({view:view==='table'?'cards':'table'})}>{view==='table'?'Cards':'Table'}</button>
   </Toolbar>

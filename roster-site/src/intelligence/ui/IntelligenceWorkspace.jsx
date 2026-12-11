@@ -20,7 +20,7 @@ const readPrefs=()=>{try{const v=JSON.parse(localStorage.getItem(PREF_KEY)||'nul
 export function IntelligenceWorkspace({request,actor='Organiser'}){
  const {api,store,status,ready,loadError,volatile}=useIntelligence();
  const [prefs,setPrefs]=useState(readPrefs);
- const [tab,setTab]=useState(()=>prefs.tab||'alliances'),[detail,setDetail]=useState(null),[capture,setCapture]=useState(undefined),[presetAlliance,setPresetAlliance]=useState(null),[busy,setBusy]=useState(null),[message,setMessage]=useState(''),[menu,setMenu]=useState(false),[importing,setImporting]=useState(false),[gear,setGear]=useState(null);
+ const [tab,setTab]=useState(()=>prefs.tab||'alliances'),[detail,setDetail]=useState(null),[capture,setCapture]=useState(undefined),[presetAlliance,setPresetAlliance]=useState(null),[presetMetric,setPresetMetric]=useState(null),[busy,setBusy]=useState(null),[message,setMessage]=useState(''),[menu,setMenu]=useState(false),[importing,setImporting]=useState(false),[gear,setGear]=useState(null);
  const scrollAt=useRef(0),gearTrigger=useRef(null);
  const abort=useRef(null);
  const setPref=useCallback((group,patch)=>setPrefs(p=>{const next={...p,[group]:{...p[group],...patch}};try{localStorage.setItem(PREF_KEY,JSON.stringify(next));}catch{/* preference simply is not remembered */}return next;}),[]);
@@ -59,7 +59,7 @@ export function IntelligenceWorkspace({request,actor='Organiser'}){
  return <IntelContext.Provider value={ctx}>
   <div className="intel" data-testid="intelligence">
    <div className="row head">
-    <div className="grow"><h1 style={{fontSize:26}}>Intelligence</h1><small>{states.length} state{states.length===1?'':'s'} · {alliances} tracked alliance{alliances===1?'':'s'}</small></div>
+    <div className="grow"><h1 style={{fontSize:24,fontWeight:600}}>Intelligence</h1><small>{alliances} tracked alliance{alliances===1?'':'s'} · {states.length} state{states.length===1?'':'s'}</small></div>
     <button type="button" onClick={()=>{setPresetAlliance(null);setCapture(null);}}>Capture</button>
     <button type="button" aria-haspopup="menu" aria-expanded={menu} aria-label="Intelligence options" onClick={()=>setMenu(!menu)}>⋯</button>
    </div>
@@ -72,8 +72,8 @@ export function IntelligenceWorkspace({request,actor='Organiser'}){
    <Tabs label="Intelligence sections" items={[['alliances','Alliances'],['players','Players'],['snapshots','Snapshots'],['changes','Changes']]} value={tab} onChange={go}/>
    {busy&&<div className="intel-card" role="status" aria-live="polite" style={{marginBottom:10}}><div className="row"><span className="grow">{busy.label}… {busy.done}/{busy.total}</span><button type="button" onClick={()=>abort.current?.abort()}>Stop</button></div><Progress done={busy.done} total={busy.total}/></div>}
    {message&&!busy&&<Notice style={{marginBottom:10}}><span>{message}</span> <button type="button" className="quiet" onClick={()=>setMessage('')}>Dismiss</button></Notice>}
-   {tab==='alliances'&&<AlliancesView onPlayers={k=>{setPresetAlliance(k);go('players');}} onCapture={k=>{setPresetAlliance(k);setCapture(k);}}/>}
-   {tab==='players'&&<PlayersView key={presetAlliance||'all'} preset={presetAlliance}/>}
+   {tab==='alliances'&&<AlliancesView onPlayers={(k,metric=null)=>{setPresetAlliance(k);setPresetMetric(metric);go('players');}} onCapture={k=>{setPresetAlliance(k);setCapture(k);}}/>}
+   {tab==='players'&&<PlayersView key={(presetAlliance||'all')+':'+(presetMetric||'')} preset={presetAlliance} metric={presetMetric}/>}
    {tab==='snapshots'&&(detail?<SnapshotDetail key={detail.id||detail.collectionId} id={detail.id} collectionId={detail.collectionId} onBack={()=>setDetail(null)}/>
     :<SnapshotsView onOpen={id=>setDetail({id})} onOpenCollection={collectionId=>setDetail({collectionId})} onCapture={()=>{setPresetAlliance(null);setCapture(null);}}/>)}
    {tab==='changes'&&<ChangesView/>}

@@ -2,14 +2,22 @@ import {ms,known,furnaceAtLeast,furnaceRank,splitKey,allianceKey,tagKey,isStale,
 import {trackedFids,isArchived} from './snapshots.js';
 
 // ---- Alliance directory ---------------------------------------------------------
+// Known Helios counts unique members with at least one confirmed Helios troop type (never troop types).
+// A member with no recorded tier is unknown, not non-Helios. Tiers are the confirmed manual tiers kept per player.
+const TROOP_TYPES=['infantry','lancer','marksman'];
+export const tierInfo=troops=>{
+ const values=TROOP_TYPES.map(k=>String(troops?.[k]||'').trim()).filter(Boolean);
+ return {known:values.length>0,helios:values.some(v=>/^helios/i.test(v))};
+};
 export function allianceStats(store,rec){
  const roster=store.rosters[rec.key];
  const fids=roster?.fids||[];
  const board=store.boards[rec.state+':labyrinth'];
- let fc8=0,fc8Unknown=0,top100=0;const scores=[];
+ let fc8=0,fc8Unknown=0,top100=0,tiersKnown=0,helios=0;const scores=[];
  for(const f of fids){
   const l=store.players[f]?.latest;
   if(l?.furnace?.value){if(furnaceAtLeast(l.furnace.value,'FC8'))fc8++;}else fc8Unknown++;
+  const tier=tierInfo(store.players[f]?.manual?.troops);if(tier.known)tiersKnown++;if(tier.helios)helios++;
   // "State top 100" = present in the latest state Labyrinth board capture (not merely once).
   if(board&&l?.lab&&l.lab.value.rank!=null&&ms(l.lab.at)>=ms(board.observedAt)){top100++;scores.push(l.lab.value.score);}
  }
@@ -23,15 +31,27 @@ export function allianceStats(store,rec){
  }
  if(!board)problems.push('No state Labyrinth ranking retrieved');
  else if(roster&&top100<fids.length)problems.push((fids.length-top100)+' of '+fids.length+' members outside the state top 100 (Labyrinth score unknown)');
- return {members:roster?fids.length:null,power:roster?rec.stats?.power??null:null,powerComplete:rec.stats?.powerComplete===true,fc8:roster?fc8:null,fc8Unknown,
+ return {members:roster?fids.length:null,power:roster?rec.stats?.power??null:null,powerComplete:rec.stats?.powerComplete===true,fc8:roster?fc8:null,fc8Unknown,helios:roster&&tiersKnown>0?helios:null,tiersKnown,heliosLowerBound:Boolean(roster)&&tiersKnown<fids.length,
+  top100Total:fids.length,
   top100:board?top100:null,top30,rosterObservedAt:roster?.observedAt||null,boardObservedAt:board?.observedAt||null,problems,
   partial:problems.length>0};
 }
+// The members counted by a card metric, so a tapped metric opens exactly the players behind its number.
+export function metricFids(store,rec,metric){
+ const fids=store.rosters[rec.key]?.fids||[];const board=store.boards[rec.state+':labyrinth'];
+ return new Set(fids.filter(f=>{
+  const l=store.players[f]?.latest;
+  if(metric==='fc8')return Boolean(l?.furnace?.value)&&furnaceAtLeast(l.furnace.value,'FC8');
+  if(metric==='helios')return tierInfo(store.players[f]?.manual?.troops).helios;
+  if(metric==='top100')return Boolean(board&&l?.lab&&l.lab.value.rank!=null&&ms(l.lab.at)>=ms(board.observedAt));
+  return true;
+ }));
+}
 const ALLIANCE_SORTS={
- power:s=>s.power,members:s=>s.members,fc8:s=>s.fc8,top100:s=>s.top100,top30:s=>s.top30?.total??null,
+ power:s=>s.power,members:s=>s.members,fc8:s=>s.fc8,helios:s=>s.helios,top100:s=>s.top100,top30:s=>s.top30?.total??null,
  freshness:(s,r)=>ms(r.lastSuccessAt),name:(s,r)=>r.tag,
 };
-export const ALLIANCE_SORT_LABELS=[['power','Alliance power'],['members','Members'],['fc8','FC8 players'],['top100','State top 100 Labyrinth'],['top30','Top 30 Labyrinth total'],['freshness','Last retrieved'],['name','Tag']];
+export const ALLIANCE_SORT_LABELS=[['power','Alliance power'],['fc8','FC8 members'],['helios','Known Helios'],['top100','Top 100 Lab'],['members','Members'],['top30','Top 30 Labyrinth total'],['freshness','Last retrieved'],['name','Tag']];
 export function nullsLast(get,dir=-1){
  return (a,b)=>{const x=get(a),y=get(b);
   const xn=x==null||Number.isNaN(x),yn=y==null||Number.isNaN(y);
@@ -80,9 +100,10 @@ const PLAYER_SORTS={
 };
 export const PLAYER_SORT_LABELS=[['lab','Labyrinth score'],['rank','State Labyrinth rank'],['power','City power'],['growth','Score growth'],['furnace','Furnace level'],['name','Name']];
 export const defaultDir=sort=>sort==='rank'||sort==='name'?'asc':'desc';
-export function playerDirectory(store,{states=[],alliances=[],search='',watchOnly=false,min=null,max=null,sort='lab',dir=null,knownOnly=false}={}){
+export function playerDirectory(store,{states=[],alliances=[],search='',watchOnly=false,min=null,max=null,sort='lab',dir=null,knownOnly=false,fids=null}={}){
  const tracked=trackedFids(store);const q=search.trim().toLowerCase();
  const rows=[...directoryFids(store)].map(f=>({...playerRow(store,f),tracked:tracked.has(f)})).filter(r=>{
+  if(fids&&!fids.has(r.fid))return false;
   if(states.length&&!states.includes(r.state))return false;
   if(alliances.length&&!alliances.includes(r.allianceKey))return false;
   if(watchOnly&&!r.watch)return false;
