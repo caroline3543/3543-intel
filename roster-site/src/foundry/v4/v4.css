@@ -15,7 +15,7 @@
 .fv4 .pc-title h1{font-size:25px;font-weight:600;letter-spacing:-.01em}
 .fv4 .pc-primary{background:var(--fv4-action);color:#171C24}
 .fv4 .pc-secondary{background:var(--fv4-selected);color:var(--fv4-text)}
-.fv4 .pc-toast{bottom:calc(96px + var(--fv4-nav-offset));background:var(--fv4-surface);border:1px solid var(--fv4-sep);color:var(--fv4-text)}
+.fv4 .pc-toast{bottom:calc(150px + var(--fv4-nav-offset));background:var(--fv4-surface);border:1px solid var(--fv4-sep);color:var(--fv4-text)}
 .fv4 .pc-toast button{color:var(--fv4-action)}
 
 /* Five workspaces: one clear current stage. */
@@ -23,9 +23,12 @@
 .fv4-stages::-webkit-scrollbar{display:none}
 .fv4-stage{flex:1 0 auto;min-width:64px;min-height:48px;background:none;border:0;border-bottom:2px solid transparent;color:var(--fv4-text2);font:inherit;font-size:13px;padding:6px 8px 4px;cursor:pointer;display:grid;justify-items:center;align-content:center;gap:2px}
 .fv4-stage[aria-current=step]{color:var(--fv4-action);border-bottom-color:var(--fv4-action);font-weight:600}
-.fv4-stage i{width:6px;height:6px;border-radius:50%;background:var(--fv4-sep);display:block}
-.fv4-stage[data-state=done] i{background:var(--fv4-ok)}
-.fv4-stage[data-state=partial] i{background:var(--fv4-warn)}
+.fv4-stage i{font-style:normal;font-size:11px;line-height:1;height:12px;color:var(--fv4-sep);display:block}
+.fv4-stage i::before{content:'○'}
+.fv4-stage[data-state=done] i{color:var(--fv4-ok)}
+.fv4-stage[data-state=done] i::before{content:''}
+.fv4-stage[data-state=partial] i{color:var(--fv4-warn)}
+.fv4-stage[data-state=partial] i::before{content:'◐'}
 .fv4-stage:focus-visible{outline:2px solid var(--fv4-action);outline-offset:-2px;border-radius:6px}
 
 /* Persistent action area: sticky at the bottom of the planner, above the app tab bar on mobile, with safe-area padding. It occupies layout space, so it never covers content. */
@@ -151,3 +154,15 @@
 .fv4-pick[aria-pressed=true] .fv4-pick-box{background:var(--fv4-action);border-color:var(--fv4-action);color:#171C24}
 .fv4-rec{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--fv4-sep)}
 .fv4-conflict{background:var(--fv4-surface);border:1px solid var(--fv4-warn);border-radius:12px;padding:10px 12px;margin:0 0 10px;color:var(--fv4-text)}
+
+/* ---- Review sections wrap instead of clipping ---- */
+.fv4-tabs{flex-wrap:wrap;overflow:visible}
+.fv4-tab{flex:1 1 40%}
+/* ---- Compact event header, sticky workspace tabs ---- */
+.fv4 .pc-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fv4 .pc-presence{min-height:40px}
+.fv4 .pc-bar{gap:8px}
+.fv4-stages{position:sticky;top:0;z-index:20;background:var(--fv4-bg)}
+/* ---- Legacy teams controls take the V4 accent ---- */
+.fv4 .tw-btn.tw-primary{background:var(--fv4-action);color:#171C24;border-color:transparent}
+.fv4 .tw-textbtn{color:var(--fv4-action)}

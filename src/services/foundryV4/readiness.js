@@ -59,11 +59,20 @@ export function foundryReadiness(plan = {}, {power = plan.powerByPlayer || {}} =
   return {stages, next, combatants:combatants.length, subs:subs.length, missingPower, unallocated, ready:done === 4, doneCount:done, nextStageIndex:currentIndex};
 }
 
-// The label shown on the action area depends on where the organiser is: from Players the next step reads as a
-// continuation, elsewhere it names the task.
-export function actionFor(readiness, currentStage) {
-  const {next} = readiness;
+// The action follows the workspace the organiser is in, as long as that workspace's own task can be done now. Otherwise
+// it falls back to the earliest unfinished task and says why.
+export function actionFor(readiness, currentStage, plan = {}) {
+  const {next, stages, combatants} = readiness;
+  const strategyReady = stages.strategy.state !== 'todo';
   if (currentStage === 'players' && next.go === 'strategy' && next.label === 'Set building priorities') return {...next, label:'Continue to strategy'};
   if (currentStage === 'review') return {label:'Save & next', go:'review', hint:'Optional performance and coordination review.', local:true};
+  if (currentStage === 'teams' && combatants > 0 && stages.teams.state !== 'done')
+    return {label:'Generate teams', go:'teams', hint:strategyReady ? 'Allocate players to your teams, then check the preview.' : 'Priorities are not set yet, so teams will be balanced by power.', generate:true};
+  if (currentStage === 'plan' && stages.teams.state !== 'todo') {
+    const battle = plan.v4?.battle || {};
+    return !battle.reviewedAt || next.label === 'Review battle plan'
+      ? {label:'Review battle plan', go:'plan', hint:'Check the messages, then mark the plan reviewed.'}
+      : !battle.sharedAt ? {label:'Share battle plan', go:'plan', hint:'Copies every player message.'} : next;
+  }
   return next;
 }

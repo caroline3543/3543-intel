@@ -34,7 +34,8 @@ import {foundryReadiness,actionFor} from '../../../src/services/foundryV4/readin
 import {V4Stages,V4ActionBar} from './v4/V4Chrome.jsx';
 import {StrategyWorkspace} from './v4/StrategyWorkspace.jsx';
 import './v4/v4.css';
-if(FOUNDRY_V4)setTeamPalette(V4_TEAM_COLOURS);
+import './v4/v4Shell.css';
+if(FOUNDRY_V4){setTeamPalette(V4_TEAM_COLOURS);if(typeof document!=='undefined')document.body?.classList.add('fv4-shell')}
 const supportedLanguageCodes=new Set(['en','ko','zh-TW','zh-CN','tr','ar','ru','es','pl','uk','it','fr','ka','de','pt','ja']);
 const languageOptions=['English','Korean','Traditional Chinese','Simplified Chinese','Turkish','Arabic','Russian','Spanish','Polish','Ukrainian','Italian','French','Georgian','German','Portuguese','Japanese'];
 const languageAliases={kr:'ko',kor:'ko',eng:'en',tw:'zh-TW',cn:'zh-CN',ua:'uk',jp:'ja',geo:'ka'};
@@ -410,6 +411,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const legacyView=v4?({plan:'buildings',review:'attendance',strategy:'__strategy'}[view]||view):view;
  const readiness=v4?foundryReadiness(saved):null;
  const [strategyPhase,setStrategyPhase]=useState('opening');
+ useEffect(()=>{if(v4)hideToast()},[view]);// eslint-disable-line
  const attempt=useRef(null);
  const [v4Conflict,setV4Conflict]=useState(null);
  const v4Set=(key,value)=>{const next=stampSection(saved.v4||{},key,value);attempt.current={key,value,rev:next.rev[key]};update({v4:next})};
@@ -426,6 +428,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const v4Mode=saved.v4?.allocationMode||(saved.v4?.strategy?'priority':'equal');
  const v4Alloc=v4?{resolved:v4Resolved,mode:v4Mode,roles:saved.v4?.roles||{},players:joined.map(p=>({id:p.id,name:p.name,power:p.hasPower?p.power:null})),
    onMode:m=>v4Set('allocationMode',m)}:null;
+ const v4StartLabel=start==null?'':new Date(start).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC',hour12:false}).replace(',','')+' UTC';
  const v4Names=Object.fromEntries(joined.map(p=>[p.id,p.name]));
  const v4Battle=patch=>v4Set('battle',{...(saved.v4?.battle||{}),...patch});
  const v4Plan=async()=>{
@@ -592,7 +595,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   {v4&&v4Conflict&&<div className="fv4-conflict" role="alert" data-fv4-conflict>Another organiser changed the {({strategy:'strategy',battle:'battle plan',roles:'roles',allocationMode:'allocation mode'})[v4Conflict.key]||v4Conflict.key}. Their version was kept.
     <button type="button" className="fv4-link" onClick={()=>{const c=v4Conflict;setV4Conflict(null);v4Set(c.key,c.value)}}>Use mine instead</button>
     <button type="button" className="fv4-link" onClick={()=>setV4Conflict(null)}>Keep theirs</button></div>}
-  {v4&&view==='plan'&&<BattlePlan plan={saved} names={v4Names} startLabel={''} combatants={joined} say={say} onBattle={v4Battle} onRoles={roles=>v4Set('roles',roles)}/>}
+  {v4&&view==='plan'&&<BattlePlan plan={saved} names={v4Names} startLabel={v4StartLabel} combatants={joined} say={say} onBattle={v4Battle} onRoles={roles=>v4Set('roles',roles)}/>}
   {(legacyView==='teams'||legacyView==='buildings')&&<>
    {legacyView==='buildings'&&<div style={{...style,padding:12}}>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}><strong>Team balance</strong><span style={{fontSize:12,color:'var(--fv4-text2,#a9bfd0)'}}>{assignedCount}/{joined.length} assigned</span></div>
@@ -616,6 +619,6 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
    </>}
    {(isFoundry?legacyView==='buildings':legacyView==='teams'&&joined.length>0)&&<PlanReview plan={saved} kind={kind} start={start} conflicts={joined.filter(p=>elsewhereFor(p.id).length).length} title={EVENT_NAMES[kind]} alliance={chosen} legion={legion} teams={colours.map(c=>({name:teamTitle(c),players:joined.filter(p=>teams[p.id]===c).map(p=>p.name)})).filter(t=>t.players.length)} onGo={v=>setView(v)} style={style} btn={btn}/>}
   </>}
-  {v4&&<V4ActionBar action={actionFor(readiness,view)} onAction={a=>{if(a.local){say('Review saved');return;}if(view==='plan'&&a.go==='plan'){v4Plan();return}if(a.phase)setStrategyPhase(a.phase);setView(a.go);onAttendanceView?.(a.go==='review');window.scrollTo?.(0,0);}}/>}
+  {v4&&<V4ActionBar action={actionFor(readiness,view,saved)} onAction={a=>{if(a.local){say('Review saved');return;}if(a.generate){const g=document.querySelector('[data-v4-generate]');if(g){g.scrollIntoView?.({block:'center'});g.click();return}}if(view==='plan'&&a.go==='plan'){v4Plan();return}if(a.phase)setStrategyPhase(a.phase);setView(a.go);onAttendanceView?.(a.go==='review');window.scrollTo?.(0,0);}}/>}
  </section>;
 }

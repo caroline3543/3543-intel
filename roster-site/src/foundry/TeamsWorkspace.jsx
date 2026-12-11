@@ -91,6 +91,7 @@ function LanguageChips({members,limit=4,counts=false}){
 function V4Settings({v4,eligible,joined,saved,onlyNew,setOnlyNew,hasTeams,setPreview,preferencesEnabled,setPreferencesEnabled,onGenerate}){
   const n=v4.resolved.teams.length,over=eligible.length>MAX_COMBATANTS;
   return <div data-v4-allocation>
+    {!hasTeams&&<p className="tw-sub" data-v4-empty>No teams yet. Choose how to allocate players, then generate teams. You can check the result before it is applied.</p>}
     <div className="tw-seg" role="radiogroup" aria-label="Allocation mode">
       {ALLOCATION_MODES.map(([id,label])=><button type="button" key={id} role="radio" aria-checked={v4.mode===id} data-v4-mode={id} onClick={()=>{v4.onMode(id);setPreview(null)}}>{label}</button>)}
     </div>
@@ -255,6 +256,7 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
 
   const hasTeams=assigned.length>0;
   const compare=useMemo(()=>compareTeams(defs,totals,targets),[defs,totals,targets]);
+  const v4Sum=useMemo(()=>v4?summarise({players:v4.players,resolved:v4.resolved,mode:v4.mode,teams:saved.teams||{}}):null,[v4,saved.teams]);
   const withdrawnByTeam=useMemo(()=>{const map={};for(const w of changes.withdrawals)map[w.team]=(map[w.team]||0)+1;return map},[changes]);
   const teamsToReview=new Set([...changes.withdrawals.map(w=>w.team),...Object.values(saved.teamVacancies||{}).map(v=>v.team)].filter(Boolean)).size;
   const reviewCount=changes.total>0||Object.keys(saved.teamVacancies||{}).length>0?Math.max(teamsToReview,changes.newcomers.length?1:0,1):0;
@@ -372,12 +374,13 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
 
     {(feedback)&&<p className="tw-alert" role="alert" data-tw-alert>{feedback}</p>}
 
-    <section className="tw-next" aria-label="Next step" data-tw-next data-stage={stage.key}>
+    {v4?(missing.length>0&&<p className="tw-sub" data-tw-missing>{missing.length===1?'1 player has':missing.length+' players have'} no recorded troop power. You can still generate teams.</p>)
+    :<section className="tw-next" aria-label="Next step" data-tw-next data-stage={stage.key}>
       <div className="tw-next-text"><span className="tw-next-status" data-tw-stage>{stage.status}</span>
         {missing.length>0&&<span className="tw-sub" data-tw-missing>{missing.length===1?'1 player has':missing.length+' players have'} unrecorded troop power. You can still prepare teams.</span>}
       </div>
       {stage.key!=='apply'&&<button type="button" className="tw-btn tw-primary" data-tw-primary disabled={stage.key==='create'&&eligible.length<count} onClick={primary}>{stage.label}</button>}
-    </section>
+    </section>}
 
     {saved.powerReview&&hasTeams&&<section className="tw-section" aria-label="Troop power changed" data-tw-power-review>
       <h2 className="tw-h2 tw-warn">Troop power changed for {plural(saved.powerReview.ids.length,'player')}</h2>
@@ -403,8 +406,8 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
 
     <section className="tw-section" aria-label="Troop power balance" data-tw-balance>
       <div className="tw-row">
-        <h2 className="tw-h2">{hasTeams?'Team balance':'Balance settings'}{hasTeams&&<Help label="About troop power">Troop power is shared by both legions for this event. Balance compares recorded troop power only. It doesn’t measure overall readiness.</Help>}</h2>
-        <button type="button" className="tw-textbtn" aria-expanded={settingsOpen||!hasTeams} data-tw-settings-toggle onClick={()=>setSettingsOpen(v=>!v)} hidden={!hasTeams}>Balance settings</button>
+        <h2 className="tw-h2">{hasTeams?(v4?'Team targets':'Team balance'):(v4?'Allocation':'Balance settings')}{hasTeams&&<Help label="About troop power">Troop power is shared by both legions for this event. Balance compares recorded troop power only. It doesn’t measure overall readiness.</Help>}</h2>
+        <button type="button" className="tw-textbtn" aria-expanded={settingsOpen||!hasTeams} data-tw-settings-toggle onClick={()=>setSettingsOpen(v=>!v)} hidden={!hasTeams}>{v4?'Allocation settings':'Balance settings'}</button>
       </div>
       {hasTeams&&<div className="tw-bars" data-tw-bars>
         {compare.rows.map(row=>{const share=compare.target?.[row.id];
@@ -412,11 +415,13 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
             <span className="tw-bar-name"><i className="tw-dot" style={{background:row.colour}}/>{row.name}</span>
             <div className="tw-bar" role="img" aria-label={row.name+' '+format(row.power)}><i style={{width:row.power===null||!compare.max?'0%':(row.power/compare.max*100)+'%',background:row.colour}}/></div>
             <span className="tw-bar-val tw-num" data-power-value>{row.power===null?<span className="tw-sub">Not recorded</span>:format(row.power)}</span>
+            {v4&&v4Sum?.targets?.[row.id]&&v4Sum.combat.includes(row.id)&&<span className="tw-sub tw-target" data-v4-target>Target {format(v4Sum.targets[row.id].power)}</span>}
             {share&&<span className="tw-sub tw-target" data-tw-target>Target {Math.round(share.share*100)}%{share.actual!==null?' · now '+Math.round(share.actual*100)+'%':''}</span>}
           </div>})}
-        <p className="tw-diff" data-tw-difference>{compare.comparable
+        {v4&&<p className="tw-sub" data-v4-unit>Power in thousands.{v4.mode==='priority'?' Teams are sized to the buildings they hold, so they are not meant to be equal.':''}</p>}
+        {(!v4||v4.mode==='equal')&&<p className="tw-diff" data-tw-difference>{compare.comparable
           ?<><span className="tw-num">Power difference {formatPowerDifference(compare.difference,kind)}</span>{compare.fraction!==null&&<span className="tw-sub" title="Difference ÷ strongest team"> · {formatPercentage(compare.fraction)} of strongest</span>}{compare.target&&<span className="tw-sub"> · custom targets</span>}</>
-          :<span className="tw-sub">Record troop power for at least two teams to compare them.</span>}</p>
+          :<span className="tw-sub">Record troop power for at least two teams to compare them.</span>}</p>}
         {compare.missing>0&&<p className="tw-sub" data-tw-incomplete>{plural(compare.missing,'player')} unrecorded. Totals use recorded power only.</p>}
       </div>}
       {(!hasTeams||settingsOpen)&&<div className="tw-settings" data-tw-settings>
@@ -528,7 +533,7 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
         :<p className="tw-sub">Nobody selected can move to that team.</p>)}
     </div>}
 
-    {hasTeams&&<section className="tw-section" aria-label="Review and share" data-tw-review ref={reviewRef}>
+    {hasTeams&&!v4&&<section className="tw-section" aria-label="Review and share" data-tw-review ref={reviewRef}>
       <div className="tw-row">{(stage.key!=='review'||reviewOpen)?<button type="button" className="tw-textbtn" aria-expanded={reviewOpen} onClick={()=>setReviewOpen(v=>!v)}>{reviewOpen?'Hide plan review':'Review plan'}</button>:<span/>}
         {isFoundry&&stage.key!=='buildings'&&<button type="button" className="tw-textbtn" onClick={onOpenBuildings}>Buildings</button>}</div>
       {reviewOpen&&<div className="tw-review">

@@ -1,0 +1,8 @@
+/* Foundry V4 flagged builds only (body.fv4-shell): the surrounding app shell adopts the V4 neutral dark palette so moving
+   between sections does not change colour family. Production builds never set the class. */
+body.fv4-shell{background:#15171B}
+body.fv4-shell .caroline-navigation{background:#202329;border-color:#30353D}
+body.fv4-shell .caroline-navigation button{color:#A7B2C1}
+body.fv4-shell .caroline-navigation button:hover{background:#2D333C}
+body.fv4-shell .caroline-navigation button[aria-current=page]{background:#2D333C;color:#A9BED7}
+body.fv4-shell .caroline-navigation button:focus-visible{outline-color:#A9BED7}

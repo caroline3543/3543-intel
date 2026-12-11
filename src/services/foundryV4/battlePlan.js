@@ -4,6 +4,7 @@
 import {resolveStrategy, ownership} from './strategy.js';
 import {BUILDING_BY_ID, PHASES} from './buildings.js';
 import {teamDefs} from '../teamPlanning.js';
+import {FOUNDRY_DEFAULT_INSTRUCTIONS, FOUNDRY_POSITIONS} from '../../../roster-site/src/foundry/foundryShare.js';
 
 export const AUDIENCES = Object.freeze({all:'All players', team:'Team', leader:'Leaders', floater:'Floaters', organiser:'Organiser only'});
 export const MESSAGE_SOFT_LIMIT = 400;   // characters per chat message we aim for; longer messages are split by section
@@ -24,7 +25,7 @@ function context(plan) {
 // A fingerprint of everything the generated text depends on (ids and decisions, not display names).
 export function basisOf(plan = {}) {
   const {v4, resolved, defs, members} = context(plan);
-  return hash(JSON.stringify({s:v4.strategy || null, d:defs.map(d => [d.id, d.name]), m:members, a:plan.assignments || {}, l:plan.teamLeaders || {}, r:v4.roles || {}, t:[plan.date || '', plan.time || ''], c:resolved.teams}));
+  return hash(JSON.stringify({s:v4.strategy || null, d:defs.map(d => [d.id, d.name]), m:members, a:plan.assignments || {}, l:plan.teamLeaders || {}, r:v4.roles || {}, t:[plan.date || '', plan.time || ''], i:plan.shareInstructions || '', c:resolved.teams}));
 }
 
 /** Messages in the order players need them: everyone, each team, leaders, floaters, after 15 minutes, organiser. */
@@ -39,8 +40,8 @@ export function generateMessages(plan = {}, {names = {}, startLabel = ''} = {}) 
 
   // 1 everyone: when and who holds what
   push('all-opening', 'all', 'Everyone · opening', [
-    'FOUNDRY' + (startLabel ? ' · ' + startLabel : ''),
-    PHASES.opening.short.toUpperCase() + ' (buildings open at 3 minutes)',
+    'Foundry' + (startLabel ? ' · ' + startLabel : ''),
+    'Opening buildings (open 3 minutes in)',
     ...resolved.teams.filter(t => open[t].length).map(t => teamName(t) + ': ' + list(open[t].map(nameOfBuilding))),
   ]);
 
@@ -49,7 +50,7 @@ export function generateMessages(plan = {}, {names = {}, startLabel = ''} = {}) 
     const buildings = open[team];
     const people = members[team];
     if (!people.length && !buildings.length) continue;
-    const lines = [teamName(team).toUpperCase() + ' · opening'];
+    const lines = [teamName(team) + (FOUNDRY_POSITIONS[team] ? ' · ' + FOUNDRY_POSITIONS[team] : '') + ' · opening'];
     for (const b of buildings) {
       const who = people.filter(id => assignments[id] === nameOfBuilding(b));
       lines.push(nameOfBuilding(b) + ': ' + (who.length ? list(who.map(nm)) : 'no one assigned'));
@@ -61,29 +62,32 @@ export function generateMessages(plan = {}, {names = {}, startLabel = ''} = {}) 
 
   // 3 leaders
   const leaderLines = resolved.teams.filter(t => (plan.teamLeaders || {})[t]).map(t => teamName(t) + ': ' + nm(plan.teamLeaders[t]) + (open[t].length ? ' · ' + list(open[t].map(nameOfBuilding)) : ''));
-  if (leaderLines.length) push('leaders', 'leader', 'Leaders', ['LEADERS', ...leaderLines]);
+  if (leaderLines.length) push('leaders', 'leader', 'Leaders', ['Leaders', ...leaderLines]);
 
   // 4 floaters: only players the organiser marked as floaters
   const roles = v4.roles || {};
   const floaters = Object.keys(roles).filter(id => (roles[id] || []).includes('floater')).sort();
-  if (floaters.length) push('floaters', 'floater', 'Floaters', ['FLOATERS', list(floaters.map(nm))]);
+  if (floaters.length) push('floaters', 'floater', 'Floaters', ['Floaters', list(floaters.map(nm))]);
 
   // 5 after 15 minutes: only what the strategy states
   const changed = resolved.teams.filter(t => main[t].join() !== open[t].join());
-  const mainLines = ['AFTER 15 MINUTES (new buildings open at 15 minutes)', ...resolved.teams.filter(t => main[t].length).map(t => teamName(t) + ': ' + list(main[t].map(nameOfBuilding)))];
+  const mainLines = ['After 15 minutes (new buildings open at 15:00)', ...resolved.teams.filter(t => main[t].length).map(t => teamName(t) + ': ' + list(main[t].map(nameOfBuilding)))];
   const h = resolved.handover;
   if (h?.mode === 'transfer' && h.to) mainLines.push('Boiler Room goes to ' + teamName(h.to) + '.');
   if (h?.mode === 'defenders') mainLines.push(teamName(resolved.gathering.team || '') + ' leaves ' + (resolved.handoverNotes.defenders || 1) + ' defender' + ((resolved.handoverNotes.defenders || 1) === 1 ? '' : 's') + ' at Boiler Room.');
   if (h?.mode === 'abandon') mainLines.push('Boiler Room is not part of the main battle plan.');
   if (changed.length || mainLines.length > 2) push('all-main', 'all', 'Everyone · after 15 min', mainLines);
 
-  // 6 organiser only: decisions still open. Never copied with "copy all".
+  // 6 the alliance's standing instruction line (existing approved default, editable per event)
+  push('instructions', 'all', 'Everyone · instructions', ['Instructions', plan.shareInstructions || FOUNDRY_DEFAULT_INSTRUCTIONS]);
+
+  // 7 organiser only: decisions still open. Never copied with "copy all".
   const unassigned = Object.keys(plan.teams || {}).filter(id => plan.teams[id] && isRegistered(plan, id) && open[plan.teams[id]]?.length && !open[plan.teams[id]].some(b => assignments[id] === nameOfBuilding(b))).sort();
   const todo = [];
   if (h?.mode === 'decide' && resolved.gathering.team) todo.push('Boiler Room handover is not decided.');
   if (unassigned.length) todo.push('No building yet: ' + list(unassigned.map(nm)));
   for (const w of resolved.warnings.filter(w => w.level !== 'info')) todo.push(w.problem);
-  push('organiser', 'organiser', 'Organiser notes', todo.length ? ['NOT FOR PLAYERS', ...todo] : ['NOT FOR PLAYERS', 'Nothing open.'], {private:true});
+  push('organiser', 'organiser', 'Organiser notes', todo.length ? ['Not for players', ...todo] : ['Not for players', 'Nothing open.'], {private:true});
   return out;
 }
 

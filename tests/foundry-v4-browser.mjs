@@ -185,5 +185,39 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
   check('stored data holds no secrets or private tokens', !/token|secret|password|apikey/i.test(stored));
   await page.close();
 }
+// ---- Review-pass fixes ----
+{
+  const page = await open();
+  await tab(page, 'Strategy');
+  check('strategy page is titled Building priorities', await page.locator('[data-fv4-strategy] h2', {hasText:'Building priorities'}).count() === 1);
+  await page.locator('[data-fv4-use-recommended]').click();
+  const ranks = await page.$$eval('.fv4-prio-rank', nodes => nodes.map(n => n.textContent));
+  check('tied buildings show the same rank with =, no repeated chip', ranks.every(r => /^\d+=?$/.test(r)) && ranks.some(r => r.endsWith('=')) && !(await page.getByText('Equal priority').count()), ranks.join());
+  await tab(page, 'Teams');
+  check('Teams tab: bar offers Generate teams', /Generate teams/.test(await page.locator('[data-fv4-next]').innerText()));
+  check('no legacy gold primary card on Teams', await page.locator('[data-tw-next]').count() === 0);
+  const box = await page.locator('[data-v4-generate]').boundingBox();
+  check('Generate teams button fully inside the 390px viewport', box.x >= 0 && box.x + box.width <= 390, JSON.stringify(box));
+  await page.locator('[data-fv4-next]').click();
+  await page.waitForSelector('[data-tw-preview]');
+  check('action bar triggers the preview', await page.locator('[data-v4-explain]').isVisible());
+  await page.getByRole('button', {name:'Apply teams'}).click(); await page.waitForTimeout(500);
+  check('priority mode shows targets, units, no "power difference" warning', await page.locator('[data-v4-target]').count() >= 3 && await page.locator('[data-v4-unit]').count() === 1 && await page.locator('[data-tw-difference]').count() === 0);
+  check('no orphaned Buildings / Review plan links', await page.getByRole('button', {name:/^Buildings$|^Review plan$/}).count() === 0);
+  await tab(page, 'Plan');
+  check('toast cleared when changing workspace', await page.locator('[data-toast]').count() === 0);
+  await page.locator('[data-fv4-message="all-opening"] summary').click();
+  const text = await page.locator('[data-fv4-message="all-opening"] [data-fv4-text]').innerText();
+  check('opening message carries the battle time', /^Foundry · .*19:00 UTC/.test(text), text.slice(0, 60));
+  check('standing instructions message present', await page.locator('[data-fv4-message="instructions"]').count() === 1);
+  check('Plan tab bar says Review battle plan', /Review battle plan/.test(await page.locator('[data-fv4-next]').innerText()));
+  check('stage dots have a non-colour shape', await page.evaluate(() => getComputedStyle(document.querySelector('.fv4-stage[data-state=partial] i'), '::before').content.includes('◐')));
+  await page.evaluate(() => window.scrollTo(0, 600));
+  check('workspace tabs stay reachable while scrolling', (await page.locator('.fv4-stages').boundingBox()).y <= 1);
+  await tab(page, 'Review');
+  const clipped = await page.$$eval('[data-fv4-review-tab]', nodes => nodes.filter(n => n.scrollWidth > n.clientWidth + 1 || n.getBoundingClientRect().right > innerWidth).map(n => n.textContent));
+  check('Review section tabs are not clipped at 390', clipped.length === 0, clipped.join());
+  await page.close();
+}
 await browser.close(); await preview.close();
 check('no console or page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

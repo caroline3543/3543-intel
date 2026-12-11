@@ -7,7 +7,7 @@ export function V4Stages({view, readiness, onView}) {
   return <nav className="fv4-stages" aria-label="Planner workspaces">
     {STAGES.map(([id, label], index) => <button key={id} type="button" className="fv4-stage" aria-current={view === id ? 'step' : undefined}
       data-state={readiness.stages[id].state} aria-label={label + ': ' + readiness.stages[id].detail} onClick={() => onView(id)}>
-      <span>{label}</span><i aria-hidden="true"/>
+      <span>{label}</span><i aria-hidden="true">{readiness.stages[id].state === 'done' ? '✓' : ''}</i>
     </button>)}
   </nav>;
 }

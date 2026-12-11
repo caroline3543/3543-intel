@@ -62,3 +62,6 @@ Theoretical points are not earned points; the app labels them "available", never
 ## Preview deployment (M7)
 - Project foundry-v4-preview, root roster-site, env BUILD_FOUNDRY_V4_PREVIEW=1 (builds only the preview entry; no API functions, no secrets, no Supabase access). Synthetic fixture only; sandbox store in sessionStorage.
 - Production 3573-caroline untouched. No PR opened.
+
+## Review-pass fixes (after M7)
+Applied the UX/UI/copy review (see docs/foundry-v4/JOURNEYS.md). Evidence: npm test 1401 pass/0 fail; browser suite 60 PASS; journeys 31 PASS, no console errors. Shell palette change applies only in flagged builds (body.fv4-shell). Preview redeployed from the new commit. Production untouched.

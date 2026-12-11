@@ -18,7 +18,7 @@ test('instructions use exact building names and real player names', () => {
 test('chronological order: everyone, teams, leaders, after 15, organiser last', () => {
   const keys = generateMessages(plan(), {names}).map(x => x.key);
   assert.equal(keys[0], 'all-opening'); assert.equal(keys.at(-1), 'organiser');
-  assert.ok(keys.indexOf('team-Blue') < keys.indexOf('leaders') && keys.indexOf('leaders') < keys.indexOf('all-main'));
+  assert.ok(keys.indexOf('team-Blue') < keys.indexOf('leaders') && keys.indexOf('leaders') < keys.indexOf('all-main') && keys.indexOf('all-main') < keys.indexOf('instructions'));
 });
 test('does not invent duties: no floater message without floater roles; handover undecided goes to organiser only', () => {
   const m = generateMessages(plan(), {names});
@@ -56,4 +56,14 @@ test('long messages split on line breaks and keep every line whole', () => {
 });
 test('copy is translation friendly: short plain lines, no markup', () => {
   for (const m of generateMessages(plan(), {names})) assert.ok(!/[*_#<>]/.test(m.text.replace(/·/g, '')), m.key);
+});
+
+test('message carries the battle time and standing instructions; no all-caps headings', () => {
+  const m = generateMessages(plan(), {names, startLabel:'Sun 13 Dec 19:00 UTC'});
+  assert.match(m[0].text, /^Foundry · Sun 13 Dec 19:00 UTC/);
+  assert.match(m.find(x => x.key === 'instructions').text, /refill the closest building/);
+  for (const x of m) assert.ok(!/^[A-Z ]{6,}$/m.test(x.text.split('\n')[0]), x.key);
+});
+test('team message shows the corner for the standard four teams', () => {
+  assert.match(generateMessages(plan(), {names}).find(x => x.key === 'team-Blue').text, /Blue · Top left · opening/);
 });

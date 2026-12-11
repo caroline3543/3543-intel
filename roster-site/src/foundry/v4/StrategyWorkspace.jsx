@@ -22,12 +22,11 @@ function PriorityRow({row, group, index, phase, defs, count, onMove, onOwner, on
   const item = BUILDING_BY_ID[row.b], team = defs.find(def => def.id === row.team);
   const when = chronology(item);
   return <li className="fv4-prio-row" data-row-index={index} data-fv4-building={row.b} data-dragging={drag?.from === index || undefined} data-over={(drag && drag.over === index && drag.from !== index) || undefined}>
-    <span className="fv4-prio-rank" aria-label={'Priority ' + group.rank}>{firstOfGroup ? group.rank : '·'}</span>
+    <span className="fv4-prio-rank" aria-label={'Priority ' + group.rank + (group.equal ? ', tied' : '')}>{group.rank}{group.equal ? '=' : ''}</span>
     <div style={{minWidth:0}}>
       <button type="button" className="fv4-prio-name" aria-expanded={open} onClick={() => setOpen(value => !value)}>
         {item.name}
         <span className="fv4-prio-meta">{pts(item.pointsPerMinute)}/min · +{pts(item.firstControlBonus)} first control{item.phase === 'main' && phase === 'main' ? ' · ' + when.label : ''}
-          {group.equal && <> · <Chip tone="ok">Equal priority</Chip></>}
           {notes.map(note => <span key={note}> · {note}</span>)}</span>
       </button>
     </div>
@@ -66,18 +65,19 @@ export function StrategyWorkspace({plan, teamCount, defs, combatants = [], phase
     ? {...item, apply:() => edit(s => setGathering(s, {team:resolved.gathering.proposal, approved:true}, teamCount)), action:'Approve ' + names[resolved.gathering.proposal] + ' as gathering team'} : item);
 
   return <section aria-label="Strategy" data-fv4-strategy>
-    <h2>Plan your battle</h2>
-    <p className="fv4-sub">Rank buildings by importance and give each one a team. Equal priority is shown when neighbouring buildings are the same type.</p>
+    <h2>Building priorities</h2>
+    <p className="fv4-sub">Put buildings in order, most important first, and give each one a team. A = after the number means buildings are tied: they are worth the same, so their order doesn’t matter.</p>
     {!stored && <div className="fv4-warning" role="note" style={{borderColor:'var(--fv4-action)',background:'#A9BED711'}}>
       <strong style={{color:'var(--fv4-action)'}}>Recommended starting strategy</strong>
       <span>A deterministic starting point for {teamCount} teams. Nothing is saved until you use it or change it.</span>
       <button type="button" className="fv4-btn" onClick={() => onChange(view)} data-fv4-use-recommended>Use recommended strategy</button>
     </div>}
     <details className="fv4-details" open={teamsOpen} onToggle={event => setTeamsOpen(event.currentTarget.open)}>
-      <summary><span>Teams &amp; roles · {teamCount} teams · {resolved.gathering.size} gatherers</span></summary>
+      <summary><span>Teams · {teamCount} teams · {resolved.gathering.size} players gathering</span></summary>
       <div className="fv4-details-body">
         <label className="fv4-field">Teams<select aria-label="Number of teams" value={teamCount} onChange={event => onResize(Number(event.target.value))}>
           {[2, 3, 4, 5, 6].map(count => <option key={count} value={count}>{count} teams</option>)}</select></label>
+        <p className="fv4-sub">Gatherers collect resources instead of fighting.</p>
         <label className="fv4-field">Gathering team size<input type="number" min="1" max="30" inputMode="numeric" aria-label="Gathering team size" value={resolved.gathering.size}
           onChange={event => { const size = Math.round(Number(event.target.value)); if (size >= 1 && size <= 30) edit(s => setGathering(s, {size}, teamCount)); }}/></label>
         {defs.map(def => <div key={def.id} className="fv4-field"><span style={{color:def.colour}}>{def.name}</span>

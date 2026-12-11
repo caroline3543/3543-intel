@@ -14,5 +14,9 @@ Script: `tests/foundry-v4-journeys.mjs` (Playwright, synthetic data, local build
 - Plan stage shows the next action "Plan main battle" until the main plan is confirmed, even while the organiser is looking at the Plan tab. This follows the readiness rules (one action, earliest unfinished task). Left as is; worth observing with real users.
 - Transient "Team updated / Undo" toast can cover the top of the first plan message on a 390px screen for a few seconds. Not changed.
 
+## Design/UX/copy review pass (applied)
+Fixed: battle time missing from player messages; clipped gold "Create teams" and the competing Teams action (the V4 bar now follows the current tab: Generate teams on Teams, Review/Share on Plan); toast cleared on workspace change and lifted above the bar; Review section tabs wrap; ties shown as `1=`; stage status uses ✓/◐/○ shapes, not colour alone; workspace tabs stay visible on scroll; Priority mode shows per-team targets and a unit note instead of a "power difference" warning; legacy gold buttons and orphaned Buildings/Review plan links removed from the V4 Teams screen; flagged builds give the app shell the V4 palette. Copy: "Building priorities" title, tie explanation, "players gathering", "Generate teams" everywhere, plain headings in player messages, standing instruction line and team corners restored.
+Not changed: the preview-only banner and sample app header still take space at the top of the harness; real-shell header compaction needs the real app shell.
+
 ## Screenshots
 `docs/foundry-v4/screenshots/` (Players, Strategy, Teams empty/preview/applied, Plan, Review at 390/430/768/1280; empty, conflict and sync states at 390). Automated checks at all four widths: no horizontal overflow, no visible control under 44px.

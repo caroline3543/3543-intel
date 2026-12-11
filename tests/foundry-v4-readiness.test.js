@@ -14,7 +14,8 @@ test('empty event asks for players', () => {
 test('players present, no strategy: continue to strategy from Players, task label elsewhere', () => {
   const r = foundryReadiness(slot(12));
   assert.equal(actionFor(r, 'players').label, 'Continue to strategy');
-  assert.equal(actionFor(r, 'teams').label, 'Set building priorities');
+  assert.equal(actionFor(r, 'teams').label, 'Generate teams');
+  assert.equal(actionFor(r, 'strategy').label, 'Set building priorities');
   assert.equal(r.stages.players.state, 'partial', 'incomplete roster is partial until accepted');
 });
 test('accepting an incomplete roster is distinct from missing', () => {
@@ -42,3 +43,9 @@ test('teams -> review plan -> share -> review battle', () => {
   assert.equal(done.ready, true); assert.equal(done.next.go, 'review');
 });
 test('review stage action is Save & next', () => assert.equal(actionFor(foundryReadiness(slot(1)), 'review').label, 'Save & next'));
+
+test('action follows the tab when that tab has work, and says why when priorities are missing', () => {
+  const r = foundryReadiness(slot(1));
+  assert.match(actionFor(r, 'teams').hint, /not set yet/);
+  assert.equal(actionFor(r, 'plan').label, r.stages.teams.state === 'todo' ? r.next.label : 'Review battle plan');
+});
