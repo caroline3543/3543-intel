@@ -53,7 +53,7 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
       const result = await onSaveExtractionInstructions(value);
       if (!result || result.error) throw Error(result?.error || 'Couldn’t save the instructions.');
       setPromptDraft(null);
-      setPasteStatus('Instructions saved on this device · Sharing changes…');
+      setPasteStatus('Instructions saved on this device');
     } catch (error) { setPasteStatus(error.message || 'Couldn’t save the instructions.'); }
     finally { setPromptSaving(false); }
   }

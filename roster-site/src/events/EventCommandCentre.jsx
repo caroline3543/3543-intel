@@ -200,7 +200,7 @@ export function EventCommandCentre({workspace, players = workspace.players || []
     <nav className="command-segments" aria-label="Events views">{['Events','Calendar','Reliability'].map(tab =>
       <button key={tab} type="button" aria-pressed={view === tab} onClick={() => {updateContext({view:tab});setPreviousKind(null);closeDetails();}}>{tab}</button>
     )}</nav></>}
-    {syncPending && !selected && <p className="events-sync" role="status">Saved on this device · Not shared yet</p>}
+    {syncPending && !selected && <p className="events-sync" role="status">Saved on this device</p>}
     {archiveError && !selected && <p className="events-sync" role="alert">{archiveError}</p>}
     {starting && <StartCycleSheet kind={starting} storage={workspace.foundry || {}} players={workspace.players || players}
       alliances={available} alliance={alliance || undefined}

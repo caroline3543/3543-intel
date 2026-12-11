@@ -10,12 +10,13 @@ const Chevron = () => <svg width="16" height="16" viewBox="0 0 16 16" fill="none
 // Compact presence: who is assigned to this planner (initials / avatars) and how many organisers are
 // genuinely connected right now. Assigned and connected are different things, so connected organisers get a
 // mint dot and the count only ever describes live connections. With live presence unreachable it says so.
-export function PresenceRow({assigned = [], players = [], active = [], live = 'live', manageLabel = 'Manage', open, onToggle, panelId}) {
+export function PresenceRow({assigned = [], players = [], active = [], live = 'live', manageLabel = 'Organisers', open, onToggle, panelId}) {
   const activeNames = new Set(active.map(person => person.name));
   const shown = assigned.slice(0, 4);
   const count = active.length;
-  const text = [assigned.length ? assigned.length + (assigned.length === 1 ? ' organiser' : ' organisers') : 'No organiser assigned',
-    live === 'unavailable' ? 'Online status unavailable' : count > 0 ? count + ' online' : ''].filter(Boolean).join(' · ');
+  const lead = assigned[0]?.name || assigned[0]?.username;
+  const text = [assigned.length ? lead + (assigned.length > 1 ? ' +' + (assigned.length - 1) : '') : 'No organiser',
+    live === 'unavailable' ? '' : count > 0 ? count + ' online' : ''].filter(Boolean).join(' · ');
   return <div className="pc-presence">
     <span className="pc-avatars" aria-label={assigned.length ? 'Assigned organisers: ' + assigned.map(person => person.name).join(', ') : 'No organisers assigned'}>
       {shown.length ? shown.map(person => {
@@ -25,7 +26,7 @@ export function PresenceRow({assigned = [], players = [], active = [], live = 'l
       }) : <span className="pc-avatar pc-avatar-empty" aria-hidden="true">–</span>}
       {assigned.length > shown.length && <span className="pc-avatar pc-more">+{assigned.length - shown.length}</span>}
     </span>
-    <span className="pc-presence-text" data-live={live}>{text}</span>
+    <span className="pc-presence-text" data-live={live} title={live === 'unavailable' ? 'Online status unavailable' : undefined}>{text}</span>
     <button type="button" className="pc-link" aria-expanded={open} aria-controls={panelId} onClick={onToggle}>{manageLabel}</button>
   </div>;
 }
@@ -46,29 +47,30 @@ function Menu({items, onClose}) {
   </div>;
 }
 
-// Event cycle, alliance, legion, presence, view switch and the contextual overflow menu of a planner.
-export function PlannerContextBar({title, kind, cycles, cycleValue, onCycle, onNewEvent, alliances, alliance, onAlliance, legion, onLegion,
-  presence, views, view, onView, menu, status, historical = false}) {
+// Compact event header: name, battle time, preparation status, sync status, event management, then the selectors.
+export function PlannerContextBar({title, kind, cycles, cycleValue, onCycle, alliances, alliance, onAlliance, legion, onLegion,
+  presence, views, view, onView, menu, status, battle, sync, historical = false}) {
   const id = useId();
   const [menuOpen, setMenuOpen] = useState(false);
   return <div className="pc-bar">
     <div className="pc-title">
-      <div><h1>{title}<BetaBadge kind={kind}/></h1>{status && <small>{status}</small>}</div>
-      <div className="pc-menu-wrap">
-        <button type="button" className="pc-icon-button" aria-label="Planner options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}><Dots/></button>
-        {menuOpen && <Menu items={menu} onClose={() => setMenuOpen(false)}/>}
+      <div className="pc-heading"><h1>{title}<BetaBadge kind={kind}/></h1>
+        {(battle || status) && <p className="pc-meta" data-pc-meta>{[battle, status].filter(Boolean).join(' · ')}</p>}</div>
+      <div className="pc-title-actions">
+        {sync}
+        <div className="pc-menu-wrap">
+          <button type="button" className="pc-icon-button" aria-label="Event options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}><Dots/></button>
+          {menuOpen && <Menu items={menu} onClose={() => setMenuOpen(false)}/>}
+        </div>
       </div>
     </div>
-    <div className="pc-cycle">
-      <div className="pc-cycle-head"><label htmlFor={id + '-cycle'}>Battle</label><button type="button" className="pc-link" onClick={onNewEvent}>Plan next battle</button></div>
-      <div className="pc-select"><select id={id + '-cycle'} value={cycleValue || ''} onChange={event => onCycle(event.target.value)}>
+    <div className="pc-where">
+      <div className="pc-select pc-cycle"><select id={id + '-cycle'} aria-label="Battle" value={cycleValue || ''} onChange={event => onCycle(event.target.value)}>
         {cycles.length === 0 && <option value="">No battles yet</option>}
         {cycles.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
       </select><Chevron/></div>
-    </div>
-    <div className="pc-where">
       <div className="pc-select pc-alliance"><select aria-label="Alliance" value={alliance} onChange={event => onAlliance(event.target.value)}>{alliances.map(tag => <option key={tag}>{tag}</option>)}</select><Chevron/></div>
-      <div className="pc-segment" role="group" aria-label="Legion">{[1, 2].map(number => <button key={number} type="button" aria-pressed={legion === number} onClick={() => onLegion(number)}>Legion {number}</button>)}</div>
+      <div className="pc-segment pc-legion" role="group" aria-label="Legion"><span className="pc-legion-label" aria-hidden="true">Legion</span>{[1, 2].map(number => <button key={number} type="button" aria-pressed={legion === number} aria-label={'Legion ' + number} onClick={() => onLegion(number)}>{number}</button>)}</div>
     </div>
     {presence}
     {historical && <p className="pc-historical" role="note">Past battle · Read only</p>}

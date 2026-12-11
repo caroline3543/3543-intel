@@ -87,7 +87,7 @@ export function PlanOrganisers({attribution,label,players=[],onAssign,onRestore,
     <span className="plan-organisers-avatar">{avatar?<PlayerAvatar player={avatar} size={40}/>:<CarolineIcon name={primary?'profile':'profileAdd'}/>}</span>
     <span className="plan-organisers-text">
       <strong>{recordedName(primary)||(onAssign?'Assign primary organiser':'Primary organiser')}</strong>
-      <small>{primary?['Primary organiser',primary.alliance].filter(Boolean).join(' · '):'No organiser assigned'}</small>
+      <small>{primary?['Primary organiser',primary.alliance].filter(Boolean).join(' · '):'No organiser'}</small>
     </span>
     {onAssign&&<CarolineIcon name="next"/>}
   </>;
@@ -99,10 +99,10 @@ export function PlanOrganisers({attribution,label,players=[],onAssign,onRestore,
     </div>
     {label&&<p className="plan-organisers-context">{label}</p>}
     {!expanded&&<p className="plan-organisers-summary">
-      <span>{recordedName(primary)||'No organiser assigned'}</span>
+      <span>{recordedName(primary)||'No organiser'}</span>
       {recordedName(editor)&&<small>Last edited by {recordedName(editor)} <RecordedTime value={lastEditedAt}/></small>}
     </p>}
-    {pending&&<CarolineNotice tone="pending">Saved on this device · Not shared yet.</CarolineNotice>}
+    {pending&&<CarolineNotice tone="pending">Saved on this device. Other organisers haven’t received it yet.</CarolineNotice>}
     {!pending&&cached&&<CarolineNotice>Showing the last shared copy.</CarolineNotice>}
     <div id={bodyId} hidden={!expanded} className="plan-organisers-body">
       {onAssign?<button type="button" className="plan-organisers-identity" aria-haspopup="dialog" onClick={openManager}>{primaryRow}</button>:

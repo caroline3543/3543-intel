@@ -35,6 +35,7 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
  let cachedLocal=null;
  let lastIdleCheck=null,latestSeen=0,bellTimer=null,quietChecks=0;
  let transferRunning=false, transferSettled=Promise.resolve(), normalSync=false;
+ let saves=0;
  let running=false,disposed=false,timer=null,persisting=Promise.resolve(),retryTimer=null,retryDelay=2000,retryAt=0;
  function emit(){if(!disposed){onChange(state.local);onStatus({...state,dirty:!equal(state.local,state.base),savedOnDevice:state.local===cachedLocal});}}
  function persist(){const local=state.local,value=structuredClone(state);persisting=persisting.catch(()=>{}).then(async()=>{await cache.write(value,value.transfers?.generation);cachedLocal=local;});return persisting;}
@@ -159,8 +160,10 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
   state.local=sharedData(next);
   const snapshot=state.local;
   state.status='Saving on this device…';
+  saves++;state.saving=true;
   emit();
   return persist().then(()=>{
+   saves--;state.saving=saves>0;
    if(!disposed){
     if(state.local===snapshot&&!state.issue&&(!state.joined||!equal(state.local,state.base)))state.status=state.joined?'Saved on this device · waiting to sync':'Saved on this device · not shared yet';
     emit();
@@ -168,6 +171,7 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
    }
    return {changed:true};
   }).catch(()=>{
+   saves--;state.saving=saves>0;
    const failure=Error('Device storage is full. Download a backup before closing.');
    error(failure,'unsaved');
    return {changed:true,error:systemMessage('unsaved').description};

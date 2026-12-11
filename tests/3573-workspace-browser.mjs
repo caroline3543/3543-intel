@@ -138,7 +138,7 @@ try{
     await page.screenshot({path:output+'/workspace-'+width+'-healthy.png'});
     await spreadsheet.click();
     await panel.locator('summary').filter({hasText:'Cross-device sync'}).click();
-    await panel.getByText('Up to date',{exact:true}).waitFor();
+    await panel.getByText('Synced',{exact:true}).waitFor();
     await panel.getByRole('button',{name:'Backups',exact:true}).click();
     const download=page.waitForEvent('download');
     await panel.getByRole('button',{name:'Download current device backup'}).click();

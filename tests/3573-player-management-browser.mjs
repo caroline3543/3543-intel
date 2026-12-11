@@ -169,7 +169,7 @@ try{
       const panel=page.getByRole('dialog',{name:'Workspace'});
       await panel.locator('summary').filter({hasText:'Cross-device sync'}).click();
       await panel.getByRole('button',{name:'Check for changes'}).click();
-      await panel.getByText('Up to date',{exact:true}).waitFor();
+      await panel.getByText('Synced',{exact:true}).waitFor();
       assert.ok(workspaceReads>reads);
       await panel.getByRole('button',{name:'Close Workspace'}).click();
       await trigger.click();await input.fill('새봄');await results.first().click();

@@ -424,7 +424,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const {dirty}=sync;
   const syncStatus=describeWorkspace(sync,{},false,sheet.fallback,dirty);
   const indicator=syncIndicator(sync,sheet.fallback);
-  const syncLabel=indicator?indicator.label:({healthy:'Up to date',updating:'Sharing changes…',pending:'Saved on this device',fallback:'Spreadsheet data'})[syncStatus.kind]||'Not shared yet';
+  const syncLabel=indicator?indicator.label:({healthy:'Synced',updating:'Syncing…',pending:'Saved on this device',fallback:'Spreadsheet data'})[syncStatus.kind]||'Saved on this device';
   const syncColor=indicator?indicator.color:syncStatus.kind==='healthy'?'#9DDDC6':syncStatus.kind==='updating'?C.icy:C.gold;
   const syncAge=relativeTime(sync.updatedAt);
   const latest=useRef(data);latest.current=data;
@@ -642,7 +642,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       initialAlliance={attendanceTarget?.alliance} canEdit={canEditCastle} haptic={()=>tapFeedback(preferences.haptics)}/>}
     {['foundry','canyon'].filter(kind=>tab===kind||returnToPlanner===kind).map(kind=><div key={kind} style={{display:tab===kind?'block':'none'}}>
       <EventPlanner attendanceRevision={sync.revision} attendanceTarget={attendanceTarget} onAttendanceUpdate={saveAttendance} extractionInstructions={data.settings?.rosterExtractionInstructions} onSaveExtractionInstructions={value=>setSharedData(prev=>({...prev,settings:{...prev.settings,rosterExtractionInstructions:value}}))} kind={kind} players={activePlayers} attendancePlayers={players} storage={data.foundry}
-        onUpdate={action=>{window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:tab,section:action.roleChanges?'registration':action.assignments?'assignments':action.teams||action.teamOp?'teams':'overview'}}));return setData(prev=>updateEventPlanner(prev,action));}} syncState={sync.conflicts?.length?'conflict':sync.issue?'failed':sync.syncing?'syncing':sync.dirty?'pending':sync.joined?'synced':undefined} onScreenshotUpdate={saveScreenshotImport} importSaver={importSaver} onRememberOcrAlias={rememberOcrAlias} teamworkPreferences={data.talTeamPreferences||{}}
+        onUpdate={action=>{window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:tab,section:action.roleChanges?'registration':action.assignments?'assignments':action.teams||action.teamOp?'teams':'overview'}}));return setData(prev=>updateEventPlanner(prev,action));}} syncState={sync.conflicts?.length?'conflict':sync.issue&&sync.issueKind==='unsaved'&&!sync.savedOnDevice?'unsaved':sync.issue?'failed':sync.syncing?'syncing':sync.dirty?'pending':sync.joined?'synced':undefined} saveState={sync.saving?'saving':undefined} onRetrySync={()=>retry()} onScreenshotUpdate={saveScreenshotImport} importSaver={importSaver} onRememberOcrAlias={rememberOcrAlias} teamworkPreferences={data.talTeamPreferences||{}}
         onRoleFeedback={()=>tapFeedback(preferences.haptics,navigator,14)}
         onSaveTeamworkPreferences={prefs=>setData(prev=>({...prev,talTeamPreferences:prefs}))}
         onUpdatePlayerLanguage={(ids,language)=>{

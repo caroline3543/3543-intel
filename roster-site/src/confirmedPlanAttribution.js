@@ -10,7 +10,9 @@ export function confirmedPlanAttribution(working,confirmed) {
 // If the rules cannot be applied (no organiser name, or a profile that is no longer available) nothing
 // is invented: the shared attribution is shown and the failed save is reported elsewhere.
 export function displayedPlanAttribution(working,confirmed,players,profile,now=Date.now()) {
-  const shared=confirmedPlanAttribution(working,confirmed);
+  // With no shared copy to compare against (not joined yet, or a first load), the plan's own saved attribution is
+  // still shown, so an organiser who was already assigned never appears as "No organiser".
+  const shared=confirmed?confirmedPlanAttribution(working,confirmed):working?.attribution;
   const request=working?.organiserAssignment;
   if(!request||!profile?.name)return shared;
   try{

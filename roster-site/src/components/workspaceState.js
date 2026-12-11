@@ -58,11 +58,11 @@ export function workspaceServices({sync,sheet,refreshing,refreshResult,lastRefre
 }
 
 // One compact, honest status for the header, using exactly five explicit states:
-//   Up to date                       the shared backend has confirmed everything this device holds
-//   Sharing changes…                 changes are being sent or received right now
+//   Synced                           the shared backend has confirmed everything this device holds
+//   Syncing…                         changes are being sent or received right now
 //   Saved on this device             changes are on this device only; they have NOT been confirmed as shared
 //   Another organiser made a change  the same thing was changed twice; a person has to choose
-//   Not shared yet / Changes not saved  the backend could not complete a save (or this device could not keep it)
+//   Sync failed / Couldn’t save  the backend could not complete a save (or this device could not keep it)
 // `live` below means the realtime channel is connected; with it down the app still checks periodically.
 export function syncIndicator(sync,fallback=false){
   const online=sync.online!==false;
@@ -79,12 +79,12 @@ export function syncIndicator(sync,fallback=false){
     'live';
   const state={live:'synced',syncing:'syncing',offline:'saved-locally',pending:'saved-locally',review:'review-required',failed:'sync-failed'}[kind];
   const notSaved=kind==='failed'&&sync.savedOnDevice===false;
-  const label=notSaved?'Changes not saved':{synced:'Up to date',syncing:'Sharing changes…','saved-locally':'Saved on this device','review-required':'Another organiser made a change','sync-failed':'Not shared yet'}[state];
+  const label=notSaved?'Couldn’t save':{synced:'Synced',syncing:'Syncing…','saved-locally':'Saved on this device','review-required':'Another organiser made a change','sync-failed':'Sync failed'}[state];
   const title=notSaved?'Keep this page open and try again.':{live:!online?'Offline. Showing the last shared copy.':'All changes are saved and shared.',
     syncing:'Saved on this device. Sharing now.',offline:'Saved on this device. We’ll share your changes when you’re back online.',
     pending:'Your latest changes haven’t been shared yet.',
     review:'You both changed the same information. Choose which version to keep.',
-    failed:'Your changes are saved on this device.'}[kind];
+    failed:'Saved on this device. Other organisers haven’t received your changes.'}[kind];
   return {kind,state,label,title,color:{live:'#9DDDC6',syncing:'#bdd7ee',pending:'#e6bf7b',offline:'#e6bf7b',review:'#F5AC36',failed:'#E5A0A4'}[kind],fallback};
 }
 export function connectionLabel(sync){

@@ -114,7 +114,7 @@ export function WorkspaceOptions({sync,data,status,membership,schedule,action,re
       </details>
     </section>
     {risk&&<section className="ws-card ws-risk" aria-label="Device backup warning">
-      <h3><Icon name="alert"/>{sync.conflicts?.length?'Another organiser made a change':sync.savedOnDevice?'Saved on this device':'Changes not saved'}</h3>
+      <h3><Icon name="alert"/>{sync.conflicts?.length?'Another organiser made a change':sync.savedOnDevice?'Saved on this device':'Couldn’t save'}</h3>
       <p>Download a backup before signing out or switching devices.</p>
       <button type="button" className="ws-link" onClick={()=>downloadDeviceBackup(data)}><Icon name="backup"/>Download device backup</button>
     </section>}

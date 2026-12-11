@@ -371,10 +371,38 @@ export function balancePreview(slot,players,settings,{buildings}={}){
 function unassigned(slot,combatants){return combatants.filter(p=>!slot.teams?.[p.id]).map(p=>p.id)}
 function totals(slot,players,ids,teams){
   const out=Object.fromEntries(ids.map(id=>[id,{count:0,power:0,missing:0}]));
-  for(const p of players){const team=teams?.[p.id];if(!out[team]||!isCombatant(slot,p.id))continue;out[team].count++;if(p.hasPower)out[team].power+=p.power;else out[team].missing++}
+  const seen=new Set();   // a player is counted once, however many times a list repeats them
+  for(const p of players){const team=teams?.[p.id];if(seen.has(p.id)||!out[team]||!isCombatant(slot,p.id))continue;seen.add(p.id);out[team].count++;if(p.hasPower&&Number.isFinite(p.power))out[team].power+=p.power;else out[team].missing++}
   return out;
 }
 export const teamTotals=(slot,players)=>totals(slot,players,activeTeamIds(slot),slot.teams);
+
+// --- projections ----------------------------------------------------------------------------------------------
+// What a move or swap would do, computed on exact stored power before anything is applied. `moves` is {playerId: team}.
+export function projectAssignments(slot,players,moves){
+  const ids=activeTeamIds(slot);
+  const teams={...slot.teams,...moves};
+  const touched=[...new Set(Object.entries(moves).flatMap(([id,to])=>[slot.teams?.[id],to]).filter(Boolean))].filter(team=>ids.includes(team));
+  const leaders=Object.keys(moves).filter(id=>{const led=leaderOf(slot,id);return led&&led!==moves[id]}).map(id=>({id,team:leaderOf(slot,id)}));
+  return {before:totals(slot,players,ids,slot.teams),after:totals(slot,players,ids,teams),teams:touched,leaders};
+}
+
+// Extra facts for a rebalancing preview: who is protected, which building responsibilities move, count changes.
+export function previewImpact(slot,preview){
+  const result=preview?.result;
+  if(!result)return {protectedPlayers:0,protectedLeaders:0,buildingChanges:0,countChanges:[],teamsAffected:[]};
+  const combatant=id=>isCombatant(slot,id)&&slot.teams?.[id];
+  const locked=Object.keys(slot.teamLocks||{}).filter(combatant);
+  const leaders=Object.values(slot.teamLeaders||{}).filter(combatant);
+  const buildingChanges=Object.keys(slot.assignments||{}).filter(id=>slot.teams?.[id]&&slot.assignments[id]!==result.assignments?.[id]&&(result.teams[id]!==slot.teams[id]||!result.assignments?.[id])).length;
+  const ids=Object.keys(preview.after||{});
+  const countChanges=ids.filter(id=>(preview.before?.[id]?.count??0)!==(preview.after[id]?.count??0)).map(id=>({team:id,from:preview.before?.[id]?.count??0,to:preview.after[id].count}));
+  const teamsAffected=[...new Set((preview.changed||[]).flatMap(change=>[change.from,change.to]).filter(Boolean))];
+  return {protectedPlayers:locked.length,protectedLeaders:leaders.length,buildingChanges,countChanges,teamsAffected};
+}
+
+// Changes when the set of registered combatants changes. A preview made before that is out of date.
+export const combatantFingerprint=slot=>Object.keys(slot?.registrations||{}).filter(id=>slot.registrations[id]==='join').sort().join('|');
 
 // --- registration changes, readiness, announcements ----------------------------------------------------------
 export function registrationChanges(slot,players){
@@ -411,13 +439,16 @@ export function planReadiness(slot,players,{foundry=true,start=null}={}){
 
 export function planFingerprint(slot){
   const defs=teamDefs(slot).map(d=>d.id+':'+d.name+':'+d.colour).join('|');
-  return teamRevision(slot)+'#'+defs;
+  // Battle time and building responsibilities change the announcement too, so they make it outdated.
+  return teamRevision(slot)+'#'+defs+'#'+(slot?.date||'')+' '+(slot?.time||'')+'#'+Object.keys(slot?.assignments||{}).sort().map(id=>id+'='+slot.assignments[id]).join(',');
 }
 
-export function announcement(slot,players,{style='compact',title='Battle plan',buildings}={}){
+export function announcement(slot,players,{style='compact',title='Battle plan',buildings,start=null}={}){
   const defs=teamDefs(slot);
   const name=id=>players.find(p=>p.id===id)?.name||id;
   const lines=[title];
+  const when=Date.parse(start||'');
+  if(Number.isFinite(when))lines.push('Battle time: '+new Date(when).toISOString().slice(0,16).replace('T',' ')+' UTC');
   for(const def of defs){
     const members=Object.keys(slot.teams||{}).filter(id=>slot.teams[id]===def.id).map(name).sort((a,b)=>a.localeCompare(b));
     const leader=slot.teamLeaders?.[def.id];

@@ -1,15 +1,17 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {TEAM_NAMES} from '../../../src/services/eventPlanner.js';
-import {applyTeamOp,balancePreview,previewFromResult,unmetPairs,teamDefs,teamRevision,teamTotals,lastUndoable,
-  registrationChanges,planReadiness,announcement,planFingerprint,validateTeamName,validateTeamColour,TEAM_PALETTE,TEAM_NAME_LIMIT} from '../../../src/services/teamPlanning.js';
+import {applyTeamOp,balancePreview,previewFromResult,unmetPairs,teamDefs,teamRevision,teamTotals,
+  registrationChanges,planReadiness,announcement,planFingerprint,validateTeamName,validateTeamColour,projectAssignments,previewImpact,combatantFingerprint,
+  TEAM_PALETTE,TEAM_NAME_LIMIT} from '../../../src/services/teamPlanning.js';
+import {formatTroopPower,formatPowerDifference,formatPercentage,compareTeams,languageChips,languageText,languageTitle,planStage} from '../../../src/services/troopPower.js';
 import {newOperationId} from '../../../src/services/importOperations.js';
 import {balanceEventSquads} from './balanceEventSquads.js';
 import {copyPlannerText} from '../planner/copyPlannerText.js';
 import './teamsWorkspace.css';
 
 const REASONS={
-  'stale-revision':'Another organiser changed the teams. Review the latest teams and try again.',
-  'stale-preview':'The teams changed after this preview. Preview again.',
+  'stale-revision':'Another organiser updated this plan. Review the changes before continuing.',
+  'stale-preview':'The plan changed after this preview. Preview again.',
   'leader-needs-resolution':'This player leads a team. Choose what happens to the leader seat first.',
   'locked':'Locked players stay where they are. Unlock them first.',
   'locked-on-removed-team':'Unlock the players on the removed teams first.',
@@ -19,17 +21,70 @@ const REASONS={
   'already-undone':'That change was already undone.',
   'event-changed':'The event changed. Reopen the planner and try again.',
 };
-const reasonText=(result)=>result.message||REASONS[result.reason]||'That change could not be made.';
-const SYNC_TEXT={synced:'Synced',pending:'Not shared yet',syncing:'Syncing',failed:'Sync failed. Changes stay on this device.',conflict:'Sync needs review. Changes stay on this device.'};
-const compact=value=>value>=1e9?(value/1e9).toFixed(2)+'B':(value/1e6).toFixed(2)+'M';
-const languageSummary=members=>{
-  const counts=new Map();
-  for(const m of members)for(const language of (m.languages||[]).slice(0,1))counts.set(language,(counts.get(language)||0)+1);
-  return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([name,n])=>name+' '+n).join(' · ');
-};
+const reasonText=result=>result.message||REASONS[result.reason]||'That change couldn’t be made.';
+const plural=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
 
-export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,legion,format,buildingsFor,teamworkPreferences,preferencesEnabled,setPreferencesEnabled,
-  start,syncState,onOp,onSavePower,onOpenBuildings,elsewhereFor=()=>[],title='Battle plan',notify=()=>{}}){
+const Icon=({children,size=18})=><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{children}</svg>;
+const ChevronIcon=()=><Icon size={16}><path d="m6 9 6 6 6-6"/></Icon>;
+const PencilIcon=()=><Icon><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></Icon>;
+const LockIcon=({locked})=><Icon>{locked?<><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor" fillOpacity=".18"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></>:<><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-1.9"/></>}</Icon>;
+const DotsIcon=()=><Icon><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></Icon>;
+const InfoIcon=()=><Icon size={16}><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></Icon>;
+
+// Closes a popover on Escape or an outside press.
+function useDismiss(active,onClose){
+  const ref=useRef(null);
+  useEffect(()=>{
+    if(!active)return;
+    const key=event=>{if(event.key==='Escape'){onClose();ref.current?.querySelector('[data-menu-trigger]')?.focus()}};
+    const press=event=>{if(ref.current&&!ref.current.contains(event.target))onClose()};
+    document.addEventListener('keydown',key);document.addEventListener('pointerdown',press);
+    return()=>{document.removeEventListener('keydown',key);document.removeEventListener('pointerdown',press)};
+  },[active,onClose]);
+  return ref;
+}
+
+// A compact overflow menu. The trigger is an invisible 44px target around a 18px icon.
+function ActionMenu({label,items,open,onOpen,onClose,align='right'}){
+  const ref=useDismiss(open,onClose);
+  useEffect(()=>{if(open)ref.current?.querySelector('[role=menuitem]:not(:disabled)')?.focus()},[open]);// eslint-disable-line
+  return <div className="tw-menuwrap" ref={ref}>
+    <button type="button" className="tw-icon" data-menu-trigger aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={()=>open?onClose():onOpen()}><DotsIcon/></button>
+    {open&&<div className="tw-popover" role="menu" aria-label={label} data-align={align}
+      onKeyDown={event=>{
+        if(!['ArrowDown','ArrowUp'].includes(event.key))return;
+        const buttons=[...event.currentTarget.querySelectorAll('[role=menuitem]:not(:disabled)')];
+        const at=buttons.indexOf(document.activeElement);
+        buttons[(at+(event.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus();event.preventDefault();
+      }}>
+      {items.filter(Boolean).map(item=><button key={item.id} type="button" role="menuitem" className="tw-menuitem" disabled={item.disabled} data-danger={item.danger||undefined}
+        onClick={()=>{onClose();item.onSelect()}}>{item.label}{item.note&&<small>{item.note}</small>}</button>)}
+    </div>}
+  </div>;
+}
+
+function Help({label,children}){
+  const [open,setOpen]=useState(false);
+  const ref=useDismiss(open,()=>setOpen(false));
+  return <span className="tw-helpwrap" ref={ref}>
+    <button type="button" className="tw-icon tw-icon-sm" data-menu-trigger aria-label={label} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><InfoIcon/></button>
+    {open&&<span className="tw-help" role="note">{children}</span>}
+  </span>;
+}
+
+function LanguageChips({members,limit=4}){
+  const summary=useMemo(()=>languageChips(members),[members]);
+  if(!summary.chips.length)return null;
+  const shown=summary.chips.slice(0,limit),hidden=summary.chips.length-shown.length;
+  return <span className="tw-chips" role="group" aria-label={'Languages. '+languageText(summary)} title={languageTitle(summary)} data-tw-languages>
+    {shown.map(chip=><span className="tw-chip" key={chip.code} data-unknown={chip.code==='unknown'||undefined}>{chip.label} {chip.count}</span>)}
+    {hidden>0&&<span className="tw-chip">+{hidden}</span>}
+  </span>;
+}
+
+export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,legion,buildingsFor,teamworkPreferences,preferencesEnabled,setPreferencesEnabled,
+  start,onOp,onSavePower,onOpenBuildings,onOpenProfile,elsewhereFor=()=>[],title='Battle plan',notify=()=>{},onSaveState=()=>{}}){
+  const format=value=>formatTroopPower(value,kind);
   const rev=teamRevision(saved);
   const defs=teamDefs(saved);
   const ids=defs.map(d=>d.id);
@@ -40,59 +95,76 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
   const unassigned=joined.filter(p=>!teams[p.id]);
   const missing=joined.filter(p=>!p.hasPower);
   const totals=useMemo(()=>teamTotals(saved,joined),[saved,joined]);
-  const storeKey='3573:teams-open:'+kind+':'+chosen+':'+legion;
-  const [open,setOpen]=useState(()=>{try{return JSON.parse(localStorage.getItem(storeKey)||'{}')}catch{return {}}});
-  useEffect(()=>{try{setOpen(JSON.parse(localStorage.getItem(storeKey)||'{}'))}catch{setOpen({})}},[storeKey]);
-  const toggle=id=>setOpen(prev=>{const next={...prev,[id]:!prev[id]};try{localStorage.setItem(storeKey,JSON.stringify(next))}catch{}return next});
-  const [feedback,setFeedback]=useState(''),[pending,setPending]=useState([]),[failed,setFailed]=useState('');
+  const slotKey=kind+':'+chosen+':'+legion;
+  const storeKey='3573:teams-open:'+slotKey;
+  const targetKey='3573:teams-targets:'+slotKey;
+  const readStore=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}};
+  const writeStore=(key,value)=>{try{value==null?localStorage.removeItem(key):localStorage.setItem(key,JSON.stringify(value))}catch{}};
+  const [open,setOpen]=useState(()=>readStore(storeKey,{}));
+  const [targets,setTargets]=useState(()=>readStore(targetKey,null));
+  useEffect(()=>{setOpen(readStore(storeKey,{}));setTargets(readStore(targetKey,null))},[storeKey]);// eslint-disable-line
+  const setExpansion=next=>{setOpen(next);writeStore(storeKey,next)};
+  const toggle=id=>setExpansion({...open,[id]:!open[id]});
+
+  const [feedback,setFeedback]=useState(''),[pending,setPending]=useState([]);
+  const runRef=useRef(null);
   const [settingsOpen,setSettingsOpen]=useState(false),[mode,setMode]=useState('even'),[count,setCount]=useState(saved.teamCount||4);
   const [weights,setWeights]=useState({}),[useSizes,setUseSizes]=useState(false),[sizes,setSizes]=useState({}),[onlyNew,setOnlyNew]=useState(false);
   const [preview,setPreview]=useState(null),[leaderPick,setLeaderPick]=useState([]),[swapPair,setSwapPair]=useState(['','']);
-  const [menu,setMenu]=useState(null),[resolve,setResolve]=useState(null);
-  const [select,setSelect]=useState(false),[picked,setPicked]=useState([]);
-  const [editing,setEditing]=useState(null);
-  const [reviewOpen,setReviewOpen]=useState(false),[style,setStyle]=useState('compact'),[draft,setDraft]=useState(null);
-  const buildingMap=count=>isFoundry?buildingsFor(count):undefined;
+  const [menu,setMenu]=useState(null),[panel,setPanel]=useState(null),[editingPower,setEditingPower]=useState(null);
+  const [select,setSelect]=useState(false),[picked,setPicked]=useState([]),[bulkTo,setBulkTo]=useState('');
+  const [editing,setEditing]=useState(null),[teamsMenu,setTeamsMenu]=useState(false);
+  const [reviewOpen,setReviewOpen]=useState(false),[reviewed,setReviewed]=useState(false),[style,setStyle]=useState('compact'),[draft,setDraft]=useState(null);
+  const changesRef=useRef(null),reviewRef=useRef(null);
+  const buildingMap=n=>isFoundry?buildingsFor(n):undefined;
 
-  // A device save is confirmed only when the operation shows up in the plan we were given back.
+  // A change is confirmed only when its operation shows up in the plan we were given back. Until then it is "saving".
   useEffect(()=>{
     if(!pending.length)return;
     const have=new Set((saved.teamHistory||[]).map(entry=>entry.id));
-    if(pending.every(item=>have.has(item.id))){setPending([]);return}
+    const done=pending.filter(item=>have.has(item.id));
+    if(done.length){
+      for(const item of done)if(!item.quiet)notify(item.label,{undo:item.type==='undo'?null:()=>runRef.current({type:'undo',target:item.id})});
+      const rest=pending.filter(item=>!have.has(item.id));
+      setPending(rest);if(!rest.length)onSaveState('saved');
+      return;
+    }
     const timer=setTimeout(()=>{
       setPending(current=>{
-        const missingOps=current.filter(item=>!have.has(item.id));
-        if(missingOps.length)setFailed('Not saved. The teams changed on another device first. Review them and try again.');
+        if(current.some(item=>!have.has(item.id)))setFeedback(REASONS['stale-revision']);
         return [];
       });
+      onSaveState('saved');
     },2500);
     return ()=>clearTimeout(timer);
-  },[pending,saved.teamHistory]);
+  },[pending,saved.teamHistory]);// eslint-disable-line
 
-  const run=(partial,{quiet=false}={})=>{
-    const op={id:newOperationId(),...(partial.type==='undo'||partial.type==='identity'||partial.type==='reset-identity'?{}:{expectedRevision:rev}),...partial};
+  function run(partial,{quiet=false}={}){
+    const op={id:newOperationId(),...(['undo','identity','reset-identity'].includes(partial.type)?{}:{expectedRevision:rev}),...partial};
     const ctx={buildings:buildingMap(saved.teamCount||4)};
     const result=applyTeamOp(saved,op,ctx);
     if(result.status!=='applied'){setFeedback(reasonText(result));return result}
-    setFeedback('');setFailed('');
-    setPending(current=>[...current,{id:op.id}]);
+    setFeedback('');
+    if(result.entry){setPending(current=>[...current,{id:op.id,label:result.entry.label==='Teams applied'?'Teams updated':result.entry.label.startsWith('Undid')?'Change undone':result.entry.label,type:op.type,quiet}]);onSaveState('saving')}
     onOp(op,ctx.buildings);
-    if(!quiet)notify(result.entry?.label||'Teams updated');
     return result;
-  };
-  const undoable=lastUndoable(saved);
+  }
+  runRef.current=run;
   const nameOf=id=>joined.find(p=>p.id===id)?.name||id;
 
-  const buildPreview=()=>{
-    const base={mode,count,onlyUnassigned:onlyNew,leaderIds:[...new Set([...Object.values(leaders),...leaderPick])]};
-    if(mode==='custom')base.weights=Object.fromEntries(ids.concat(TEAM_NAMES).slice(0,count).map(t=>[t,Number(weights[t]??1)]));
-    if(useSizes)base.sizes=Object.fromEntries(TEAM_NAMES.slice(0,count).map(t=>[t,Number(sizes[t]??0)]));
-    const map=buildingMap(count);
+  // --- balancing preview ------------------------------------------------------------------------------------
+  const buildPreview=(overrides={})=>{
+    const useMode=overrides.mode??mode,useCount=overrides.count??count;
+    if(useMode==='manual')return;
+    const base={mode:useMode,count:useCount,onlyUnassigned:onlyNew,leaderIds:[...new Set([...Object.values(leaders),...leaderPick])]};
+    if(useMode==='custom')base.weights=Object.fromEntries(ids.concat(TEAM_NAMES).slice(0,useCount).map(t=>[t,Number(weights[t]??1)]));
+    if(useSizes)base.sizes=Object.fromEntries(TEAM_NAMES.slice(0,useCount).map(t=>[t,Number(sizes[t]??0)]));
+    const map=buildingMap(useCount);
     let result;
-    if(mode==='even'&&!useSizes&&!onlyNew){
-      const joinedIds=joined.filter(p=>!elsewhereFor(p.id).length);
-      const raw=balanceEventSquads({players:joinedIds,count,leaderIds:base.leaderIds.filter(id=>joinedIds.some(p=>p.id===id)),plan:saved,preferences:teamworkPreferences||{},preserveAll:false,preferencesEnabled});
-      if(raw.error)result={mode,baseRevision:rev,infeasible:[raw.error],changed:[],before:totals,after:null,unassigned:[],missingPower:missing.length,result:null};
+    if(useMode==='even'&&!useSizes&&!onlyNew){
+      const pool=joined.filter(p=>!elsewhereFor(p.id).length);
+      const raw=balanceEventSquads({players:pool,count:useCount,leaderIds:base.leaderIds.filter(id=>pool.some(p=>p.id===id)),plan:saved,preferences:teamworkPreferences||{},preserveAll:false,preferencesEnabled});
+      if(raw.error)result={mode:useMode,baseRevision:rev,infeasible:[raw.error],changed:[],before:totals,after:null,unassigned:[],missingPower:missing.length,result:null};
       else{
         const alloc={...saved.assignments};
         if(map)for(const [colour,members] of Object.entries(raw.members)){
@@ -103,162 +175,260 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
             alloc[player.id]=spots[index];load[index]+=player.power||0;
           }
         }
-        result=previewFromResult(saved,joined,{count,teams:raw.teams,leaders:raw.leaders,assignments:alloc,mode});
+        result=previewFromResult(saved,joined,{count:useCount,teams:raw.teams,leaders:raw.leaders,assignments:alloc,mode:useMode});
         result.keepLocks=raw.locks;
       }
     }else result=balancePreview(saved,joined,base,{buildings:map});
     if(result.result)result.unmet=unmetPairs(result.result.teams,teamworkPreferences);
+    result.joinedKey=combatantFingerprint(saved);
+    result.weights=useMode==='custom'?base.weights:null;
     setPreview(result);
+    requestAnimationFrame(()=>document.querySelector('[data-tw-preview]')?.scrollIntoView?.({block:'nearest'}));
   };
-  const stalePreview=preview&&preview.baseRevision!==rev;
+  const stalePreview=!!preview&&(preview.baseRevision!==rev||preview.joinedKey!==combatantFingerprint(saved));
+  const impact=useMemo(()=>preview?.result?previewImpact(saved,preview):null,[preview,saved]);
   const applyPreview=()=>{
     if(!preview?.result||stalePreview)return;
     const result=run({type:'apply-balance',result:preview.result,expectedRevision:preview.baseRevision});
-    if(result.status==='applied'){setPreview(null);setSettingsOpen(false)}
+    if(result.status==='applied'){
+      setTargets(preview.weights);writeStore(targetKey,preview.weights);
+      setPreview(null);setSettingsOpen(false);setExpansion(Object.fromEntries(ids.map(id=>[id,false])));
+    }
   };
-  useEffect(()=>{if(preview&&preview.baseRevision!==rev&&preview.mode!=='stale')setFeedback('The teams changed after this preview. Preview again.')},[rev]);// eslint-disable-line
 
   const changes=useMemo(()=>registrationChanges(saved,allEntries),[saved,allEntries]);
   const readiness=useMemo(()=>planReadiness(saved,joined,{foundry:isFoundry,start}),[saved,joined,isFoundry,start]);
   const fingerprint=planFingerprint(saved);
-  const fresh=announcement(saved,joined,{style,title}).text;
+  const fresh=announcement(saved,joined,{style,title,start}).text;
   const isStale=draft&&draft.fingerprint!==fingerprint;
   const bodyText=draft?draft.text:fresh;
   const copy=async()=>{
     const ok=await copyPlannerText(bodyText);
-    notify(ok?'Announcement copied':'Copy failed. Select the text and copy it manually.');
+    notify(ok?'Announcement copied':'Couldn’t copy. Select the text and copy it manually.');
   };
 
   const hasTeams=assigned.length>0;
-  const combatantCount=eligible.length;
-  const syncLine=SYNC_TEXT[syncState];
-  const deviceLine=failed?'Save failed':pending.length?'Saving on this device':'Saved on this device';
+  const compare=useMemo(()=>compareTeams(defs,totals,targets),[defs,totals,targets]);
+  const withdrawnByTeam=useMemo(()=>{const map={};for(const w of changes.withdrawals)map[w.team]=(map[w.team]||0)+1;return map},[changes]);
+  const teamsToReview=new Set([...changes.withdrawals.map(w=>w.team),...Object.values(saved.teamVacancies||{}).map(v=>v.team)].filter(Boolean)).size;
+  const reviewCount=changes.total>0||Object.keys(saved.teamVacancies||{}).length>0?Math.max(teamsToReview,changes.newcomers.length?1:0,1):0;
+  const unplacedBuildings=isFoundry?joined.filter(p=>teams[p.id]&&!saved.assignments?.[p.id]).length:0;
+  const stage=planStage({hasTeams,previewReady:!!preview?.result&&!stalePreview,changes:reviewCount,foundry:isFoundry,unplacedBuildings,reviewed:reviewed&&readiness.ready});
 
+  const toggleAll=openAll=>setExpansion(Object.fromEntries(ids.map(id=>[id,openAll])));
+  const allOpen=ids.every(id=>open[id]);
+
+  const primary=()=>{
+    if(stage.key==='create')return buildPreview();
+    if(stage.key==='apply')return applyPreview();
+    if(stage.key==='changes')return changesRef.current?.scrollIntoView?.({behavior:'smooth',block:'start'});
+    if(stage.key==='buildings')return onOpenBuildings();
+    if(stage.key==='review'){setReviewOpen(true);setReviewed(true);requestAnimationFrame(()=>reviewRef.current?.scrollIntoView?.({behavior:'smooth',block:'start'}));return}
+    setReviewOpen(true);requestAnimationFrame(()=>reviewRef.current?.scrollIntoView?.({behavior:'smooth',block:'start'}));copy();
+  };
+
+  // --- player actions ---------------------------------------------------------------------------------------
   const moveTo=(playerId,to,resolveLeader)=>{
     const result=run({type:'move',playerId,to,resolveLeader});
-    if(result.status==='applied'){setMenu(null);setResolve(null)}
-    else if(result.reason==='leader-needs-resolution')setResolve({playerId,to});
+    if(result.status==='applied'){setMenu(null);setPanel(null)}
+  };
+  const closeRow=()=>{setMenu(null);setPanel(null)};
+
+  const savePower=(player,raw)=>{
+    const text=String(raw).replace(/,/g,'').trim();
+    if(!text){setEditingPower(null);return}
+    const number=Number(text);
+    if(!Number.isSafeInteger(number)||number<0){setFeedback('Enter troop power as a whole number.');return}
+    setEditingPower(null);
+    if(!player.hasPower||number!==player.power){onSavePower?.(player.id,number);notify('Troop power saved')}
+  };
+
+  const renderImpact=(moves,{onConfirm,confirmLabel,onCancel,leaderNote,skipNote})=>{
+    const projection=projectAssignments(saved,joined,moves);
+    return <div className="tw-impact" data-tw-impact role="group" aria-label="Projected result">
+      {projection.teams.map(id=>{
+        const b=projection.before[id],a=projection.after[id];
+        return <div className="tw-impact-row" key={id}>
+          <span className="tw-impact-name"><i className="tw-dot" style={{background:def[id].colour}}/>{def[id].name}</span>
+          <span className="tw-num">{format(b.count-b.missing>0?b.power:null)} → {format(a.count-a.missing>0?a.power:null)}</span>
+          <span className="tw-sub">{b.count} → {a.count} players</span>
+        </div>;
+      })}
+      {leaderNote}{skipNote}
+      <div className="tw-choices">{onConfirm&&<button type="button" className="tw-btn tw-primary" onClick={onConfirm}>{confirmLabel}</button>}<button type="button" className="tw-btn" onClick={onCancel}>Cancel</button></div>
+    </div>;
   };
 
   const renderPlayer=(p,team)=>{
     const isLeader=leaders[team]===p.id;
-    const isOpen=menu===p.id;
+    const isLocked=!!locks[p.id];
+    const rowMenu=menu===p.id;
     const others=ids.filter(t=>t!==team);
-    return <li key={p.id} className="tw-player" data-player={p.id}>
+    const mine=panel?.id===p.id?panel:null;
+    const projectedMove=mine?.type==='move'&&mine.to?{[p.id]:mine.to}:null;
+    const swapWith=mine?.type==='swap'&&mine.with?assigned.find(o=>o.id===mine.with):null;
+    return <li key={p.id} className="tw-player" data-player={p.id} data-locked={isLocked||undefined}>
       <div className="tw-player-row">
-        {select&&<input type="checkbox" className="tw-check" aria-label={'Select '+p.name} checked={picked.includes(p.id)} onChange={e=>setPicked(cur=>e.target.checked?[...cur,p.id]:cur.filter(x=>x!==p.id))}/>}
+        {select&&<label className="tw-check-hit"><input type="checkbox" className="tw-check" aria-label={'Select '+p.name} checked={picked.includes(p.id)} onChange={e=>setPicked(cur=>e.target.checked?[...cur,p.id]:cur.filter(x=>x!==p.id))}/></label>}
         <div className="tw-player-main">
-          <span className="tw-name">{p.name}{isLeader&&<span className="tw-tag"> Leader</span>}{locks[p.id]&&<span className="tw-tag"> Locked</span>}</span>
-          <span className="tw-sub">{p.hasPower?format(p.power):'Power not recorded'}{p.languages?.length?' · '+p.languages.slice(0,2).join(', '):''}</span>
+          <span className="tw-name">{p.name}</span>
+          <span className="tw-meta">
+            {isLeader&&<span className="tw-leader" data-tw-leader>Leader</span>}
+            <LanguageChips members={[p]} limit={3}/>
+            {!p.languages?.length&&<span className="tw-chip" data-unknown title="Language not recorded">?</span>}
+          </span>
         </div>
-        <div className="tw-actions">
-          <button type="button" className="tw-btn" aria-pressed={!!locks[p.id]} aria-label={(locks[p.id]?'Unlock ':'Lock ')+p.name} onClick={()=>run({type:'lock',playerIds:[p.id],locked:!locks[p.id]})}>{locks[p.id]?'Unlock':'Lock'}</button>
-          <button type="button" className="tw-btn" aria-expanded={isOpen} aria-label={'Move player '+p.name} onClick={()=>{setMenu(isOpen?null:p.id);setResolve(null)}}>Move</button>
-        </div>
+        {editingPower===p.id
+          ?<input className="tw-power-input" inputMode="numeric" autoFocus aria-label={'Troop power for '+p.name} defaultValue={p.hasPower?String(p.power):''} placeholder="Troop power"
+            onBlur={e=>savePower(p,e.target.value)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){setEditingPower(null)}}}/>
+          :<button type="button" className="tw-power" data-missing={!p.hasPower||undefined} aria-label={p.hasPower?'Edit troop power for '+p.name+', '+format(p.power):'Add troop power for '+p.name} onClick={()=>setEditingPower(p.id)}>{p.hasPower?format(p.power):'Add power'}</button>}
+        <button type="button" className="tw-icon" data-lock aria-pressed={isLocked} aria-label={(isLocked?'Unlock player ':'Lock player ')+p.name} title={isLocked?'Locked':'Unlocked'} onClick={()=>run({type:'lock',playerIds:[p.id],locked:!isLocked})}><LockIcon locked={isLocked}/></button>
+        <ActionMenu label={'Actions for '+p.name} open={rowMenu} onOpen={()=>{setMenu(p.id);setPanel(null)}} onClose={()=>setMenu(null)}
+          items={[
+            {id:'move',label:'Move player',disabled:isLocked,note:isLocked?'Unlock first':undefined,onSelect:()=>setPanel({id:p.id,type:'move',to:null})},
+            {id:'swap',label:'Swap player',disabled:isLocked,note:isLocked?'Unlock first':undefined,onSelect:()=>setPanel({id:p.id,type:'swap',with:null})},
+            isLeader?{id:'unleader',label:'Remove team leader',onSelect:()=>run({type:'leader',team,playerId:null})}:{id:'leader',label:'Make team leader',onSelect:()=>run({type:'leader',team,playerId:p.id})},
+            {id:'lock',label:isLocked?'Unlock player':'Lock player',onSelect:()=>run({type:'lock',playerIds:[p.id],locked:!isLocked})},
+            {id:'power',label:p.hasPower?'Edit troop power':'Add troop power',onSelect:()=>setEditingPower(p.id)},
+            onOpenProfile?{id:'profile',label:'Open profile',onSelect:()=>onOpenProfile(p.id)}:null,
+          ]}/>
       </div>
-      {isOpen&&<div className="tw-menu" role="group" aria-label={'Options for '+p.name}>
-        <span className="tw-label">Move player to</span>
-        <div className="tw-choices">{others.map(t=><button type="button" key={t} className="tw-btn" disabled={!!locks[p.id]} onClick={()=>moveTo(p.id,t)}><i className="tw-dot" style={{background:def[t].colour}}/>{def[t].name}</button>)}</div>
-        {locks[p.id]&&<p className="tw-hint">Unlock this player before moving them.</p>}
-        {resolve?.playerId===p.id&&<div className="tw-resolve" role="alert"><span>{p.name} leads {def[team].name}. Moving them clears the leader seat.</span>
-          <button type="button" className="tw-btn tw-primary" onClick={()=>moveTo(p.id,resolve.to,'clear')}>Move and clear leader</button>
-          <button type="button" className="tw-btn" onClick={()=>setResolve(null)}>Keep leader</button></div>}
-        <label className="tw-label" htmlFor={'swap-'+p.id}>Swap with</label>
-        <select id={'swap-'+p.id} className="tw-select" value="" disabled={!!locks[p.id]} onChange={e=>{if(e.target.value){const r=run({type:'swap',a:p.id,b:e.target.value});if(r.status==='applied')setMenu(null)}}}>
+      {mine?.type==='move'&&<div className="tw-sheet" role="group" aria-label={'Move '+p.name}>
+        <span className="tw-label">Move {p.name} to</span>
+        <div className="tw-choices">{others.map(t=><button type="button" key={t} className={'tw-btn'+(mine.to===t?' tw-on':'')} aria-pressed={mine.to===t} onClick={()=>setPanel({...mine,to:t})}><i className="tw-dot" style={{background:def[t].colour}}/>{def[t].name}</button>)}</div>
+        {projectedMove&&(isLeader&&mine.leader!=='asked'
+          ?renderImpact(projectedMove,{onCancel:closeRow,confirmLabel:'Move',onConfirm:()=>setPanel({...mine,leader:'asked'}),leaderNote:<p className="tw-alert" role="alert">{p.name} leads {def[team].name}. Moving them clears the leader seat.</p>})
+          :renderImpact(projectedMove,{onCancel:closeRow,confirmLabel:isLeader?'Move and clear leader':'Move',onConfirm:()=>moveTo(p.id,mine.to,isLeader?'clear':undefined),
+            leaderNote:isLeader?<p className="tw-alert" role="alert">{p.name} leads {def[team].name}. Moving them clears the leader seat.</p>:null}))}
+        {!projectedMove&&<div className="tw-choices"><button type="button" className="tw-btn" onClick={closeRow}>Cancel</button></div>}
+      </div>}
+      {mine?.type==='swap'&&<div className="tw-sheet" role="group" aria-label={'Swap '+p.name}>
+        <label className="tw-label" htmlFor={'swap-'+p.id}>Swap {p.name} with</label>
+        <select id={'swap-'+p.id} className="tw-select" value={mine.with||''} onChange={e=>setPanel({...mine,with:e.target.value||null})}>
           <option value="">Choose a player</option>
           {assigned.filter(o=>teams[o.id]!==team&&!locks[o.id]).map(o=><option key={o.id} value={o.id}>{o.name} · {def[teams[o.id]].name}</option>)}
         </select>
-        {!isLeader&&<button type="button" className="tw-btn" onClick={()=>{const r=run({type:'leader',team,playerId:p.id});if(r.status==='applied')setMenu(null)}}>Make team leader</button>}
-        {isLeader&&<button type="button" className="tw-btn" onClick={()=>run({type:'leader',team,playerId:null})}>Clear team leader</button>}
+        {swapWith&&(()=>{
+          const swapLeaders=[[p,team],[swapWith,teams[swapWith.id]]].filter(([player,t])=>leaders[t]===player.id);
+          return renderImpact({[p.id]:teams[swapWith.id],[swapWith.id]:team},{onCancel:closeRow,confirmLabel:swapLeaders.length?'Swap and clear leader':'Swap',
+            leaderNote:swapLeaders.length?<p className="tw-alert" role="alert">{swapLeaders.map(([player,t])=>player.name+' leads '+def[t].name).join('. ')}. Swapping clears the leader seat.</p>:null,
+            onConfirm:()=>{const r=run({type:'swap',a:p.id,b:swapWith.id,...(swapLeaders.length?{resolveLeader:'clear'}:{})});if(r.status==='applied')closeRow()}});
+        })()}
+        {!swapWith&&<div className="tw-choices"><button type="button" className="tw-btn" onClick={closeRow}>Cancel</button></div>}
       </div>}
     </li>;
   };
 
+  // --- bulk -------------------------------------------------------------------------------------------------
+  const bulkMovable=picked.filter(id=>!locks[id]&&!Object.values(leaders).includes(id)&&teams[id]&&teams[id]!==bulkTo);
+  const bulkHeld=picked.length-picked.filter(id=>!locks[id]&&!Object.values(leaders).includes(id)).length;
+  const endSelect=()=>{setSelect(false);setPicked([]);setBulkTo('')};
+
   return <div className="tw" data-teams-workspace>
     <header className="tw-head">
-      <div>
-        {!hasTeams&&<h2 className="tw-h2">Teams</h2>}
-        <p className="tw-muted" data-tw-counts>{joined.length} combatants · {assigned.length} assigned{unassigned.length?' · '+unassigned.length+' unassigned':''}{missing.length?' · '+missing.length+' '+(missing.length===1?'player has':'players have')+' no power recorded':''}</p>
-      </div>
-      <p className="tw-status" role="status" data-tw-status aria-live="polite">{deviceLine}{syncLine&&!failed?' · '+syncLine:''}</p>
+      <p className="tw-muted" data-tw-counts>{plural(joined.length,'combatant')} · {assigned.length} assigned{unassigned.length?' · '+unassigned.length+' unassigned':''}</p>
     </header>
-    <p className="tw-muted" data-tw-power-shared>Troop power is shared between both legions for this event.</p>
-    {!start&&joined.length>0&&<p className="tw-hint" data-tw-time>Set the battle time early so players know when to be ready.</p>}
-    {(feedback||failed)&&<p className="tw-alert" role="alert">{failed||feedback}</p>}
+
+    {(feedback)&&<p className="tw-alert" role="alert" data-tw-alert>{feedback}</p>}
+
+    <section className="tw-next" aria-label="Next step" data-tw-next data-stage={stage.key}>
+      <div className="tw-next-text"><span className="tw-next-status" data-tw-stage>{stage.status}</span>
+        {missing.length>0&&<span className="tw-sub" data-tw-missing>{missing.length===1?'1 player has':missing.length+' players have'} unrecorded troop power. You can still prepare teams.</span>}
+      </div>
+      {stage.key!=='apply'&&<button type="button" className="tw-btn tw-primary" data-tw-primary disabled={stage.key==='create'&&eligible.length<count} onClick={primary}>{stage.label}</button>}
+    </section>
+
     {saved.powerReview&&hasTeams&&<section className="tw-section" aria-label="Troop power changed" data-tw-power-review>
-      <h2 className="tw-h2 tw-warn">Troop power changed for {saved.powerReview.ids.length} {saved.powerReview.ids.length===1?'player':'players'}</h2>
-      <p className="tw-muted">Team balance moved from {Math.round((saved.powerReview.spreadBefore??0)*100)}% to {Math.round((saved.powerReview.spreadAfter??0)*100)}% apart. Teams are unchanged. Check they still look right.</p>
-      <button type="button" className="tw-btn" onClick={()=>run({type:'review-power'})}>Mark as reviewed</button>
+      <h2 className="tw-h2 tw-warn">Troop power changed for {plural(saved.powerReview.ids.length,'player')}</h2>
+      <p className="tw-muted">Teams are unchanged. The gap between teams moved from {Math.round((saved.powerReview.spreadBefore??0)*100)}% to {Math.round((saved.powerReview.spreadAfter??0)*100)}%.</p>
+      <button type="button" className="tw-btn" onClick={()=>run({type:'review-power'},{quiet:true})}>Mark as reviewed</button>
     </section>}
     {Object.keys(saved.powerConflicts||{}).length>0&&<section className="tw-section" aria-label="Troop power conflicts" data-tw-power-conflicts>
-      <h2 className="tw-h2 tw-warn">Troop power differs between legions</h2>
-      <p className="tw-muted">Two older values were found. Choose the right one for each player.</p>
-      <ul className="tw-list">{Object.entries(saved.powerConflicts).map(([id,options])=>{const who=joined.find(p=>String(p.id)===id)||allEntries?.find?.(p=>String(p.id)===id);return <li key={id}>{who?.name||id}: {options.map(o=><button key={o.legion} type="button" className="tw-btn" onClick={()=>onSavePower?.(id,o.value)}>{Number(o.value).toLocaleString()} (Legion {o.legion})</button>)}</li>})}</ul>
+      <h2 className="tw-h2 tw-warn">Two troop power values found</h2>
+      <p className="tw-muted">Choose the right one for each player.</p>
+      <ul className="tw-list">{Object.entries(saved.powerConflicts).map(([id,options])=>{const who=joined.find(p=>String(p.id)===id)||allEntries?.find?.(p=>String(p.id)===id);return <li key={id}>{who?.name||id}: {options.map(o=><button key={o.legion} type="button" className="tw-btn" onClick={()=>onSavePower?.(id,o.value)}>{format(o.value)} (Legion {o.legion})</button>)}</li>})}</ul>
     </section>}
 
-    {(changes.total>0||Object.keys(saved.teamVacancies||{}).length>0)&&hasTeams&&<section className="tw-section" aria-label="Registration changes" data-tw-changes>
-      <h2 className="tw-h2 tw-warn">{changes.total||Object.keys(saved.teamVacancies||{}).length} registration {(changes.total||1)===1?'change':'changes'}</h2>
-      <p className="tw-muted">Everything else stays as it is. Nothing is reassigned for you.</p>
+    {(changes.total>0||Object.keys(saved.teamVacancies||{}).length>0)&&hasTeams&&<section className="tw-section" aria-label="Registration changes" data-tw-changes ref={changesRef}>
+      <h2 className="tw-h2 tw-warn">{plural(reviewCount||1,'team')} {(reviewCount||1)===1?'needs':'need'} review</h2>
+      <p className="tw-muted">Other allocations are unchanged.</p>
       <ul className="tw-list">
         {changes.withdrawals.map(w=><li key={w.id}>{w.name} is no longer registered. {def[w.team]?.name||w.team} has a space{w.wasLeader?' and no leader':''}{w.building?' · was at '+w.building:''}.</li>)}
         {changes.newcomers.map(n=><li key={n.id}>{n.name} is registered but has no team.</li>)}
       </ul>
-      {Object.keys(saved.teamVacancies||{}).length>0&&<button type="button" className="tw-btn" onClick={()=>run({type:'review-vacancies'})}>Mark changes as reviewed</button>}
-      {changes.substitutes.length>0&&<p className="tw-muted">{changes.substitutes.length} substitutes are available. Choose who steps in yourself.</p>}
+      {Object.keys(saved.teamVacancies||{}).length>0&&<button type="button" className="tw-btn" onClick={()=>run({type:'review-vacancies'})}>Mark as reviewed</button>}
+      {changes.substitutes.length>0&&<p className="tw-muted">{plural(changes.substitutes.length,'substitute')} available. Choose who steps in.</p>}
     </section>}
 
-    {!hasTeams&&<section className="tw-section" data-tw-empty>
-      <h2 className="tw-h2">Create teams</h2>
-      <p className="tw-muted">{combatantCount} combatants · {combatantCount-missing.length}/{combatantCount} power recorded</p>
-      {missing.length>0&&<p className="tw-muted">{missing.length} {missing.length===1?'player has':'players have'} no power recorded. You can still prepare teams.</p>}
-    </section>}
-
-    <section className="tw-section" aria-label="Balance settings">
+    <section className="tw-section" aria-label="Troop power balance" data-tw-balance>
       <div className="tw-row">
-        <h2 className="tw-h2">{hasTeams?'Troop power balance':'Balance settings'}</h2>
-        {hasTeams&&<button type="button" className="tw-btn" aria-expanded={settingsOpen} onClick={()=>setSettingsOpen(v=>!v)}>Balance settings</button>}
+        <h2 className="tw-h2">{hasTeams?'Troop power':'Balance settings'}{hasTeams&&<Help label="About troop power">Troop power is shared by both legions for this event. Balance compares recorded troop power only. It doesn’t measure overall readiness.</Help>}</h2>
+        <button type="button" className="tw-textbtn" aria-expanded={settingsOpen||!hasTeams} data-tw-settings-toggle onClick={()=>setSettingsOpen(v=>!v)} hidden={!hasTeams}>Balance settings</button>
       </div>
-      {hasTeams&&<div className="tw-bars" data-tw-bars>{defs.map(d=>{const t=totals[d.id]||{count:0,power:0,missing:0};const max=Math.max(1,...defs.map(x=>totals[x.id]?.power||0));
-        return <div className="tw-bar-row" key={d.id}><span className="tw-bar-name"><i className="tw-dot" style={{background:d.colour}}/>{d.name}</span><div className="tw-bar"><i style={{width:(t.power/max*100)+'%',background:d.colour}}/></div><span className="tw-bar-val">{compact(t.power)}</span></div>})}</div>}
+      {hasTeams&&<div className="tw-bars" data-tw-bars>
+        {compare.rows.map(row=>{const share=compare.target?.[row.id];
+          return <div className="tw-bar-row" key={row.id} data-team-bar={row.id}>
+            <span className="tw-bar-name"><i className="tw-dot" style={{background:row.colour}}/>{row.name}</span>
+            <div className="tw-bar" role="img" aria-label={row.name+' '+format(row.power)}><i style={{width:row.power===null||!compare.max?'0%':(row.power/compare.max*100)+'%',background:row.colour}}/></div>
+            <span className="tw-bar-val tw-num" data-power-value>{row.power===null?<span className="tw-sub">Not recorded</span>:format(row.power)}</span>
+            {share&&<span className="tw-sub tw-target" data-tw-target>Target {Math.round(share.share*100)}%{share.actual!==null?' · now '+Math.round(share.actual*100)+'%':''}</span>}
+          </div>})}
+        <p className="tw-diff" data-tw-difference>{compare.comparable
+          ?<><span className="tw-num">Difference {formatPowerDifference(compare.difference,kind)}</span>{compare.fraction!==null&&<span className="tw-sub" title="Difference ÷ strongest team"> · {formatPercentage(compare.fraction)} of strongest</span>}{compare.target&&<span className="tw-sub"> · custom targets</span>}</>
+          :<span className="tw-sub">Record troop power for at least two teams to compare them.</span>}</p>
+        {compare.missing>0&&<p className="tw-sub" data-tw-incomplete>{plural(compare.missing,'player')} unrecorded. Totals use recorded power only.</p>}
+      </div>}
       {(!hasTeams||settingsOpen)&&<div className="tw-settings" data-tw-settings>
-        <label className="tw-label" htmlFor="tw-count">Number of teams</label>
-        <select id="tw-count" className="tw-select" value={count} onChange={e=>{setCount(Number(e.target.value));setPreview(null)}}>{[2,3,4,5,6].map(n=><option key={n} value={n}>{n}</option>)}</select>
-        <div className="tw-choices" role="radiogroup" aria-label="Balance mode">
-          <button type="button" role="radio" aria-checked={mode==='even'} className={'tw-btn'+(mode==='even'?' tw-on':'')} onClick={()=>{setMode('even');setPreview(null)}}>Even strength</button>
-          <button type="button" role="radio" aria-checked={mode==='custom'} className={'tw-btn'+(mode==='custom'?' tw-on':'')} onClick={()=>{setMode('custom');setPreview(null)}}>Custom strength</button>
+        <div className="tw-fields">
+          <div><label className="tw-label" htmlFor="tw-count">Teams</label>
+            <select id="tw-count" className="tw-select" value={count} onChange={e=>{setCount(Number(e.target.value));setPreview(null)}}>{[2,3,4,5,6].map(n=><option key={n} value={n}>{n}</option>)}</select></div>
+          <div className="tw-seg" role="radiogroup" aria-label="Balance mode">
+            {[['even','Even strength'],['custom','Custom strength'],['manual','Manual']].map(([id,label])=><button type="button" key={id} role="radio" aria-checked={mode===id} onClick={()=>{setMode(id);setPreview(null)}}>{label}</button>)}
+          </div>
         </div>
         {mode==='custom'&&<div className="tw-weights">{TEAM_NAMES.slice(0,count).map(t=>{const name=def[t]?.name||t;return <label key={t} className="tw-weight"><span>{name}</span>
           <input type="number" min="1" step="1" inputMode="numeric" aria-label={'Relative weight for '+name} className="tw-input" value={weights[t]??1} onChange={e=>{setWeights(w=>({...w,[t]:e.target.value}));setPreview(null)}}/></label>})}
-          <p className="tw-muted">Weights are relative. They become percentages of total power.</p></div>}
-        <details className="tw-adv" data-tw-leaders><summary>Team leaders (optional) · {new Set([...Object.values(leaders),...leaderPick]).size}/{count}</summary>
-          <div className="tw-choices" role="group" aria-label="Team leaders">{eligible.map(p=>{const on=leaderPick.includes(p.id)||Object.values(leaders).includes(p.id);const full=!on&&new Set([...Object.values(leaders),...leaderPick]).size>=count;
-            return <button type="button" key={p.id} className={'tw-btn'+(on?' tw-on':'')} aria-pressed={on} disabled={full||Object.values(leaders).includes(p.id)} onClick={()=>{setLeaderPick(cur=>cur.includes(p.id)?cur.filter(x=>x!==p.id):[...cur,p.id]);setPreview(null)}}>{p.name}</button>})}</div></details>
-        <label className="tw-check-row"><input type="checkbox" checked={useSizes} onChange={e=>{setUseSizes(e.target.checked);setPreview(null)}}/> Set team sizes</label>
-        {useSizes&&<div className="tw-weights">{TEAM_NAMES.slice(0,count).map(t=>{const name=def[t]?.name||t;return <label key={t} className="tw-weight"><span>{name}</span>
-          <input type="number" min="0" step="1" inputMode="numeric" aria-label={'Players on '+name} className="tw-input" value={sizes[t]??''} onChange={e=>{setSizes(w=>({...w,[t]:e.target.value}));setPreview(null)}}/></label>})}</div>}
+          <p className="tw-sub tw-wide">Weights are relative. A team weighted 2 aims for twice the troop power of a team weighted 1.</p></div>}
+        {mode==='manual'&&<p className="tw-sub">Move players yourself. Nothing is rebalanced.</p>}
         <label className="tw-check-row"><input type="checkbox" checked={preferencesEnabled} onChange={e=>{setPreferencesEnabled(e.target.checked);setPreview(null)}}/> Keep preferred teammates together and mix languages</label>
-        {hasTeams&&<label className="tw-check-row"><input type="checkbox" checked={onlyNew} onChange={e=>{setOnlyNew(e.target.checked);setPreview(null)}}/> Only place unassigned players</label>}
-        {hasTeams&&<details className="tw-adv" data-tw-swap-teams><summary>Swap two teams</summary>
-          <div className="tw-choices"><select className="tw-select tw-assign" aria-label="First team" value={swapPair[0]} onChange={e=>setSwapPair([e.target.value,swapPair[1]])}><option value="">First team</option>{defs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select>
-            <select className="tw-select tw-assign" aria-label="Second team" value={swapPair[1]} onChange={e=>setSwapPair([swapPair[0],e.target.value])}><option value="">Second team</option>{defs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select>
-            <button type="button" className="tw-btn" disabled={!swapPair[0]||!swapPair[1]||swapPair[0]===swapPair[1]} onClick={()=>{const r=run({type:'swap-teams',a:swapPair[0],b:swapPair[1]});if(r.status==='applied')setSwapPair(['',''])}}>Swap teams</button></div>
-          <p className="tw-muted">Players exchange teams. Leaders go with their players. Buildings and instructions stay in place.</p></details>}
-        <p className="tw-muted">Locked players, manually moved players and leaders stay where they are.</p>
-        <button type="button" className="tw-btn tw-primary" disabled={eligible.length<count} onClick={buildPreview}>Preview teams</button>
-        {eligible.length<count&&<p className="tw-hint">Add at least {count} combatants to prepare {count} teams.</p>}
+        <details className="tw-adv" data-tw-advanced><summary>More options</summary>
+          <details className="tw-adv" data-tw-leaders><summary>Team leaders · {new Set([...Object.values(leaders),...leaderPick]).size}/{count}</summary>
+            <div className="tw-choices" role="group" aria-label="Team leaders">{eligible.map(p=>{const on=leaderPick.includes(p.id)||Object.values(leaders).includes(p.id);const full=!on&&new Set([...Object.values(leaders),...leaderPick]).size>=count;
+              return <button type="button" key={p.id} className={'tw-btn'+(on?' tw-on':'')} aria-pressed={on} disabled={full||Object.values(leaders).includes(p.id)} onClick={()=>{setLeaderPick(cur=>cur.includes(p.id)?cur.filter(x=>x!==p.id):[...cur,p.id]);setPreview(null)}}>{p.name}</button>})}</div></details>
+          <label className="tw-check-row"><input type="checkbox" checked={useSizes} onChange={e=>{setUseSizes(e.target.checked);setPreview(null)}}/> Set team sizes</label>
+          {useSizes&&<div className="tw-weights">{TEAM_NAMES.slice(0,count).map(t=>{const name=def[t]?.name||t;return <label key={t} className="tw-weight"><span>{name}</span>
+            <input type="number" min="0" step="1" inputMode="numeric" aria-label={'Players on '+name} className="tw-input" value={sizes[t]??''} onChange={e=>{setSizes(w=>({...w,[t]:e.target.value}));setPreview(null)}}/></label>})}</div>}
+          {hasTeams&&<label className="tw-check-row"><input type="checkbox" checked={onlyNew} onChange={e=>{setOnlyNew(e.target.checked);setPreview(null)}}/> Only place unassigned players</label>}
+          {hasTeams&&<details className="tw-adv" data-tw-swap-teams><summary>Swap two teams</summary>
+            <div className="tw-choices"><select className="tw-select tw-assign" aria-label="First team" value={swapPair[0]} onChange={e=>setSwapPair([e.target.value,swapPair[1]])}><option value="">First team</option>{defs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select>
+              <select className="tw-select tw-assign" aria-label="Second team" value={swapPair[1]} onChange={e=>setSwapPair([swapPair[0],e.target.value])}><option value="">Second team</option>{defs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select>
+              <button type="button" className="tw-btn" disabled={!swapPair[0]||!swapPair[1]||swapPair[0]===swapPair[1]} onClick={()=>{const r=run({type:'swap-teams',a:swapPair[0],b:swapPair[1]});if(r.status==='applied')setSwapPair(['',''])}}>Swap teams</button></div>
+            <p className="tw-sub">Players exchange teams. Leaders go with their players. Buildings stay in place.</p></details>}
+        </details>
+        <p className="tw-sub">Locked players, manual moves and leaders stay where they are.</p>
+        {mode!=='manual'&&<div className="tw-choices"><button type="button" className="tw-btn" disabled={eligible.length<count} onClick={()=>buildPreview()}>Preview teams</button></div>}
+        {eligible.length<count&&<p className="tw-sub">Add at least {count} combatants to prepare {count} teams.</p>}
       </div>}
       {preview&&<div className="tw-preview" data-tw-preview role="region" aria-label="Team preview">
         {preview.infeasible.length>0?<ul className="tw-list tw-warn">{preview.infeasible.map(m=><li key={m}>{m}</li>)}</ul>:<>
-          <p className="tw-muted">Preview only. Nothing changes until you apply.</p>
-          <table className="tw-table"><thead><tr><th>Team</th><th>Now</th><th>After</th></tr></thead><tbody>
-            {TEAM_NAMES.slice(0,preview.result?.teamCount||count).map(t=><tr key={t}><td><i className="tw-dot" style={{background:def[t]?.colour}}/>{def[t]?.name||t}</td>
-              <td>{preview.before?.[t]?preview.before[t].count+' · '+compact(preview.before[t].power):'–'}</td><td>{preview.after?.[t]?preview.after[t].count+' · '+compact(preview.after[t].power):'–'}</td></tr>)}
+          <p className="tw-muted">Review the proposed changes before applying them.</p>
+          <table className="tw-table"><thead><tr><th>Team</th><th className="tw-r">Now</th><th className="tw-r">After</th></tr></thead><tbody>
+            {TEAM_NAMES.slice(0,preview.result?.teamCount||count).map(t=>{const b=preview.before?.[t],a=preview.after?.[t];
+              return <tr key={t}><td><i className="tw-dot" style={{background:def[t]?.colour}}/>{def[t]?.name||t}</td>
+              <td className="tw-r tw-num">{b?<>{format(b.count-b.missing>0?b.power:null)}<span className="tw-sub"> · {b.count}</span></>:'–'}</td>
+              <td className="tw-r tw-num">{a?<>{format(a.count-a.missing>0?a.power:null)}<span className="tw-sub"> · {a.count}</span></>:'–'}</td></tr>})}
           </tbody></table>
-          <p className="tw-muted" data-tw-preview-summary>{preview.changed.length} {preview.changed.length===1?'player moves':'players move'}{preview.unassigned.length?' · '+preview.unassigned.length+' unassigned':''}{preview.missingPower?' · '+preview.missingPower+' without power':''}{preview.unmet?' · '+preview.unmet+' preferred '+(preview.unmet===1?'pairing is':'pairings are')+' split':''}</p>
+          <p className="tw-sub" data-tw-preview-summary>{plural(preview.changed.length,'player moves','players move')}{impact?.teamsAffected.length?' · '+plural(impact.teamsAffected.length,'team')+' affected':''}{preview.unassigned.length?' · '+preview.unassigned.length+' unassigned':''}{preview.missingPower?' · '+preview.missingPower+' without power':''}{preview.unmet?' · '+preview.unmet+' preferred '+(preview.unmet===1?'pairing is':'pairings are')+' split':''}</p>
+          {preview.changed.length>0&&<ul className="tw-list tw-sub" data-tw-moves>{preview.changed.slice(0,6).map(c=><li key={c.id}>{nameOf(c.id)}: {c.from?def[c.from]?.name||c.from:'No team'} → {def[c.to]?.name||c.to}</li>)}{preview.changed.length>6&&<li>and {preview.changed.length-6} more</li>}</ul>}
+          {impact&&(impact.protectedPlayers>0||impact.protectedLeaders>0)&&<p className="tw-sub" data-tw-protected>Staying put: {[impact.protectedPlayers&&plural(impact.protectedPlayers,'locked player'),impact.protectedLeaders&&plural(impact.protectedLeaders,'team leader')].filter(Boolean).join(' · ')}.</p>}
+          {impact?.countChanges.length>0&&<p className="tw-sub">Team sizes: {impact.countChanges.map(c=>def[c.team]?.name+' '+c.from+' → '+c.to).join(' · ')}.</p>}
+          {preview.weights&&<p className="tw-sub">Aiming for custom targets: {TEAM_NAMES.slice(0,preview.result?.teamCount||count).map(t=>def[t]?.name+' '+preview.weights[t]).join(' : ')}.</p>}
+          {isFoundry&&impact?.buildingChanges>0&&<p className="tw-sub tw-warn" data-tw-building-impact>{plural(impact.buildingChanges,'player')} would need a new building.</p>}
         </>}
-        {stalePreview&&<p className="tw-alert" role="alert">The teams changed after this preview. Preview again.</p>}
+        {stalePreview&&<p className="tw-alert" role="alert" data-tw-stale-preview>The plan changed after this preview. Preview again.</p>}
         <div className="tw-choices">
-          {preview.result&&<button type="button" className="tw-btn tw-primary" disabled={stalePreview||!preview.changed.length&&preview.result.teamCount===saved.teamCount} onClick={applyPreview}>Apply teams</button>}
+          {preview.result&&!stalePreview&&<button type="button" className="tw-btn tw-primary" disabled={!preview.changed.length&&preview.result.teamCount===saved.teamCount} onClick={applyPreview}>Apply teams</button>}
+          {stalePreview&&<button type="button" className="tw-btn tw-primary" onClick={()=>buildPreview()}>Preview again</button>}
           <button type="button" className="tw-btn" onClick={()=>setPreview(null)}>Cancel</button>
         </div>
       </div>}
@@ -266,54 +436,67 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
 
     {unassigned.length>0&&hasTeams&&<section className="tw-section" aria-label="Unassigned players" data-tw-unassigned>
       <h2 className="tw-h2">Unassigned <span className="tw-muted">{unassigned.length}</span></h2>
-      <ul className="tw-players">{unassigned.map(p=><li className="tw-player" key={p.id}><div className="tw-player-row"><div className="tw-player-main"><span className="tw-name">{p.name}</span><span className="tw-sub">{p.hasPower?format(p.power):'Power not recorded'}</span></div>
-        <select className="tw-select tw-assign" aria-label={'Assign '+p.name+' to a team'} value="" onChange={e=>{if(e.target.value)run({type:'move',playerId:p.id,to:e.target.value})}}><option value="">Assign to…</option>{defs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></div></li>)}</ul>
+      <ul className="tw-players">{unassigned.map(p=><li className="tw-player" key={p.id}><div className="tw-player-row"><div className="tw-player-main"><span className="tw-name">{p.name}</span></div>
+        <span className="tw-power tw-static" data-missing={!p.hasPower||undefined}>{p.hasPower?format(p.power):'Not recorded'}</span>
+        <select className="tw-select tw-assign" aria-label={'Assign '+p.name+' to a team'} value="" onChange={e=>{if(e.target.value)run({type:'move',playerId:p.id,to:e.target.value})}}><option value="">Assign…</option>{defs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></div></li>)}</ul>
     </section>}
 
-    {hasTeams&&<section className="tw-section" aria-label="Teams">
+    {hasTeams&&<section className="tw-section" aria-label="Teams" data-tw-teams>
       <div className="tw-row"><h2 className="tw-h2">Teams</h2>
-        <div className="tw-choices">
-          {undoable&&<button type="button" className="tw-btn" data-tw-undo onClick={()=>run({type:'undo',target:undoable.id})}>Undo {undoable.label.toLowerCase()}</button>}
-          <button type="button" className="tw-btn" aria-pressed={select} onClick={()=>{setSelect(v=>!v);setPicked([])}}>{select?'Done':'Select players'}</button>
+        <div className="tw-choices tw-tight">
+          <button type="button" className="tw-textbtn" aria-pressed={select} onClick={()=>select?endSelect():setSelect(true)}>{select?'Done':'Select'}</button>
+          <ActionMenu label="Team list options" open={teamsMenu} onOpen={()=>setTeamsMenu(true)} onClose={()=>setTeamsMenu(false)}
+            items={[{id:'expand',label:'Expand all',disabled:allOpen,onSelect:()=>toggleAll(true)},
+              {id:'collapse',label:'Collapse all',disabled:ids.every(id=>!open[id]),onSelect:()=>toggleAll(false)}]}/>
         </div></div>
-      {select&&<div className="tw-bulk" role="toolbar" aria-label="Selected players"><span>{picked.length} selected</span>
-        <select className="tw-select" aria-label="Move selected players to" value="" disabled={!picked.length} onChange={e=>{if(e.target.value){const r=run({type:'bulk-move',playerIds:picked,to:e.target.value});if(r.status==='applied'){setPicked([]);if(r.skipped?.length)setFeedback(r.skipped.length+' left in place: locked players and team leaders are not moved in bulk.')}}}}><option value="">Move to…</option>{defs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select>
-        <button type="button" className="tw-btn" disabled={!picked.length} onClick={()=>run({type:'lock',playerIds:picked,locked:true})}>Lock</button>
-        <button type="button" className="tw-btn" disabled={!picked.length} onClick={()=>run({type:'lock',playerIds:picked,locked:false})}>Unlock</button></div>}
       {defs.map(d=>{
         const members=assigned.filter(p=>teams[p.id]===d.id).sort((a,b)=>Number(b.hasPower)-Number(a.hasPower)||(b.power||0)-(a.power||0)||a.name.localeCompare(b.name));
         const t=totals[d.id]||{count:0,power:0,missing:0};const leader=leaders[d.id];const isOpen=!!open[d.id];
-        const langs=languageSummary(members);
-        return <div className="tw-panel" key={d.id} data-team={d.id}>
+        const known=t.count-t.missing>0;
+        return <div className="tw-panel" key={d.id} data-team={d.id} data-open={isOpen}>
           <div className="tw-teamhead">
             <button type="button" className="tw-teambtn" aria-expanded={isOpen} aria-controls={'tw-body-'+d.id} onClick={()=>toggle(d.id)}>
-              <span className="tw-teamtitle"><i className="tw-dot" style={{background:d.colour}}/>{d.name}</span>
-              <span className="tw-sub">{t.count} {t.count===1?'player':'players'} · {compact(t.power)}{t.missing?' · '+t.missing+' power not recorded':''}{leader?' · Leader '+nameOf(leader):''}</span>
-              {langs&&<span className="tw-sub tw-lang">{langs}</span>}
+              <span className="tw-teamline"><i className="tw-dot" style={{background:d.colour}}/><span className="tw-teamtitle">{d.name}</span><span className="tw-chev" data-open={isOpen}><ChevronIcon/></span></span>
+              <span className="tw-sub tw-indent" data-team-summary>{plural(t.count,'player')} · <span className="tw-num" data-team-power>{known?format(t.power):'Not recorded'}</span>{leader?' · Leader '+nameOf(leader):''}</span>
+              <span className="tw-sub tw-indent tw-line3">{!isOpen&&<LanguageChips members={members}/>}
+                {t.missing>0&&known&&<span className="tw-issue">{t.missing} unrecorded</span>}
+                {withdrawnByTeam[d.id]>0&&<span className="tw-issue">{withdrawnByTeam[d.id]} left</span>}</span>
             </button>
-            <button type="button" className="tw-btn" aria-label={'Edit team '+d.name} onClick={()=>setEditing({id:d.id,name:d.name,colour:d.colour})}>Edit</button>
+            <button type="button" className="tw-icon" aria-label={'Edit team '+d.name} title="Edit team" onClick={()=>setEditing({id:d.id,name:d.name,colour:d.colour})}><PencilIcon/></button>
           </div>
           {isOpen&&<ul className="tw-players" id={'tw-body-'+d.id}>{members.length?members.map(p=>renderPlayer(p,d.id)):<li className="tw-sub tw-empty">No players on this team yet.</li>}</ul>}
         </div>;
       })}
     </section>}
 
-    {hasTeams&&<section className="tw-section" aria-label="Review and share" data-tw-review>
-      <div className="tw-choices tw-footer">
-        {isFoundry&&<button type="button" className="tw-btn" onClick={onOpenBuildings}>Assign buildings</button>}
-        <button type="button" className="tw-btn tw-primary" aria-expanded={reviewOpen} onClick={()=>setReviewOpen(v=>!v)}>Review plan</button>
+    {select&&hasTeams&&<div className="tw-bulk" role="toolbar" aria-label="Selected players" data-tw-bulk>
+      <div className="tw-bulk-row">
+        <strong className="tw-bulk-count">{picked.length} selected</strong>
+        <select className="tw-select" aria-label="Move selected players to" value={bulkTo} disabled={!picked.length} onChange={e=>setBulkTo(e.target.value)}><option value="">Move to…</option>{defs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select>
+        <button type="button" className="tw-btn" disabled={!picked.length} onClick={()=>run({type:'lock',playerIds:picked,locked:true})}>Lock</button>
+        <button type="button" className="tw-btn" disabled={!picked.length} onClick={()=>run({type:'lock',playerIds:picked,locked:false})}>Unlock</button>
+        <button type="button" className="tw-btn" onClick={endSelect}>Done</button>
       </div>
+      {bulkTo&&picked.length>0&&(bulkMovable.length
+        ?renderImpact(Object.fromEntries(bulkMovable.map(id=>[id,bulkTo])),{confirmLabel:'Move '+bulkMovable.length,onCancel:()=>setBulkTo(''),
+          skipNote:bulkHeld>0?<p className="tw-sub">{plural(bulkHeld,'locked player or team leader','locked players and team leaders')} stay where they are.</p>:null,
+          onConfirm:()=>{const r=run({type:'bulk-move',playerIds:picked,to:bulkTo});if(r.status==='applied'){setPicked([]);setBulkTo('')}}})
+        :<p className="tw-sub">Nobody selected can move to that team.</p>)}
+    </div>}
+
+    {hasTeams&&<section className="tw-section" aria-label="Review and share" data-tw-review ref={reviewRef}>
+      <div className="tw-row">{(stage.key!=='review'||reviewOpen)?<button type="button" className="tw-textbtn" aria-expanded={reviewOpen} onClick={()=>setReviewOpen(v=>!v)}>{reviewOpen?'Hide plan review':'Review plan'}</button>:<span/>}
+        {isFoundry&&stage.key!=='buildings'&&<button type="button" className="tw-textbtn" onClick={onOpenBuildings}>Buildings</button>}</div>
       {reviewOpen&&<div className="tw-review">
         {readiness.blockers.length>0&&<><h3 className="tw-h3">Needs attention</h3><ul className="tw-list" data-tw-blockers>{readiness.blockers.map(b=><li key={b}>{b}</li>)}</ul></>}
         {readiness.warnings.length>0&&<><h3 className="tw-h3">Optional</h3><ul className="tw-list tw-muted" data-tw-warnings>{readiness.warnings.map(b=><li key={b}>{b}</li>)}</ul></>}
-        {readiness.ready&&<p className="tw-ok">No blockers. The plan can be shared.</p>}
-        <div className="tw-choices" role="radiogroup" aria-label="Announcement format">
-          <button type="button" role="radio" aria-checked={style==='compact'} className={'tw-btn'+(style==='compact'?' tw-on':'')} onClick={()=>{setStyle('compact');setDraft(null)}}>Compact</button>
-          <button type="button" role="radio" aria-checked={style==='detailed'} className={'tw-btn'+(style==='detailed'?' tw-on':'')} onClick={()=>{setStyle('detailed');setDraft(null)}}>Detailed</button>
+        {readiness.ready&&<p className="tw-ok">Nothing is blocking this plan.</p>}
+        <div className="tw-seg" role="radiogroup" aria-label="Announcement format">
+          {[['compact','Compact'],['detailed','Detailed']].map(([id,label])=><button type="button" key={id} role="radio" aria-checked={style===id} onClick={()=>{setStyle(id);setDraft(null)}}>{label}</button>)}
         </div>
-        {isStale&&<p className="tw-alert" role="alert" data-tw-stale>The plan changed since this announcement was written. <button type="button" className="tw-link" onClick={()=>setDraft(null)}>Use the current plan</button></p>}
+        {isStale&&<p className="tw-alert" role="alert" data-tw-stale>The plan has changed. Update your announcement before sharing. <button type="button" className="tw-link" onClick={()=>setDraft(null)}>Update message</button></p>}
         <textarea className="tw-text" rows={style==='detailed'?14:9} aria-label="Announcement" value={bodyText} onChange={e=>setDraft({text:e.target.value,fingerprint:draft?.fingerprint??fingerprint})}/>
-        <button type="button" className="tw-btn tw-primary" onClick={copy}>Copy announcement</button>
+        <div className="tw-choices"><button type="button" className="tw-btn tw-primary" onClick={copy}>Copy announcement</button></div>
       </div>}
     </section>}
 
@@ -330,20 +513,20 @@ function TeamDialog({slot,editing,onClose,onApply,onReset}){
   const unchanged=nameCheck.ok&&colourCheck.ok&&nameCheck.value===editing.name&&colourCheck.value===editing.colour.toUpperCase();
   return <dialog ref={ref} className="tw-dialog" aria-labelledby="tw-edit-title" onCancel={onClose} onClose={onClose}>
     <h2 className="tw-h2" id="tw-edit-title">Edit team</h2>
-    <div className="tw-preview-chip"><i className="tw-dot" style={{background:colourCheck.ok?colourCheck.value:'#5b6b7c'}}/>{nameCheck.ok?nameCheck.value:'Team name'}</div>
+    <div className="tw-preview-chip" aria-live="polite"><i className="tw-dot" style={{background:colourCheck.ok?colourCheck.value:'#5b6b7c'}}/>{nameCheck.ok?nameCheck.value:'Team name'}</div>
     <label className="tw-label" htmlFor="tw-name">Team name</label>
     <input id="tw-name" className="tw-input" maxLength={TEAM_NAME_LIMIT} value={name} onChange={e=>setName(e.target.value)} aria-invalid={!nameCheck.ok}/>
     {!nameCheck.ok&&<p className="tw-warn" role="alert">{nameCheck.error}</p>}
-    <label className="tw-label" htmlFor="tw-colour">Team colour</label>
-    <input id="tw-colour" className="tw-input tw-colour" type="color" value={colourCheck.ok?colourCheck.value.toLowerCase():'#000000'} onChange={e=>pickColour(e.target.value)}/>
-    <div className="tw-swatches" role="group" aria-label="Suggested colours">{TEAM_PALETTE.map(c=><button type="button" key={c} className="tw-swatch" style={{background:c}} aria-label={'Use colour '+c} aria-pressed={colourCheck.ok&&colourCheck.value===c} onClick={()=>pickColour(c)}/>)}</div>
-    <details className="tw-adv"><summary>Advanced</summary><label className="tw-label" htmlFor="tw-hex">HEX colour</label><input id="tw-hex" className="tw-input" value={hex} onChange={e=>pickColour(e.target.value)} aria-invalid={!colourCheck.ok}/></details>
+    <span className="tw-label" id="tw-colour-label">Team colour</span>
+    <div className="tw-swatches" role="group" aria-labelledby="tw-colour-label">{TEAM_PALETTE.map(c=><button type="button" key={c} className="tw-swatch" aria-label={'Use colour '+c} aria-pressed={colourCheck.ok&&colourCheck.value===c} onClick={()=>pickColour(c)}><span style={{background:c}}/></button>)}
+      <input id="tw-colour" className="tw-picker" type="color" aria-label="Choose any colour" value={colourCheck.ok?colourCheck.value.toLowerCase():'#000000'} onChange={e=>pickColour(e.target.value)}/></div>
+    <details className="tw-adv"><summary>Custom HEX</summary><label className="tw-label" htmlFor="tw-hex">HEX colour</label><input id="tw-hex" className="tw-input" value={hex} onChange={e=>pickColour(e.target.value)} aria-invalid={!colourCheck.ok}/></details>
     {!colourCheck.ok&&<p className="tw-warn" role="alert">{colourCheck.error}</p>}
     {colourCheck.warnings?.map(w=><p className="tw-warn" key={w}>{w}</p>)}
     <div className="tw-choices tw-dialog-actions">
-      <button type="button" className="tw-btn" onClick={onReset}>Reset</button>
+      <button type="button" className="tw-btn" onClick={onReset}>Reset to default</button>
       <button type="button" className="tw-btn" onClick={onClose}>Cancel</button>
-      <button type="button" className="tw-btn tw-primary" disabled={!nameCheck.ok||!colourCheck.ok||unchanged} onClick={()=>onApply(nameCheck.value,colourCheck.value)}>Apply changes</button>
+      <button type="button" className="tw-btn tw-primary" disabled={!nameCheck.ok||!colourCheck.ok||unchanged} onClick={()=>onApply(nameCheck.value,colourCheck.value)}>Apply</button>
     </div>
   </dialog>;
 }

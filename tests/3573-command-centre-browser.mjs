@@ -218,7 +218,7 @@ try{
     const attribution=page.getByRole('region',{name:'ARC · Legion 1 organisers'});
     const toggle=attribution.getByRole('button',{name:'Plan organisers'});
     const manage=attribution.getByRole('button',{name:'Manage',exact:true});
-    await attribution.getByText('No organiser assigned',{exact:true}).filter({visible:true}).waitFor();
+    await attribution.getByText('No organiser',{exact:true}).filter({visible:true}).waitFor();
     assert.equal(await toggle.getAttribute('aria-expanded'),'false');
     assert.equal(await attribution.getByText('Activity history',{exact:true}).isVisible(),false);
     assert.ok((await manage.boundingBox()).height>=44);
