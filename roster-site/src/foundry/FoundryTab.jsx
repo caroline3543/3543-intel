@@ -25,6 +25,7 @@ import {gameLanguageName,gameLanguageCode,recordedLanguageNames} from '../../../
 import {FOUNDRY_V4,isFoundryV4} from '../featureFlags.js';
 import {setTeamPalette,V4_TEAM_COLOURS} from '../../../src/services/teamPlanning.js';
 import {BattlePlan} from './v4/BattlePlan.jsx';
+import {ReviewWorkspace} from './v4/ReviewWorkspace.jsx';
 import {generateMessages,mergeMessages,basisOf,copyAllText} from '../../../src/services/foundryV4/battlePlan.js';
 import {resolveStrategy,ownership} from '../../../src/services/foundryV4/strategy.js';
 import {BUILDING_BY_ID} from '../../../src/services/foundryV4/buildings.js';
@@ -452,8 +453,11 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
     onChange={next=>update({v4:{...(saved.v4||{}),strategy:next}})}
     onResize={count=>onTeamOp({id:opId(),type:'resize',count,releaseLocks:false},buildings)}
     onIdentity={(team,patch)=>onTeamOp({id:opId(),type:'identity',team,...patch},buildings)}/>}
-  {legacyView==='attendance'&&<PlannerAttendance key={saved.occurrenceId} kind={kind} alliance={chosen} legion={legion}
-    plan={saved} players={attendancePlayers} attendanceRevision={attendanceRevision} operations={screenshotStorage?.attendanceOperations} onAttendance={onAttendance} onOpenPlayerProfile={onOpenPlayerProfile}/>}
+  {legacyView==='attendance'&&(v4?<ReviewWorkspace plan={saved} players={allianceEntries.filter(p=>registrations[p.id]==='join'||registrations[p.id]==='sub')} subIds={new Set(subs.map(p=>p.id))} say={say}
+    onReview={review=>update({v4:{...(saved.v4||{}),review}})}
+    attendance={<PlannerAttendance key={saved.occurrenceId} kind={kind} alliance={chosen} legion={legion}
+    plan={saved} players={attendancePlayers} attendanceRevision={attendanceRevision} operations={screenshotStorage?.attendanceOperations} onAttendance={onAttendance} onOpenPlayerProfile={onOpenPlayerProfile}/>}/>:<PlannerAttendance key={saved.occurrenceId} kind={kind} alliance={chosen} legion={legion}
+    plan={saved} players={attendancePlayers} attendanceRevision={attendanceRevision} operations={screenshotStorage?.attendanceOperations} onAttendance={onAttendance} onOpenPlayerProfile={onOpenPlayerProfile}/>)}
   {legacyView==='players'&&<>
    {confirmMove&&<div className="legion-move-overlay"><div role="dialog" aria-modal="true" aria-label="Move players" className="legion-bulk-dialog legion-move-dialog"
      onKeyDown={event=>{if(event.key==='Escape')setConfirmMove(null)}}>

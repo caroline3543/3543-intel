@@ -37,7 +37,7 @@ Theoretical points are not earned points; the app labels them "available", never
 | M2 strategy | VERIFIED | (see git log: 'Foundry V4 M2') |
 | M3 allocation | VERIFIED | npm test 1366 pass/0 fail; browser suite incl. M3 (modes, no weights, preview-before-apply, equal spread). docs/foundry-v4/ALLOCATION.md. Role chips/replacement UI: logic + tests only, minimal UI (see limitations) |
 | M4 battle plan | VERIFIED | npm test green; browser suite 33 PASS (collapsed messages, exact names, edit kept, private organiser notes). Stale-edit flag, split by line, copy-all excludes organiser notes. Floaters marked in Plan view; legacy per-player building editor kept below |
-| M5 review | pending | |
+| M5 review | VERIFIED | npm test 1384 pass/0 fail; browser suite 40 PASS (bulk save, draft recovery, persistence, group validation, private notes). Attendance reuses existing PlannerAttendance unchanged. Limitation: filters are All/Combatants/Substitutes (no attended filter); provenance label is generic "Organiser" until real identity is threaded |
 | M6 persistence | pending | |
 | M7 integrated QA + preview | pending | |
 

@@ -142,5 +142,29 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
   check('edited chip shown', await page.locator('[data-fv4-message="all-opening"]').getByText('Edited').count() === 1);
   await page.close();
 }
+// ---- M5: review ----
+{
+  const page = await open();
+  await tab(page, 'Review');
+  check('review has four sections', await page.locator('[data-fv4-review-tab]').count() === 4);
+  check('attendance is the existing component', await page.locator('[data-fv4-review] >> text=/pending|attend/i').count() > 0);
+  await page.locator('[data-fv4-review-tab="performance"]').click();
+  await page.locator('[data-fv4-select-shown]').click();
+  await page.getByRole('button', {name:'Gathering'}).click(); await page.getByRole('button', {name:'Looting'}).click();
+  await page.locator('[data-fv4-save-next]').click();
+  check('bulk save records entries for all shown players', await page.locator('[data-fv4-recorded] .fv4-rec').count() >= 30);
+  // draft recovery
+  await page.locator('[data-fv4-pick]').first().click();
+  await page.reload(); await page.waitForSelector('.fv4-stages'); await tab(page, 'Review'); await page.locator('[data-fv4-review-tab="performance"]').click();
+  check('unsaved selection offered back after reload', await page.locator('[data-fv4-draft]').count() === 1);
+  check('saved review persists after reload', await page.locator('[data-fv4-recorded] .fv4-rec').count() >= 30);
+  await page.locator('[data-fv4-review-tab="coordination"]').click();
+  await page.locator('[data-fv4-add-group]').click();
+  check('group needs two players', await page.getByRole('alert').first().isVisible());
+  await page.locator('[data-fv4-review-tab="notes"]').click();
+  await page.getByLabel('Battle note').fill('Hold Boiler longer'); await page.locator('[data-fv4-add-note]').click();
+  check('note saved privately', await page.locator('[data-fv4-note]').count() === 1);
+  await page.close();
+}
 await browser.close(); await preview.close();
 check('no console or page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
