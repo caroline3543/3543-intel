@@ -77,7 +77,7 @@ function InlinePower({player,onSave,metric,onClose}){
  </div>;
 }
 export function FoundryTab({players=[],attendancePlayers=players,attendanceRevision,kind='foundry',chosen,legion,changeSelection,storedAlliances=[],organisers,cycles,cycleValue,onCycle,sharedFoundry={},
-  otherPlan,otherLegion,eventRegistrations,onChangeRoles,onValidateRegistration,onSaveRegistration,onRoleFeedback,onSaveScreenshotPowers,onRememberOcrAlias,screenshotStorage,onSaveFoundry,onUndo,onSaveTroopPower,onAttendance,attendanceView,initialView,onAttendanceView,onNewEvent,onLifecycle,onResetPlanner,teamworkPreferences={},onSaveTeamworkPreferences,onUpdatePlayerLanguage,onOpenPlayerProfile,extractionInstructions,onSaveExtractionInstructions}){
+  otherPlan,otherLegion,eventRegistrations,onChangeRoles,onValidateRegistration,onSaveRegistration,onRoleFeedback,onSaveScreenshotPowers,importSaver,onRememberOcrAlias,screenshotStorage,onSaveFoundry,onUndo,onSaveTroopPower,onAttendance,attendanceView,initialView,onAttendanceView,onNewEvent,onLifecycle,onResetPlanner,teamworkPreferences={},onSaveTeamworkPreferences,onUpdatePlayerLanguage,onOpenPlayerProfile,extractionInstructions,onSaveExtractionInstructions}){
  const title=EVENT_NAMES[kind],isFoundry=kind==='foundry',metric=isFoundry?'Troop power':'Canyon Clash power';
  const limits=EVENT_LIMITS[kind];
  const colours=TEAM_NAMES.slice(0,sharedFoundry.teamCount||4);
@@ -433,7 +433,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
      </div>
    </div>
    <RosterScreenshotImport actionMode={powerOpen?'':rosterAction} key={chosen} kind={kind} title={title} alliance={chosen} activeLegion={legion} storage={screenshotStorage} players={entries.filter(p=>p.matched)} preferredIds={allianceEntries.filter(p=>p.matched).map(p=>p.id)}
-     occurrenceIds={{[legion]:saved.occurrenceId,[otherLegion]:otherPlan.occurrenceId}} onSave={onSaveScreenshotPowers} onRememberOcrAlias={onRememberOcrAlias} extractionInstructions={extractionInstructions} onSaveExtractionInstructions={onSaveExtractionInstructions} onContinueTeams={()=>setView('teams')}>
+     occurrenceIds={{[legion]:saved.occurrenceId,[otherLegion]:otherPlan.occurrenceId}} onSave={onSaveScreenshotPowers} saver={importSaver} onRememberOcrAlias={onRememberOcrAlias} extractionInstructions={extractionInstructions} onSaveExtractionInstructions={onSaveExtractionInstructions} onContinueTeams={()=>setView('teams')}>
      {rosterAction==='add'&&!hasRoster&&!hasRegistrationDraft&&<button type="button" style={btn} onClick={beginRegistration}>Select players</button>}
      {rosterAction==='power'&&!powerOpen&&<button type="button" style={btn} onClick={()=>{setPowerOpen(true);setPowerDraft({});setPowerSearch('');setPowerFilter('all')}}>Enter troop power</button>}
    </RosterScreenshotImport>

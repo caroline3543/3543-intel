@@ -249,7 +249,20 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
    return receipt;
   }finally{transferRunning=false;settled();}
  }
- return {initialize,sync,update,saveTransfer,receiveAttendance,publish,join,resolve,recoverDraft,noteRevision,setLive,wake,getState:()=>structuredClone(state),dispose(){disposed=true;clearTimeout(timer);clearTimeout(retryTimer);clearTimeout(bellTimer);}};
+ // Waits for any running sync to finish, then runs one fresh manual cycle. A caller that polls sync() while another
+ // cycle is running gets an immediate no-op and a stale answer; this guarantees a cycle that started after the call.
+ async function syncAndWait({pollMs=50,maxWaitMs=30000}={}){
+  const until=Date.now()+maxWaitMs;
+  while((running||transferRunning)&&!disposed&&Date.now()<until)await new Promise(resolve=>setTimeout(resolve,pollMs));
+  if(disposed||running||transferRunning)return false;
+  await sync({manual:true});
+  return true;
+ }
+ // Reads live state without the deep copy getState() makes (the workspace can be several MB).
+ const inspect=read=>read(state);
+ // Re-writes the device copy and resolves only when that write has been confirmed (rejects otherwise).
+ async function flush(){await persisting.catch(()=>{});await persist();}
+ return {initialize,sync,syncAndWait,inspect,flush,update,saveTransfer,receiveAttendance,publish,join,resolve,recoverDraft,noteRevision,setLive,wake,getState:()=>structuredClone(state),dispose(){disposed=true;clearTimeout(timer);clearTimeout(retryTimer);clearTimeout(bellTimer);}};
 }
 export function workspaceCache(){
  const db=new Promise((resolve,reject)=>{const request=indexedDB.open('caroline-shared-workspace',1);request.onupgradeneeded=()=>request.result.createObjectStore('workspace');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});

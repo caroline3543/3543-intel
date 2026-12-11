@@ -67,7 +67,7 @@ function Preview() {
           onLifecycle={action => apply(prev => updateEventPlanner(prev,action))}/>
       : <>
         <button type="button" className="v3-back" onClick={() => {setView({id:'events'});setTarget(null);}}>‹ Events</button>
-        <EventPlanner key={view.key} kind={view.id} players={workspace.players} attendancePlayers={workspace.players} storage={workspace.foundry}
+        <EventPlanner sharedStore="sandbox" key={view.key} kind={view.id} players={workspace.players} attendancePlayers={workspace.players} storage={workspace.foundry}
           attendanceTarget={target} onUpdate={action => apply(prev => updateEventPlanner(prev,action))}
           onAttendanceUpdate={action => { const result = applyAttendanceOperation(current.current,action,organiser,Date.now(),{name:ORGANISERS.find(([id]) => id === organiser)?.[1]}); if (result.workspace) commit(result.workspace); return result; }}
           renderOrganisers={() => <PresenceRow assigned={[{name:'Leader B'},{name:'Leader C'}]} active={[{name:'Leader B'},{name:'Leader C'}]} live="live"/>} onRoleFeedback={() => {}} teamworkPreferences={{}} onSaveTeamworkPreferences={() => {}} onOpenPlayerProfile={() => {}}/>

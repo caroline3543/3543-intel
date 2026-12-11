@@ -109,7 +109,7 @@ function Preview() {
           onLifecycle={action => apply(prev => updateEventPlanner(prev,action))}/>
       : <>
         <button type="button" className="lifecycle-back" onClick={() => {setView({id:'events'});setTarget(null);}}>‹ Back to Events</button>
-        <EventPlanner key={view.key} kind={view.id} players={workspace.players} attendancePlayers={workspace.players} storage={workspace.foundry}
+        <EventPlanner sharedStore="sandbox" key={view.key} kind={view.id} players={workspace.players} attendancePlayers={workspace.players} storage={workspace.foundry}
           attendanceTarget={target} onUpdate={action => apply(prev => updateEventPlanner(prev,action))}
           onAttendanceUpdate={action => { const result = applyAttendanceOperation(current.current,action,'preview-session'); if (result.workspace) commit(result.workspace); return result; }}
           onRoleFeedback={() => {}} teamworkPreferences={{}} onSaveTeamworkPreferences={() => {}} onOpenPlayerProfile={() => {}}/>

@@ -1,4 +1,5 @@
-import {useMemo,useState} from 'react';
+import {useMemo,useRef,useState} from 'react';
+import {createSandboxSaver} from '../importSave/sandboxHost.js';
 import {currentAllianceTag} from '../../../src/services/formerAllianceNames.js';
 import {createPlannerUndo} from '../planner/plannerUndo.js';
 import {FoundryTab} from './FoundryTab.jsx';
@@ -10,7 +11,7 @@ import {PlannerAttendance} from './PlannerAttendance.jsx';
 import {EVENT_NAMES,plannerAlliances} from '../../../src/services/eventPlanner.js';
 import './plannerContext.css';
 
-export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,onAttendanceUpdate,attendanceTarget,renderOrganisers,...props}) {
+export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,onAttendanceUpdate,attendanceTarget,renderOrganisers,importSaver,sharedStore='none',...props}) {
   const storageKey='caroline3573_'+kind+'_alliance';
   const [alliance,setAlliance]=useState(()=>currentAllianceTag(attendanceTarget?.alliance||localStorage.getItem(storageKey)||'ARC'));
   const [attendanceView,setAttendanceView]=useState(Boolean(attendanceTarget)&&(!attendanceTarget.view||attendanceTarget.view==='attendance'));
@@ -20,6 +21,20 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
   const otherPlan=plannerSlot(storage,kind,alliance,otherLegion);
   const assignments=useMemo(()=>eventAssignments(storage,kind),[storage,kind]);
   const workspace=useMemo(()=>({foundry:storage,players}),[storage,players]);
+  // Hosts with the shared-workspace controller pass their own saver; others get a device-only (or sandbox) one.
+  const workspaceRef=useRef(workspace);workspaceRef.current=workspace;
+  const updateRef=useRef(onUpdate);updateRef.current=onUpdate;
+  const screenshotRef=useRef(onScreenshotUpdate);screenshotRef.current=onScreenshotUpdate;
+  const fallbackSaver=useMemo(()=>{
+    if(importSaver)return null;
+    // A host that supplies its own screenshot handler but no saver (the temporary-plan view) is deciding imports aren't allowed.
+    if(screenshotRef.current){
+      const refuse=async action=>({state:'local-failed',reason:'blocked',operationId:action?.operationId,detail:(await screenshotRef.current(action))?.error});
+      return {save:refuse,retrySync:refuse,verify:refuse,last:()=>null,busy:()=>false};
+    }
+    return createSandboxSaver({getWorkspace:()=>workspaceRef.current,apply:action=>updateRef.current(action),sharedStore});
+  },[importSaver,sharedStore,!!onScreenshotUpdate]);
+  const saver=importSaver||fallbackSaver;
   const options=useMemo(()=>cycleOptions(workspace,kind).map(o=>({...o,label:cycleLabel(o)})),[workspace,kind]);
   const [pickedCycle,setPickedCycle]=useState(null);
   const ownCycle=useMemo(()=>defaultCycleKey(workspace,kind,alliance,legion),[workspace,kind,alliance,legion]);
@@ -55,7 +70,7 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
     {resolved.retained?<PlannerAttendance key={resolved.occurrenceId} historicalView kind={kind} alliance={alliance} legion={legion} plan={resolved.plan} players={players} operations={storage?.attendanceOperations} onAttendance={action=>onAttendanceUpdate({...action,kind,alliance,legion})} onOpenPlayerProfile={props.onOpenPlayerProfile}/>
       :<p role="note" className="pc-empty">Planning data for this event was not retained. Its attendance record stays in Reliability.</p>}
   </section>;
-  return <FoundryTab key={plan.occurrenceId} cycles={options} cycleValue={cycle} onCycle={setPickedCycle} {...props} storedAlliances={storedAlliances} organisers={renderOrganisers?.(alliance,legion)} attendanceView={attendanceView} initialView={attendanceTarget?.view} onAttendanceView={setAttendanceView} kind={kind} chosen={alliance} legion={legion} players={players}
+  return <FoundryTab importSaver={saver} key={plan.occurrenceId} cycles={options} cycleValue={cycle} onCycle={setPickedCycle} {...props} storedAlliances={storedAlliances} organisers={renderOrganisers?.(alliance,legion)} attendanceView={attendanceView} initialView={attendanceTarget?.view} onAttendanceView={setAttendanceView} kind={kind} chosen={alliance} legion={legion} players={players}
     changeSelection={(tag,number)=>{setAlliance(tag);setLegion(number);localStorage.setItem(storageKey,tag);}}
     otherLegion={otherLegion} otherPlan={otherPlan}
     screenshotStorage={storage}

@@ -192,7 +192,32 @@ export function suspiciousPowerChange(previous,next){
   return Number.isFinite(previous)&&previous>0&&Number.isFinite(next)&&next>=0&&(next>=previous*10||next<=previous/10);
 }
 
-export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,powers=[],attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations,confirmReview},now=Date.now()) {
+export const IMPORT_RECEIPT_LIMIT=60;
+const importOperationId=/^[A-Za-z0-9-]{8,64}$/;
+export function importReceipt(workspace,operationId){
+  const receipts=workspace?.foundry?.importOperations;
+  return receipts&&Object.hasOwn(receipts,operationId)?receipts[operationId]:null;
+}
+// An import carries a stable operation id. Applying it twice is a no-op, and the receipt is written in the same
+// atomic update as the import, so "was this applied?" never depends on comparing values that may have changed since.
+function applyImportOperation(workspace,action,now){
+  const {operationId,...change}=action;
+  if(!importOperationId.test(String(operationId))||importReceipt(workspace,operationId))return workspace;
+  const next=updateEventPlanner(workspace,change,now);
+  if(next===workspace)return workspace;
+  const receipts={...next.foundry?.importOperations,[operationId]:{at:new Date(now).toISOString(),kind:action.kind,alliance:action.alliance,legion:action.legion,
+    occurrenceId:action.expectedOccurrenceId??plannerSlot(workspace.foundry,action.kind,action.alliance,action.legion).occurrenceId,
+    powers:action.powers?.length??0,roles:action.roleChanges?.length??0}};
+  const ids=Object.keys(receipts);
+  if(ids.length>IMPORT_RECEIPT_LIMIT){
+    ids.sort((left,right)=>Date.parse(receipts[left].at)-Date.parse(receipts[right].at));
+    for(const id of ids.slice(0,ids.length-IMPORT_RECEIPT_LIMIT))delete receipts[id];
+  }
+  return {...next,foundry:{...next.foundry,importOperations:receipts}};
+}
+
+export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,powers=[],attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations,confirmReview,operationId},now=Date.now()) {
+  if(operationId!==undefined)return applyImportOperation(workspace,{kind,alliance,legion,plan,undo,powers,attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations,confirmReview,operationId},now);
   if(!Object.hasOwn(EVENT_NAMES,kind)||![1,2].includes(legion))return workspace;
   if(resetPlanner)return resetEventPlanner(workspace,{kind,alliance,slots:resetPlanner.slots},now);
   if(lifecycle)return applyLifecycleAction(workspace,{kind,alliance,legion,lifecycle},now);

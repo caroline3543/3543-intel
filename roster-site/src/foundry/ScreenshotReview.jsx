@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { normaliseBulkName } from '../components/bulkImportModel.js';
 import { eventAssignments, plannerSlot, EVENT_LIMITS } from '../../../src/services/eventPlanner.js';
 import { readScreenshotPower } from './rosterScreenshotModel.js';
@@ -8,6 +8,10 @@ import {createCurrentAvatarEvidence} from './currentAvatarEvidence.js';
 import {screenshotAvatarEvidence} from './screenshotAvatarEvidence.js';
 import {reviewAvatarSuggestions} from './reviewAvatarSuggestions.js';
 import { ImportSteps } from './ImportPrepare.jsx';
+import { ImportChangeReview } from './ImportChangeReview.jsx';
+import { ImportSaveStatus } from '../importSave/ImportSaveStatus.jsx';
+import { summariseImport } from '../importSave/reviewSummary.js';
+import { newOperationId } from '../../../src/services/importOperations.js';
 
 const roles = { combatant: 'Combatant', substitute: 'Substitute', unassigned: 'Unassigned', 'other-legion': 'Other legion', unknown: 'Not stated' };
 const modeLabels = { powers: 'troop powers', roles: 'registrations', both: 'troop powers and registrations' };
@@ -18,7 +22,8 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
   const [filter, setFilter] = useState('all');
   const [preview, setPreview] = useState(null);
   const [working, setWorking] = useState(false);
-  const [pendingSave,setPendingSave]=useState(false);
+  const [outcome,setOutcome]=useState(null);
+  const operationId=useRef(null);
   const [status, setStatus] = useState('');
   const [done, setDone] = useState(false);
   const [receipt, setReceipt] = useState(null);
@@ -107,9 +112,10 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
   },[avatarAssist,preview,done,avatarItem?.player,avatarRow,avatarCandidates,avatarSearch,sources,avatarCache]);
   const update = (id, patch) => {
     setEdits(previous => ({ ...previous, [id]: { ...previous[id], ...patch } }));
+    operationId.current = null;
     setPreview(null);
   };
-  useEffect(() => { if(!working&&!pendingSave&&!done)setPreview(null); }, [storage]);
+  useEffect(() => { if(!working&&!outcome&&!done)setPreview(null); }, [storage]);
 
   function prepare() {
     if (exceptions.length || active.some(item => !item.player || item.conflict && !item.edit.checked ||
@@ -123,21 +129,43 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
       role: proposedRole,
     })), mode);
     setStatus(result.error ?? '');
-    setPreview(result.error ? null : result);
+    // One stable id per prepared import: retrying the same review can never apply it twice.
+    operationId.current ??= newOperationId();
+    setPreview(result.error ? null : { ...result, action: { ...result.action, operationId: operationId.current } });
   }
-  async function confirm() {
+  const SETTLE_LIMIT_MS = 70000;
+  function finish(result) {
+    setReceipt({ powers: preview.action.powers.length, roles: preview.action.roleChanges?.length ?? 0, excluded: evaluated.length-active.length, shared: result.state === 'fully-saved' });
+    setStatus(result.state === 'fully-saved' ? 'Import saved' : 'Saved on this device. Other organisers can’t see these changes yet.');
+    setDone(true);
+  }
+  // Every save runs through the saver, which bounds it. The watchdog only guards against the host never answering.
+  async function runSave(operation = 'save') {
+    if (working) return;
     setWorking(true);
+    setStatus('');
+    const action = preview.action;
+    let timer;
+    const watchdog = new Promise(resolve => { timer = setTimeout(() => resolve({ state: 'uncertain', reason: 'watchdog', operationId: action.operationId }), SETTLE_LIMIT_MS); });
+    let result;
     try {
-      const result = await onSave(preview.action);
-      setPendingSave(!!result?.pending);
-      setStatus(result?.error || result?.message || 'Import saved');
-      if (!result?.error && result?.message) { setReceipt({ powers: preview.action.powers.length, roles: preview.action.roleChanges?.length ?? 0, excluded: evaluated.length-active.length }); setDone(true); }
-      else if (!result?.error) setStatus('Couldn’t confirm the import was saved. Check the roster before trying again.');
+      result = await Promise.race([onSave(action, { operation }), watchdog]);
     } catch {
-      setStatus('Couldn’t confirm the import was saved. Check the roster before trying again.');
+      result = { state: 'uncertain', reason: 'unexpected', operationId: action.operationId };
     } finally {
+      clearTimeout(timer);
       setWorking(false);
     }
+    setOutcome(result);
+    if (result.state === 'fully-saved') finish(result);
+  }
+  function backToReview() { setOutcome(null); setPreview(null); operationId.current = null; setStatus(''); }
+  function onSaveAction(action) {
+    if (action === 'retrySync') runSave('retrySync');
+    else if (action === 'verify') runSave('verify');
+    else if (action === 'tryAgain') runSave('save');
+    else if (action === 'continueOffline') finish(outcome);
+    else if (action === 'back') backToReview();
   }
 
   async function confirmIdentity(row, edit, id) {
@@ -161,23 +189,24 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
     {PreloadEvidence && !done && !preview && <PreloadEvidence files={upcomingFiles}/>}
     <ImportSteps current={done || preview ? 3 : 2} />
     <h3 className="stage9-page-title">{stageHeading}</h3>
-    { done ? <div className="stage9-completion"><div className="stage9-completion-mark" aria-hidden="true">✓</div><h4>Import complete</h4><p role="status">{status}</p><div className="stage9-summary-grid"><div><strong>{receipt?.powers ?? 0}</strong><span>Troop power updates</span></div><div><strong>{receipt?.roles ?? 0}</strong><span>Registration updates</span></div></div><p>{receipt?.excluded ?? 0} players skipped. Registrations outside the submitted changes were not included in this import.</p><div className="stage9-action-footer">{onContinueTeams && <button type="button" className="screenshot-primary" onClick={onContinueTeams}>Continue to Teams</button>}<button type="button" className={!onContinueTeams?"screenshot-primary":undefined} onClick={onClose}>Done</button></div></div> : preview ? <>
+    { done ? <div className="stage9-completion"><div className="stage9-completion-mark" aria-hidden="true">✓</div><h4>{receipt?.shared===false?'Saved on this device':'Import saved'}</h4><p role="status">{status}</p><div className="stage9-summary-grid"><div><strong>{receipt?.powers ?? 0}</strong><span>Troop power updates</span></div><div><strong>{receipt?.roles ?? 0}</strong><span>Registration updates</span></div></div><p>{receipt?.excluded ?? 0} players skipped. Registrations outside the submitted changes were not included in this import.</p><div className="stage9-action-footer">{onContinueTeams && <button type="button" className="screenshot-primary" onClick={onContinueTeams}>Continue to Teams</button>}<button type="button" className={!onContinueTeams?"screenshot-primary":undefined} onClick={onClose}>Done</button></div></div> : preview ? <>
       <section aria-label="Review import">
-        <h4>Summary</h4>
-        <div className="stage9-summary-grid stage9-confirmation-totals"><div><strong>{preview.action.powers.length}</strong><span>Troop power</span></div><div><strong>{preview.action.roleChanges?.length ?? 0}</strong><span>Registrations</span></div><div><strong>{evaluated.length-active.length}</strong><span>Skipped</span></div></div><h4>Legion places after import</h4>
-        <div className="stage9-summary-grid">
-          {['join','sub'].map(role => <div key={role}><span>{roleName(role)}</span><strong>{Object.values(projected).filter(value=>value===role).length} / {capacity[role]}</strong><span>After import</span></div>)}
-        </div>
-        <p>Other registrations aren’t changed.</p>{heldCount > 0 && <p className="ri-held-banner" role="status">{heldCount} {heldCount === 1 ? 'entry was' : 'entries were'} held back and {heldCount === 1 ? 'isn’t' : 'aren’t'} part of this import.</p>}<h4>Player changes</h4>
-        <div className="stage9-change-list">{Array.from(new Set(preview.changes.map(change=>change.id))).map(id=>{
-          const changes=preview.changes.filter(change=>change.id===id);
-          return <article className="stage9-change-card" key={id}><h5>{changes[0].name}</h5>
-            {changes.map((change,i)=><div className={change.after?"stage9-change-values":"stage9-change-values stage9-power-values"} key={i}><small>{change.after?'Registration':'Troop power'}</small><span>{change.after?assignmentLabel(change.before):change.previousPower?.toLocaleString()??'Not recorded'}</span><span aria-hidden="true">→</span><strong>{change.after?assignmentLabel(change.after):change.power.toLocaleString()}</strong></div>)}
-            <button type="button" disabled={working} onClick={()=>{const item=confirmed.find(entry=>entry.player.id===id);if(item){update(item.row.rowId,{skip:true});setFilter('all');}}}>Skip player</button>
-          </article>;
-        })}</div>
-        <div className="stage9-action-footer"><button type="button" className="screenshot-primary" disabled={working} onClick={confirm}>{working ? 'Checking…' : pendingSave ? 'Check save' : preview.changes.some(change => change.destructive) ? 'Confirm moves and removals' : 'Save ' + modeLabels[mode]}</button>
-        <button type="button" disabled={working||pendingSave} onClick={() => setPreview(null)}>Keep reviewing</button></div>
+        {(() => {
+          const summary = summariseImport(preview, { storage, kind, alliance, legion, unresolved: exceptions.length,
+            excluded: evaluated.filter(item => item.edit.skip && item.player).map(item => ({ id: item.player.id, name: item.player.name, rowId: item.row.rowId })) });
+          const rowOf = id => evaluated.find(item => item.player?.id === id)?.row.rowId;
+          return <>
+            <ImportChangeReview summary={summary} alliance={alliance} legion={legion} disabled={working || !!outcome} total={new Set(preview.changes.map(change => change.id)).size}
+              heldCount={heldCount} onExclude={id => { const rowId = rowOf(id); if (rowId) { update(rowId, { skip: true }); setFilter('all'); } }}
+              onRestore={id => { const item = evaluated.find(entry => entry.player?.id === id); if (item) update(item.row.rowId, { skip: false }); }}/>
+            <p className="ri-places" role="status">{['join','sub'].map(role => roleName(role) + 's ' + Object.values(projected).filter(value=>value===role).length + ' / ' + capacity[role]).join(' · ')} after import</p>
+          </>;
+        })()}
+        <p className="ri-places">Other registrations aren’t changed.</p>
+        {outcome || working
+          ? <ImportSaveStatus outcome={outcome} busy={working} onAction={onSaveAction}/>
+          : <div className="stage9-action-footer"><button type="button" className="screenshot-primary" onClick={() => runSave('save')}>{preview.changes.some(change => change.destructive) ? 'Confirm moves and removals' : 'Save import'}</button>
+            <button type="button" onClick={() => setPreview(null)}>Keep reviewing</button></div>}
       </section>
       {status && <p role="alert">{status}</p>}
     </> : <>

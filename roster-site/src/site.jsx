@@ -29,6 +29,8 @@ import {SvsComparison} from './svs/SvsComparison.jsx';
 import {INTENT_EVENT} from './compare/state.js';
 import {applyBattleAction} from './battle/model.js';
 import {withAutomaticRoles} from './tal/autoRoles.js';
+import {createImportSaver,sharedWorkspaceAdapters} from './importSave/importSaver.js';
+import {inspectImportOperation} from '../../src/services/importOperations.js';
 import {renameFormerAlliances} from '../../src/services/formerAllianceNames.js';
 import {applyTroopChanges,troopsVerified} from '../../src/services/troopPoll.js';
 import {fetchMightpulsePlayer} from '../../src/services/mightpulseService.js';
@@ -198,7 +200,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
   const filteredRoster=useRef(null);
   const receiveVisiblePlayers=useCallback(rows=>{filteredRoster.current=rows;},[]);
   const localInitial=useRef(null);if(!localInitial.current)localInitial.current=loadFromStorage(empty);
-  const {data,saveTransfer,setData:setSharedData,sync,receiveAttendance,publish,join,retry,resolve,recoverDraft}=useSharedWorkspace(localInitial.current);
+  const {data,saveTransfer,setData:setSharedData,sync,receiveAttendance,publish,join,retry,resolve,recoverDraft,syncAndWait,inspect,flush}=useSharedWorkspace(localInitial.current);
   const [pendingRosterSnapshots,updatePendingRosterSnapshots]=useState(()=>loadTemporaryRosters(sessionStorage));
   const pendingSnapshots=useRef(pendingRosterSnapshots);
   function setPendingRosterSnapshots(value){
@@ -352,6 +354,17 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     }
     return {error:true};
   }
+  // Imports go through one saver with explicit, bounded states (see importSave/importSaver.js). It works from the device
+  // copy first, so a save never depends on shared storage being reachable.
+  const sharedControls=useRef(null);sharedControls.current={setSharedData,syncAndWait,inspect,flush};
+  const importSaver=useMemo(()=>createImportSaver(sharedWorkspaceAdapters({
+    apply:value=>sharedControls.current.setSharedData(value),
+    flush:()=>sharedControls.current.flush(),
+    readLocal:()=>sharedControls.current.inspect(state=>state.local),
+    shared:()=>sharedControls.current.inspect(state=>({available:state.joined&&state.mode==='active',base:state.base,revision:state.revision,conflicts:state.conflicts.length,issue:state.issue,issueKind:state.issueKind??null})),
+    syncNow:ms=>sharedControls.current.syncAndWait({maxWaitMs:ms}),
+    blocked:()=>sharedControls.current.inspect(state=>state.conflicts.length?'blocked-conflict':state.mode==='join'?'choose-copy':null),
+  })),[]);
   async function saveScreenshotImport(action,{verifyOnly=false,purpose='import',prepare}={}){
     if(!verifyOnly)window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:action.kind,section:'registration'}}));
     if(!sync.ready||!sync.joined||sync.conflicts?.length)return {error:purpose==='registration'?'Connect to the shared workspace and resolve sync conflicts before saving registration.':'Connect to the shared workspace and resolve sync conflicts before importing.'};
@@ -369,20 +382,15 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
     if(result?.error)return {error:purpose==='registration'?'We couldn’t save registration on this device. Try again.':result.error};
     if(!result?.changed)return {error:purpose==='registration'?'The roster or event changed. Review registration again.':'The roster or event changed. Review the import again.'};
     }
+    // Verified against the shared snapshot the server acknowledged, on the event's own values. The profile's "last known"
+    // power is deliberately not compared: any later event overwrites it, which used to leave this check failing forever.
     const deadline=Date.now()+35000;
     while(Date.now()<deadline){
-      const state=await retry();
-      if(state?.conflicts?.length)return {error:'Shared save has a conflict. Resolve workspace conflicts before checking this save again.',pending:true};
-      const base=state?.base;
-      if(base){
-        const slot=plannerSlot(base.foundry,action.kind,action.alliance,action.legion);
-        const profilePowerField=action.kind==='foundry'?'lastFoundryTroopPower':'lastCanyonClashTroopPower';
-        const powersMatch=(action.powers??[]).every(row=>slot.powerByPlayer?.[row.id]===row.value&&base.players?.find(player=>player.id===row.id)?.[profilePowerField]===row.value);
-        const rolesMatch=(action.roleChanges??[]).every(row=>(slot.registrations[row.id]||'')===row.role&&(!row.moveFrom||!plannerSlot(base.foundry,action.kind,row.moveFrom.alliance,row.moveFrom.legion).registrations[row.id]));
-        if(slot.occurrenceId===action.expectedOccurrenceId&&powersMatch&&rolesMatch)return {message:'Shared roster changes verified.',verified:true,revision:state.revision};
-      }
-      if(state?.issue)break;
-      await new Promise(resolve=>setTimeout(resolve,500));
+      const view=inspect(state=>({conflicts:state.conflicts.length,issue:state.issue,revision:state.revision,applied:state.base?inspectImportOperation(state.base,action).state==='applied':false}))||{};
+      if(view.conflicts)return {error:'Shared save has a conflict. Resolve workspace conflicts before checking this save again.',pending:true};
+      if(view.applied)return {message:'Shared roster changes verified.',verified:true,revision:view.revision};
+      if(view.issue)break;
+      await syncAndWait({maxWaitMs:Math.max(500,Math.min(8000,deadline-Date.now()))});
     }
     return {error:'Shared confirmation is pending. Check workspace sync before checking this save again.',pending:true};
   }
@@ -634,7 +642,7 @@ function Members({onLogout,error,preferences,onPreferencesChange}){
       initialAlliance={attendanceTarget?.alliance} canEdit={canEditCastle} haptic={()=>tapFeedback(preferences.haptics)}/>}
     {['foundry','canyon'].filter(kind=>tab===kind||returnToPlanner===kind).map(kind=><div key={kind} style={{display:tab===kind?'block':'none'}}>
       <EventPlanner attendanceRevision={sync.revision} attendanceTarget={attendanceTarget} onAttendanceUpdate={saveAttendance} extractionInstructions={data.settings?.rosterExtractionInstructions} onSaveExtractionInstructions={value=>setSharedData(prev=>({...prev,settings:{...prev.settings,rosterExtractionInstructions:value}}))} kind={kind} players={activePlayers} attendancePlayers={players} storage={data.foundry}
-        onUpdate={action=>{window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:tab,section:action.roleChanges?'registration':action.assignments?'assignments':action.teams?'teams':'overview'}}));return setData(prev=>updateEventPlanner(prev,action));}} onScreenshotUpdate={saveScreenshotImport} onRememberOcrAlias={rememberOcrAlias} teamworkPreferences={data.talTeamPreferences||{}}
+        onUpdate={action=>{window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:tab,section:action.roleChanges?'registration':action.assignments?'assignments':action.teams?'teams':'overview'}}));return setData(prev=>updateEventPlanner(prev,action));}} onScreenshotUpdate={saveScreenshotImport} importSaver={importSaver} onRememberOcrAlias={rememberOcrAlias} teamworkPreferences={data.talTeamPreferences||{}}
         onRoleFeedback={()=>tapFeedback(preferences.haptics,navigator,14)}
         onSaveTeamworkPreferences={prefs=>setData(prev=>({...prev,talTeamPreferences:prefs}))}
         onUpdatePlayerLanguage={(ids,language)=>{

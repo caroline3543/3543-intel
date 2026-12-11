@@ -6,6 +6,8 @@ import { ScreenshotReview } from './ScreenshotReview.jsx';
 import { ImportPrepare } from './ImportPrepare.jsx';
 import { analyseRosterImport } from './rosterImportAnalysis.js';
 import { EVENT_LIMITS } from '../../../src/services/eventPlanner.js';
+import { newOperationId } from '../../../src/services/importOperations.js';
+import { ImportSaveStatus } from '../importSave/ImportSaveStatus.jsx';
 import './rosterScreenshot.css';
 
 const noImportState = Object.freeze({});
@@ -26,7 +28,7 @@ function restorePaste(session, kind, alliance) {
   };
 }
 
-export function RosterScreenshotImport({ kind, title, alliance, activeLegion, storage, players, preferredIds, occurrenceIds, onSave, onRememberOcrAlias, children, onContinueTeams, extractionInstructions, onSaveExtractionInstructions, actionMode }) {
+export function RosterScreenshotImport({ kind, title, alliance, activeLegion, storage, players, preferredIds, occurrenceIds, onSave, saver, onRememberOcrAlias, children, onContinueTeams, extractionInstructions, onSaveExtractionInstructions, actionMode }) {
   const sessionKey = kind + ':' + alliance;
   const [session, setSession] = useState(null);
   const latest = useRef(null);
@@ -64,6 +66,7 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
   const saving = useRef(false);
   const [checkingPending, setCheckingPending] = useState(false);
   const [pendingStatus, setPendingStatus] = useState('');
+  const [pendingOutcome, setPendingOutcome] = useState(null);
 
   useEffect(() => {
     mounted.current = true;
@@ -126,15 +129,18 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
     return writes.current;
   }
 
+  // Leaving an unverified import behind needs the organiser's say-so: it may already be saved.
   async function returnToReview() {
-    if (saving.current || !latest.current?.pendingImport) return;
-    if (!window.confirm('Stop checking? The import may already have been saved. Review the roster before importing again. Your list is kept.')) return;
+    const pending = latest.current?.pendingImport;
+    if (saving.current || !pending) return;
+    if (pendingOutcome?.state === 'uncertain' && !window.confirm('The import may already have been saved. Review the roster before importing again. Your list is kept.')) return;
     const previous = latest.current;
     saving.current = true;
     setCheckingPending(true);
     try {
       await checkpoint({ ...previous, pendingImport: null });
-      setPendingStatus('We can’t tell if the last import was saved. Check the roster before importing again.');
+      setPendingOutcome(null);
+      setPendingStatus('');
     } catch {
       latest.current = previous;
       if (mounted.current) setSession(previous);
@@ -145,64 +151,65 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
     }
   }
 
-  async function checkPending() {
+  // Reconciles an import the organiser left unfinished: reads the device copy and the shared copy and reports what is true.
+  async function reconcilePending(operation = 'verify') {
     const pending = latest.current?.pendingImport;
-    if (saving.current || !pending) return;
+    if (!pending || saving.current) return;
     setCheckingPending(true);
     try {
-      const result = await saveOnce(pending);
-      setPendingStatus(result?.error || result?.message || 'Couldn’t check whether it was shared.');
-    } catch {
-      setPendingStatus('Couldn’t confirm the save. Check again later.');
+      setPendingOutcome(await saveOperation(pending, operation));
     } finally {
       setCheckingPending(false);
     }
   }
 
-  async function saveOnce(action) {
-    if(powerOnly && action.roleChanges?.length) return {error:'Troop power imports can’t change registration.'};
+  // One save operation. The draft and the operation id are recorded on this device before anything is applied, and the
+  // record is only cleared once the data is safely on the device (or the import was refused and nothing changed).
+  async function saveOperation(action, operation = 'save') {
+    if (!saver) return { state: 'local-failed', reason: 'invalid', operationId: action.operationId };
+    if (powerOnly && action.roleChanges?.length) return { state: 'local-failed', reason: 'power-only', operationId: action.operationId };
     const previous = latest.current;
     const pending = previous?.pendingImport;
-    if (pending && JSON.stringify(pending) !== JSON.stringify(action)) return { error: 'A previous import is awaiting verification. Check its save status first.', pending: true };
-    if (saving.current) return { error: 'An import is already saving.' };
-    if (!pending && action.expectedOccurrenceId !== eventIds.current[action.legion]) return { error: 'The battle changed. Match players again before importing.' };
-    const ids = [...new Set([...action.powers, ...(action.roleChanges ?? [])].map(row => row.id))];
-    const savedField = pending && previous.pendingImportMethod !== 'paste' ? 'savedIds' : 'pastedSavedIds';
-    if (!pending && ids.some(id => previous?.[savedField]?.includes(id))) return { error: 'A selected player was already imported from this batch. Skip the duplicate reading.' };
+    if (saving.current) return { state: 'uncertain', reason: 'busy', operationId: action.operationId };
+    if (operation === 'save') {
+      if (pending && pending.operationId !== action.operationId) {
+        // A different import is awaiting verification: settle that one first.
+        const earlier = await saver.verify(pending);
+        if (!['fully-saved', 'saved-pending', 'sync-failed', 'conflict'].includes(earlier.state) && !(earlier.state === 'local-failed' && earlier.notSaved)) return { ...earlier, previous: true };
+        await checkpoint({ ...latest.current, pendingImport: null });
+      }
+      if (action.expectedOccurrenceId !== eventIds.current[action.legion]) return { state: 'local-failed', reason: 'event-changed', stale: true, operationId: action.operationId };
+    }
+    let target = operation === 'save' ? action : (pending ?? action);
+    if (!target.operationId) {
+      // An import recorded before operations had identifiers: give it one now and keep it.
+      const wasPending = target === pending;
+      target = { ...target, operationId: newOperationId() };
+      if (wasPending) { try { await checkpoint({ ...latest.current, pendingImport: target }); } catch { /* verified by values instead */ } }
+    }
+    const ids = [...new Set([...target.powers, ...(target.roleChanges ?? [])].map(row => row.id))];
+    const savedField = 'pastedSavedIds';
+    if (operation === 'save' && ids.some(id => previous?.[savedField]?.includes(id)) && !pending) return { state: 'local-failed', reason: 'roster-changed', stale: true, operationId: target.operationId };
 
     saving.current = true;
     try {
-      if (!pending) {
+      if (operation === 'save' && !(pending && pending.operationId === target.operationId)) {
         try {
-          await checkpoint({ ...previous, pendingImport: action, pendingImportMethod: 'paste' });
+          await checkpoint({ ...previous, pendingImport: target, pendingImportMethod: 'paste' });
         } catch {
           latest.current = previous;
           if (mounted.current) setSession(previous);
-          return { error: 'Couldn’t keep a record of this import on this device, so it wasn’t submitted. Nothing was changed.' };
+          return { state: 'local-failed', reason: 'draft', operationId: target.operationId };
         }
       }
-
-      let result;
-      try {
-        result = await onSave(action, { verifyOnly: !!pending });
-      } catch {
-        return { error: 'Save not confirmed yet. Check it before importing again.', pending: true };
-      }
-      if (result?.error && (pending || result.pending)) return { ...result, pending: true };
-      if (result?.error || result?.message) {
+      const outcome = await saver[operation === 'save' ? 'save' : operation](target);
+      const onDevice = ['fully-saved', 'saved-pending', 'sync-failed', 'conflict'].includes(outcome.state);
+      if (onDevice || outcome.stale || outcome.reason === 'invalid') {
         const next = { ...latest.current, pendingImport: null };
-        if (!result.error) next[savedField] = [...new Set([...(next[savedField] ?? []), ...ids])];
-        const receipt = latest.current;
-        try {
-          await checkpoint(next);
-        } catch {
-          latest.current = receipt;
-          if (mounted.current) setSession(receipt);
-          return { error: 'Couldn’t update the import record. Check the save before importing again.', pending: true };
-        }
-        return result;
+        if (onDevice) next[savedField] = [...new Set([...(next[savedField] ?? []), ...ids])];
+        try { await checkpoint(next); } catch { /* the data is saved; only the draft bookkeeping failed */ }
       }
-      return { error: 'Save not confirmed yet. Check it before importing again.', pending: true };
+      return outcome;
     } finally {
       saving.current = false;
     }
@@ -287,14 +294,11 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
       <div className="stage9-import-content">
         {loading && <p role="status">Loading saved imports…</p>}
         {session?.pendingImport && !review ? <div className="stage9-summary">
-          <h3 className="stage9-page-title">Save not confirmed</h3>
-          <p>Check whether the last import was saved before importing again.</p>
+          <h3 className="stage9-page-title">Checking your last import</h3>
           <p>{title} · {alliance} · Legion {session.pendingImport.legion}</p>
-          <p role="status">{pendingStatus}</p>
-          <div className="stage9-action-footer">
-            <button type="button" className="screenshot-primary" disabled={checkingPending || saving.current} onClick={checkPending}>{checkingPending ? 'Checking…' : 'Check save'}</button>
-            <button type="button" disabled={checkingPending || saving.current} onClick={returnToReview}>Return to review</button>
-          </div>
+          <ImportSaveStatus outcome={pendingOutcome} busy={checkingPending} onAction={action => action === 'back' ? returnToReview() : reconcilePending(action === 'tryAgain' ? 'save' : action === 'retrySync' ? 'retrySync' : 'verify')}/>
+          {!pendingOutcome && !checkingPending && <div className="stage9-action-footer"><button type="button" className="screenshot-primary" onClick={() => reconcilePending('verify')}>Verify save</button><button type="button" onClick={returnToReview}>Back to review</button></div>}
+          {pendingStatus && <p role="status">{pendingStatus}</p>}
         </div> : !review && <>
           <ImportPrepare analysis={analysis} defaultLegion={activeLegion} text={paste} onText={onText} powerOnly={powerOnly}
             editorOpen={editorOpen ?? false} onToggleEditor={() => setEditorOpen(open => !(open ?? false))}
@@ -320,7 +324,7 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
             </details>} />
         </>}
         {recoveryError && <p role="alert">{recoveryError}</p>}
-        {review && <ScreenshotReview key={String(powerOnly)+':'+review.legion} powerOnly={powerOnly} {...review} sources={[]} counts={[]} players={players} preferredIds={preferredIds} storage={storage} onSave={saveOnce} onRememberOcrAlias={onRememberOcrAlias}
+        {review && <ScreenshotReview key={String(powerOnly)+':'+review.legion} powerOnly={powerOnly} {...review} sources={[]} counts={[]} players={players} preferredIds={preferredIds} storage={storage} onSave={saveOperation} onRememberOcrAlias={onRememberOcrAlias}
           initialMode={draft?.mode ?? (review.rows.some(row => row.power !== null) ? review.rows.some(row => row.registration !== 'unknown') ? 'both' : 'powers' : 'roles')}
           initialEdits={draft?.edits}
           onDraftChange={next => {

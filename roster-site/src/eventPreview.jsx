@@ -138,7 +138,7 @@ function Preview(){
       <button aria-pressed={kind==='canyon'} onClick={()=>setKind('canyon')}>Canyon Clash</button>
       <button aria-pressed={kind==='changes'} onClick={()=>setKind('changes')}>Changes</button>
     </nav>
-    {kind==='changes'?<NameChanges players={workspace.players} plan={{}} onOpen={open}/>:<EventPlanner key={kind} kind={kind} players={workspace.players} storage={workspace.foundry}
+    {kind==='changes'?<NameChanges players={workspace.players} plan={{}} onOpen={open}/>:<EventPlanner sharedStore="sandbox" key={kind} kind={kind} players={workspace.players} storage={workspace.foundry}
       onRoleFeedback={()=>tapFeedback(readPreferences().haptics,navigator,14)}
       onUpdate={action=>save(prev=>updateEventPlanner(prev,action))} onAttendanceUpdate={action=>{
         const result=applyAttendanceOperation(previewWorkspace(),action,'sample-session');
