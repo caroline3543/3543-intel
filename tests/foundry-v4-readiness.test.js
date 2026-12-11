@@ -47,7 +47,8 @@ test('review stage action is Save review', () => assert.equal(actionFor(foundryR
 
 test('action follows the tab when that tab has work, and says why when priorities are missing', () => {
   const r = foundryReadiness(slot(1, {v4:{strategy:{teamsConfirmed:true, phases:{opening:{ranked:[]}}}}}));
-  assert.match(actionFor(r, 'teams').hint, /not finished/);
+  assert.match(actionFor(r, 'teams').hint, /Finish the strategy/);
+  assert.equal(actionFor(r, 'teams').label, 'Rank buildings', 'allocation waits for a finished strategy');
   assert.equal(actionFor(r, 'plan').label, 'Rank buildings', 'the plan needs a confirmed strategy first');
   const done = foundryReadiness(slot(1, {v4:{strategy:confirmed}}));
   assert.equal(actionFor(done, 'plan').label, 'Generate teams');

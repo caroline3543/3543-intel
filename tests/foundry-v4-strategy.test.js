@@ -171,3 +171,12 @@ test('reducing the team count unassigns buildings instead of silently reassignin
   assert.ok(s.phases.opening.ranked.some(row => row.team === null));
   assert.ok(s.phases.opening.ranked.every(row => row.team === null || ['Blue', 'Yellow', 'Green'].includes(row.team)));
 });
+test('a confirmation belongs to the team count it was given for', () => {
+  const s = confirmTeams(null, 5);
+  assert.equal(strategySteps(s, 5).done.teams, true);
+  assert.equal(strategySteps(s, 3).done.teams, false, 'changing the count asks for a new confirmation');
+});
+test('the opening list cannot be emptied by ignoring its last building', () => {
+  const s = {...confirmTeams(null, 5), phases:{opening:{ranked:[{b:'boiler', team:'Blue'}]}}};
+  assert.equal(ignoreBuilding(s, 'opening', 'boiler', 5), s);
+});

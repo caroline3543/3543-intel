@@ -93,3 +93,12 @@ A new event no longer shows a team count, team colours, building priorities or a
 - Readiness and the bottom action come from these confirmed decisions only (`strategySteps`): a team count in the plan, a default list or a suggestion never counts. Allocation needs confirmed teams; Building priority mode needs a finished strategy; the plan needs a confirmed strategy.
 - Existing saved strategies are preserved: a strategy with assigned teams and no confirmation flag is treated as confirmed, and "Reuse a battle plan" still copies a saved strategy only when the organiser asks for it.
 - Verified: `npm test` 1408 pass/0 fail (new strategy and readiness cases); browser suite 78 PASS; journeys 31 PASS. The row-drag hook now attaches when the list mounts on a later step.
+
+## Logic pass
+Checked strategy, readiness, allocation and battle-plan logic with edge cases (unassigned buildings, count changes, empty lists, legacy strategies). Fixed:
+- A team confirmation now belongs to the count it was given for (`confirmedTeamCount`); changing the count asks for a new confirmation instead of silently keeping the old one.
+- The opening list can no longer be emptied by ignoring its last building (which made the suggested order reappear as if saved).
+- Generating teams now waits for a finished strategy (previously an equal-power generate was possible with steps 2-4 open, against the required sequence); the bar points at the first unfinished step.
+Confirmed safe: allocation and message generation tolerate unassigned buildings; legacy strategies stay confirmed.
+Known, left as designed: once the main battle is customised it no longer follows later opening-assignment changes, and its confirmation is not reset by them.
+Verified: npm test 1410 pass/0 fail; browser suite 78 PASS; journeys 31 PASS.

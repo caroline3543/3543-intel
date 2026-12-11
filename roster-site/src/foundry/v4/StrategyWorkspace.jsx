@@ -73,7 +73,7 @@ export function StrategyWorkspace({plan, teamCount, chosenCount, defs, combatant
   const assigned = data.ranked.filter(row => row.team && teams.includes(row.team));
   const owners = Object.fromEntries(assigned.map(row => [row.b, row.team]));
   const missing = data.ranked.length - assigned.length;
-  const confirmed = teamsConfirmed(stored);
+  const confirmed = teamsConfirmed(stored, teamCount);
   // After the team count changes, rows pointing at removed teams become unassigned (once, idempotent).
   useEffect(() => { if (stored && validateStrategy(stored, teamCount).some(error => /responsible team|support/.test(error))) onChange(setTeamCount(stored, teamCount)); }, [stored, teamCount]); // eslint-disable-line react-hooks/exhaustive-deps
   const notes = id => id === 'boiler' && phase === 'main'
@@ -98,7 +98,7 @@ export function StrategyWorkspace({plan, teamCount, chosenCount, defs, combatant
       <div className="fv4-seg" role="radiogroup" aria-label="Number of teams">{[2, 3, 4, 5, 6].map(count =>
         <button key={count} type="button" role="radio" aria-checked={chosenCount === count} data-tentative={(!confirmed && chosenCount === count) || undefined} onClick={() => onResize(count)}>{count}</button>)}</div>
       {chosenCount ? <>
-        <p className="fv4-sub">{confirmed ? 'Team colours' : 'Suggested colours. Change any of them, then confirm.'}</p>
+        <p className="fv4-sub">{confirmed ? 'Team colours' : stored?.teamsConfirmed ? 'The number of teams changed. Check the colours and confirm again.' : 'Suggested colours. Change any of them, then confirm.'}</p>
         <div className="fv4-team-edit">{defs.map(def => <div key={def.id} className="fv4-field"><span style={{color:def.colour}}>{def.name}</span>
           <input type="text" aria-label={def.id + ' team name'} defaultValue={def.name} maxLength={40} onBlur={event => { if (event.target.value.trim() && event.target.value.trim() !== def.name) onIdentity(def.id, {name:event.target.value}); }}/>
           <div className="fv4-swatches" role="group" aria-label={def.name + ' colour'}>{TEAM_PALETTE.filter((_, i) => i % 2 === 0).map(colour => <button key={colour} type="button" className="fv4-swatch" aria-label={'Colour ' + colour} aria-pressed={def.colour.toUpperCase() === colour} onClick={() => onIdentity(def.id, {colour})}><i style={{background:colour}}/></button>)}</div></div>)}</div>

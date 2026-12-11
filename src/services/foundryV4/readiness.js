@@ -97,9 +97,9 @@ export function actionFor(readiness, currentStage, plan = {}, ctx = {}) {
   if (currentStage === 'teams') {
     if (combatants === 0) return {label:'Add players', go:'players', hint:'Teams need players first.'};
     if (!steps.done.teams) return {label:'Confirm teams', go:'strategy', step:'teams', hint:'Choose the number of teams first.'};
-    if (stages.teams.state !== 'done') return {label:'Generate teams', go:'teams', generate:true,
-      hint:steps.complete ? 'Fills teams using your building priorities. You can check it before applying.' : 'Strategy is not finished, so teams can only be balanced by power.'};
-    return {label:'Continue to battle plan', go:'plan', hint:steps.complete ? 'Teams are ready.' : 'Strategy is not finished yet.'};
+    if (!steps.complete) return {...strategyTask(steps), hint:'Finish the strategy before generating teams.'};
+    if (stages.teams.state !== 'done') return {label:'Generate teams', go:'teams', generate:true, hint:'Fills teams using your building priorities. You can check it before applying.'};
+    return {label:'Continue to battle plan', go:'plan', hint:'Teams are ready.'};
   }
   if (currentStage === 'plan') {
     if (!steps.complete) return {...strategyTask(steps), hint:'The plan needs a confirmed strategy first.'};

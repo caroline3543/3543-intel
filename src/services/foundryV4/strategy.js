@@ -208,7 +208,7 @@ export function toggleSupport(strategy, phase, building, team, teamCount = 4) {
 // Ignoring removes the building from the list, so it has neither rank nor team.
 export function ignoreBuilding(strategy, phase, building, teamCount = 4) {
   const next = editable(strategy, phase, teamCount), list = rows(next, phase), index = list.findIndex(row => row.b === building);
-  if (index < 0) return strategy;
+  if (index < 0 || (phase === 'opening' && list.length === 1)) return strategy; // the opening list cannot be emptied
   list.splice(index, 1);
   return next;
 }
@@ -239,10 +239,12 @@ export function setTeamCount(strategy, newCount) {
 
 
 // ---- explicit decisions ---------------------------------------------------------------------------------------------
-export const confirmTeams = (strategy, teamCount = 4) => ({...ensure(strategy, teamCount), teamsConfirmed:true});
-export const teamsConfirmed = strategy => Boolean(strategy && (strategy.teamsConfirmed === true
+export const confirmTeams = (strategy, teamCount = 4) => ({...ensure(strategy, teamCount), teamsConfirmed:true, confirmedTeamCount:teamCount});
+// A confirmation belongs to the team count it was given for: changing the count asks for a new confirmation.
+export const teamsConfirmed = (strategy, teamCount) => Boolean(strategy && (strategy.teamsConfirmed === true
+  ? strategy.confirmedTeamCount === undefined || teamCount === undefined || strategy.confirmedTeamCount === teamCount
   // A strategy saved before teams were confirmed explicitly already has teams assigned: keep it as the organiser left it.
-  || (strategy.teamsConfirmed === undefined && (strategy.phases?.opening?.ranked || []).some(row => row.team))));
+  : strategy.teamsConfirmed === undefined && (strategy.phases?.opening?.ranked || []).some(row => row.team)));
 
 // Fill only the buildings that have no team, from the deterministic suggestion. Applied on request, never silently.
 export function applySuggestedAssignments(strategy, phase, teamCount = 4) {
@@ -270,7 +272,7 @@ export function strategySteps(strategy, teamCount = 4) {
   const teams = teamIdsFor(teamCount), stored = strategy || null;
   const resolved = resolveStrategy(stored, teamCount);
   const opening = resolved.opening.ranked, main = resolved.main.ranked;
-  const teamsDone = teamsConfirmed(stored);
+  const teamsDone = teamsConfirmed(stored, teamCount);
   const rankDone = teamsDone && opening.length > 0;
   const openingMissing = opening.filter(row => !hasTeam(row, teams)).length;
   const assignDone = rankDone && openingMissing === 0;

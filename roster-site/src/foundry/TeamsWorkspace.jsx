@@ -92,7 +92,7 @@ function V4Settings({v4,eligible,joined,saved,onlyNew,setOnlyNew,hasTeams,setPre
   const n=v4.resolved.teams.length,over=eligible.length>MAX_COMBATANTS;
   if(!v4.teamsReady&&!hasTeams)return <div data-v4-allocation><p className="tw-sub" data-v4-empty>Confirm your teams in Strategy first. Their number and colours are only suggestions until then.</p></div>;
   return <div data-v4-allocation>
-    {!hasTeams&&<p className="tw-sub" data-v4-empty>{!v4.teamsReady?'Confirm your teams in Strategy first.':v4.strategyReady?'Choose how to fill the teams. You can check the result before it is applied.':'Strategy is not finished, so teams can only be balanced by power for now.'}</p>}
+    {!hasTeams&&<p className="tw-sub" data-v4-empty>{!v4.teamsReady?'Confirm your teams in Strategy first.':v4.strategyReady?'Choose how to fill the teams. You can check the result before it is applied.':'Finish the strategy before generating teams.'}</p>}
     <div className="tw-seg" role="radiogroup" aria-label="Allocation mode">
       {ALLOCATION_MODES.map(([id,label])=><button type="button" key={id} role="radio" aria-checked={v4.mode===id} disabled={id==='priority'&&!v4.strategyReady} data-v4-mode={id} onClick={()=>{v4.onMode(id);setPreview(null)}}>{label}</button>)}
     </div>
@@ -101,7 +101,7 @@ function V4Settings({v4,eligible,joined,saved,onlyNew,setOnlyNew,hasTeams,setPre
     {hasTeams&&<label className="tw-check-row"><input type="checkbox" checked={onlyNew} onChange={e=>{setOnlyNew(e.target.checked);setPreview(null)}}/> Only place unassigned players</label>}
     <p className="tw-sub">Locked players, manual moves and leaders stay where they are.</p>
     {over&&<p className="tw-sub tw-warn">{eligible.length} combatants is more than {MAX_COMBATANTS}. Move some to substitutes.</p>}
-    <div className="tw-choices"><button type="button" className="tw-btn tw-primary" data-v4-generate disabled={eligible.length<n||over||!v4.teamsReady} onClick={onGenerate}>Generate teams</button></div>
+    <div className="tw-choices"><button type="button" className="tw-btn tw-primary" data-v4-generate disabled={eligible.length<n||over||!v4.teamsReady||!v4.strategyReady} onClick={onGenerate}>Generate teams</button></div>
     {eligible.length<n&&<p className="tw-sub">Add at least {n} combatants to prepare {n} teams.</p>}
   </div>;
 }

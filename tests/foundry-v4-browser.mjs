@@ -163,7 +163,7 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
   check('readiness shows Strategy as not started', await page.locator('.fv4-stage[data-state=todo]', {hasText:'Strategy'}).count() === 1);
   await tab(page, 'Strategy'); await pick(page, 4); await nextBtn(page).click(); await nextBtn(page).click();
   await tab(page, 'Teams');
-  check('Teams (strategy unfinished): priority mode is unavailable and says why', await page.locator('[data-v4-mode="priority"]').isDisabled() && await page.getByText('Strategy is not finished').first().isVisible());
+  check('Teams (strategy unfinished): priority mode is unavailable and says why', await page.locator('[data-v4-mode="priority"]').isDisabled() && await page.getByText('Finish the strategy before generating teams').first().isVisible());
   await page.close();
 }
 // ---- M4: battle plan ----
