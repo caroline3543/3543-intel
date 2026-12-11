@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {plannerSlotWithPower} from '../src/services/eventPower.js';
 import test from 'node:test';
 import { prepareScreenshotImport, screenshotMatches, createScreenshotMatcher } from '../roster-site/src/foundry/screenshotImportPlan.js';
 import { accessContext, sessionToken } from '../roster-site/server/access.js';
@@ -20,7 +21,7 @@ const setup = (kind, legion) => {
 for (const kind of ['foundry', 'canyon']) for (const legion of [1, 2]) {
   test(`${kind} legion ${legion}: each import mode commits via the event planner`, () => {
     const { data, context, other } = setup(kind, legion);
-    const read = (name = 'ARC', number = legion, workspace) => plannerSlot(workspace.foundry, kind, name, number);
+    const read = (name = 'ARC', number = legion, workspace) => plannerSlotWithPower(workspace.foundry, kind, name, number);
     const importRows = (rows, mode) => prepareScreenshotImport(data.foundry, context, rows, mode);
 
     const powerOnly = importRows([{ id:'a', name:'Alpha', power:3500, role:'' }], 'powers');

@@ -2,6 +2,7 @@
 // store that can be made to fail in the ways production storage fails. Verification reads the fake store
 // directly, never the saver's own report.
 import {createSharedWorkspace} from '../sharedWorkspace.js';
+import {plannerSlotWithPower} from '../../../src/services/eventPower.js';
 import {createImportSaver,sharedWorkspaceAdapters} from './importSaver.js';
 import {plannerKey,plannerSlot} from '../../../src/services/eventPlanner.js';
 import {newOperationId} from '../../../src/services/importOperations.js';
@@ -72,5 +73,5 @@ export async function openDevice({store, cache = createDeviceCache(), timeouts =
   return {client, cache, saver, state: () => client.getState(), dispose: () => client.dispose()};
 }
 
-export const slotOf = workspace => plannerSlot(workspace.foundry, KIND, ALLIANCE, LEGION);
+export const slotOf = workspace => plannerSlotWithPower(workspace.foundry, KIND, ALLIANCE, LEGION);
 export const countRole = (workspace, role) => Object.values(slotOf(workspace).registrations).filter(value => value === role).length;

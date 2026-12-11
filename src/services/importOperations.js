@@ -2,6 +2,7 @@
 // updateEventPlanner (see applyImportOperation there) so every host gets them; this module reports what happened
 // and answers "where does this import stand in this copy of the workspace?".
 import {importReceipt,plannerSlot,updateEventPlanner} from './eventPlanner.js';
+import {plannerSlotWithPower} from './eventPower.js';
 
 export {importReceipt,IMPORT_RECEIPT_LIMIT} from './eventPlanner.js';
 
@@ -35,7 +36,7 @@ export function applyImportOperation(workspace, action, now = Date.now()) {
 // Profile "last known" fields are deliberately not consulted: later events overwrite them.
 export function inspectImportOperation(workspace, action) {
   if (validOperationId(action?.operationId) && importReceipt(workspace, action.operationId)) return {state: 'applied', evidence: 'receipt'};
-  const slot = plannerSlot(workspace?.foundry, action?.kind, action?.alliance, action?.legion);
+  const slot = plannerSlotWithPower(workspace?.foundry, action?.kind, action?.alliance, action?.legion);
   if (!action || slot.occurrenceId !== action.expectedOccurrenceId) return {state: 'absent', evidence: null};
   const powers = action.powers ?? [], roles = action.roleChanges ?? [];
   if (!powers.length && !roles.length) return {state: 'absent', evidence: null};

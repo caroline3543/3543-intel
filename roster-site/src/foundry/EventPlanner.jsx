@@ -4,6 +4,7 @@ import {currentAllianceTag} from '../../../src/services/formerAllianceNames.js';
 import {createPlannerUndo} from '../planner/plannerUndo.js';
 import {FoundryTab} from './FoundryTab.jsx';
 import {eventAssignments,plannerKey,plannerSlot,prepareEventRoles,sameRegistrationRoles} from '../../../src/services/eventPlanner.js';
+import {plannerSlotWithPower,sharedPower} from '../../../src/services/eventPower.js';
 import {resetEventAction,startEventAction} from '../../../src/services/eventLifecycle.js';
 import {cycleOptions,cycleLabel,defaultCycleKey,resolveSlotInCycle} from '../../../src/services/plannerContext.js';
 import {PlannerContextBar} from './PlannerContextBar.jsx';
@@ -16,9 +17,9 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
   const [alliance,setAlliance]=useState(()=>currentAllianceTag(attendanceTarget?.alliance||localStorage.getItem(storageKey)||'ARC'));
   const [attendanceView,setAttendanceView]=useState(Boolean(attendanceTarget)&&(!attendanceTarget.view||attendanceTarget.view==='attendance'));
   const [legion,setLegion]=useState(attendanceTarget?.legion||1);
-  const plan=plannerSlot(storage,kind,alliance,legion);
+  const plan=useMemo(()=>plannerSlotWithPower(storage,kind,alliance,legion,players),[storage,kind,alliance,legion,players]);
   const otherLegion=legion===1?2:1;
-  const otherPlan=plannerSlot(storage,kind,alliance,otherLegion);
+  const otherPlan=useMemo(()=>plannerSlotWithPower(storage,kind,alliance,otherLegion,players),[storage,kind,alliance,otherLegion,players]);
   const assignments=useMemo(()=>eventAssignments(storage,kind),[storage,kind]);
   const workspace=useMemo(()=>({foundry:storage,players}),[storage,players]);
   // Hosts with the shared-workspace controller pass their own saver; others get a device-only (or sandbox) one.
@@ -76,7 +77,7 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
     screenshotStorage={storage}
     onSaveScreenshotPowers={onScreenshotUpdate || ((action, {verifyOnly=false}={}) => {
       if(verifyOnly){
-        const slot=plannerSlot(storage,action.kind,action.alliance,action.legion);
+        const slot=plannerSlotWithPower(storage,action.kind,action.alliance,action.legion);
         const matches=slot.occurrenceId===action.expectedOccurrenceId&&(action.powers??[]).every(row=>slot.powerByPlayer?.[row.id]===row.value)&&(action.roleChanges??[]).every(row=>(slot.registrations[row.id]||'')===row.role&&(!row.moveFrom||!plannerSlot(storage,action.kind,row.moveFrom.alliance,row.moveFrom.legion).registrations[row.id]));
         return matches?{message:'Preview save verified.'}:{error:'Preview save not confirmed.',pending:true};
       }

@@ -21,6 +21,14 @@ export function validateEventPlannerData(data,now=Date.now()) {
  }
  const f=data.foundry;
   validateEventCycles(f);
+  if(f?.eventPower!=null){
+   if(!plain(f.eventPower)||Object.keys(f.eventPower).length>2000)throw Error('Invalid event troop power.');
+   for(const [key,entries] of Object.entries(f.eventPower)){
+    if(typeof key!=='string'||key.length>200||!plain(entries)||Object.keys(entries).length>1000)throw Error('Invalid event troop power.');
+    for(const [id,entry] of Object.entries(entries))
+     if(id.length>120||!plain(entry)||!Number.isSafeInteger(entry.value)||entry.value<0||typeof entry.at!=='string'||!Number.isFinite(Date.parse(entry.at)))throw Error('Invalid event troop power.');
+   }
+  }
   if(f?.eventPlans!=null){
    if(!plain(f.eventPlans))throw Error('Invalid event plans.');
    for(const [key,plan] of Object.entries(f.eventPlans)){

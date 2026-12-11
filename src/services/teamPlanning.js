@@ -187,6 +187,12 @@ export function applyTeamOp(slot,op,ctx={}){
       for(const id of ids)delete draft.teamVacancies[id];
       return done('Registration changes reviewed');
     }
+    case 'review-power':{
+      if(!slot.powerReview)return reject(slot,'nothing-selected');
+      // A review marker is not a team change: no revision bump or history entry, so it never makes other organisers' plans stale.
+      const {powerReview:_reviewed,...rest}=slot;
+      return {status:'applied',slot:dropEmpty({...fresh(rest)})};
+    }
     case 'lock':{
       const ids=[...new Set(op.playerIds||[])].filter(id=>slot.teams?.[id]);
       if(!ids.length)return reject(slot,'nothing-selected');

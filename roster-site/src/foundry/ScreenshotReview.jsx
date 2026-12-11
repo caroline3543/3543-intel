@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { normaliseBulkName } from '../components/bulkImportModel.js';
 import { eventAssignments, plannerSlot, EVENT_LIMITS } from '../../../src/services/eventPlanner.js';
+import { plannerSlotWithPower } from '../../../src/services/eventPower.js';
 import { readScreenshotPower } from './rosterScreenshotModel.js';
 import { assignmentLabel, proposeScreenshotRegistration, prepareScreenshotImport, roleName, createScreenshotMatcher, suspiciousPowerChange } from './screenshotImportPlan.js';
 
@@ -43,7 +44,7 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
     finally{setRetrying(null);}
   }
   const { alliance, legion, kind } = context;
-  const target = plannerSlot(storage, kind, alliance, legion);
+  const target = plannerSlotWithPower(storage, kind, alliance, legion);
   const projected = { ...target.registrations };
   for (const change of preview?.action.roleChanges ?? []) projected[change.id] = change.role;
   const capacity = EVENT_LIMITS[kind];

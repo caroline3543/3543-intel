@@ -29,7 +29,7 @@ const languageSummary=members=>{
 };
 
 export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,legion,format,buildingsFor,teamworkPreferences,preferencesEnabled,setPreferencesEnabled,
-  start,syncState,onOp,onOpenBuildings,elsewhereFor=()=>[],title='Battle plan',notify=()=>{}}){
+  start,syncState,onOp,onSavePower,onOpenBuildings,elsewhereFor=()=>[],title='Battle plan',notify=()=>{}}){
   const rev=teamRevision(saved);
   const defs=teamDefs(saved);
   const ids=defs.map(d=>d.id);
@@ -182,8 +182,19 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
       </div>
       <p className="tw-status" role="status" data-tw-status aria-live="polite">{deviceLine}{syncLine&&!failed?' · '+syncLine:''}</p>
     </header>
+    <p className="tw-muted" data-tw-power-shared>Troop power is shared between both legions for this event.</p>
     {!start&&joined.length>0&&<p className="tw-hint" data-tw-time>Set the battle time early so players know when to be ready.</p>}
     {(feedback||failed)&&<p className="tw-alert" role="alert">{failed||feedback}</p>}
+    {saved.powerReview&&hasTeams&&<section className="tw-section" aria-label="Troop power changed" data-tw-power-review>
+      <h2 className="tw-h2 tw-warn">Troop power changed for {saved.powerReview.ids.length} {saved.powerReview.ids.length===1?'player':'players'}</h2>
+      <p className="tw-muted">Team balance moved from {Math.round((saved.powerReview.spreadBefore??0)*100)}% to {Math.round((saved.powerReview.spreadAfter??0)*100)}% apart. Teams are unchanged. Check they still look right.</p>
+      <button type="button" className="tw-btn" onClick={()=>run({type:'review-power'})}>Mark as reviewed</button>
+    </section>}
+    {Object.keys(saved.powerConflicts||{}).length>0&&<section className="tw-section" aria-label="Troop power conflicts" data-tw-power-conflicts>
+      <h2 className="tw-h2 tw-warn">Troop power differs between legions</h2>
+      <p className="tw-muted">Two older values were found. Choose the right one for each player.</p>
+      <ul className="tw-list">{Object.entries(saved.powerConflicts).map(([id,options])=>{const who=joined.find(p=>String(p.id)===id)||allEntries?.find?.(p=>String(p.id)===id);return <li key={id}>{who?.name||id}: {options.map(o=><button key={o.legion} type="button" className="tw-btn" onClick={()=>onSavePower?.(id,o.value)}>{Number(o.value).toLocaleString()} (Legion {o.legion})</button>)}</li>})}</ul>
+    </section>}
 
     {(changes.total>0||Object.keys(saved.teamVacancies||{}).length>0)&&hasTeams&&<section className="tw-section" aria-label="Registration changes" data-tw-changes>
       <h2 className="tw-h2 tw-warn">{changes.total||Object.keys(saved.teamVacancies||{}).length} registration {(changes.total||1)===1?'change':'changes'}</h2>

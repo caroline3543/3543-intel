@@ -1,4 +1,5 @@
 import {runTeamOp} from './teamPlanning.js';
+import {sharedPower,recordSharedPower,carryEventPower,teamSpread,MATERIAL_SPREAD_CHANGE} from './eventPower.js';
 import {undoPlannerChange} from '../../roster-site/src/planner/plannerUndo.js';
 import {attendanceHistory, attendanceStatus} from './attendanceHistory.js';
 import {applyLifecycleAction, resetPlanner as resetEventPlanner} from './eventLifecycle.js';
@@ -160,7 +161,8 @@ export function prepareEventRoles(storage,{kind,alliance,legion,expectedOccurren
         registeredUnder:withoutPlayer(prior.registeredUnder,id),teams:withoutPlayer(prior.teams,id),
         assignments:withoutPlayer(prior.assignments,id), ...(prior.teamLocks?{teamLocks:withoutPlayer(prior.teamLocks,id)}:{}), ...(prior.manualTeams?{manualTeams:withoutPlayer(prior.manualTeams,id)}:{}),
         ...(prior.teamLeaders?{teamLeaders:Object.fromEntries(Object.entries(prior.teamLeaders).filter(([,leader])=>leader!==id))}:{})}});
-      if(prior.powerByPlayer?.[id]!=null&&to.powerByPlayer?.[id]==null)to.powerByPlayer={...to.powerByPlayer,[id]:prior.powerByPlayer[id]};
+      // Power is shared inside one alliance's event, so only a move from another alliance carries a value across.
+      if(source.alliance!==alliance&&prior.powerByPlayer?.[id]!=null&&to.powerByPlayer?.[id]==null)to.powerByPlayer={...to.powerByPlayer,[id]:prior.powerByPlayer[id]};
     }else if(moveFrom)return fail('The original assignment changed. Review the rosters before moving the player.');
     // Deliberately re-deciding a player's role is the leader's confirmation of that player.
     if(to.review&&to.review[id]){
@@ -245,7 +247,7 @@ export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,pow
       powers.some(row=>!validIds.has(row.id)||!Number.isSafeInteger(row.value)||row.value<0))return workspace;
     for(const row of powers){
       // Troop power belongs to this event occurrence only: a profile's last-known value is history, not a baseline.
-      const previous=current.powerByPlayer?.[row.id]??null;
+      const previous=sharedPower(workspace.foundry,kind,alliance,legion,workspace.players).values[row.id]??null;
       if(suspiciousPowerChange(previous,row.value)&&(row.powerApproval?.previous!==previous||row.powerApproval?.next!==row.value))return workspace;
     }
   }
@@ -280,6 +282,8 @@ export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,pow
     plan=undoPlannerChange(current,undo);
     if(!plan)return workspace;
   }
+  // Troop power is not part of a planner patch: it is written only through `powers`, into the shared event record.
+  if(plan){const {powerByPlayer:_derived,powerConflicts:_conflicts,...rest}=plan;plan={...rest,...(current.powerByPlayer?{powerByPlayer:current.powerByPlayer}:{})};}
   const fresh = plan||current;
   if(plan){
     const assignments=eventAssignments(storage,kind);
@@ -292,13 +296,11 @@ export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,pow
   if(fresh.occurrenceId!==current.occurrenceId&&!attendanceOpen(start,now))return workspace;
   const at = new Date(now).toISOString();
   const matched = new Map(powers.filter(row=>Number.isSafeInteger(row.value)&&row.value>=0).map(row=>[String(row.id),row.value]));
-  const perPlayer = {...fresh.powerByPlayer};
   const players = workspace.players.map(p=>{
     let player = plan ? reconcileSchedule(p,fresh,{kind,alliance,legion},now) : p;
     const id = String(p.id);
     if(matched.has(id)){
       player = savePower(player,kind,fresh.occurrenceId,matched.get(id),at,eventStart(fresh.date,fresh.time));
-      perPlayer[id]=matched.get(id);
     }
     if(attendance?.id!==id)return player;
     const occurrenceId = attendance.occurrenceId || fresh.occurrenceId;
@@ -309,11 +311,33 @@ export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,pow
   });
   const shouldSave = plan||matched.size;
   const eventArchives = fresh.occurrenceId !== current.occurrenceId
-    ? {...storage.eventArchives, [current.occurrenceId]: {kind,alliance,legion,archivedAt:at,plan:current}}
+    ? {...storage.eventArchives, [current.occurrenceId]: {kind,alliance,legion,archivedAt:at,plan:{...current,powerByPlayer:sharedPower(storage,kind,alliance,legion,workspace.players).values}}}
     : storage.eventArchives;
-  return {...workspace,players,...(shouldSave?{foundry:{...storage,eventArchives,eventPlans:{...storage.eventPlans,[key]:{
-    ...fresh,...(matched.size?{powerByPlayer:perPlayer}:{}),
-  }}}}:{})};
+  if(!shouldSave)return {...workspace,players};
+  const before=sharedPower(storage,kind,alliance,legion,workspace.players).values;
+  let foundry={...storage,eventArchives,eventPlans:{...storage.eventPlans,[key]:{...fresh}}};
+  if(matched.size)foundry=recordSharedPower(foundry,{kind,alliance,legion,rows:[...matched].map(([id,value])=>({id,value})),at});
+  if(plan&&fresh.occurrenceId===current.occurrenceId)foundry=carryEventPower(storage,foundry,{kind,alliance,legion,previousPlan:current});
+  if(matched.size)foundry=flagPowerReview(foundry,{kind,alliance,before,players:workspace.players,ids:[...matched.keys()],at});
+  return {...workspace,players,foundry};
+}
+
+// A power change that visibly shifts an existing team plan is flagged for review. Allocations are never regenerated.
+function flagPowerReview(foundry,{kind,alliance,before,players,ids,at}){
+  let plans=foundry.eventPlans;
+  for(const number of [1,2]){
+    const slotKey=plannerKey(kind,alliance,number);
+    const plan=plans[slotKey];
+    if(!plan||!Object.keys(plan.teams||{}).length)continue;
+    const after=sharedPower(foundry,kind,alliance,number,players).values;
+    const affected=ids.filter(id=>plan.teams[id]&&before[id]!==after[id]);
+    if(!affected.length)continue;
+    const [spreadBefore,spreadAfter]=[teamSpread(plan,before),teamSpread(plan,after)];
+    if(spreadBefore===null||spreadAfter===null||Math.abs(spreadAfter-spreadBefore)<MATERIAL_SPREAD_CHANGE)continue;
+    const known=new Set(plan.powerReview?.ids||[]);
+    plans={...plans,[slotKey]:{...plan,powerReview:{at,ids:[...new Set([...known,...affected])].slice(0,60),spreadBefore:plan.powerReview?.spreadBefore??spreadBefore,spreadAfter}}};
+  }
+  return plans===foundry.eventPlans?foundry:{...foundry,eventPlans:plans};
 }
 
 function withoutPlayer(fields,id) {

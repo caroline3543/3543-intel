@@ -1,4 +1,5 @@
 import {attendanceHistory, attendancePercent, attendanceStatus, combatantAttendance, substituteParticipated} from './attendanceHistory.js';
+import {withSharedPower} from './eventPower.js';
 import {attendanceOpen, EVENT_NAMES, eventStart, isParticipant} from './eventPlanner.js';
 import {eventLifecycle, isActiveLifecycle} from './eventLifecycle.js';
 
@@ -36,7 +37,7 @@ export function indexLeadershipEvents(workspace, now = Date.now()) {
   for (const [key, plan] of Object.entries(workspace.foundry?.eventPlans || {})) {
     let context;
     try { context = JSON.parse(key); } catch { continue; }
-    if (Array.isArray(context)) addPlan(...context.slice(0, 3), plan, true);
+    if (Array.isArray(context)) addPlan(...context.slice(0, 3), withSharedPower(workspace.foundry, ...context.slice(0, 3), plan, workspace.players), true);
   }
   for (const [id, player] of players) {
     for (const {id: occurrenceId, record, start} of attendanceHistory(player.plannerAttendance)) {

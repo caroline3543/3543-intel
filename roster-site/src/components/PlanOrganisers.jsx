@@ -17,7 +17,7 @@ function RecordedTime({value}) {
 
 function activityFieldLabel(field) {
   return ({registrations:'registration',registeredUnder:'registration details',teams:'teams',assignments:'building assignments',
-    powerByPlayer:'troop power',attendance:'attendance',organisers:'organisers',occurrenceId:'event occurrence',records:'player selections'})[field]||'plan details';
+    powerByPlayer:'troop power',eventPower:'troop power',powerReview:'troop power review',attendance:'attendance',organisers:'organisers',occurrenceId:'event occurrence',records:'player selections'})[field]||'plan details';
 }
 
 function Disclosure({icon,label,children,onFeedback}) {

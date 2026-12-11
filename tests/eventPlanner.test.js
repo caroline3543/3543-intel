@@ -1,4 +1,5 @@
 import { mergeEventWorkspace } from '../roster-site/src/sharedWorkspace.js';
+import {plannerSlotWithPower} from '../src/services/eventPower.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -12,7 +13,7 @@ const cutoff=Date.parse('2026-11-26T00:30:00Z');
 const slot={kind:'foundry',alliance:'ARC',legion:1};
 const initial=()=>({players:[{id:'a',lastFoundryTroopPower:123,lastFoundryTroopPowerAt:'2026-11-24T23:00:00Z'},{id:'b'},{id:'c'}],
  foundry:{registrations:{a:'join',b:'sub',c:'out'},registeredUnder:{a:'ARC',b:'ARC',c:'ARC'},teams:{a:'Blue'},assignments:{a:'Prototype Site I'},teamNames:{Blue:'Anchor'}}});
-const read=(data,{kind,alliance,legion}=slot)=>plannerSlot(data.foundry,kind,alliance,legion);
+const read=(data,{kind,alliance,legion}=slot)=>plannerSlotWithPower(data.foundry,kind,alliance,legion);
 const schedule=(data=initial(),which=slot)=>updateEventPlanner(data,{...which,plan:{...read(data,which),date:'2026-11-25',time:'23:30'}},early);
 const record=(data,player=0,which=slot)=>data.players[player].plannerAttendance?.[read(data,which).occurrenceId];
 

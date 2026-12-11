@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {plannerSlotWithPower} from '../src/services/eventPower.js';
 import test from 'node:test';
 import { combineScreenshotRows, pickScreenshotRows, readScreenshotLegion, readScreenshotPower, readScreenshotRow } from '../roster-site/src/foundry/rosterScreenshotModel.js';
 import { parseBulkPlayers } from '../roster-site/src/components/bulkImportModel.js';
@@ -46,7 +47,7 @@ test('confirmed screenshot power writes to the selected legion while preserving 
   const next = updateEventPlanner(existing, payload, 1795635805964);
   assert.equal(next.players[0].lastCanyonClashTroopPower,946105130);
   assert.equal(next.players[0].lastFoundryTroopPower,47);
-  assert.equal(plannerSlot(next.foundry,'canyon','ARC',2).powerByPlayer.a,946105130);
+  assert.equal(plannerSlotWithPower(next.foundry,'canyon','ARC',2).powerByPlayer.a,946105130);
   assert.deepEqual(plannerSlot(next.foundry,'canyon','ARC',2).registrations,{});
   assert.equal(plannerSlot(next.foundry,'foundry','ARC',1).registrations.a,'join');
   assert.equal(updateEventPlanner(existing,{...payload,expectedOccurrenceId:'older-event'}),existing);

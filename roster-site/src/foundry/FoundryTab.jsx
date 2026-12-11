@@ -525,7 +525,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
    </section>}
    {view==='teams'&&joined.length>0&&<TeamsWorkspace kind={kind} isFoundry={isFoundry} saved={saved} joined={joined} allEntries={allianceEntries} chosen={chosen} legion={legion}
      format={format} buildingsFor={buildingsFor} teamworkPreferences={teamworkPreferences} preferencesEnabled={preferencesEnabled} setPreferencesEnabled={setPreferencesEnabled}
-     start={start} syncState={syncState} elsewhereFor={elsewhereFor} title={title+' battle plan'} notify={setNotice}
+     start={start} syncState={syncState} onSavePower={onSaveTroopPower} elsewhereFor={elsewhereFor} title={title+' battle plan'} notify={setNotice}
      onOp={(teamOp,teamBuildings)=>onTeamOp(teamOp,teamBuildings)} onOpenBuildings={()=>{setView('buildings');}}/>}
    {view==='buildings'&&isFoundry&&<>
     <p style={{fontSize:12,color:'#9ab1c3',margin:'0 0 12px'}}>Drag a player into a building, or select their name and choose a destination.</p>

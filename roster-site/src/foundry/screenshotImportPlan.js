@@ -1,5 +1,6 @@
 import { createBulkCandidateSearch, normaliseBulkName } from '../components/bulkImportModel.js';
 import { eventAssignments, isParticipant, plannerSlot, prepareEventRoles, suspiciousPowerChange } from '../../../src/services/eventPlanner.js';
+import { plannerSlotWithPower } from '../../../src/services/eventPower.js';
 
 export const roleName = role => ({ join: 'Combatant', sub: 'Substitute', out: 'Not participating', '': 'Unassigned' })[role] ?? 'Unassigned';
 export const assignmentLabel = assignment => assignment
@@ -90,7 +91,7 @@ export { suspiciousPowerChange };
 
 export function prepareScreenshotImport(storage, context, rows, mode) {
   const { kind, alliance, legion, expectedOccurrenceId } = context;
-  const target = plannerSlot(storage, kind, alliance, legion);
+  const target = plannerSlotWithPower(storage, kind, alliance, legion);
   if (target.occurrenceId !== expectedOccurrenceId) return { error: 'The selected event changed. Scan again for the current event.' };
   if (!['powers', 'roles', 'both'].includes(mode)) return { error: 'Choose an import mode.' };
   if (new Set(rows.map(row => row.id)).size !== rows.length) return { error: 'Each player can be confirmed once per legion.' };

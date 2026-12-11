@@ -1,6 +1,7 @@
 // Persistence reliability of the importer: the real sync controller and planner services against a fake shared
 // store that fails the way production storage fails. Every claim is checked against the store itself.
 import test from 'node:test';
+import {recordSharedPower} from '../../../src/services/eventPower.js';
 import assert from 'node:assert/strict';
 import {SAVE_STATES as S,SETTLED_STATES} from './importSaver.js';
 import {countRole,createDeviceCache,createFakeStore,fixtureWorkspace,importAction,openDevice,slotOf} from './importSaverHarness.mjs';
@@ -147,8 +148,7 @@ test('a different operation for the same legion cannot double-register or overwr
   const {workspace, store, device, action} = await open();
   await device.saver.save(action);
   // An organiser then edits a power by hand through the planner.
-  await device.client.update(prev => ({...prev, foundry: {...prev.foundry, eventPlans: {...prev.foundry.eventPlans,
-    ['["foundry","HOT",1]']: {...slotOf(prev), powerByPlayer: {...slotOf(prev).powerByPlayer, p0: 2_000_000}}}}}));
+  await device.client.update(prev => ({...prev, foundry: recordSharedPower(prev.foundry, {kind: 'foundry', alliance: 'HOT', legion: 1, rows: [{id: 'p0', value: 2_000_000}], at: new Date().toISOString()})}));
   await device.client.sync();
   // Re-sending the original import (same id) must not undo the newer value.
   await device.saver.save(action);

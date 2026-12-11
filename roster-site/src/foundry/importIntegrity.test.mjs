@@ -7,6 +7,7 @@ import {analyseRosterImport} from './rosterImportAnalysis.js';
 import {rosterPasteHeader} from './parseRosterPaste.js';
 import {createScreenshotMatcher, prepareScreenshotImport, proposeScreenshotRegistration} from './screenshotImportPlan.js';
 import {EVENT_LIMITS, eventAssignments, plannerKey, plannerSlot, updateEventPlanner} from '../../../src/services/eventPlanner.js';
+import {plannerSlotWithPower} from '../../../src/services/eventPower.js';
 
 const H = rosterPasteHeader + '\n';
 const names = ['Cute Nacho', 'Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'];
@@ -30,7 +31,7 @@ function workspace(kind = 'foundry', {previousPower = {}} = {}) {
 function run(text, {kind = 'foundry', legion = 1, state = {}, ws = workspace(kind), choices = {}} = {}) {
   const analysis = analyseRosterImport(H + text, legion, state, {limits: EVENT_LIMITS[kind]});
   const entries = people.map(p => {
-    const reading = ws.foundry.eventPlans[plannerKey(kind, 'ARC', legion)].powerByPlayer?.[p.id];
+    const reading = plannerSlotWithPower(ws.foundry, kind, 'ARC', legion).powerByPlayer?.[p.id];
     return {id: p.id, name: p.username, alliance: 'ARC', hasPower: reading != null, power: reading ?? null};
   });
   const target = plannerSlot(ws.foundry, kind, 'ARC', legion);
@@ -87,19 +88,19 @@ test('screenshot transcription to persisted roster: the full Cute Nacho day', ()
 
   // 4. Commit, then persist and reload.
   const reloaded = JSON.parse(JSON.stringify(second.committed));
-  const l1 = plannerSlot(reloaded.foundry, 'foundry', 'ARC', 1);
+  const l1 = plannerSlotWithPower(reloaded.foundry, 'foundry', 'ARC', 1);
   assert.equal(l1.powerByPlayer.p0, 4483);
   assert.equal(l1.registrations.p0, undefined, 'Unassigned does not register the player');
   assert.equal(l1.registrations.p2, 'join');
   assert.equal(l1.registrations.p3, 'sub');
   assert.equal(l1.powerByPlayer.p4, 9000);
   assert.equal(l1.powerByPlayer.p1, 5000, 'Alpha kept the power already recorded for this event');
-  assert.equal(plannerSlot(reloaded.foundry, 'foundry', 'ARC', 2).registrations.p2, undefined, 'Bravo moved out of legion 2');
+  assert.equal(plannerSlotWithPower(reloaded.foundry, 'foundry', 'ARC', 2).registrations.p2, undefined, 'Bravo moved out of legion 2');
 });
 
 test('blank imported fields never overwrite event data, and team allocations survive', () => {
   const {committed, plan} = run('Alpha\t\t1\t\nDelta\t\t1\tCombatant');
-  const slot = plannerSlot(committed.foundry, 'foundry', 'ARC', 1);
+  const slot = plannerSlotWithPower(committed.foundry, 'foundry', 'ARC', 1);
   assert.equal(slot.powerByPlayer.p1, 5000);
   assert.equal(slot.registrations.p1, 'join');
   assert.equal(slot.teams.p1, 'Blue');
@@ -115,7 +116,7 @@ test('troop power is never carried forward from a previous event or from the pro
   const key = plannerKey('foundry', 'ARC', 1);
   ws.foundry.eventPlans[key] = {...plannerSlot(null, 'foundry', 'ARC', 1), occurrenceId: 'occ-new', registrations: {p1: 'join'}, registeredUnder: {p1: 'ARC'}};
   const {committed} = run('Alpha\t\t1\tCombatant', {ws});
-  const slot = plannerSlot(committed.foundry, 'foundry', 'ARC', 1);
+  const slot = plannerSlotWithPower(committed.foundry, 'foundry', 'ARC', 1);
   assert.equal(slot.powerByPlayer?.p1, undefined);
   assert.notEqual(slot.powerByPlayer?.p1, 0);
   assert.notEqual(slot.powerByPlayer?.p1, 7777);
@@ -124,7 +125,7 @@ test('troop power is never carried forward from a previous event or from the pro
 test('a missing power stays missing: it is imported as nothing, never as zero', () => {
   const {plan, committed} = run('Charlie\t\t1\tSubstitute');
   assert.deepEqual(plan.action.powers, []);
-  assert.equal(plannerSlot(committed.foundry, 'foundry', 'ARC', 1).powerByPlayer?.p3, undefined);
+  assert.equal(plannerSlotWithPower(committed.foundry, 'foundry', 'ARC', 1).powerByPlayer?.p3, undefined);
 });
 
 test('a player registered in the other legion needs a confirmed move, never a silent duplicate', () => {
@@ -135,7 +136,7 @@ test('a player registered in the other legion needs a confirmed move, never a si
   assert.equal(change.destructive, true);
   assert.deepEqual(plan.action.roleChanges[0].moveFrom, {alliance: 'ARC', legion: 2, role: 'join', occurrenceId: 'occ-2'});
   const ws = workspace();
-  const l1 = plannerSlot(committed.foundry, 'foundry', 'ARC', 1), l2 = plannerSlot(committed.foundry, 'foundry', 'ARC', 2);
+  const l1 = plannerSlotWithPower(committed.foundry, 'foundry', 'ARC', 1), l2 = plannerSlotWithPower(committed.foundry, 'foundry', 'ARC', 2);
   assert.equal(l1.registrations.p2, 'join');
   assert.equal(l2.registrations.p2, undefined);
   // The same registration pushed without the approved move is refused outright.
@@ -151,9 +152,9 @@ test('existing attendance records are preserved', () => {
 test('event and alliance isolation: other alliances, legions and event kinds are untouched', () => {
   const ws = workspace('foundry');
   ws.foundry.eventPlans[plannerKey('canyon', 'ARC', 1)] = {...plannerSlot(null, 'canyon', 'ARC', 1), occurrenceId: 'canyon-1', registrations: {p1: 'sub'}, registeredUnder: {p1: 'ARC'}, powerByPlayer: {p1: 1234}};
-  const before = JSON.stringify([plannerSlot(ws.foundry, 'foundry', 'WAR', 1), plannerSlot(ws.foundry, 'canyon', 'ARC', 1)]);
+  const before = JSON.stringify([plannerSlotWithPower(ws.foundry, 'foundry', 'WAR', 1), plannerSlotWithPower(ws.foundry, 'canyon', 'ARC', 1)]);
   const {committed} = run('Alpha\t6000\t1\tCombatant', {ws});
-  assert.equal(JSON.stringify([plannerSlot(committed.foundry, 'foundry', 'WAR', 1), plannerSlot(committed.foundry, 'canyon', 'ARC', 1)]), before);
+  assert.equal(JSON.stringify([plannerSlotWithPower(committed.foundry, 'foundry', 'WAR', 1), plannerSlotWithPower(committed.foundry, 'canyon', 'ARC', 1)]), before);
 });
 
 test('Canyon Clash imports follow the same rules', () => {
@@ -161,8 +162,8 @@ test('Canyon Clash imports follow the same rules', () => {
   const {analysis, committed, plan} = run('Cute Nacho\t\t1\t\nCute Nacho\t4483\t1\tUnassigned\nAlpha\t\t1\t\nCharlie\t2800\t1\tSubstitute', {kind: 'canyon', ws});
   assert.equal(analysis.summary.needsReview, 1);
   assert.equal(plan.error, undefined);
-  assert.equal(plannerSlot(committed.foundry, 'canyon', 'ARC', 1).registrations.p3, 'sub');
-  assert.equal(plannerSlot(committed.foundry, 'canyon', 'ARC', 1).powerByPlayer.p1, 5000);
+  assert.equal(plannerSlotWithPower(committed.foundry, 'canyon', 'ARC', 1).registrations.p3, 'sub');
+  assert.equal(plannerSlotWithPower(committed.foundry, 'canyon', 'ARC', 1).powerByPlayer.p1, 5000);
 });
 
 test('an organiser’s unfinished draft recovers exactly after a reload', () => {
@@ -199,7 +200,7 @@ test('30 combatants and 9 substitutes import cleanly', () => {
   assert.equal(analysis.summary.substitutes, 9);
   assert.deepEqual(analysis.warnings, []);
   assert.equal(plan.error, undefined);
-  const slot = plannerSlot(updateEventPlanner(ws, plan.action).foundry, 'foundry', 'ARC', 1);
+  const slot = plannerSlotWithPower(updateEventPlanner(ws, plan.action).foundry, 'foundry', 'ARC', 1);
   assert.equal(Object.values(slot.registrations).filter(r => r === 'join').length, 30);
   assert.equal(Object.values(slot.registrations).filter(r => r === 'sub').length, 9);
 });

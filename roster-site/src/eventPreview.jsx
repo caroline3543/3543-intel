@@ -10,6 +10,7 @@ import {applyTalBulk} from './tal/bulkActions.js';
 const TalTab=lazy(()=>import('./tal/TalTab.jsx').then(module=>({default:module.TalTab})));
 import {SoftDarkProfile} from '../../src/components/players/SoftDarkProfile.jsx';
 import {plannerKey,plannerSlot,updateEventPlanner} from '../../src/services/eventPlanner.js';
+import {plannerSlotWithPower} from '../../src/services/eventPower.js';
 
 const players=['Northvale','Juniper','Solace','Ember','Tides','Kite','Lumen','Cypress','Aster','Wren'].map((username,index)=>({
   id:'sample-'+index,username,fid:String(357301200+index),allianceTag:'ARC',allianceRank:['R3','R2','R4','R3','R1','R3','R5'][index%7],furnaceLevel:'FC6',
@@ -86,7 +87,7 @@ function Preview(){
   const saveScreenshot = (action,{verifyOnly=false}={}) => {
     if(verifyOnly){
       const persisted=previewWorkspace();
-      const slot=plannerSlot(persisted.foundry,action.kind,action.alliance,action.legion);
+      const slot=plannerSlotWithPower(persisted.foundry,action.kind,action.alliance,action.legion);
       const field=action.kind==='foundry'?'lastFoundryTroopPower':'lastCanyonClashTroopPower';
       const matches=slot.occurrenceId===action.expectedOccurrenceId&&(action.powers??[]).every(row=>slot.powerByPlayer?.[row.id]===row.value&&persisted.players.find(p=>p.id===row.id)?.[field]===row.value)&&(action.roleChanges??[]).every(row=>(slot.registrations[row.id]||'')===row.role&&(!row.moveFrom||!plannerSlot(persisted.foundry,action.kind,row.moveFrom.alliance,row.moveFrom.legion).registrations[row.id]));
       return matches?{message:'Sample roster save verified.'}:{error:'Sample save not confirmed.',pending:true};
