@@ -11,7 +11,7 @@ import {PlannerAttendance} from './PlannerAttendance.jsx';
 import {EVENT_NAMES,plannerAlliances} from '../../../src/services/eventPlanner.js';
 import './plannerContext.css';
 
-export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,onAttendanceUpdate,attendanceTarget,renderOrganisers,importSaver,sharedStore='none',...props}) {
+export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,onAttendanceUpdate,attendanceTarget,renderOrganisers,importSaver,sharedStore='none',syncState,...props}) {
   const storageKey='caroline3573_'+kind+'_alliance';
   const [alliance,setAlliance]=useState(()=>currentAllianceTag(attendanceTarget?.alliance||localStorage.getItem(storageKey)||'ARC'));
   const [attendanceView,setAttendanceView]=useState(Boolean(attendanceTarget)&&(!attendanceTarget.view||attendanceTarget.view==='attendance'));
@@ -92,6 +92,7 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
       return {undo,after:slots?.at(-1)?.plan};
     }}
     onUndo={undo=>update({undo,expectedOccurrenceId:undo.expected.occurrenceId})}
+    syncState={syncState} onTeamOp={(teamOp,buildings)=>update({teamOp,buildings})}
     sharedFoundry={plan} onSaveFoundry={(next,powers)=>update({plan:next,powers})}
     onSaveTroopPower={(id,value)=>update({powers:[{id,value}]})}
     onAttendance={action=>onAttendanceUpdate({...action,kind,alliance,legion})}

@@ -175,6 +175,8 @@ export function duplicatedPlan(workspace, {kind, alliance, legion, occurrenceId,
     if (plain(source.teamLeaders)) plan.teamLeaders = Object.fromEntries(Object.entries(source.teamLeaders).filter(([team, id]) => plan.teams[id] === team));
   }
   if (options.teamNames && plain(source.teamNames)) plan.teamNames = {...source.teamNames};
+  // V3.3: team identity is copied by value. Ids are scoped to the slot, so the copy shares no mutable state with the source.
+  if (options.teamNames && plain(source.teamMeta)) plan.teamMeta = JSON.parse(JSON.stringify(source.teamMeta));
   // A start time alone is not a valid schedule, so it is carried as a hint that pre-fills the schedule form.
   const time = source.time || source.timeHint;
   if (options.time && /^\d{2}:\d{2}$/.test(time || '')) plan.timeHint = time;

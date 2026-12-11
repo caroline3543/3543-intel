@@ -75,6 +75,13 @@ function Preview(){
   const [opened,open]=useState(null);
   const [teamwork,setTeamwork]=useState({pairs:[['sample-7','sample-9']]});
   const [workspace,save]=useState(previewWorkspace);
+  const [previewSync,setPreviewSync]=useState(undefined);
+  // Sandbox-only hooks for browser tests: a second organiser's edit, a dropped save, and a host sync state.
+  useEffect(()=>{
+    globalThis.__3573RemoteEdit=action=>save(prev=>updateEventPlanner(prev,action));
+    globalThis.__3573PreviewSync=setPreviewSync;
+    return ()=>{delete globalThis.__3573RemoteEdit;delete globalThis.__3573PreviewSync};
+  },[]);
   useEffect(()=>{try{sessionStorage.setItem(previewStorageKey,JSON.stringify(workspace));}catch{}},[workspace]);
   const saveScreenshot = (action,{verifyOnly=false}={}) => {
     if(verifyOnly){
@@ -140,7 +147,7 @@ function Preview(){
     </nav>
     {kind==='changes'?<NameChanges players={workspace.players} plan={{}} onOpen={open}/>:<EventPlanner sharedStore="sandbox" key={kind} kind={kind} players={workspace.players} storage={workspace.foundry}
       onRoleFeedback={()=>tapFeedback(readPreferences().haptics,navigator,14)}
-      onUpdate={action=>save(prev=>updateEventPlanner(prev,action))} onAttendanceUpdate={action=>{
+      syncState={previewSync} onUpdate={action=>{const faults=globalThis.__3573TeamFaults;if(action.teamOp&&faults?.drop>0){faults.drop--;return;}return save(prev=>updateEventPlanner(prev,action));}} onAttendanceUpdate={action=>{
         const result=applyAttendanceOperation(previewWorkspace(),action,'sample-session');
         sessionStorage.setItem(previewStorageKey,JSON.stringify(result.workspace));
         save(result.workspace);

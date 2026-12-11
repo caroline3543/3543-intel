@@ -1,0 +1,79 @@
+/* Reusable Event Planners V3.3: Teams workspace. Tokens come from the approved reference. */
+.tw{--tw-canvas:#101923;--tw-surface:#172432;--tw-divider:#293645;--tw-text:#e8edf3;--tw-muted:#a5b3c3;--tw-amber:#f5b942;--tw-control:#223346;--tw-control-border:#34465a;
+  color:var(--tw-text);font:14px system-ui,sans-serif;display:flex;flex-direction:column;gap:20px;max-width:1000px;margin:0 auto;padding:0 0 max(16px,env(safe-area-inset-bottom))}
+.tw *{box-sizing:border-box}
+.tw-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.tw-h2{font-size:16px;font-weight:700;margin:0 0 4px;line-height:normal}
+.tw-h3{font-size:14px;font-weight:600;margin:12px 0 4px}
+.tw-muted,.tw-sub,.tw-hint,.tw-status{color:var(--tw-muted);font-size:12px;margin:0}
+.tw-status{white-space:nowrap}
+.tw-hint{padding:8px 0}
+.tw-warn{color:var(--tw-amber)}
+.tw-ok{color:#62b78a;margin:8px 0}
+.tw-alert{color:var(--tw-amber);margin:0;font-size:13px;padding:8px 12px;background:var(--tw-surface);border-radius:8px}
+.tw-section{display:flex;flex-direction:column;gap:8px}
+.tw-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tw-choices{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tw-btn,.tw-select,.tw-input{font:inherit;color:inherit;background:var(--tw-control);border:1px solid var(--tw-control-border);border-radius:8px;min-height:44px;padding:8px 12px}
+.tw-btn{cursor:pointer;width:auto;display:inline-flex;align-items:center;gap:6px}
+.tw-btn:disabled{opacity:.5;cursor:not-allowed}
+.tw-btn.tw-on{background:#34485e}
+.tw-btn.tw-primary{background:var(--tw-amber);color:#151c24;border:0;font-weight:600}
+.tw-btn:focus-visible,.tw-select:focus-visible,.tw-input:focus-visible,.tw-teambtn:focus-visible,.tw-swatch:focus-visible{outline:2px solid var(--tw-amber);outline-offset:2px}
+.tw-input,.tw-select{width:100%}
+.tw-select.tw-assign{width:auto;min-width:130px}
+.tw-input.tw-colour{height:48px;padding:4px}
+.tw-label{display:block;margin:12px 0 4px;color:var(--tw-muted);font-size:12px}
+.tw-check-row{display:flex;align-items:center;gap:8px;min-height:44px}
+.tw-check-row input,.tw-check{width:20px;height:20px;flex:none}
+.tw-link{background:none;border:0;color:var(--tw-amber);text-decoration:underline;font:inherit;min-height:44px;padding:0 4px;cursor:pointer}
+.tw-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;flex:none}
+.tw-settings,.tw-preview,.tw-review{background:var(--tw-surface);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.tw-weights{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.tw-weight{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--tw-muted)}
+.tw-bars{display:flex;flex-direction:column;gap:12px}
+.tw-bar-row{display:flex;align-items:center;gap:8px}
+.tw-bar-name{width:110px;flex:none;display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tw-bar{height:7px;background:var(--tw-divider);border-radius:9px;flex:1;overflow:hidden}
+.tw-bar i{display:block;height:100%}
+.tw-bar-val{width:56px;text-align:right;font-size:12px;color:var(--tw-muted)}
+.tw-table{width:100%;border-collapse:collapse;font-size:13px}
+.tw-table th{text-align:left;color:var(--tw-muted);font-weight:400;font-size:12px;padding:4px 0}
+.tw-table td{padding:8px 0;border-top:1px solid var(--tw-divider)}
+.tw-panel{background:var(--tw-surface);border-radius:12px;padding:12px;margin:0}
+.tw-teamhead{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.tw-teambtn{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:44px;justify-content:center;border-radius:8px}
+.tw-teamtitle{font-size:15px;font-weight:600;display:flex;align-items:center;overflow-wrap:anywhere}
+.tw-teambtn .tw-sub{margin-left:18px}
+.tw-players{list-style:none;margin:8px 0 0;padding:0}
+.tw-player{border-top:1px solid var(--tw-divider);min-height:48px}
+.tw-player-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:47px}
+.tw-player-main{display:flex;flex-direction:column;min-width:0;flex:1}
+.tw-name{font-size:14px;overflow-wrap:anywhere}
+.tw-tag{color:var(--tw-amber);font-size:12px}
+.tw-actions{display:flex;gap:6px;flex:none}
+.tw-menu{display:flex;flex-direction:column;gap:8px;padding:0 0 12px}
+.tw-menu>.tw-btn,.tw-section>.tw-btn,.tw-review>.tw-btn,.tw-settings>.tw-btn,.tw-preview .tw-btn{align-self:flex-start}
+.tw-resolve{display:flex;flex-direction:column;gap:8px;padding:8px 12px;border-radius:8px;background:var(--tw-canvas);color:var(--tw-amber)}
+.tw-empty{padding:12px 0}
+.tw-bulk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:2;background:var(--tw-canvas);padding:8px 0}
+.tw-bulk .tw-select{width:auto}
+.tw-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.tw-text{width:100%;font:inherit;line-height:1.5;color:inherit;background:var(--tw-canvas);border:1px solid var(--tw-control-border);border-radius:8px;padding:12px;resize:vertical;white-space:pre-wrap}
+.tw-footer .tw-btn{flex:1;justify-content:center}
+.tw-dialog{background:var(--tw-surface);color:var(--tw-text);border:1px solid var(--tw-control-border);border-radius:14px;width:min(92vw,420px);padding:16px;max-height:90vh;overflow:auto}
+.tw-dialog::backdrop{background:rgba(0,0,0,.6)}
+.tw-preview-chip{display:flex;align-items:center;font-size:15px;font-weight:600;padding:8px 0;overflow-wrap:anywhere}
+.tw-swatches{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tw-swatch{width:44px;height:44px;border-radius:50%;border:0;padding:0;cursor:pointer}
+.tw-swatch[aria-pressed=true]{outline:2px solid #fff;outline-offset:2px}
+.tw-adv{margin-top:12px;color:var(--tw-muted)}
+.tw-adv summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.tw-dialog-actions{justify-content:flex-end;margin-top:12px}
+@media(min-width:768px){
+  .tw{display:grid;grid-template-columns:1fr 1.4fr;gap:20px 24px;align-items:start}
+  .tw>.tw-head,.tw>.tw-alert,.tw>.tw-hint,.tw>[data-tw-changes],.tw>[data-tw-empty],.tw>[data-tw-review]{grid-column:1/-1}
+  .tw>[aria-label="Balance settings"],.tw>[data-tw-unassigned]{grid-column:1}
+  .tw>[aria-label="Teams"]{grid-column:2;grid-row:span 3}
+}
+@media(prefers-reduced-motion:no-preference){.tw-btn,.tw-teambtn{transition:background-color .12s}}

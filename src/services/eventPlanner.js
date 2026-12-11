@@ -1,3 +1,4 @@
+import {runTeamOp} from './teamPlanning.js';
 import {undoPlannerChange} from '../../roster-site/src/planner/plannerUndo.js';
 import {attendanceHistory, attendanceStatus} from './attendanceHistory.js';
 import {applyLifecycleAction, resetPlanner as resetEventPlanner} from './eventLifecycle.js';
@@ -173,7 +174,11 @@ export function prepareEventRoles(storage,{kind,alliance,legion,expectedOccurren
       delete to.registrations[id];
       delete to.registeredUnder[id];
     }
+    if(role==='join'&&to.teamVacancies?.[id]){to.teamVacancies=withoutPlayer(to.teamVacancies,id);if(!Object.keys(to.teamVacancies).length)delete to.teamVacancies}
     if(role!=='join'){
+      // V3.3: a registration change must not silently erase an allocation. Remember what the player held so the
+      // organiser sees the vacancy, the lost leader seat and the building responsibility until they review it.
+      if(to.teams[id])to.teamVacancies={...to.teamVacancies,[id]:{team:to.teams[id],leader:Object.values(to.teamLeaders??{}).includes(id),building:to.assignments[id]??null,role}};
       delete to.teams[id];
       delete to.assignments[id];
       if(to.teamLocks?.[id])to.teamLocks=withoutPlayer(to.teamLocks,id);
@@ -216,11 +221,12 @@ function applyImportOperation(workspace,action,now){
   return {...next,foundry:{...next.foundry,importOperations:receipts}};
 }
 
-export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,powers=[],attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations,confirmReview,operationId},now=Date.now()) {
+export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,powers=[],attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations,confirmReview,operationId,teamOp,buildings},now=Date.now()) {
   if(operationId!==undefined)return applyImportOperation(workspace,{kind,alliance,legion,plan,undo,powers,attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations,confirmReview,operationId},now);
   if(!Object.hasOwn(EVENT_NAMES,kind)||![1,2].includes(legion))return workspace;
   if(resetPlanner)return resetEventPlanner(workspace,{kind,alliance,slots:resetPlanner.slots},now);
   if(lifecycle)return applyLifecycleAction(workspace,{kind,alliance,legion,lifecycle},now);
+  if(teamOp)return runTeamOp(workspace,{kind,alliance,legion,expectedOccurrenceId,teamOp,buildings},now).workspace;
   if(confirmReview){
     const current=plannerSlot(workspace.foundry,kind,alliance,legion);
     if(current.occurrenceId!==expectedOccurrenceId||!current.review)return workspace;

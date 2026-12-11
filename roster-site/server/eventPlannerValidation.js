@@ -38,6 +38,11 @@ export function validateEventPlannerData(data,now=Date.now()) {
     for(const pins of [plan.teamLocks,plan.manualTeams]){
      if(pins!=null&&(!plain(pins)||Object.entries(pins).some(([id,value])=>value!==true||!Object.hasOwn(plan.teams,id))))throw Error('Invalid team assignment protection.');
     }
+    if(plan.teamMeta!=null&&(!plain(plan.teamMeta)||Object.entries(plan.teamMeta).some(([team,meta])=>!TEAM_NAMES.slice(0,plan.teamCount).includes(team)&&!TEAM_NAMES.includes(team)||!plain(meta)||
+       (meta.name!==undefined&&(typeof meta.name!=='string'||!meta.name.trim()||meta.name.length>40))||(meta.colour!==undefined&&!/^#[0-9A-F]{6}$/.test(meta.colour)))))throw Error('Invalid team identity.');
+    if(plan.teamVacancies!=null&&(!plain(plan.teamVacancies)||Object.keys(plan.teamVacancies).length>60||Object.values(plan.teamVacancies).some(v=>!plain(v)||!TEAM_NAMES.includes(v.team))))throw Error('Invalid team vacancy.');
+    if(plan.teamRevision!=null&&(!Number.isSafeInteger(plan.teamRevision)||plan.teamRevision<0))throw Error('Invalid team revision.');
+    if(plan.teamHistory!=null&&(!Array.isArray(plan.teamHistory)||plan.teamHistory.length>40||plan.teamHistory.some(entry=>!plain(entry)||typeof entry.id!=='string'||!plain(entry.changes))))throw Error('Invalid team history.');
     if(plan.teamLeaders!=null&&(!plain(plan.teamLeaders)||Object.entries(plan.teamLeaders).some(([team,id])=>!Object.hasOwn(plan.teams,id)||plan.teams[id]!==team)))throw Error('Invalid team leader.');
     // An archived event instance is history: an older snapshot must not be able to reopen it.
     if(f.eventArchives!=null&&plain(f.eventArchives)&&Object.hasOwn(f.eventArchives,plan.occurrenceId))throw Error('An archived event cannot be reopened.');

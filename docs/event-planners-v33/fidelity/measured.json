@@ -1,0 +1,206 @@
+{
+ "total": 504,
+ "mismatches": 20,
+ "detail": [
+  {
+   "width": 390,
+   "label": "section heading",
+   "prop": "width",
+   "reference": "358px",
+   "mine": "164.359px"
+  },
+  {
+   "width": 390,
+   "label": "team panel",
+   "prop": "height",
+   "reference": "457px",
+   "mine": "469px"
+  },
+  {
+   "width": 390,
+   "label": "team meta",
+   "prop": "width",
+   "reference": "270.266px",
+   "mine": "257.031px"
+  },
+  {
+   "width": 390,
+   "label": "balance bar",
+   "prop": "width",
+   "reference": "209.203px",
+   "mine": "176px"
+  },
+  {
+   "width": 390,
+   "layout": {
+    "reference": {
+     "leftW": 358,
+     "rightW": 358,
+     "sideBySide": false
+    },
+    "mine": {
+     "leftW": 358,
+     "rightW": 358,
+     "sideBySide": false
+    }
+   }
+  },
+  {
+   "width": 430,
+   "label": "section heading",
+   "prop": "width",
+   "reference": "398px",
+   "mine": "164.359px"
+  },
+  {
+   "width": 430,
+   "label": "team panel",
+   "prop": "height",
+   "reference": "457px",
+   "mine": "469px"
+  },
+  {
+   "width": 430,
+   "label": "team meta",
+   "prop": "width",
+   "reference": "310.266px",
+   "mine": "297.031px"
+  },
+  {
+   "width": 430,
+   "label": "balance bar",
+   "prop": "width",
+   "reference": "249.203px",
+   "mine": "216px"
+  },
+  {
+   "width": 430,
+   "layout": {
+    "reference": {
+     "leftW": 398,
+     "rightW": 398,
+     "sideBySide": false
+    },
+    "mine": {
+     "leftW": 398,
+     "rightW": 398,
+     "sideBySide": false
+    }
+   }
+  },
+  {
+   "width": 768,
+   "label": "section heading",
+   "prop": "width",
+   "reference": "296.656px",
+   "mine": "164.359px"
+  },
+  {
+   "width": 768,
+   "label": "team panel",
+   "prop": "height",
+   "reference": "457px",
+   "mine": "469px"
+  },
+  {
+   "width": 768,
+   "label": "team meta",
+   "prop": "width",
+   "reference": "327.594px",
+   "mine": "314.359px"
+  },
+  {
+   "width": 768,
+   "label": "primary button",
+   "prop": "width",
+   "reference": "202.672px",
+   "mine": "363px"
+  },
+  {
+   "width": 768,
+   "label": "balance bar",
+   "prop": "width",
+   "reference": "147.859px",
+   "mine": "114.656px"
+  },
+  {
+   "width": 768,
+   "layout": {
+    "reference": {
+     "leftW": 297,
+     "rightW": 415,
+     "sideBySide": true
+    },
+    "mine": {
+     "leftW": 297,
+     "rightW": 415,
+     "sideBySide": true
+    }
+   }
+  },
+  {
+   "width": 1280,
+   "label": "section heading",
+   "prop": "width",
+   "reference": "393.328px",
+   "mine": "164.359px"
+  },
+  {
+   "width": 1280,
+   "label": "team panel",
+   "prop": "height",
+   "reference": "457px",
+   "mine": "469px"
+  },
+  {
+   "width": 1280,
+   "label": "team panel",
+   "prop": "width",
+   "reference": "550.656px",
+   "mine": "422.328px"
+  },
+  {
+   "width": 1280,
+   "label": "team meta",
+   "prop": "width",
+   "reference": "462.922px",
+   "mine": "321.359px"
+  },
+  {
+   "width": 1280,
+   "label": "player row",
+   "prop": "width",
+   "reference": "526.656px",
+   "mine": "398.328px"
+  },
+  {
+   "width": 1280,
+   "label": "primary button",
+   "prop": "width",
+   "reference": "270.328px",
+   "mine": "369px"
+  },
+  {
+   "width": 1280,
+   "label": "balance bar",
+   "prop": "width",
+   "reference": "244.531px",
+   "mine": "119.656px"
+  },
+  {
+   "width": 1280,
+   "layout": {
+    "reference": {
+     "leftW": 393,
+     "rightW": 551,
+     "sideBySide": true
+    },
+    "mine": {
+     "leftW": 302,
+     "rightW": 422,
+     "sideBySide": true
+    }
+   }
+  }
+ ]
+}

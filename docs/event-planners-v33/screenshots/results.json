@@ -1,0 +1,47 @@
+[
+ [
+  "A novice: incomplete roster still gets teams, with unassigned and missing power counted separately",
+  "pass",
+  500
+ ],
+ [
+  "B veteran: custom strength, lock, leader resolution and operation-specific undo",
+  "pass",
+  1138
+ ],
+ [
+  "C international mobile: custom identity, long names, announcement uses names and goes stale",
+  "pass",
+  830
+ ],
+ [
+  "D replacement: withdrawals are flagged not reassigned; stale preview and failed save are honest",
+  "pass",
+  3184
+ ],
+ [
+  "Sync wording: Synced only when the host says so; failure keeps device copy",
+  "pass",
+  303
+ ],
+ [
+  "Accessibility: keyboard reaches team toggles, targets are at least 44px, no horizontal overflow at 320-1280",
+  "pass",
+  1260
+ ],
+ [
+  "Expanded state is remembered on this device and Canyon uses the same workspace",
+  "pass",
+  515
+ ],
+ [
+  "Preserved V3 behaviour: pre-select leaders, swap two whole teams",
+  "pass",
+  556
+ ],
+ [
+  "Responsive captures: every state at 390, 430, 768 and 1280 with no overflow",
+  "pass",
+  3437
+ ]
+]
