@@ -122,5 +122,25 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
   } else check('equal mode reachable after apply', false, 'settings not found');
   await page.close();
 }
+// ---- M4: battle plan ----
+{
+  const page = await open();
+  await tab(page, 'Strategy'); await page.locator('[data-fv4-use-recommended]').click();
+  await tab(page, 'Teams'); await page.locator('[data-v4-generate]').click(); await page.waitForSelector('[data-tw-preview]');
+  await page.getByRole('button', {name:'Apply teams'}).click(); await page.waitForTimeout(600);
+  await tab(page, 'Plan');
+  check('plan messages collapsed by default', await page.locator('[data-fv4-message][open]').count() === 0 && await page.locator('[data-fv4-message]').count() >= 4);
+  check('organiser notes marked private', await page.locator('[data-fv4-message="organiser"]').count() === 1);
+  await page.locator('[data-fv4-message="all-opening"] summary').click();
+  const text = await page.locator('[data-fv4-message="all-opening"] [data-fv4-text]').innerText();
+  check('opening message uses exact building names', /Prototype Site I/.test(text) && /Boiler Room/.test(text), text.slice(0, 120));
+  // edit, then change the plan: edit must be flagged, not replaced
+  await page.locator('[data-fv4-message="all-opening"]').getByRole('button', {name:'Edit'}).click();
+  await page.getByLabel('Edit Everyone · opening').fill('My custom opening note');
+  await page.getByRole('button', {name:'Save edit'}).click();
+  check('edit is kept', (await page.locator('[data-fv4-message="all-opening"] [data-fv4-text]').innerText()).includes('My custom opening note'));
+  check('edited chip shown', await page.locator('[data-fv4-message="all-opening"]').getByText('Edited').count() === 1);
+  await page.close();
+}
 await browser.close(); await preview.close();
 check('no console or page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

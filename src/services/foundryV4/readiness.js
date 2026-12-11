@@ -1,6 +1,7 @@
 // Foundry V4: readiness is derived from plan data, never from which screens were visited.
 // Pure and deterministic. `plan` is one planner slot (see eventPlanner.plannerSlot) and may carry `plan.v4`.
 import {EVENT_LIMITS} from '../eventPlanner.js';
+import {staleCount, basisOf} from './battlePlan.js';
 
 export const STAGES = Object.freeze([['players','Players'],['strategy','Strategy'],['teams','Teams'],['plan','Plan'],['review','Review']]);
 export const stageLabel = id => STAGES.find(([key]) => key === id)?.[1] || id;
@@ -19,7 +20,7 @@ export function foundryReadiness(plan = {}, {power = plan.powerByPlayer || {}} =
   const openingSet = rankedOf(strategy, 'opening').length > 0;
   const mainConfirmed = Boolean(strategy?.mainConfirmed || strategy?.phases?.main?.customised);
   const battle = v4.battle || {};
-  const stale = Object.values(battle.messages || {}).filter(message => message.stale).length;
+  const stale = Object.values(battle.messages || {}).filter(message => message.stale).length + staleCount(plan) + (battle.reviewedBasis && battle.reviewedBasis !== basisOf(plan) ? 1 : 0);
   const unallocated = combatants.length - allocated;
   const limits = EVENT_LIMITS.foundry;
 
