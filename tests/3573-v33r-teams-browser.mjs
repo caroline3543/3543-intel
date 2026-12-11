@@ -58,7 +58,7 @@ try{
     await page.getByRole('button',{name:'Apply teams'}).click();
     await page.locator('[data-team]').first().waitFor();
     assert.equal(await page.locator('[data-team]').count(),2);
-    await toast(page).getByText('Teams updated').waitFor();
+    await toast(page).getByText('Team updated').waitFor();
     assert.equal(await page.locator('[data-tw-primary]').innerText(),'Review plan','"Ready" never appears: the next action is named');
     assert.doesNotMatch(await page.locator('body').innerText(),/\bReady\b/);
     assert.deepEqual(problems,[]);await ctx.close();
@@ -68,7 +68,7 @@ try{
     const {ctx,page,problems}=await open(390,fixture());
     assert.match(await barText(page,'Blue'),/35,421/);
     assert.match(await barText(page,'Yellow'),/35,306/);
-    assert.match(await page.locator('[data-tw-difference]').innerText(),/Difference 115/);
+    assert.match(await page.locator('[data-tw-difference]').innerText(),/Power difference 115/);
     const body=await page.locator('[data-teams-workspace]').innerText();
     assert.doesNotMatch(body,/0\.04M|\d\.\d+\s?[KMB]\b/,'no abbreviated power anywhere in the workspace');
     await page.locator('[data-team="Blue"] .tw-teambtn').click();
@@ -82,22 +82,21 @@ try{
   await scenario('B experienced organiser: move with projected impact, undo, lock, no hidden changes',async()=>{
     const {ctx,page,problems}=await open(1280,fixture());
     await page.locator('[data-team="Blue"] .tw-teambtn').click();
-    await page.getByRole('button',{name:'Actions for Kaiba'}).click();
-    await page.getByRole('menuitem',{name:'Move player'}).click();
-    await page.getByRole('button',{name:'Yellow'}).first().click();
-    const impact=page.locator('[data-tw-impact]').first();
-    await impact.waitFor();
-    assert.match(await impact.innerText(),/35,421/);assert.match(await impact.innerText(),/21,954/);
-    assert.match(await barText(page,'Blue'),/35,421/,'a preview changes nothing');
-    await shot(page,'1280-dark-move-preview');
-    await impact.getByRole('button',{name:'Move',exact:true}).click();
-    await toast(page).getByText('Player moved').waitFor();
+    await page.getByRole('button',{name:'Move player Kaiba'}).click();
+    const dest=page.getByRole('group',{name:'Move Kaiba'});
+    await dest.getByText('Move to').waitFor();
+    await shot(page,'1280-dark-move');
+    assert.match(await barText(page,'Blue'),/35,421/,'choosing a destination is what moves; opening it changes nothing');
+    await dest.getByRole('button',{name:'Yellow'}).click();
+    await toast(page).getByText('Team updated').waitFor();
     assert.match(await barText(page,'Blue'),/21,954/);assert.match(await barText(page,'Yellow'),/48,773/);
     await toast(page).getByRole('button',{name:'Undo'}).click();
     await page.waitForFunction(()=>/35,421/.test(document.querySelector('[data-team-bar="Blue"]').innerText));
     assert.match(await barText(page,'Yellow'),/35,306/);
     await page.getByRole('button',{name:'Actions for Sooner'}).click();
     await page.getByRole('menuitem',{name:'Lock player'}).click();
+    assert.equal(await page.getByRole('button',{name:'Move player Sooner'}).count(),0,'a locked player shows a lock, not a move arrow');
+    await page.getByRole('img',{name:'Sooner is locked'}).waitFor();
     await page.getByRole('button',{name:'Actions for Sooner'}).click();
     await page.getByRole('menuitem',{name:'Unlock player'}).waitFor();
     await page.keyboard.press('Escape');
@@ -119,11 +118,78 @@ try{
     assert.deepEqual(problems,[]);await ctx.close();
   });
 
+  await scenario('V3.5 fidelity: measured DOM against the reference',async()=>{
+    const {ctx,page,problems}=await open(390,fixture());
+    await page.locator('[data-team="Blue"] .tw-teambtn').click();
+    const m=await page.evaluate(()=>{
+      const q=s=>document.querySelector(s),cs=(e,p)=>getComputedStyle(e)[p];
+      const rows=[...document.querySelectorAll('[data-team="Blue"] .tw-player')];
+      const second=rows[1];const r1=rows[0].getBoundingClientRect();
+      const chip=second.querySelector('.tw-chip').getBoundingClientRect(),name=second.querySelector('.tw-name').getBoundingClientRect();
+      const before=getComputedStyle(second,'::before');
+      return {rowH:rows.map(r=>r.getBoundingClientRect().height),
+        avatar:second.querySelector('.tw-avatar').getBoundingClientRect().width,
+        nameSize:cs(second.querySelector('.tw-name'),'fontSize'),nameWeight:cs(second.querySelector('.tw-name'),'fontWeight'),
+        powerSize:cs(second.querySelector('.tw-power'),'fontSize'),chipSize:cs(second.querySelector('.tw-chip'),'fontSize'),
+        chipPad:cs(second.querySelector('.tw-chip'),'paddingTop'),
+        nameToChip:chip.top-name.bottom,
+        chipToDivider:second.getBoundingClientRect().bottom-chip.bottom,
+        divLeft:before.left,divH:before.height,
+        move:second.querySelector('[data-move]').getBoundingClientRect(),power:second.querySelector('.tw-power').getBoundingClientRect(),
+        h1:cs(q('.pc-title h1'),'fontSize'),h2:cs(q('.tw-h2'),'fontSize'),teamName:cs(q('.tw-teamtitle'),'fontSize'),total:cs(q('.tw-teamtotal'),'fontSize'),
+        panelPad:cs(q('.tw-panel'),'paddingLeft'),panelGap:cs(q('.tw-panel'),'marginBottom'),bg:cs(q('.tw-panel'),'backgroundColor')};
+    });
+    assert.ok(m.rowH.every(h=>h>=47.5),'rows >=48px '+m.rowH);
+    assert.equal(m.avatar,36);assert.equal(m.nameSize,'14px');assert.equal(m.nameWeight,'500');assert.equal(m.powerSize,'13px');assert.equal(m.chipSize,'11px');assert.equal(m.chipPad,'1px');
+    assert.ok(m.nameToChip>=1&&m.nameToChip<=3,'username-to-chip ~2px, got '+m.nameToChip);
+    assert.ok(m.chipToDivider>=3&&m.chipToDivider<=4.5,'chip-to-divider 3-4px target (row is 2px padded), got '+m.chipToDivider);
+    assert.equal(m.divLeft,'44px');assert.equal(m.divH,'1px');
+    assert.ok(m.move.left>=m.power.right-8&&m.move.left-m.power.right<=12,'move arrow sits immediately beside power');
+    assert.equal(m.h1,'24px');assert.equal(m.h2,'17px');assert.equal(m.teamName,'15px');assert.equal(m.total,'17px');
+    assert.equal(m.panelPad,'12px');assert.equal(m.panelGap,'12px');assert.equal(m.bg,'rgb(25, 35, 46)');
+    console.log('     measured',JSON.stringify({nameToChip:m.nameToChip,chipToDivider:m.chipToDivider,rowH:m.rowH[1]}));
+    assert.deepEqual(problems,[]);await ctx.close();
+  });
+
+  await scenario('V3.5 palette: per-team colour persists, tabs only filter, duplicates warn without blocking',async()=>{
+    const {ctx,page,problems}=await open(390,fixture());
+    await page.getByRole('button',{name:'Edit team Blue'}).click();
+    assert.equal(await page.getByRole('button',{name:/^Use colour/}).count(),12);
+    await page.getByRole('button',{name:'Soft'}).click();
+    await page.getByRole('button',{name:/Use colour Coral \(soft\)/}).click();
+    await shot(page,'390-dark-palette');
+    await page.getByRole('button',{name:'Apply',exact:true}).click();
+    await page.getByRole('button',{name:'Edit team Yellow'}).click();
+    await page.getByRole('button',{name:'Vibrant'}).click();
+    await page.getByRole('button',{name:/Use colour Coral #ED6C57/}).click();
+    const apply=page.getByRole('button',{name:'Apply',exact:true});
+    assert.equal(await apply.isDisabled(),false,'a shared colour warns but does not block');
+    await apply.click();
+    const dots=await page.locator('[data-team] .tw-dot').evaluateAll(e=>e.map(x=>getComputedStyle(x).backgroundColor));
+    assert.ok(dots.includes('rgb(238, 146, 133)')&&dots.includes('rgb(237, 108, 87)'),'each team keeps its own shade: '+dots);
+    await page.reload();
+    assert.deepEqual(problems,[]);await ctx.close();
+  });
+
+  await scenario('V3.5 swap: two-way exchange with preview',async()=>{
+    const {ctx,page,problems}=await open(1280,fixture());
+    await page.locator('[data-team="Blue"] .tw-teambtn').click();
+    await page.getByRole('button',{name:'Actions for Kaiba'}).click();
+    await page.getByRole('menuitem',{name:'Swap players'}).click();
+    await page.getByLabel(/Swap Kaiba with/).selectOption({label:'Northvale · Yellow'});
+    await page.locator('[data-tw-impact]').first().waitFor();
+    assert.match(await barText(page,'Blue'),/35,421/,'preview first');
+    await page.getByRole('button',{name:'Swap',exact:true}).click();
+    await toast(page).getByText('Team updated').waitFor();
+    assert.match(await barText(page,'Blue'),/34,954/);
+    assert.deepEqual(problems,[]);await ctx.close();
+  });
+
   await scenario('C international mobile: language chips, long names, no overflow at 320-430',async()=>{
     for(const width of [320,390,430]){
       const {ctx,page,problems}=await open(width,fixture());
       const blue=await page.locator('[data-team="Blue"]').innerText();
-      assert.match(blue,/EN 3/);assert.match(blue,/ES 3/);
+      assert.match(blue,/English 3/);assert.match(blue,/Spanish 3/);assert.match(blue,/Traditional Chinese 1/);
       await page.getByRole('button',{name:'Edit team Blue'}).click();
       await page.getByLabel('Team name').fill('防衛 Défense Légion Ünïtéd Fôrcés');
       await page.getByRole('button',{name:'Apply',exact:true}).click();

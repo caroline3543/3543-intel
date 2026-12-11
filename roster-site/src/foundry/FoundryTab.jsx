@@ -398,7 +398,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const sharedState=syncState==='unsaved'?undefined:syncState;
  const status=saveStatus({local:saveState==='failed'||syncState==='unsaved'?'failed':teamSave==='saving'?'saving':saveState==='saving'?'saving':'saved',shared:sharedState});
  const syncChip=<span className="pc-sync" role="status" aria-live="polite" data-sync-status={status.key} data-tone={status.tone}><i aria-hidden="true"/>{status.label}</span>;
- return <section className="pc-page" style={{padding:'10px 16px 110px',background:'var(--pc-page,#0c1625)',color:'var(--pc-page-text,#eef5fc)'}}>
+ return <section className="pc-page" style={{padding:'10px 16px 110px',background:'var(--pc-page,#101720)',color:'var(--pc-page-text,#eef5fc)'}}>
   <PlannerContextBar title={title} kind={kind} status={prep} battle={battleLabel} sync={syncChip} cycles={cycles||[]} cycleValue={cycleValue} onCycle={onCycle||(()=>{})} onNewEvent={()=>setStartSheet('blank')}
     alliances={alliances} alliance={chosen} onAlliance={tag=>selectPlannerContext(tag,1)} legion={legion} onLegion={number=>selectPlannerContext(chosen,number)}
     presence={organisers} views={[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[]),['attendance','Attendance']]} view={view}

@@ -1,14 +1,14 @@
 /* Reusable Event Planners V3.3 (refined): Teams workspace.
    Scale: page title 22, section 16, team 15, player 14, secondary 12, button 13, metadata 11-12.
    Rows are 48px minimum. Hit areas are 44px around 16-18px icons. Cards use ~12px padding and 20-24px section gaps. */
-.tw{--tw-canvas:#101923;--tw-surface:#172432;--tw-divider:#243343;--tw-text:#e8edf3;--tw-muted:#a5b3c3;--tw-amber:#f5b942;--tw-amber-text:#f5b942;--tw-on-amber:#151c24;
-  --tw-control:#1f3144;--tw-control-border:#2f4155;--tw-hover:#1d2c3c;--tw-ok:#62b78a;--tw-focus:#f5b942;
+.tw{--tw-canvas:#101720;--tw-surface:#19232e;--tw-elevated:#2b3948;--tw-divider:#293541;--tw-text:#f0f3f7;--tw-muted:#a8b5c3;--tw-amber:#d8b66d;--tw-amber-text:#d8b66d;--tw-on-amber:#101720;
+  --tw-control:#253442;--tw-control-border:#2b3948;--tw-hover:#223140;--tw-ok:#62b78a;--tw-focus:#d8b66d;--tw-chip-text:#b2c1d0;
   color:var(--tw-text);font:14px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;gap:20px;max-width:1000px;margin:0 auto;padding:0 0 max(16px,env(safe-area-inset-bottom))}
-:root[data-planner-theme=light] .tw,.tw[data-theme=light]{--tw-canvas:#f3f6fa;--tw-surface:#ffffff;--tw-divider:#e1e7ee;--tw-text:#17212b;--tw-muted:#566678;--tw-amber:#b86e00;--tw-amber-text:#8a5200;--tw-on-amber:#ffffff;
+:root[data-planner-theme=light] .tw,.tw[data-theme=light]{--tw-canvas:#f3f6fa;--tw-surface:#ffffff;--tw-elevated:#e6ecf3;--tw-chip-text:#3f4f60;--tw-divider:#e1e7ee;--tw-text:#17212b;--tw-muted:#566678;--tw-amber:#b86e00;--tw-amber-text:#8a5200;--tw-on-amber:#ffffff;
   --tw-control:#eef2f7;--tw-control-border:#c8d2de;--tw-hover:#f1f5f9;--tw-ok:#1f7a4f;--tw-focus:#8a5200}
 .tw *{box-sizing:border-box}
 .tw-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:-8px}
-.tw-h2{font-size:16px;font-weight:650;margin:0;line-height:1.3;display:flex;align-items:center;gap:4px}
+.tw-h2{font-size:17px;font-weight:600;margin:0;line-height:1.3;display:flex;align-items:center;gap:4px}
 .tw-h3{font-size:14px;font-weight:600;margin:12px 0 4px}
 .tw-muted,.tw-sub,.tw-hint{color:var(--tw-muted);font-size:12px;margin:0}
 .tw-sub.tw-warn,.tw-warn{color:var(--tw-amber-text)}
@@ -60,7 +60,7 @@
 .tw-bars{display:flex;flex-direction:column;gap:4px}
 .tw-bar-row{display:grid;grid-template-columns:minmax(72px,120px) 1fr minmax(64px,auto);align-items:center;gap:8px;min-height:28px}
 .tw-bar-name{display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
-.tw-bar{height:6px;background:var(--tw-divider);border-radius:9px;overflow:hidden}
+.tw-bar{height:4px;background:var(--tw-divider);border-radius:9px;overflow:hidden}
 .tw-bar i{display:block;height:100%;border-radius:9px}
 .tw-bar-val{text-align:right;font-size:13px;white-space:nowrap}
 .tw-target{grid-column:2/-1;margin-top:-4px}
@@ -69,30 +69,41 @@
 .tw-table th{text-align:left;color:var(--tw-muted);font-weight:400;font-size:12px;padding:4px 0}
 .tw-table td{padding:8px 0;border-top:1px solid var(--tw-divider)}
 /* Team cards: quiet container, colour dot, whole header is the tap target */
-.tw-panel{background:var(--tw-surface);border-radius:12px;padding:0 4px 0 12px;margin:0 0 8px}
+.tw-panel{background:var(--tw-surface);border-radius:12px;padding:0 4px 0 12px;margin:0 0 12px}
 .tw-teamhead{display:flex;align-items:center;gap:0;justify-content:space-between}
 .tw-teambtn{flex:1;min-width:0;text-align:left;background:none;border:0;padding:8px 0;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:52px;justify-content:center;border-radius:8px}
 .tw-teamline{display:flex;align-items:center}
-.tw-teamtitle{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.tw-teamtitle{font-size:15px;font-weight:600;overflow-wrap:anywhere;flex:1;min-width:0}
+.tw-teamtotal{font-size:17px;font-weight:600;margin-left:8px;white-space:nowrap}
 .tw-chev{display:inline-grid;place-items:center;color:var(--tw-muted);margin-left:6px;transition:transform .15s}
 .tw-chev[data-open=true]{transform:rotate(180deg)}
 .tw-indent{margin-left:18px}
 .tw-line3{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-height:0}
 .tw-line3:empty{display:none}
 .tw-issue{color:var(--tw-amber-text);font-size:12px}
-.tw-chips{display:inline-flex;gap:4px;flex-wrap:wrap;align-items:center}
-.tw-chip{font-size:11px;line-height:16px;padding:0 6px;border-radius:8px;background:var(--tw-control);color:var(--tw-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw-chips{line-height:14px;display:inline-flex;gap:2px;flex-wrap:wrap;align-items:center}
+.tw-chip{font-size:11px;font-weight:400;line-height:14px;padding:1px 5px;border-radius:4px;background:var(--tw-control);color:var(--tw-chip-text);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tw-chip[data-unknown]{opacity:.8}
 .tw-players{list-style:none;margin:0;padding:0 8px 4px 0}
-.tw-player{border-top:1px solid var(--tw-divider);min-height:48px}
-.tw-player[data-locked] .tw-name{font-weight:600}
-.tw-player-row{display:flex;align-items:center;gap:0;min-height:48px}
-.tw-player-main{display:flex;flex-direction:column;min-width:0;flex:1;padding:4px 8px 4px 0}
-.tw-name{font-size:14px;overflow-wrap:anywhere;line-height:1.25}
-.tw-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:0}
-.tw-meta:empty{display:none}
-.tw-leader{font-size:11px;color:var(--tw-amber-text);font-weight:600}
-.tw-power{font:inherit;font-size:13px;font-variant-numeric:tabular-nums;color:var(--tw-text);background:none;border:0;min-height:44px;min-width:56px;padding:0 4px;text-align:right;cursor:pointer;border-radius:8px;white-space:nowrap}
+.tw-player{position:relative;min-height:48px}
+.tw-player+.tw-player::before{content:'';position:absolute;top:0;left:44px;right:0;height:1px;background:var(--tw-divider)}
+.tw-player[data-locked] .tw-name{font-weight:500}
+.tw-player-row{display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 0 4px}
+.tw-player-row>.tw-icon,.tw-player-row>.tw-power,.tw-player-row>.tw-lockmark,.tw-player-row>.tw-menuwrap,.tw-player-row>.tw-check-hit{margin-block:-4px}
+.tw-avatar{width:36px;height:36px;flex:none;display:block;border-radius:50%;overflow:hidden}
+.tw-avatar>div{border:0!important}
+.tw-player-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;padding:0}
+.tw-name{font-size:14px;font-weight:500;overflow-wrap:anywhere;line-height:1.3;display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.tw-crown{color:var(--tw-amber);display:inline-grid;place-items:center}
+.tw-meta{line-height:14px;display:flex;gap:2px;align-items:center;flex-wrap:wrap;min-height:0}
+.tw-meta:empty,.tw-meta:has(:empty){display:none}
+.tw-lockmark{width:44px;height:44px;flex:none;display:grid;place-items:center;color:var(--tw-amber)}
+.tw-move{color:var(--tw-muted)}
+.tw-move[aria-expanded=true]{color:var(--tw-amber)}
+.tw-dest{padding:0 0 6px 44px;display:flex;flex-direction:column;gap:2px}
+.tw-pills{display:flex;flex-wrap:wrap;gap:4px}
+.tw-pill{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:24px;background:var(--tw-elevated);color:var(--tw-text);font:inherit;font-size:12px;cursor:pointer}
+.tw-power{font:inherit;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--tw-text);background:none;border:0;min-height:44px;min-width:48px;padding:0 2px;margin-right:-6px;text-align:right;cursor:pointer;border-radius:8px;white-space:nowrap}
 .tw-power[data-missing]{color:var(--tw-amber-text);font-size:12px}
 .tw-power.tw-static{cursor:default;min-height:0;padding:0 8px}
 .tw-power-input{width:96px;min-height:36px;font:inherit;font-size:13px;font-variant-numeric:tabular-nums;text-align:right;color:var(--tw-text);background:var(--tw-control);border:1px solid var(--tw-control-border);border-radius:8px;padding:0 8px;margin:0 4px}
@@ -135,5 +146,5 @@
   .tw>[data-tw-teams]{grid-column:2;grid-row:span 3}
   .tw>[data-tw-bulk]{grid-column:1/-1}
 }
-@media(prefers-reduced-motion:no-preference){.tw-btn,.tw-teambtn,.tw-icon{transition:background-color .12s}}
+@media(prefers-reduced-motion:no-preference){.tw-btn,.tw-teambtn,.tw-icon,.tw-pill{transition:background-color .18s,color .18s}}
 @media(prefers-reduced-motion:reduce){.tw-chev{transition:none}}

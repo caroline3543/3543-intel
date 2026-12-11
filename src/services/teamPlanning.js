@@ -7,8 +7,11 @@
 // operation id. Undo reverses only the keys the operation changed, and only where nobody has changed them since.
 import {TEAM_NAMES,isParticipant,plannerSlot,plannerKey} from './eventPlanner.js';
 
-export const TEAM_PALETTE=['#6599DF','#E9B94F','#62B78A','#DB83B3','#A18BE4','#E88D62','#5DBEC5','#E26B73'];
-export const DEFAULT_TEAM_COLOURS={Blue:'#6599DF',Yellow:'#E9B94F',Green:'#62B78A',Pink:'#DB83B3',Purple:'#A18BE4',Teal:'#5DBEC5'};
+// Foundry V3.5 approved palette: 12 vibrant + 12 soft shades. Each team stores its own chosen hex; the tabs only filter choices.
+export const TEAM_SWATCHES=[['Cyan','#5AC4F6','#79D3F6'],['Blue','#5085F5','#7FA5F8'],['Indigo','#5831E2','#7E51F4'],['Purple','#AF42EB','#C35FF5'],['Pink','#D44A7B','#DE789D'],['Coral','#ED6C57','#EE9285'],['Orange','#EF8C55','#F3A984'],['Amber','#F3B757','#F5C982'],['Gold','#F5CD5B','#F8DA84'],['Yellow','#FDF77F','#FEF8A0'],['Lime','#E5EE79','#EBF19B'],['Green','#A3D16E','#BADB94']];
+export const TEAM_PALETTE=TEAM_SWATCHES.flatMap(([,vibrant,soft])=>[vibrant,soft]);
+export const swatchName=hex=>{const upper=String(hex||'').toUpperCase();const row=TEAM_SWATCHES.find(([,a,b])=>a===upper||b===upper);return row?row[0]+(row[2]===upper?' (soft)':''):null};
+export const DEFAULT_TEAM_COLOURS={Blue:'#5085F5',Yellow:'#FDF77F',Green:'#A3D16E',Pink:'#D44A7B',Purple:'#AF42EB',Teal:'#5AC4F6'};
 export const TEAM_NAME_LIMIT=40, TEAM_HISTORY_LIMIT=40;
 const FIELDS=['teams','assignments','teamLeaders','teamLocks','manualTeams','teamMeta','teamVacancies'];
 const OP_ID=/^[A-Za-z0-9-]{8,64}$/;
@@ -41,7 +44,7 @@ const lin=c=>{c/=255;return c<=0.03928?c/12.92:((c+0.055)/1.055)**2.4};
 const luminance=hex=>{const [r,g,b]=rgb(hex).map(lin);return 0.2126*r+0.7152*g+0.0722*b};
 export const contrastRatio=(a,b)=>{const [x,y]=[luminance(a),luminance(b)].sort((p,q)=>q-p);return (x+0.05)/(y+0.05)};
 export const colourDistance=(a,b)=>Math.hypot(...rgb(a).map((v,i)=>v-rgb(b)[i]));
-export const TEAM_CANVAS='#101923';
+export const TEAM_CANVAS='#101720';
 
 export function validateTeamColour(value,slot,id){
   const text=String(value??'').trim();
