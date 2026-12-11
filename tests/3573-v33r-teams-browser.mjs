@@ -220,8 +220,8 @@ try{
     assert.deepEqual(problems,[]);await ctx.close();
   });
 
-  await scenario('Responsive and theme captures: no overflow at 390/430/768/1280 in dark and light',async()=>{
-    for(const theme of ['dark','light'])for(const width of [390,430,768,1280]){
+  await scenario('Responsive captures: no overflow at 390/430/768/1280 (dark theme only)',async()=>{
+    for(const theme of ['dark'])for(const width of [390,430,768,1280]){
       const {ctx,page,problems}=await open(width,fixture(),{theme});
       await page.locator('[data-team="Blue"] .tw-teambtn').click();
       await shot(page,`${width}-${theme}-prepared`);await fits(page,`prepared ${theme}`);

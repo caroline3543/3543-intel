@@ -1,7 +1,5 @@
 .pc-bar{--pc-text:#f0f3f7;--pc-muted:#a8b5c3;--pc-surface:#19232e;--pc-control:#253442;--pc-border:#293541;--pc-amber:#d8b66d;--pc-select:#48647c;--pc-ok:#A4DCC8;
   display:grid;gap:8px;margin-bottom:16px;color:var(--pc-text)}
-:root[data-planner-theme=light] .pc-bar{--pc-text:#17212b;--pc-muted:#566678;--pc-surface:#eef2f7;--pc-control:#ffffff;--pc-border:#c8d2de;--pc-amber:#8a5200;--pc-select:#9fb0c3;--pc-ok:#1f7a4f}
-:root[data-planner-theme=light]{--pc-page:#f4f6fa;--pc-page-text:#17212b}
 .pc-title{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .pc-heading{min-width:0}
 .pc-title h1{font-size:24px;margin:0;line-height:1.2;font-weight:600}
@@ -28,7 +26,6 @@
 .pc-segment{display:flex;background:var(--pc-surface);padding:2px;border-radius:12px;gap:2px;align-items:center}
 .pc-segment button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:var(--pc-text);font:inherit;font-weight:600;font-size:13px;cursor:pointer;padding:0 8px}
 .pc-segment button[aria-pressed=true]{background:var(--pc-border)}
-:root[data-planner-theme=light] .pc-segment button[aria-pressed=true]{background:#fff;box-shadow:0 0 0 1px var(--pc-border)}
 .pc-legion{flex:0 0 auto;padding-left:8px}
 .pc-legion-label{font-size:12px;color:var(--pc-muted);margin-right:2px}
 .pc-legion button{min-width:44px;flex:none}
@@ -51,7 +48,6 @@ button.pc-sync{cursor:pointer}
 @keyframes pc-pulse{50%{opacity:.35}}
 .pc-syncnote{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0;font-size:13px;color:var(--pc-amber)}
 .pc-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:4px;max-width:min(92vw,420px);background:#0d1828;color:#e9f4ff;border:1px solid #30465B;border-radius:12px;padding:0 4px 0 14px;font-size:13px;box-shadow:0 8px 24px rgb(0 0 0/40%);min-height:44px}
-:root[data-planner-theme=light] .pc-toast{background:#17212b;color:#fff;border-color:#17212b}
 .pc-toast button{background:none;border:0;color:#F5AC36;font:inherit;font-weight:650;font-size:13px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
 .pc-organiser-panel{margin-top:-4px}
 .pc-historical{margin:0;padding:8px 10px;border-radius:10px;background:#172332;color:#A9BED2;font-size:13px}
