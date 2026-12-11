@@ -1,8 +1,8 @@
 /* Import: Prepare stage. Uses the importer's existing navy and gold; adds no new visual language. */
 .stage9-import-workspace {
-  --ri-bg: #101A28; --ri-surface: #1B2A3B; --ri-inset: #22344A; --ri-line: #34465a; --ri-line-strong: #40546a;
-  --ri-text: #eef4fc; --ri-muted: #A8B8CA; --ri-gold: #D9B778;
-  --ri-good: #8FD3AE; --ri-info: #9DB8EE; --ri-warn: #D9B778;
+  --ri-bg: var(--fv4-bg,#101A28); --ri-surface: var(--fv4-surface,#1B2A3B); --ri-inset: var(--fv4-selected,#22344A); --ri-line: var(--fv4-sep,#34465a); --ri-line-strong: var(--fv4-sep,#40546a);
+  --ri-text: var(--fv4-text,#eef4fc); --ri-muted: var(--fv4-text2,#A8B8CA); --ri-gold: var(--fv4-warn,#D9B778);
+  --ri-good: var(--fv4-ok,#8FD3AE); --ri-info: var(--fv4-action,#9DB8EE); --ri-warn: var(--fv4-warn,#D9B778);
 }
 .ri-prepare { display: grid; gap: 14px; min-width: 0; }
 .ri-prepare h3, .ri-prepare p { margin: 0; }
@@ -58,8 +58,8 @@
 .ri-editor-pair { display: grid; grid-template-columns: 1fr 96px; gap: 10px; }
 .stage9-import-workspace .ri-editor label { margin-block: 6px; color: var(--ri-muted); font-size: 14px; }
 .stage9-import-workspace .ri-editor input, .stage9-import-workspace .ri-editor select { width: 100%; color: var(--ri-text); font-size: 16px; }
-.stage9-import-workspace .ri-editor input[aria-invalid='true'] { border-color: #e29a9a; }
-.ri-error { color: #f1b0b0; font-size: 14px; }
+.stage9-import-workspace .ri-editor input[aria-invalid='true'] { border-color: var(--fv4-bad,#e29a9a); }
+.ri-error { color: var(--fv4-bad,#f1b0b0); font-size: 14px; }
 
 .ri-note, .ri-status, .ri-held { padding: 12px 14px; border-radius: 12px; background: var(--ri-surface); color: var(--ri-muted); font-size: 15px; line-height: 1.45; }
 .ri-held { background: transparent; padding: 0 2px; color: var(--ri-gold); }
@@ -72,13 +72,13 @@
 
 .ri-footer .ri-footnote { text-align: center; color: var(--ri-muted); font-size: 14px; line-height: 1.4; }
 .ri-draft { color: var(--ri-muted); font-size: 13px; text-align: center; }
-.ri-draft[data-state='failed'] { padding: 12px 14px; border: 1px solid #8a5a5a; border-radius: 12px; color: #f1b0b0; font-size: 15px; text-align: left; }
+.ri-draft[data-state='failed'] { padding: 12px 14px; border: 1px solid #8a5a5a; border-radius: 12px; color: var(--fv4-bad,#f1b0b0); font-size: 15px; text-align: left; }
 .ri-footer { gap: 8px; }
 .stage9-import-content:has(.ri-footer) { padding-bottom: calc(210px + env(safe-area-inset-bottom, 0px)); }
 .stage9-import-workspace .ri-footer { padding-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px)); }
 
 .ri-held-banner { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid #5b4f36; border-radius: 12px; color: var(--ri-gold); font-size: 15px; line-height: 1.45; }
-.ri-held-banner strong { color: #f3d9a4; }
+.ri-held-banner strong { color: var(--fv4-warn,#f3d9a4); }
 
 @media (max-width: 360px) { .ri-stat strong { font-size: 32px; } .ri-steps { font-size: 13px; } }
 @media (prefers-reduced-motion: no-preference) { .ri-card, .ri-received { animation: ri-in .18s ease-out; } }
@@ -112,7 +112,7 @@
 .ri-change-group > summary::after { content: '›'; margin-left: 4px; font-size: 22px; transition: transform .15s; }
 .ri-change-group[open] > summary::after { transform: rotate(90deg); }
 .ri-change-group > summary strong { margin-left: auto; }
-.ri-attention > summary { color: #f3d9a4; }
+.ri-attention > summary { color: var(--fv4-warn,#f3d9a4); }
 .ri-change-list { list-style: none; margin: 0; padding: 0 8px 8px; display: grid; }
 .ri-change-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; min-height: 48px; padding: 2px 8px; border-top: 1px solid var(--ri-line); }
 .ri-change-row:first-child { border-top: 0; }

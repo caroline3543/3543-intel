@@ -1,8 +1,8 @@
 /* Reusable Event Planners V3.3 (refined): Teams workspace.
    Scale: page title 22, section 16, team 15, player 14, secondary 12, button 13, metadata 11-12.
    Rows are 48px minimum. Hit areas are 44px around 16-18px icons. Cards use ~12px padding and 20-24px section gaps. */
-.tw{--tw-canvas:#101720;--tw-surface:#19232e;--tw-elevated:#2b3948;--tw-divider:#293541;--tw-text:#f0f3f7;--tw-muted:#a8b5c3;--tw-amber:#d8b66d;--tw-amber-text:#d8b66d;--tw-on-amber:#101720;
-  --tw-control:#253442;--tw-control-border:#2b3948;--tw-hover:#223140;--tw-ok:#62b78a;--tw-focus:#d8b66d;--tw-chip-text:#b2c1d0;
+.tw{--tw-canvas:var(--fv4-bg,#101720);--tw-surface:var(--fv4-surface,#19232e);--tw-elevated:var(--fv4-selected,#2b3948);--tw-divider:var(--fv4-sep,#293541);--tw-text:var(--fv4-text,#f0f3f7);--tw-muted:var(--fv4-text2,#a8b5c3);--tw-amber:var(--fv4-warn,#d8b66d);--tw-amber-text:var(--fv4-warn,#d8b66d);--tw-on-amber:var(--fv4-bg,#101720);
+  --tw-control:var(--fv4-selected,#253442);--tw-control-border:var(--fv4-selected,#2b3948);--tw-hover:var(--fv4-selected,#223140);--tw-ok:var(--fv4-ok,#62b78a);--tw-focus:var(--fv4-warn,#d8b66d);--tw-chip-text:var(--fv4-text2,#b2c1d0);
   color:var(--tw-text);font:14px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;gap:20px;max-width:1000px;margin:0 auto;padding:0 0 max(16px,env(safe-area-inset-bottom))}
 .tw *{box-sizing:border-box}
 .tw-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:-8px}

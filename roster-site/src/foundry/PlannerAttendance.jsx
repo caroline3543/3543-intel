@@ -43,14 +43,14 @@ export function PlannerSchedule({plan,onSchedule,onNewEvent,card,button}) {
             placeholder="YYYY-MM-DD" value={date} disabled={started} aria-invalid={dateError||undefined}
             aria-describedby={dateError?'planner-date-error':undefined}
             onChange={e=>setDate(e.target.value)} onBlur={()=>setDateTouched(true)} style={fieldStyle}/>
-          {dateError&&<span id="planner-date-error" style={{display:'block',marginTop:4,color:'#f3adad'}}>Enter a valid date in YYYY-MM-DD format.</span>}
+          {dateError&&<span id="planner-date-error" style={{display:'block',marginTop:4,color:'var(--fv4-bad,#f3adad)'}}>Enter a valid date in YYYY-MM-DD format.</span>}
         </label>
         <label>Start time (UTC, 24-hour)
           <input aria-label="Event start time (UTC)" type="text" autoComplete="off" spellCheck={false}
             placeholder="HH:MM, e.g. 20:30" value={time} disabled={started} aria-invalid={timeError||undefined}
             aria-describedby={timeError?'planner-time-error':undefined}
             onChange={e=>setTime(e.target.value)} onBlur={()=>setTimeTouched(true)} style={fieldStyle}/>
-          {timeError&&<span id="planner-time-error" style={{display:'block',marginTop:4,color:'#f3adad'}}>Enter a UTC time from 00:00 to 23:59.</span>}
+          {timeError&&<span id="planner-time-error" style={{display:'block',marginTop:4,color:'var(--fv4-bad,#f3adad)'}}>Enter a UTC time from 00:00 to 23:59.</span>}
         </label>
         {!started&&<button type="submit" style={{...button,justifySelf:'start'}} disabled={!canSave}>Save time</button>}
       </form>

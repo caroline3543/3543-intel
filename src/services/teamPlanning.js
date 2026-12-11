@@ -11,7 +11,12 @@ import {TEAM_NAMES,isParticipant,plannerSlot,plannerKey} from './eventPlanner.js
 export const TEAM_SWATCHES=[['Cyan','#5AC4F6','#79D3F6'],['Blue','#5085F5','#7FA5F8'],['Indigo','#5831E2','#7E51F4'],['Purple','#AF42EB','#C35FF5'],['Pink','#D44A7B','#DE789D'],['Coral','#ED6C57','#EE9285'],['Orange','#EF8C55','#F3A984'],['Amber','#F3B757','#F5C982'],['Gold','#F5CD5B','#F8DA84'],['Yellow','#FDF77F','#FEF8A0'],['Lime','#E5EE79','#EBF19B'],['Green','#A3D16E','#BADB94']];
 export const TEAM_PALETTE=TEAM_SWATCHES.flatMap(([,vibrant,soft])=>[vibrant,soft]);
 export const swatchName=hex=>{const upper=String(hex||'').toUpperCase();const row=TEAM_SWATCHES.find(([,a,b])=>a===upper||b===upper);return row?row[0]+(row[2]===upper?' (soft)':''):null};
-export const DEFAULT_TEAM_COLOURS={Blue:'#5085F5',Yellow:'#FDF77F',Green:'#A3D16E',Pink:'#D44A7B',Purple:'#AF42EB',Teal:'#5AC4F6'};
+export const LEGACY_TEAM_COLOURS={Blue:'#5085F5',Yellow:'#FDF77F',Green:'#A3D16E',Pink:'#D44A7B',Purple:'#AF42EB',Teal:'#5AC4F6'};
+// Foundry V4 muted, dark-only palette (docs/foundry-v4/VISUAL.md). Selected with setTeamPalette() when V4 is enabled.
+export const V4_TEAM_COLOURS={Blue:'#789AC8',Pink:'#C38FAE',Green:'#8FAF92',Yellow:'#D1AB71',Purple:'#A599C9',Teal:'#7FB3B3'};
+let defaultColours=LEGACY_TEAM_COLOURS;
+export const setTeamPalette=palette=>{defaultColours=palette||LEGACY_TEAM_COLOURS};
+export const DEFAULT_TEAM_COLOURS=LEGACY_TEAM_COLOURS;
 export const TEAM_NAME_LIMIT=40, TEAM_HISTORY_LIMIT=40;
 const FIELDS=['teams','assignments','teamLeaders','teamLocks','manualTeams','teamMeta','teamVacancies'];
 const OP_ID=/^[A-Za-z0-9-]{8,64}$/;
@@ -23,7 +28,7 @@ export function teamDefs(slot){
   return activeTeamIds(slot).map(id=>({
     id,
     name:slot?.teamMeta?.[id]?.name??slot?.teamNames?.[id]??id,
-    colour:slot?.teamMeta?.[id]?.colour??DEFAULT_TEAM_COLOURS[id],
+    colour:slot?.teamMeta?.[id]?.colour??defaultColours[id],
   }));
 }
 export const teamNameOf=(slot,id)=>teamDefs({...slot,teamCount:6}).find(def=>def.id===id)?.name??id;

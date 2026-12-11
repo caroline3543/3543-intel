@@ -1,0 +1,89 @@
+/* Foundry V4: dark only. Tokens from docs/foundry-v4/VISUAL.md. No light theme, no prefers-color-scheme switch. */
+.fv4{
+  --fv4-bg:#15171B;--fv4-surface:#202329;--fv4-selected:#2D333C;--fv4-sep:#30353D;
+  --fv4-text:#E3E7EE;--fv4-text2:#A7B2C1;--fv4-action:#A9BED7;--fv4-ok:#8FAF92;--fv4-warn:#D1AB71;--fv4-bad:#C98C8C;
+  --fv4-blue:#789AC8;--fv4-pink:#C38FAE;--fv4-green:#8FAF92;--fv4-yellow:#D1AB71;--fv4-purple:#A599C9;
+  --fv4-nav-offset:0px;--fv4-bar-safe:env(safe-area-inset-bottom);
+  color-scheme:dark;
+  /* Re-point the shared planner chrome (context bar, dialogs, toasts) at the V4 palette. */
+  --pc-page:var(--fv4-bg);--pc-page-text:var(--fv4-text);
+  font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;font-variant-numeric:tabular-nums;
+  background:var(--fv4-bg);color:var(--fv4-text);
+  -webkit-tap-highlight-color:transparent;
+}
+.fv4 .pc-bar{--pc-text:var(--fv4-text);--pc-muted:var(--fv4-text2);--pc-surface:var(--fv4-surface);--pc-control:var(--fv4-surface);--pc-border:var(--fv4-sep);--pc-amber:var(--fv4-action);--pc-select:var(--fv4-sep);--pc-ok:var(--fv4-ok)}
+.fv4 .pc-title h1{font-size:25px;font-weight:600;letter-spacing:-.01em}
+.fv4 .pc-primary{background:var(--fv4-action);color:#171C24}
+.fv4 .pc-secondary{background:var(--fv4-selected);color:var(--fv4-text)}
+.fv4 .pc-toast{bottom:calc(96px + var(--fv4-nav-offset));background:var(--fv4-surface);border:1px solid var(--fv4-sep);color:var(--fv4-text)}
+.fv4 .pc-toast button{color:var(--fv4-action)}
+
+/* Five workspaces: one clear current stage. */
+.fv4-stages{display:flex;border-bottom:1px solid var(--fv4-sep);margin:4px 0 14px;overflow-x:auto;scrollbar-width:none}
+.fv4-stages::-webkit-scrollbar{display:none}
+.fv4-stage{flex:1 0 auto;min-width:64px;min-height:48px;background:none;border:0;border-bottom:2px solid transparent;color:var(--fv4-text2);font:inherit;font-size:13px;padding:6px 8px 4px;cursor:pointer;display:grid;justify-items:center;align-content:center;gap:2px}
+.fv4-stage[aria-current=step]{color:var(--fv4-action);border-bottom-color:var(--fv4-action);font-weight:600}
+.fv4-stage i{width:6px;height:6px;border-radius:50%;background:var(--fv4-sep);display:block}
+.fv4-stage[data-state=done] i{background:var(--fv4-ok)}
+.fv4-stage[data-state=partial] i{background:var(--fv4-warn)}
+.fv4-stage:focus-visible{outline:2px solid var(--fv4-action);outline-offset:-2px;border-radius:6px}
+
+/* Persistent action area: sticky at the bottom of the planner, above the app tab bar on mobile, with safe-area padding. It occupies layout space, so it never covers content. */
+@media(max-width:767px){.fv4{--fv4-nav-offset:calc(62px + env(safe-area-inset-bottom));--fv4-bar-safe:0px}}
+.fv4-bar{position:sticky;bottom:var(--fv4-nav-offset);z-index:25;background:var(--fv4-surface);border-top:1px solid var(--fv4-sep);margin:16px -16px 0;padding:10px 16px calc(10px + var(--fv4-bar-safe))}
+.fv4-bar-inner{max-width:900px;margin:0 auto;display:grid;gap:6px}
+.fv4-bar small{color:var(--fv4-text2);font-size:12px;min-height:16px}
+.fv4-primary{min-height:48px;width:100%;border:0;border-radius:10px;background:var(--fv4-action);color:#171C24;font:inherit;font-weight:600;font-size:15px;cursor:pointer;padding:0 16px}
+.fv4-primary:disabled{opacity:.5;cursor:default}
+.fv4-secondary,.fv4-btn{min-height:44px;border:0;border-radius:10px;background:var(--fv4-selected);color:var(--fv4-text);font:inherit;font-size:14px;padding:0 14px;cursor:pointer}
+.fv4-btn[aria-pressed=true]{background:var(--fv4-action);color:#171C24;font-weight:600}
+.fv4-btn:disabled{opacity:.45;cursor:default}
+.fv4 button:focus-visible,.fv4 select:focus-visible,.fv4 input:focus-visible,.fv4 summary:focus-visible{outline:2px solid var(--fv4-action);outline-offset:2px}
+
+/* Typography scale: section 17-18, body 14, supporting 12-13, chips 11-12. */
+.fv4 h2{font-size:18px;font-weight:600;margin:16px 0 4px}
+.fv4 h3{font-size:17px;font-weight:600;margin:12px 0 4px}
+.fv4-sub{color:var(--fv4-text2);font-size:13px;margin:0 0 10px}
+.fv4-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:1.2;padding:3px 6px;border-radius:4px;background:var(--fv4-selected);color:#B9C7D9;white-space:nowrap}
+.fv4-chip[data-tone=warn]{background:#D1AB7122;color:var(--fv4-warn)}
+.fv4-chip[data-tone=ok]{background:#8FAF9222;color:var(--fv4-ok)}
+.fv4-chip[data-tone=bad]{background:#C98C8C22;color:var(--fv4-bad)}
+.fv4-team-chip{font-weight:600}
+.fv4 .num{font-variant-numeric:tabular-nums}
+.fv4-group{background:var(--fv4-surface);border-radius:10px;padding:4px 12px;margin:8px 0}
+.fv4-sep{border:0;border-top:1px solid var(--fv4-sep);margin:0}
+.fv4-warning{display:grid;gap:4px;background:#D1AB7114;border-left:3px solid var(--fv4-warn);border-radius:6px;padding:8px 10px;margin:8px 0;font-size:13px}
+.fv4-warning strong{font-size:13px;color:var(--fv4-warn)}
+.fv4-warning button{justify-self:start}
+.fv4-empty{text-align:center;color:var(--fv4-text2);padding:28px 8px;display:grid;gap:8px;justify-items:center}
+.fv4-empty h3{color:var(--fv4-text);margin:0}
+
+/* Compact player rows: avatar 32-36, vertical padding 6-8, 14px name, 12px supporting, separators not cards. */
+.fv4-row{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--fv4-sep);min-height:52px;position:relative}
+.fv4-row:last-child{border-bottom:0}
+.fv4-row-main{flex:1;min-width:0}
+.fv4-row-name{font-size:14px;overflow-wrap:anywhere;line-height:1.25}
+.fv4-row-meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.fv4-row-power{font-size:14px;font-variant-numeric:tabular-nums;color:var(--fv4-text);white-space:nowrap}
+.fv4-row-power[data-unknown]{color:var(--fv4-text2);font-size:12px}
+.fv4-icon{min-width:44px;min-height:44px;border:0;background:none;color:var(--fv4-text2);font:inherit;font-size:18px;cursor:pointer;border-radius:8px;display:grid;place-items:center}
+.fv4-icon:hover{background:var(--fv4-selected);color:var(--fv4-text)}
+.fv4-row[data-selected=true]{background:var(--fv4-selected);margin:0 -8px;padding-left:8px;padding-right:8px;border-radius:8px}
+.fv4-row,.fv4-drag{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* Retint the existing registration roster (Players workspace) to the compact V4 row. */
+.fv4 .legion-player{background:none;border:0;border-bottom:1px solid var(--fv4-sep);border-radius:0;padding:7px 0;margin:0}
+.fv4 .legion-player-name{color:var(--fv4-text);font-weight:500;font-size:14px}
+.fv4 .legion-player-context,.fv4 .legion-player-power{color:var(--fv4-text2)}
+.fv4 .legion-chip{background:var(--fv4-selected);color:#B9C7D9;border:0;border-radius:4px;font-size:11px;padding:3px 6px}
+
+/* The importer keeps its own tested token contract; V4 re-points those tokens at the V4 palette. */
+.fv4 .stage9-import-workspace.stage9-import-workspace{--v-canvas:var(--fv4-bg);--v-surface:var(--fv4-surface);--v-primary:var(--fv4-action);--v-confirmed:var(--fv4-ok);--v-substitute:var(--fv4-action);--v-text:var(--fv4-text);--v-secondary:var(--fv4-text2);--v-divider:var(--fv4-sep)}
+
+/* Touch targets: every control in the V4 planner is at least 44px, including legacy inline-styled buttons. */
+.fv4 button,.fv4 select,.fv4 summary,.fv4 [role=button]{min-height:44px!important}
+.fv4 button:not(.fv4-stage):not(.legion-player-name):not(.pc-link){min-width:44px}
+.fv4 .legion-player-name{min-height:0!important;min-width:0!important;position:relative;line-height:1.3}
+.fv4 .legion-player-name::after{content:'';position:absolute;inset:-12px -6px}
+.fv4 .legion-player-identity{align-items:center}
+.fv4 .legion-player-context{margin-top:0}

@@ -10,7 +10,7 @@ export function PlanReview({plan,kind,start,conflicts=0,title,alliance,legion,te
   const startLabel=start==null?'':new Date(start).toISOString().slice(11,16)+' UTC';
   const copy=async()=>setCopied(await copyPlannerText(battleInstructions({title,alliance,legion,startLabel,teams}))?'Battle instructions copied':'Copy failed. Select the text and copy manually.');
   return <section style={style} aria-label={review.headline} data-testid="plan-review">
-    <h2 style={{fontSize:19,margin:'0 0 8px',color:review.ready?'#8dccb3':'#eef5fc'}}>{review.headline}</h2>
+    <h2 style={{fontSize:19,margin:'0 0 8px',color:review.ready?'var(--fv4-ok,#8dccb3)':'var(--fv4-text,#eef5fc)'}}>{review.headline}</h2>
     <ul style={{listStyle:'none',margin:0,padding:0,display:'grid',gap:6}}>
       {review.items.map(item=><li key={item.id}>
         {item.met
@@ -19,6 +19,6 @@ export function PlanReview({plan,kind,start,conflicts=0,title,alliance,legion,te
       </li>)}
     </ul>
     <button type="button" style={{...btn,width:'100%',marginTop:12}} onClick={copy} disabled={!review.capacity.combatants}>Copy battle instructions</button>
-    {copied&&<p role="status" style={{fontSize:12,color:'#a9bfd0',margin:'8px 0 0'}}>{copied}</p>}
+    {copied&&<p role="status" style={{fontSize:12,color:'var(--fv4-text2,#a9bfd0)',margin:'8px 0 0'}}>{copied}</p>}
   </section>;
 }
