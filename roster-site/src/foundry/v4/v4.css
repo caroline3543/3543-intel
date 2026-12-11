@@ -85,6 +85,8 @@
 
 /* Touch targets: every control in the V4 planner is at least 44px, including legacy inline-styled buttons. */
 .fv4 button,.fv4 select,.fv4 summary,.fv4 [role=button]{min-height:44px!important}
+.fv4 .fv4-primary{min-height:48px!important}
+.fv4 h2,.fv4 section>h2{font-size:18px!important}
 .fv4 button:not(.fv4-stage):not(.legion-player-name):not(.pc-link){min-width:44px}
 .fv4 .legion-player-name{min-height:0!important;min-width:0!important;position:relative;line-height:1.3}
 .fv4 .legion-player-name::after{content:'';position:absolute;inset:-12px -6px}

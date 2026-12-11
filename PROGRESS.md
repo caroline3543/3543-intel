@@ -65,3 +65,11 @@ Theoretical points are not earned points; the app labels them "available", never
 
 ## Review-pass fixes (after M7)
 Applied the UX/UI/copy review (see docs/foundry-v4/JOURNEYS.md). Evidence: npm test 1401 pass/0 fail; browser suite 60 PASS; journeys 31 PASS, no console errors. Shell palette change applies only in flagged builds (body.fv4-shell). Preview redeployed from the new commit. Production untouched.
+
+## Visual fidelity pass
+Compared the preview at 390/430/768/1280 against `docs/foundry-v4/VISUAL.md`, `references/IMG_0281.png`, `IMG_0283.png` and the reconstructed `preview.html` (which is itself a reconstruction, so this is a token and hierarchy comparison, not a pixel comparison; the original renders were not available).
+- Measured computed styles on every tab at all four widths: background #15171B, text #E3E7EE, action #A9BED7, chip background #2D333C at 11px, body 14px, title 25px, no horizontal overflow.
+- Deltas found and fixed: some legacy section headings (Players) rendered at 16px instead of 18px; the primary action button was held to 44px by the touch-target rule instead of 48px.
+- Not matched by design: team cards keep the existing app card style (the reference shows flatter rows); stage tabs carry small completion shapes; harness banner and sample header take space in screenshots only.
+- Empty/loading/error/saved/conflict/incomplete/ready states are captured in `docs/foundry-v4/screenshots/` (empty, sync-*, conflict, teams-preview, plan, review).
+- Rerun: `npm test` 1401 pass/0 fail; browser suite 60 PASS; journeys 31 PASS, no FAIL.
