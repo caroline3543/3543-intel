@@ -144,8 +144,12 @@ export function registrationCountReview(screenshots,rows){
  });
 }
 
+// Strict reader for the registration workspace's power paste: any problem blocks the batch,
+// because that screen applies readings directly. The Foundry importer uses the tolerant
+// analysis in rosterImportAnalysis.js instead.
 export function parsePastedRoster(text) {
-  const {rows,errors} = parseRosterPaste(text, 1);
+  const {rows,errors,overflow} = parseRosterPaste(text, 1);
+  if (overflow || rows.length > 100) return {rows:[],error:'Paste at most 100 player readings at a time.'};
   return errors.length || !rows.length
     ? {rows:[],error:errors[0]?.message || 'Paste at least one name and troop power.'}
     : {rows,error:''};

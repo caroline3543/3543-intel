@@ -30,7 +30,10 @@ test('custom instructions preserve protected header and output contract',()=>{
  assert.deepEqual(result.errors,[]);
  assert.deepEqual(result.rows.map(r=>[r.name,r.power,r.fid,r.registration]),[['',null,'123456','combatant'],['',null,'654321','unknown']]);
  assert.equal(parseRosterPaste(header+'\t\t1\tCombatant\t0',1).errors.length,1);
- assert.equal(parseRosterPaste(header+'\t\t1\tCombatant\t',1).errors.length,1);
+ // A populated row with no name, power or ID is no longer rejected: it is kept and flagged for review.
+ const unidentified=parseRosterPaste(header+'\t\t1\tCombatant\t',1);
+ assert.equal(unidentified.errors.length,0);
+ assert.deepEqual(unidentified.rows.map(r=>[r.name,r.power,r.fid,r.missing]),[['',null,null,['name','power']]]);
  });
 
 test('structured input preserves literal username prefixes',()=>{

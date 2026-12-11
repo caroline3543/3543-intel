@@ -57,24 +57,27 @@ function csv(line) {
   for (let end = 0;;) {
     field.lastIndex = end;
     const match = field.exec(line);
-    if (!match) throw Error('Invalid CSV quoting.');
+    if (!match) throw fail('format', 'This row has unmatched quotation marks.');
     cells.push(match[1] === undefined ? match[2] : match[1].replace(/""/g, '"'));
     if (!match[3]) return cells;
     end = field.lastIndex;
   }
 }
 
+export const MAX_PASTE_ROWS = 300;
+const fail = (code, message, field) => Object.assign(new Error(message), {code, field});
+
 const powerPattern = /^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:[ \u00A0\u202F]\d{3})+)(?:\.\d+(?=\s*[KMB]$))?(?:\s*[KMB])?$/iu;
 
 function pastePower(value) {
   if (!value) return null;
-  if (!powerPattern.test(value)) throw Error('Troop power must be a whole number with clear thousands grouping.');
+  if (!powerPattern.test(value)) throw fail('power', 'Troop power should be a whole number, like 4483 or 4,483.', 'power');
   const compact = value.replace(/[,\s]/gu, '').toUpperCase();
   const scale = {K:3,M:6,B:9}[compact.at(-1)] ?? 0;
   const [whole,fraction=''] = (scale ? compact.slice(0,-1) : compact).split('.');
-  if (/[^0]/u.test(fraction.slice(scale))) throw Error('Troop power must resolve to a whole number.');
+  if (/[^0]/u.test(fraction.slice(scale))) throw fail('power', 'Troop power should be a whole number, like 4483 or 4,483.', 'power');
   const power = Number(whole+fraction.slice(0,scale).padEnd(scale,'0'));
-  if (!Number.isSafeInteger(power)) throw Error('Troop power is too large.');
+  if (!Number.isSafeInteger(power)) throw fail('power', 'That troop power is too large to be right. Check the digits.', 'power');
   return power;
 }
 
@@ -85,7 +88,7 @@ function fields(line, delimiter, header) {
     if (!header && cells.length > 2 && !line.includes('"') && /^\d{1,3}$/u.test(clean(cells[1]))
       && cells.slice(2).every(cell => /^\d{3}$/u.test(clean(cell)))) return [cells[0], cells.slice(1).map(clean).join(',')];
     if (!header && cells.length > 2 && !line.includes('"') && /^\d{3}$/u.test(clean(cells[2]))) {
-      throw Error('Quote comma-grouped troop power or use tabs when adding more columns.');
+      throw fail('format', 'Couldn’t tell where the name ends. Use tabs, or put quotes around comma-grouped troop power.');
     }
     return cells;
   }
@@ -93,26 +96,57 @@ function fields(line, delimiter, header) {
   return match ? match.slice(1) : [line];
 }
 
+const idPattern = /^\d+$/u;
+
+// Validates one entry's raw field text. Shared by the TSV parser and the in-place editor,
+// so a row fixed on screen obeys exactly the rules of a row pasted in.
+export function validateEntryFields(input, defaultLegion, sectionRegistration = '', sectionLegion = null) {
+  const f = {
+    name: clean(input?.name), power: clean(input?.power), legion: clean(input?.legion),
+    registration: clean(input?.registration) || sectionRegistration, fid: clean(input?.fid),
+  };
+  try {
+    const power = pastePower(f.power);
+    if (f.legion && !/^(?:Legion\s*)?[12]$/iu.test(f.legion)) throw fail('legion', 'Legion should be 1 or 2.', 'legion');
+    if (f.registration && !roles.has(key(f.registration))) throw fail('registration', 'Registration should be Combatant, Substitute, Unassigned or Other legion.', 'registration');
+    if (f.fid && (!idPattern.test(f.fid) || /^0+$/u.test(f.fid))) throw fail('fid', 'Player ID should be a number.', 'fid');
+    const registration = roles.get(key(f.registration)) ?? 'unknown';
+    const row = {
+      name: f.name, power,
+      legion: f.legion ? Number(f.legion.at(-1)) : sectionLegion ?? defaultLegion,
+      legionAssumed: !f.legion && sectionLegion == null,
+      registration, fid: f.fid || null,
+    };
+    row.missing = [!row.name && !row.fid && 'name', power === null && 'power', registration === 'unknown' && 'registration'].filter(Boolean);
+    return {row};
+  } catch (error) {
+    if (!error.code) throw error;
+    return {error: {code: error.code, field: error.field ?? null, message: error.message}};
+  }
+}
+
 export function parseRosterPaste(text, defaultLegion) {
   const rows = [], errors = [];
-  let header, delimiter, legion = defaultLegion, registration = '';
+  let header, delimiter, legion = defaultLegion, legionFromHeading = false, registration = '';
   const lines = String(text ?? '').split(/\r?\n/u);
   for (const [index, raw] of lines.entries()) {
-    const line = raw.replace(invisible, '').replace(/^[ \u00A0]+/u, '').replace(/[ \u00A0]+$/u, '');
+    const line = raw.replace(invisible, '').replace(/^[  ]+/u, '').replace(/[  ]+$/u, '');
     if (!line.trim() || /^\x60\x60\x60(?:tsv|csv|text)?\s*$/iu.test(line)) continue;
     const heading = line.trim().match(/^(?:#{1,6}\s*)?(?:Legion\s*([12])\s*[:–—-]?\s*)?(Combatants?|Substitutes?|Unassigned)?\s*:?$/iu);
-    if (heading && (heading[1] || heading[2])) {
-      if (heading[1]) { legion = Number(heading[1]); registration = ''; }
+    // A line containing a tab is a table row, even when its only filled cell is a status word.
+    if (heading && (heading[1] || heading[2]) && !line.includes('\t')) {
+      if (heading[1]) { legion = Number(heading[1]); legionFromHeading = true; registration = ''; }
       if (heading[2]) registration = heading[2].toLowerCase().replace(/s$/u, '');
       continue;
     }
+    let draft = {name: line, power: '', legion: '', registration: '', fid: ''};
     try {
       const dashList = !delimiter && !line.includes('\t') && !line.includes('|') && /[—–]|\s-\s/u.test(line) && /\d(?:,\d{3})+$/u.test(line);
       const body = delimiter || line.includes('\t') || line.includes('|') || (line.includes(',') && !dashList) ? line : line.replace(/^(?:[-*•]|\d+[.)])\s+/u, '');
       const plain = fields(body, null, false);
       const explicitDash = plain.length===2 && /[—–]|\s-\s/u.test(body.slice(plain[0].length,body.length-plain[1].length));
       if (!delimiter && !explicitDash && !body.includes('\t') && !body.includes('|') && plain.length===2 && plain[1].includes(',') && !plain[0].endsWith(',')) {
-        throw Error('Use a dash, tabs or quoted CSV to separate a name from comma-grouped power.');
+        throw fail('format', 'Couldn’t tell where the name ends. Use a dash, tabs or quoted CSV to separate the name from comma-grouped troop power.');
       }
       const separated = delimiter ?? (explicitDash ? null : body.includes('\t') ? '\t' : body.includes('|') ? '|' : body.includes(',') && (!/\d,\d{3}(?:,\d{3})*$/u.test(body) || /^[^,]+,\s*\d{1,3}(?:,\d{3})+$/u.test(body)) ? ',' : null);
       let values = fields(body, separated, header).map(clean);
@@ -120,28 +154,27 @@ export function parseRosterPaste(text, defaultLegion) {
       if (!separated && values.length === 1 && body.includes(',')) values = fields(body, ',', header).map(clean);
       const mapped = values.map(value => columns.get(key(value)));
       if (mapped.length > 1 && mapped.includes('name') && mapped.every(Boolean)) {
-        if (new Set(mapped).size !== mapped.length) throw Error('Header contains duplicate columns.');
+        if (new Set(mapped).size !== mapped.length) throw fail('header', 'The header repeats a column.');
         header = mapped;
         delimiter = separated;
         continue;
       }
       const layout = header ?? ['name', 'power', 'legion', 'registration', 'fid'];
-      if (values.length > layout.length) throw Error('Unexpected columns. Use the extraction header to specify column order.');
-      const row = Object.fromEntries(layout.map((field, i) => [field, values[i] ?? '']));
-      if ((!row.name && !row.fid && !(row.power && (row.registration || registration || row.legion || header))) || (!row.power && !row.registration && !registration && !row.fid)) throw Error('Include a username and its power, registration or player ID, or a structured unread-name row with troop power.');
-      if (!header && values.length === 2 && !row.power) throw Error('Troop power is empty.');
-      const power = pastePower(row.power);
-      const legionText = row.legion || '';
-      if (legionText && !/^(?:Legion\s*)?[12]$/iu.test(legionText)) throw Error('Legion must be 1 or 2.');
-      const status = row.registration || registration;
-      if (status && !roles.has(key(status))) throw Error('Registration status is unknown.');
-      if (row.fid && (!/^\d+$/u.test(row.fid) || /^0+$/u.test(row.fid))) throw Error('Player ID must be a nonzero number.');
-      rows.push({ rowId: 'paste:' + (index + 1), name: row.name, power, legion: legionText ? Number(legionText.at(-1)) : legion,
-        registration: roles.get(key(status)) ?? 'unknown', fid: row.fid || null, source: 'paste', evidence: [] });
+      if (values.length > layout.length) throw fail('columns', 'This row has more columns than the header. Check for an extra tab.');
+      const cells = Object.fromEntries(layout.map((field, i) => [field, values[i] ?? '']));
+      draft = {name: cells.name ?? '', power: cells.power ?? '', legion: cells.legion ?? '', registration: cells.registration || registration, fid: cells.fid ?? ''};
+      // A row with every field empty carries no data. Anything else is kept, however partial.
+      if (!cells.name && !cells.power && !cells.legion && !cells.registration && !cells.fid) continue;
+      const {row, error} = validateEntryFields(cells, defaultLegion, registration, legionFromHeading ? legion : null);
+      if (error) throw fail(error.code, error.message, error.field);
+      rows.push({rowId: 'paste:' + (index + 1), line: index + 1, raw, ...row, source: 'paste', evidence: []});
     } catch (error) {
-      errors.push({ line: index + 1, message: error.message });
+      if (!error.code) error.code = 'format';
+      errors.push({line: index + 1, raw, message: error.message, code: error.code, field: error.field ?? null, draft});
     }
   }
-  if(rows.length>100)return {rows:[],errors:[{line:0,message:'Paste at most 100 player readings at a time.'}]};
-  return { rows, errors };
+  // Oversized lists are trimmed and reported. They are never rejected wholesale.
+  const overflow = Math.max(0, rows.length - MAX_PASTE_ROWS);
+  if (overflow) rows.length = MAX_PASTE_ROWS;
+  return {rows, errors, overflow};
 }
