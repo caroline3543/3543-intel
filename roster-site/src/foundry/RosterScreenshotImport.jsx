@@ -165,7 +165,9 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
 
   // One save operation. The draft and the operation id are recorded on this device before anything is applied, and the
   // record is only cleared once the data is safely on the device (or the import was refused and nothing changed).
-  async function saveOperation(action, operation = 'save') {
+  async function saveOperation(action, options = 'save') {
+    // The review passes {operation}; reconcilePending passes the bare name.
+    const operation = typeof options === 'string' ? options : options?.operation || 'save';
     if (!saver) return { state: 'local-failed', reason: 'invalid', operationId: action.operationId };
     if (powerOnly && action.roleChanges?.length) return { state: 'local-failed', reason: 'power-only', operationId: action.operationId };
     const previous = latest.current;

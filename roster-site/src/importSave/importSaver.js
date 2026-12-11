@@ -130,7 +130,7 @@ export function createImportSaver(adapters, {timeouts = DEFAULT_TIMEOUTS, onStat
     const key = id + ':' + mode;
     // Repeated taps on the same operation share one run instead of racing.
     for (const [existingKey, promise] of inflight) if (existingKey.startsWith(id + ':')) return promise;
-    const promise = run(action, mode).catch(error => outcome(action, SAVE_STATES.uncertain, {reason: 'unexpected', detail: error?.message}))
+    const promise = run(action, mode).catch(error => { console.error('Import save failed unexpectedly:', error?.stack || error); return outcome(action, SAVE_STATES.uncertain, {reason: 'unexpected', detail: error?.message}); })
       .finally(() => inflight.delete(key));
     inflight.set(key, promise);
     return promise;

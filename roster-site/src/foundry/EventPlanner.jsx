@@ -28,7 +28,7 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
   const fallbackSaver=useMemo(()=>{
     if(importSaver)return null;
     // A host that supplies its own screenshot handler but no saver (the temporary-plan view) is deciding imports aren't allowed.
-    if(screenshotRef.current){
+    if(screenshotRef.current&&sharedStore!=='sandbox'){
       const refuse=async action=>({state:'local-failed',reason:'blocked',operationId:action?.operationId,detail:(await screenshotRef.current(action))?.error});
       return {save:refuse,retrySync:refuse,verify:refuse,last:()=>null,busy:()=>false};
     }

@@ -8,7 +8,7 @@ export function ImportSaveStatus({outcome,busy=false,onAction}) {
   if(!copy.title)return null;
   const reason=describeReason(outcome);
   const alert=copy.tone==='error'||outcome?.state==='uncertain';
-  return <div className={'ri-save ri-save-'+copy.tone} role={alert?'alert':'status'} aria-live={alert?'assertive':'polite'}>
+  return <div className={'ri-save ri-save-'+copy.tone} role={alert?'alert':'status'} aria-live={alert?'assertive':'polite'} data-save-state={outcome?.state} data-save-reason={outcome?.reason} data-save-detail={outcome?.detail}>
     <strong className="ri-save-title">{copy.title}</strong>
     {copy.body&&<p className="ri-save-body">{copy.body}</p>}
     {reason&&<p className="ri-save-reason">{reason}</p>}

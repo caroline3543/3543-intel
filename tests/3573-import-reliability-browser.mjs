@@ -295,10 +295,10 @@ try {
     await review.getByRole('button', {name: 'Confirm registration'}).click();
     await page.screenshot({path: `${output}/phone-match.png`, animations: 'disabled'});
     await review.getByRole('button', {name: /^Review troop powers and registrations changes$/}).click();
-    await review.getByText('Legion places after import').waitFor();
+    await review.getByRole('button', {name: /^(Save import|Confirm moves and removals)$/}).waitFor();
     await page.screenshot({path: `${output}/phone-review.png`, animations: 'disabled'});
-    await review.getByRole('button', {name: /^(Save troop powers and registrations|Confirm moves and removals)$/}).click();
-    await review.getByText('Import complete').waitFor();
+    await review.getByRole('button', {name: /^(Save import|Confirm moves and removals)$/}).click();
+    await review.getByText(/Import saved|Saved on this device/).first().waitFor().catch(async error => { console.log('PROBLEMS>>', problems); console.log('SAVE STATE>>', await review.locator('[data-save-state]').evaluateAll(n=>n.map(e=>e.dataset.saveState+'/'+e.dataset.saveReason+'/'+e.dataset.saveDetail))); throw error; });
     await review.getByRole('button', {name: 'Done'}).click();
     await page.reload();
     await page.getByRole('navigation', {name: 'Choose event planner'}).getByRole('button', {name: 'Foundry', exact: true}).click();

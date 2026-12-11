@@ -150,7 +150,8 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
     let result;
     try {
       result = await Promise.race([onSave(action, { operation }), watchdog]);
-    } catch {
+    } catch (error) {
+      console.error('Import save host failed:', error?.stack || error);
       result = { state: 'uncertain', reason: 'unexpected', operationId: action.operationId };
     } finally {
       clearTimeout(timer);
