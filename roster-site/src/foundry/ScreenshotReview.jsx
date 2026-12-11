@@ -7,11 +7,12 @@ import { assignmentLabel, proposeScreenshotRegistration, prepareScreenshotImport
 import {createCurrentAvatarEvidence} from './currentAvatarEvidence.js';
 import {screenshotAvatarEvidence} from './screenshotAvatarEvidence.js';
 import {reviewAvatarSuggestions} from './reviewAvatarSuggestions.js';
+import { ImportSteps } from './ImportPrepare.jsx';
 
-const roles = { combatant: 'Combatant', substitute: 'Substitute', unassigned: 'Unassigned', 'other-legion': 'Other legion', unknown: 'Unknown' };
+const roles = { combatant: 'Combatant', substitute: 'Substitute', unassigned: 'Unassigned', 'other-legion': 'Other legion', unknown: 'Not stated' };
 const modeLabels = { powers: 'troop powers', roles: 'registrations', both: 'troop powers and registrations' };
 
-export function ScreenshotReview({ context, rows, sources, players, preferredIds, storage, counts, onClose, onSave, Evidence, PreloadEvidence, initialMode = 'powers', powerOnly = false, initialEdits = {}, onDraftChange, onContinueTeams, avatarAssist = false, onRetryUsername, onRememberOcrAlias }) {
+export function ScreenshotReview({ context, rows, sources, players, preferredIds, storage, counts, onClose, onSave, Evidence, PreloadEvidence, initialMode = 'powers', powerOnly = false, initialEdits = {}, onDraftChange, onContinueTeams, avatarAssist = false, onRetryUsername, onRememberOcrAlias, heldCount = 0, onBackToList, initialOpenId = null }) {
   const [mode, setMode] = useState(powerOnly ? 'powers' : initialMode);
   const [edits, setEdits] = useState(initialEdits);
   const [filter, setFilter] = useState('all');
@@ -21,7 +22,7 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
   const [status, setStatus] = useState('');
   const [done, setDone] = useState(false);
   const [receipt, setReceipt] = useState(null);
-  const [openId, setOpenId] = useState(null);
+  const [openId, setOpenId] = useState(initialOpenId);
   const [editing, setEditing] = useState(false);
   const [editMatched,setEditMatched] = useState(false);
   const [aliasError,setAliasError]=useState(null);
@@ -158,6 +159,7 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
   const stageHeading=done?'Roster updated':preview?'Review changes':'Review imported players';
   return <section className="ocr-review" aria-label="Review imported players">
     {PreloadEvidence && !done && !preview && <PreloadEvidence files={upcomingFiles}/>}
+    <ImportSteps current={done || preview ? 3 : 2} />
     <h3 className="stage9-page-title">{stageHeading}</h3>
     { done ? <div className="stage9-completion"><div className="stage9-completion-mark" aria-hidden="true">✓</div><h4>Import complete</h4><p role="status">{status}</p><div className="stage9-summary-grid"><div><strong>{receipt?.powers ?? 0}</strong><span>Troop power updates</span></div><div><strong>{receipt?.roles ?? 0}</strong><span>Registration updates</span></div></div><p>{receipt?.excluded ?? 0} players skipped. Registrations outside the submitted changes were not included in this import.</p><div className="stage9-action-footer">{onContinueTeams && <button type="button" className="screenshot-primary" onClick={onContinueTeams}>Continue to Teams</button>}<button type="button" className={!onContinueTeams?"screenshot-primary":undefined} onClick={onClose}>Done</button></div></div> : preview ? <>
       <section aria-label="Review import">
@@ -166,7 +168,7 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
         <div className="stage9-summary-grid">
           {['join','sub'].map(role => <div key={role}><span>{roleName(role)}</span><strong>{Object.values(projected).filter(value=>value===role).length} / {capacity[role]}</strong><span>After import</span></div>)}
         </div>
-        <p>Other registrations aren’t changed.</p><h4>Player changes</h4>
+        <p>Other registrations aren’t changed.</p>{heldCount > 0 && <p className="ri-held-banner" role="status">{heldCount} {heldCount === 1 ? 'entry was' : 'entries were'} held back and {heldCount === 1 ? 'isn’t' : 'aren’t'} part of this import.</p>}<h4>Player changes</h4>
         <div className="stage9-change-list">{Array.from(new Set(preview.changes.map(change=>change.id))).map(id=>{
           const changes=preview.changes.filter(change=>change.id===id);
           return <article className="stage9-change-card" key={id}><h5>{changes[0].name}</h5>
@@ -179,6 +181,7 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
       </section>
       {status && <p role="alert">{status}</p>}
     </> : <>
+      {heldCount > 0 && <div className="ri-held-banner" role="status"><span><strong>{heldCount} {heldCount === 1 ? 'entry is' : 'entries are'} held back.</strong> {heldCount === 1 ? 'It isn’t' : 'They aren’t'} part of this import until you resolve {heldCount === 1 ? 'it' : 'them'}.</span>{onBackToList && <button type="button" onClick={onBackToList}>Back to list</button>}</div>}
       <p className="stage9-review-counts" role="status">{rows.length} imported · {destinations.size} matched · {exceptions.length} to check{evaluated.length > active.length ? ' · '+(evaluated.length-active.length)+' skipped' : ''}</p>
       <div className="compact-methods" role="group" aria-label="Filter players">
         <button type="button" aria-pressed={filter==='all'} onClick={()=>setFilter('all')}>All</button>
@@ -251,7 +254,7 @@ export function ScreenshotReview({ context, rows, sources, players, preferredIds
                   {row.powerConflict.map(value=><button type="button" key={value} aria-pressed={powerText===String(value)} onClick={()=>update(row.rowId,{power:String(value),keepPower:false,powerConfirmed:false})}>{value.toLocaleString()}</button>)}
                 </div>}
                 <button type="button" disabled={power===null} onClick={()=>{update(row.rowId,{powerConfirmed:true,powerApproval:{previous:previousPower,next:power}});setEditing(false);}}>Confirm troop power</button>
-                {row.source==='paste' && <button type="button" onClick={()=>{update(row.rowId,{keepPower:true});setEditing(false);}}>Keep existing troop power</button>}
+                {row.source==='paste' && <button type="button" onClick={()=>{update(row.rowId,{keepPower:true});setEditing(false);}}>{power===null && previousPower==null ? 'Continue without troop power' : 'Keep existing troop power'}</button>}
               </>}
               {player && mode !== 'powers' && (registrationPending || changing) && <>
                 <div className="stage9-registration-comparison"><div><small>Imported registration</small><strong>{roles[row.registration] || 'Unknown'}</strong></div><div><small>Existing registration</small><strong>{current.length ? current.map(assignmentLabel).join(' / ') : roleName(here || '')}</strong></div></div>

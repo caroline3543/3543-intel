@@ -1,9 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { readScreenshotSession, writeScreenshotSession } from './screenshotSession.js';
-import { parseRosterPaste, buildExtractionPrompt, defaultExtractionInstructions, rosterPasteHeader } from './parseRosterPaste.js';
+import { buildExtractionPrompt, defaultExtractionInstructions, rosterPasteHeader } from './parseRosterPaste.js';
 import { ScreenshotReview } from './ScreenshotReview.jsx';
+import { ImportPrepare } from './ImportPrepare.jsx';
+import { analyseRosterImport } from './rosterImportAnalysis.js';
+import { EVENT_LIMITS } from '../../../src/services/eventPlanner.js';
 import './rosterScreenshot.css';
+
+const noImportState = Object.freeze({});
 
 function restorePaste(session, kind, alliance) {
   if (!session?.paste?.rows?.length || session.pasteGroups?.length) return session;
@@ -31,7 +36,11 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
   const [recoveryFailed, setRecoveryFailed] = useState(false);
   const [recoveryError, setRecoveryError] = useState('');
   const [review, setReview] = useState(null);
-  const [pasteErrors, setPasteErrors] = useState([]);
+  const [editorOpen, setEditorOpen] = useState(null);
+  const [instructionsOpen, setInstructionsOpen] = useState(null);
+  const [draftStatus, setDraftStatus] = useState(null);
+  const [focusRowId, setFocusRowId] = useState(null);
+  const pasted = useRef(false);
   const [promptDraft, setPromptDraft] = useState(null);
   const [promptSaving, setPromptSaving] = useState(false);
   const prompt = buildExtractionPrompt(extractionInstructions);
@@ -63,6 +72,7 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
       if (!active) return;
       latest.current = restorePaste(value, kind, alliance) ?? null;
       setSession(latest.current);
+      if (latest.current?.pasteText?.trim()) setDraftStatus({ state: 'restored', message: 'Restored your unfinished list from this device.' });
     }).catch(() => {
       if (!active) return;
       setRecoveryFailed(true);
@@ -104,8 +114,14 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
     latest.current = next;
     if (mounted.current) setSession(next);
     writes.current = writes.current.catch(() => {}).then(() => writeScreenshotSession(sessionKey, next));
-    writes.current.catch(() => {
-      if (mounted.current) setRecoveryError('Changes not saved. Keep this page open and try again.');
+    // Local draft saving is separate from sharing with the workspace, which only happens at the final import.
+    writes.current.then(() => {
+      if (mounted.current) { setRecoveryError(''); setDraftStatus({ state: 'saved', message: 'Draft saved on this device.' }); }
+    }, () => {
+      if (mounted.current) {
+        setRecoveryError('Couldn’t save your draft on this device. Keep this page open and try again. Nothing has been shared.');
+        setDraftStatus({ state: 'failed', message: 'Draft not saved on this device.' });
+      }
     });
     return writes.current;
   }
@@ -162,7 +178,7 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
         } catch {
           latest.current = previous;
           if (mounted.current) setSession(previous);
-          return { error: 'Changes not saved. The import wasn’t submitted.' };
+          return { error: 'Couldn’t keep a record of this import on this device, so it wasn’t submitted. Nothing was changed.' };
         }
       }
 
@@ -196,19 +212,66 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
   const groups = session?.pasteGroups ?? [];
   const stale = groups.some(group => group.context?.expectedOccurrenceId !== occurrenceIds[group.legion]);
   const draft = review && session?.pasteDrafts?.[review.legion];
+  const importState = session?.importState ?? noImportState;
+  const limits = EVENT_LIMITS[kind];
+  const analysis = useMemo(() => analyseRosterImport(paste, activeLegion, importState, { limits }), [paste, activeLegion, importState, limits]);
+  const hasList = Boolean(paste.trim()) && (analysis.summary.recognised > 0 || analysis.exceptions.length > 0);
 
-  function reviewPaste() {
-    const { rows, errors } = parseRosterPaste(paste, activeLegion);
-    setPasteErrors(errors);
-    setPasteStatus(!rows.length && !errors.length ? 'Paste at least one player.' : '');
-    if (errors.length || !rows.length) return;
+  // Any change to the list or to a decision invalidates matching work built from the old list.
+  function resetMatching(patch) {
+    checkpoint({ ...latest.current, ...patch, paste: null, pasteGroups: null, pasteDrafts: {}, pastedSavedIds: [] });
+    setPasteStatus('');
+  }
+  function changeImport(patch) { resetMatching({ importState: { ...(latest.current?.importState ?? {}), ...patch } }); }
+  const without = (map, key) => { const { [key]: _gone, ...rest } = map ?? {}; return rest; };
+
+  function onText(value, meta = {}) {
+    // The clipboard event arrives before the input change. Remember it so a paste, however it
+    // reaches us (long-press Paste on a phone, keyboard shortcut, button), collapses the editor.
+    if (value === null) { pasted.current = true; return; }
+    const viaPaste = pasted.current || /^insertFromPaste/.test(meta.inputType ?? '');
+    pasted.current = false;
+    resetMatching({ pasteText: value, ...(value.trim() ? {} : { importState: {} }) });
+    // Typing keeps the editor open; only a paste (the normal path) collapses it to the summary.
+    if (!viaPaste) setEditorOpen(true);
+    if (viaPaste) {
+      const next = analyseRosterImport(value, activeLegion, latest.current?.importState, { limits });
+      if (next.summary.recognised > 0 || next.exceptions.length > 0) setEditorOpen(false);
+    }
+  }
+  async function pasteFromClipboard() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) { setPasteStatus('The clipboard is empty.'); return; }
+      pasted.current = true;
+      onText(text);
+    } catch { setPasteStatus('Couldn’t read the clipboard. Press and hold in the box, then choose Paste.'); }
+  }
+
+  const handlers = {
+    onDecide: (id, decision) => changeImport({ decisions: { ...importState.decisions, [id]: decision } }),
+    onEdit: changes => changeImport({ edits: { ...importState.edits, ...Object.fromEntries(changes.map(c => [c.rowId, { raw: c.raw, fields: c.fields }])) } }),
+    onExclude: list => changeImport({ excluded: { ...importState.excluded, ...Object.fromEntries(list.map(item => [item.rowId, item.raw])) } }),
+    onAcknowledge: (rowId, raw) => changeImport({ acknowledged: { ...importState.acknowledged, [rowId]: raw } }),
+    onUndo: exception => exception.kind === 'unnamed'
+      ? changeImport({ acknowledged: without(importState.acknowledged, exception.rowId) })
+      : changeImport({ decisions: without(importState.decisions, exception.id) }),
+    onMatch: rowId => startMatching(analyseRosterImport(paste, activeLegion, { ...importState, acknowledged: { ...importState.acknowledged, [rowId]: analysis.forward.find(r => r.rowId === rowId)?.raw } }, { limits }), rowId),
+  };
+
+  // Valid entries move on to matching. Held entries stay on the list, identified, until resolved.
+  function startMatching(source = analysis, focus = null) {
+    if (!source.forward.length) { setPasteStatus('Nothing to match yet. Resolve an entry above or edit the list.'); return; }
     const byLegion = [activeLegion, activeLegion === 1 ? 2 : 1].map(legion => ({
       legion,
-      rows: rows.filter(row => row.legion === legion),
+      rows: source.forward.filter(row => row.legion === legion),
       context: { kind, alliance, legion, expectedOccurrenceId: eventIds.current[legion] },
     })).filter(group => group.rows.length);
-    checkpoint({ ...latest.current, paste: null, pasteGroups: byLegion, pasteDrafts: {}, pastedSavedIds: [] });
+    setFocusRowId(focus);
+    const keep = source === analysis ? {} : { importState: { ...importState, acknowledged: { ...importState.acknowledged, [focus]: source.forward.find(r => r.rowId === focus)?.raw } } };
+    checkpoint({ ...latest.current, ...keep, paste: null, pasteGroups: byLegion, pasteDrafts: {}, pastedSavedIds: [] });
     if (byLegion.length === 1) setReview(byLegion[0]);
+    else if (focus) setReview(byLegion.find(group => group.rows.some(row => row.rowId === focus)) ?? byLegion[0]);
   }
 
   function closeWorkspace() {
@@ -232,36 +295,30 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
             <button type="button" className="screenshot-primary" disabled={checkingPending || saving.current} onClick={checkPending}>{checkingPending ? 'Checking…' : 'Check save'}</button>
             <button type="button" disabled={checkingPending || saving.current} onClick={returnToReview}>Return to review</button>
           </div>
-        </div> : !review && <section className="compact-paste">
-          <p className="screenshot-steps" aria-label="Import steps"><strong aria-current="step">1 Prepare list</strong> · 2 Match players · 3 Review</p>
-          {!powerOnly && <div className="screenshot-external">
-            <h3>Import from screenshots</h3>
-            <p>ChatGPT can turn registration screenshots into a player list. Add your screenshots there with these instructions.</p>
-            <div className="screenshot-external-actions">
-              <button type="button" onClick={async () => {
-                try { await navigator.clipboard.writeText(prompt); setPasteStatus('Instructions copied'); }
-                catch { setPasteStatus('Couldn’t copy. Open Advanced and copy the instructions by hand.'); }
-              }}>Copy instructions</button>
-              <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" className="screenshot-link">Open ChatGPT</a>
-            </div>
-          </div>}
-          <label>{powerOnly ? 'Paste troop power' : 'Paste your player list'}<textarea rows={6} value={paste} placeholder={rosterPasteHeader} disabled={loading || recoveryFailed || saving.current} onChange={event => {
-            checkpoint({ ...latest.current, paste: null, pasteText: event.target.value, pasteGroups: null, pasteDrafts: {}, pastedSavedIds: [] });
-            setPasteErrors([]);
-            setPasteStatus('');
-          }}/></label>
-          <details><summary>Advanced</summary>
-            <p>One player per line: name and troop power, separated by a tab, comma or |. Lines without a legion go to Legion {activeLegion}.</p>
-            <label>Instructions for ChatGPT<textarea readOnly rows={6} value={prompt}/></label>
-            {onSaveExtractionInstructions && (promptDraft === null ? <button type="button" onClick={() => setPromptDraft(extractionInstructions || defaultExtractionInstructions)}>Edit instructions</button> : <div><label>Custom instructions<textarea rows={10} maxLength={12000} value={promptDraft} onChange={e => setPromptDraft(e.target.value)}/></label><p>The table header and output format can’t be changed.</p><button type="button" disabled={promptSaving || !promptDraft.trim()} onClick={() => savePrompt(promptDraft.trim())}>Save instructions</button><button type="button" disabled={promptSaving} onClick={() => setPromptDraft(null)}>Cancel</button><button type="button" disabled={promptSaving} onClick={() => savePrompt(null)}>Reset to default</button></div>)}
-          </details>
-          {stale && <p role="alert">This list was for a different battle. Match players again.</p>}
-          {pasteErrors.length > 0 && <ul role="alert">{pasteErrors.map(({ line, message }) => <li key={line}>Line {line}: {message}</li>)}</ul>}
-          {pasteStatus && <p role="status">{pasteStatus}</p>}
-          {!stale && groups.length > 0 ? groups.map(group => <button key={group.legion} type="button" className="screenshot-primary" onClick={() => setReview(group)}>
-            Review Legion {group.legion} · {group.rows.length} readings
-          </button>) : <button type="button" className="screenshot-primary" disabled={loading || recoveryFailed || saving.current || !paste.trim()} onClick={reviewPaste}>{stale ? 'Match players again' : 'Match players'}</button>}
-        </section>}
+        </div> : !review && <>
+          <ImportPrepare analysis={analysis} defaultLegion={activeLegion} text={paste} onText={onText} powerOnly={powerOnly}
+            editorOpen={editorOpen ?? false} onToggleEditor={() => setEditorOpen(open => !(open ?? false))}
+            disabled={loading || recoveryFailed || saving.current} stale={stale} handlers={handlers}
+            onClipboard={navigator.clipboard?.readText ? pasteFromClipboard : undefined}
+            status={pasteStatus} draftStatus={draftStatus} resume={!stale ? groups : []} onResume={setReview}
+            onContinue={() => startMatching()}
+            instructions={<details className="ri-disclosure" open={instructionsOpen ?? !hasList}>
+              <summary onClick={event => { event.preventDefault(); setInstructionsOpen(!(instructionsOpen ?? !hasList)); }}>Screenshot import instructions</summary>
+              {!powerOnly && <div className="ri-instructions">
+                <p>ChatGPT can turn registration screenshots into a player list. Add your screenshots there with these instructions, then paste the result here.</p>
+                <div className="ri-actions">
+                  <button type="button" onClick={async () => {
+                    try { await navigator.clipboard.writeText(prompt); setPasteStatus('Instructions copied'); }
+                    catch { setPasteStatus('Couldn’t copy. Select the instructions below and copy them by hand.'); }
+                  }}>Copy instructions</button>
+                  <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" className="screenshot-link">Open ChatGPT</a>
+                </div>
+              </div>}
+              <p className="ri-instructions">One player per line: username, troop power, legion and registration, separated by tabs. Empty fields are fine. Lines without a legion go to Legion {activeLegion}.</p>
+              <label>Instructions for ChatGPT<textarea readOnly rows={6} value={prompt}/></label>
+              {onSaveExtractionInstructions && (promptDraft === null ? <button type="button" onClick={() => setPromptDraft(extractionInstructions || defaultExtractionInstructions)}>Edit instructions</button> : <div><label>Custom instructions<textarea rows={10} maxLength={12000} value={promptDraft} onChange={e => setPromptDraft(e.target.value)}/></label><p>The table header and output format can’t be changed.</p><button type="button" disabled={promptSaving || !promptDraft.trim()} onClick={() => savePrompt(promptDraft.trim())}>Save instructions</button><button type="button" disabled={promptSaving} onClick={() => setPromptDraft(null)}>Cancel</button><button type="button" disabled={promptSaving} onClick={() => savePrompt(null)}>Reset to default</button></div>)}
+            </details>} />
+        </>}
         {recoveryError && <p role="alert">{recoveryError}</p>}
         {review && <ScreenshotReview key={String(powerOnly)+':'+review.legion} powerOnly={powerOnly} {...review} sources={[]} counts={[]} players={players} preferredIds={preferredIds} storage={storage} onSave={saveOnce} onRememberOcrAlias={onRememberOcrAlias}
           initialMode={draft?.mode ?? (review.rows.some(row => row.power !== null) ? review.rows.some(row => row.registration !== 'unknown') ? 'both' : 'powers' : 'roles')}
@@ -271,6 +328,7 @@ export function RosterScreenshotImport({ kind, title, alliance, activeLegion, st
             checkpoint({ ...latest.current, pasteDrafts: { ...latest.current.pasteDrafts, [review.legion]: next } });
           }}
           onContinueTeams={review.legion === activeLegion && onContinueTeams ? () => { closeWorkspace(); onContinueTeams(); } : undefined}
+          heldCount={analysis.summary.held} onBackToList={() => setReview(null)} initialOpenId={focusRowId}
           onClose={() => setReview(null)}/>}
         {!session?.pendingImport && pendingStatus && !review && <p role="status">{pendingStatus}</p>}
       </div>

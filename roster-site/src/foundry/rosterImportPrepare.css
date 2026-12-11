@@ -1,0 +1,101 @@
+/* Import: Prepare stage. Uses the importer's existing navy and gold; adds no new visual language. */
+.stage9-import-workspace {
+  --ri-bg: #101A28; --ri-surface: #1B2A3B; --ri-inset: #22344A; --ri-line: #34465a; --ri-line-strong: #40546a;
+  --ri-text: #eef4fc; --ri-muted: #A8B8CA; --ri-gold: #D9B778;
+  --ri-good: #8FD3AE; --ri-info: #9DB8EE; --ri-warn: #D9B778;
+}
+.ri-prepare { display: grid; gap: 14px; min-width: 0; }
+.ri-prepare h3, .ri-prepare p { margin: 0; }
+
+.ri-steps { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; color: var(--ri-muted); font-size: 15px; }
+.ri-steps li { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.ri-steps li + li::before { content: ''; display: block; width: clamp(14px, 9vw, 70px); height: 2px; background: var(--ri-line); }
+.ri-steps li[data-state='current'] { color: var(--ri-gold); font-weight: 600; }
+.ri-steps li[data-state='done'] { color: var(--ri-text); }
+
+.ri-received { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid var(--ri-line); }
+.ri-received h3 { font-size: 20px; line-height: 1.25; }
+.ri-received p { color: var(--ri-muted); font-size: 15px; }
+.ri-received-icon { display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid var(--ri-good); border-radius: 10px; color: var(--ri-good); font-weight: 700; }
+
+.ri-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 12px 10px; }
+.ri-stat { display: grid; gap: 2px; align-content: start; min-width: 0; }
+.ri-stat strong { font-size: 38px; line-height: 1.1; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ri-stat span { color: var(--ri-muted); font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.ri-stat[data-tone='good'] strong { color: var(--ri-good); }
+.ri-stat[data-tone='info'] strong { color: var(--ri-info); }
+.ri-stat[data-tone='warn'] strong { color: var(--ri-warn); }
+.ri-stat[data-tone='muted'] strong { color: var(--ri-text); }
+
+.ri-card { display: grid; gap: 12px; padding: 16px; border: 1px solid #5b4f36; border-radius: 16px; background: transparent; min-width: 0; }
+.ri-card header { display: flex; align-items: center; gap: 12px; }
+.ri-card h3 { font-size: 20px; line-height: 1.25; }
+.ri-card > p { color: var(--ri-muted); font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+.ri-icon { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border: 2px solid var(--ri-gold); border-radius: 50%; color: var(--ri-gold); font-weight: 700; font-size: 15px; }
+
+.ri-entry { display: grid; gap: 4px; padding: 14px 16px; border-radius: 12px; background: var(--ri-surface); min-width: 0; }
+.ri-entry small { color: var(--ri-muted); font-size: 15px; }
+.ri-entry strong { font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+.ri-entry > div { display: flex; justify-content: space-between; gap: 12px; color: var(--ri-muted); font-size: 16px; margin-top: 6px; }
+.ri-choices { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ri-choices li { display: grid; gap: 8px; }
+.ri-source { display: grid; gap: 4px; font-size: 13px; color: var(--ri-muted); }
+.ri-source code { display: block; padding: 8px 10px; border-radius: 8px; background: var(--ri-surface); color: var(--ri-text); font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+.stage9-import-workspace .ri-actions { display: grid; gap: 10px; }
+.stage9-import-workspace .ri-actions button, .stage9-import-workspace .ri-choices button, .stage9-import-workspace .ri-received button, .stage9-import-workspace .ri-resolved button, .stage9-import-workspace .ri-held-banner button { min-height: 48px; border-radius: 12px; font-weight: 600; cursor: pointer; }
+.stage9-import-workspace .ri-primary-outline { border-color: var(--ri-gold); }
+.stage9-import-workspace .ri-primary { background: var(--ri-gold); color: var(--ri-bg); border-color: var(--ri-gold); font-weight: 700; }
+@media (min-width: 560px) { .ri-actions { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+
+.ri-editor-box { display: grid; gap: 10px; }
+.ri-editor-box label { margin: 0 !important; color: var(--ri-muted); font-size: 15px; }
+.stage9-import-workspace .ri-editor-box textarea { width: 100%; min-height: 150px; padding: 12px; border: 1px solid var(--ri-line-strong); border-radius: 12px; background: var(--ri-surface); color: var(--ri-text); font: 16px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; tab-size: 8; overflow-x: auto; white-space: pre; }
+
+.ri-editor { display: grid; gap: 12px; }
+.ri-editor fieldset { display: grid; gap: 4px; margin: 0; padding: 12px; border: 1px solid var(--ri-line); border-radius: 12px; min-width: 0; }
+.ri-editor legend { padding-inline: 6px; color: var(--ri-muted); font-size: 14px; }
+.ri-editor-pair { display: grid; grid-template-columns: 1fr 96px; gap: 10px; }
+.stage9-import-workspace .ri-editor label { margin-block: 6px; color: var(--ri-muted); font-size: 14px; }
+.stage9-import-workspace .ri-editor input, .stage9-import-workspace .ri-editor select { width: 100%; color: var(--ri-text); font-size: 16px; }
+.stage9-import-workspace .ri-editor input[aria-invalid='true'] { border-color: #e29a9a; }
+.ri-error { color: #f1b0b0; font-size: 14px; }
+
+.ri-note, .ri-status, .ri-held { padding: 12px 14px; border-radius: 12px; background: var(--ri-surface); color: var(--ri-muted); font-size: 15px; line-height: 1.45; }
+.ri-held { background: transparent; padding: 0 2px; color: var(--ri-gold); }
+.ri-disclosure { color: var(--ri-muted); border-top: 1px solid var(--ri-line); }
+.ri-disclosure > summary { display: flex; align-items: center; min-height: 48px; cursor: pointer; font-size: 16px; }
+.ri-notes, .ri-resolved { display: grid; gap: 8px; margin: 0 0 12px; padding-left: 18px; font-size: 15px; overflow-wrap: anywhere; }
+.ri-resolved { padding: 0; list-style: none; }
+.ri-resolved li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.stage9-import-workspace .ri-resolved button { min-height: 44px; padding-inline: 16px; }
+
+.ri-footer .ri-footnote { text-align: center; color: var(--ri-muted); font-size: 14px; line-height: 1.4; }
+.ri-draft { color: var(--ri-muted); font-size: 13px; text-align: center; }
+.ri-draft[data-state='failed'] { padding: 12px 14px; border: 1px solid #8a5a5a; border-radius: 12px; color: #f1b0b0; font-size: 15px; text-align: left; }
+.ri-footer { gap: 8px; }
+.stage9-import-content:has(.ri-footer) { padding-bottom: calc(210px + env(safe-area-inset-bottom, 0px)); }
+.stage9-import-workspace .ri-footer { padding-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px)); }
+
+.ri-held-banner { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid #5b4f36; border-radius: 12px; color: var(--ri-gold); font-size: 15px; line-height: 1.45; }
+.ri-held-banner strong { color: #f3d9a4; }
+
+@media (max-width: 360px) { .ri-stat strong { font-size: 32px; } .ri-steps { font-size: 13px; } }
+@media (prefers-reduced-motion: no-preference) { .ri-card, .ri-received { animation: ri-in .18s ease-out; } }
+@keyframes ri-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Disclosure rows: label on the left, chevron on the right. */
+.ri-disclosure > summary { justify-content: space-between; list-style: none; }
+.ri-disclosure > summary::-webkit-details-marker { display: none; }
+.ri-disclosure > summary::after { content: '›'; font-size: 24px; line-height: 1; transition: transform .15s; }
+.ri-disclosure[open] > summary::after { transform: rotate(90deg); }
+.ri-instructions { margin: 0 0 12px; font-size: 15px; line-height: 1.45; }
+.ri-disclosure > label { display: grid; gap: 6px; color: var(--ri-muted); font-size: 14px; }
+.ri-disclosure textarea { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.stage9-import-workspace .ri-actions a { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 12px; border: 1px solid var(--ri-line-strong); border-radius: 12px; background: var(--ri-surface); color: var(--ri-text); font-weight: 600; text-decoration: none; }
+
+/* Very narrow phones: the header's action drops to its own full-width row rather than squeezing the title. */
+@media (max-width: 360px) {
+  .ri-received { grid-template-columns: auto 1fr; }
+  .ri-received > button { grid-column: 1 / -1; }
+}

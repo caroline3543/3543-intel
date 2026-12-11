@@ -238,7 +238,7 @@ export function analyseRosterImport(text, defaultLegion, state = {}, options = {
     recognised: forward.length, combatants: count('combatant'), substitutes: count('substitute'), unassigned: count('unassigned'),
     otherLegion: count('other-legion'), unknownRegistration: count('unknown'), missingPower: forward.filter(r => r.power === null).length,
     exactDuplicatesRemoved: exactDuplicates.reduce((total, item) => total + item.removedLines.length, 0),
-    needsReview: exceptions.filter(e => e.status === 'open').length, held: held.length, legions,
+    needsReview: exceptions.filter(e => e.status === 'open').length, held: exceptions.filter(e => e.status === 'open' && e.held).length, legions,
   };
   return {forward, held, exceptions, advisories, exactDuplicates, discarded: discarded.sort(byLine), warnings, summary, overflow: parsed.overflow ?? 0};
 }
