@@ -61,18 +61,32 @@ export function foundryReadiness(plan = {}, {power = plan.powerByPlayer || {}} =
 
 // The action follows the workspace the organiser is in, as long as that workspace's own task can be done now. Otherwise
 // it falls back to the earliest unfinished task and says why.
-export function actionFor(readiness, currentStage, plan = {}) {
+export function actionFor(readiness, currentStage, plan = {}, ctx = {}) {
   const {next, stages, combatants} = readiness;
   const strategyReady = stages.strategy.state !== 'todo';
-  if (currentStage === 'players' && next.go === 'strategy' && next.label === 'Set building priorities') return {...next, label:'Continue to strategy'};
-  if (currentStage === 'review') return {label:'Save & next', go:'review', hint:'Optional performance and coordination review.', local:true};
-  if (currentStage === 'teams' && combatants > 0 && stages.teams.state !== 'done')
-    return {label:'Generate teams', go:'teams', hint:strategyReady ? 'Allocate players to your teams, then check the preview.' : 'Priorities are not set yet, so teams will be balanced by power.', generate:true};
-  if (currentStage === 'plan' && stages.teams.state !== 'todo') {
-    const battle = plan.v4?.battle || {};
-    return !battle.reviewedAt || next.label === 'Review battle plan'
-      ? {label:'Review battle plan', go:'plan', hint:'Check the messages, then mark the plan reviewed.'}
-      : !battle.sharedAt ? {label:'Share battle plan', go:'plan', hint:'Copies every player message.'} : next;
+  const battle = plan.v4?.battle || {};
+  if (currentStage === 'players') {
+    if (combatants === 0) return {label:'Add players', go:'players', hint:'Register combatants to start.', focus:true};
+    if (next.go === 'strategy') return {label:'Continue to strategy', go:'strategy', hint:'Next: choose which buildings matter most.'};
+    return {label:'Continue to teams', go:'teams', hint:'Players are in. Strategy is already set.'};
   }
+  if (currentStage === 'strategy') {
+    if (!plan.v4?.strategy) return {label:'Save priorities', click:'[data-fv4-use-recommended]', go:'strategy', hint:'The recommended order is shown but not saved yet.'};
+    if (stages.strategy.state !== 'done') return ctx.phase === 'main'
+      ? {label:'Confirm main battle', click:'[data-fv4-confirm-main]', go:'strategy', hint:'Confirms this order for after 15 minutes.'}
+      : {label:'Next: after 15 minutes', go:'strategy', phase:'main', hint:'Opening is set. Check what changes at 15 minutes.'};
+    return stages.teams.state === 'done' ? next : {label:'Continue to teams', go:'teams', hint:'Strategy is set. Next: put players on teams.'};
+  }
+  if (currentStage === 'teams') {
+    if (combatants === 0) return {label:'Add players', go:'players', hint:'Teams need players first.'};
+    if (stages.teams.state !== 'done') return {label:'Generate teams', go:'teams', hint:strategyReady ? 'Fills teams using your building priorities. You can check it before applying.' : 'No priorities yet, so teams will be balanced by power.', generate:true};
+    return {label:'Continue to battle plan', go:'plan', hint:stages.strategy.state === 'done' ? 'Teams are ready.' : 'Main battle strategy is not confirmed yet.'};
+  }
+  if (currentStage === 'plan') {
+    if (stages.teams.state === 'todo') return {label:'Generate teams', go:'teams', hint:'The plan needs teams first.'};
+    if (!battle.reviewedAt || next.label === 'Review battle plan') return {label:'Mark plan reviewed', go:'plan', hint:'Read the messages first. Nothing is shared yet.'};
+    return !battle.sharedAt ? {label:'Share battle plan', go:'plan', hint:'Copies every player message.'} : {label:'Go to review', go:'review', hint:'Shared. After the battle, record what happened.'};
+  }
+  if (currentStage === 'review') return {label:'Save review', go:'review', hint:'Optional. Notes stay private to organisers.', local:true};
   return next;
 }

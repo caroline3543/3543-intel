@@ -49,13 +49,13 @@ function Menu({items, onClose}) {
 
 // Compact event header: name, battle time, preparation status, sync status, event management, then the selectors.
 export function PlannerContextBar({title, kind, cycles, cycleValue, onCycle, alliances, alliance, onAlliance, legion, onLegion,
-  presence, views, view, onView, menu, status, battle, sync, historical = false}) {
+  presence, views, view, onView, menu, status, battle, sync, historical = false, compact = false}) {
   const id = useId();
   const [menuOpen, setMenuOpen] = useState(false);
   return <div className="pc-bar">
     <div className="pc-title">
       <div className="pc-heading"><h1>{title}<BetaBadge kind={kind}/></h1>
-        {(battle || status) && <p className="pc-meta" data-pc-meta>{[battle, status].filter(Boolean).join(' · ')}</p>}</div>
+        {!compact && (battle || status) && <p className="pc-meta" data-pc-meta>{[battle, status].filter(Boolean).join(' · ')}</p>}</div>
       <div className="pc-title-actions">
         {sync}
         <div className="pc-menu-wrap">
@@ -64,6 +64,7 @@ export function PlannerContextBar({title, kind, cycles, cycleValue, onCycle, all
         </div>
       </div>
     </div>
+    {compact ? <details className="pc-scope"><summary><span>{[battle, alliance, 'Legion ' + legion].filter(Boolean).join(' · ')}</span><Chevron/></summary><div className="pc-scope-body">
     <div className="pc-where">
       <div className="pc-select pc-cycle"><select id={id + '-cycle'} aria-label="Battle" value={cycleValue || ''} onChange={event => onCycle(event.target.value)}>
         {cycles.length === 0 && <option value="">No battles yet</option>}
@@ -73,6 +74,17 @@ export function PlannerContextBar({title, kind, cycles, cycleValue, onCycle, all
       <div className="pc-segment pc-legion" role="group" aria-label="Legion"><span className="pc-legion-label" aria-hidden="true">Legion</span>{[1, 2].map(number => <button key={number} type="button" aria-pressed={legion === number} aria-label={'Legion ' + number} onClick={() => onLegion(number)}>{number}</button>)}</div>
     </div>
     {presence}
+    </div></details> : <>
+    <div className="pc-where">
+      <div className="pc-select pc-cycle"><select id={id + '-cycle'} aria-label="Battle" value={cycleValue || ''} onChange={event => onCycle(event.target.value)}>
+        {cycles.length === 0 && <option value="">No battles yet</option>}
+        {cycles.map(option => <option key={option.key} value={option.key}>{option.label}</option>)}
+      </select><Chevron/></div>
+      <div className="pc-select pc-alliance"><select aria-label="Alliance" value={alliance} onChange={event => onAlliance(event.target.value)}>{alliances.map(tag => <option key={tag}>{tag}</option>)}</select><Chevron/></div>
+      <div className="pc-segment pc-legion" role="group" aria-label="Legion"><span className="pc-legion-label" aria-hidden="true">Legion</span>{[1, 2].map(number => <button key={number} type="button" aria-pressed={legion === number} aria-label={'Legion ' + number} onClick={() => onLegion(number)}>{number}</button>)}</div>
+    </div>
+    {presence}
+    </>}
     {historical && <p className="pc-historical" role="note">Past battle · Read only</p>}
     {views.length > 1 && <div className="pc-segment pc-views" role="group" aria-label="Planner views">{views.map(([key, label]) => <button key={key} type="button" aria-pressed={view === key} onClick={() => onView(key)}>{label}</button>)}</div>}
   </div>;

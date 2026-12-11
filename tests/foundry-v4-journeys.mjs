@@ -27,15 +27,13 @@ const next = page => page.locator('[data-fv4-next]').innerText();
 {
   const page = await open('?fresh=1');
   const seen = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 14; i++) {
     const label = (await next(page)).split('\n')[0].trim(); seen.push(label);
-    if (/Review the battle|Save & next/.test(label)) break;
-    if (/Set building priorities|Continue to strategy/.test(label)) { await page.locator('[data-fv4-next]').click(); await page.locator('[data-fv4-use-recommended]').click(quick).catch(() => {}); continue; }
-    if (/Plan main battle/.test(label)) { await page.locator('[data-fv4-next]').click(); await page.getByRole('button', {name:'Confirm main battle plan'}).first().click(quick).catch(() => {}); continue; }
-    if (/Generate teams/.test(label)) { await page.locator('[data-fv4-next]').click(); await page.locator('[data-v4-generate]').click(); await page.getByRole('button', {name:'Apply teams'}).click(); await page.waitForTimeout(500); continue; }
-    await page.locator('[data-fv4-next]').click(); await page.waitForTimeout(300);
+    if (/Go to review|Save review/.test(label)) break;
+    await page.locator('[data-fv4-next]').click(); await page.waitForTimeout(250);
+    if (/Generate teams/.test(label)) { await page.getByRole('button', {name:'Apply teams'}).click(quick).catch(() => {}); await page.waitForTimeout(400); }
   }
-  check('J1b novice reaches share without leaving the single next-action path', seen.some(l => /Share battle plan/.test(l)) || seen.some(l => /Review battle plan/.test(l)), seen.join(' > '));
+  check('J1b novice reaches share without leaving the single next-action path', seen.some(l => /Share battle plan/.test(l)), seen.join(' > '));
   await page.close();
 }
 // J2 expert: custom strategy, lock a player, regenerate, locked stays
@@ -43,7 +41,7 @@ const next = page => page.locator('[data-fv4-next]').innerText();
   const page = await open('?fresh=1');
   await tab(page, 'Strategy'); await page.locator('[data-fv4-use-recommended]').click();
   await page.getByRole('button', {name:'Move Boiler Room up'}).click();
-  await tab(page, 'Teams'); await page.locator('[data-v4-generate]').click(); await page.getByRole('button', {name:'Apply teams'}).click(); await page.waitForTimeout(500);
+  await tab(page, 'Teams'); await page.locator('[data-fv4-next]').click(); await page.getByRole('button', {name:'Apply teams'}).click(); await page.waitForTimeout(500);
   const before = await page.evaluate(() => JSON.parse(sessionStorage.getItem('foundry-v4-preview-v1')));
   check('J2 expert: custom order + teams persisted', JSON.stringify(before).includes('"rev"'));
   await shot(page, 'teams-390'); await page.close();
@@ -71,7 +69,7 @@ for (const width of [390, 430, 768, 1280]) {
   await tab(page, 'Players'); await shot(page, 'players-' + width); check('no overflow players ' + width, await noOverflow(page));
   await tab(page, 'Strategy'); await page.locator('[data-fv4-use-recommended]').click(); await shot(page, 'strategy-' + width); check('no overflow strategy ' + width, await noOverflow(page));
   await tab(page, 'Teams'); await shot(page, 'teams-empty-' + width); check('no overflow teams ' + width, await noOverflow(page));
-  await page.locator('[data-v4-generate]').click(); await page.waitForSelector('[data-tw-preview]'); await shot(page, 'teams-preview-' + width);
+  await page.locator('[data-fv4-next]').click(); await page.waitForSelector('[data-tw-preview]'); await shot(page, 'teams-preview-' + width);
   await page.getByRole('button', {name:'Apply teams'}).click(); await page.waitForTimeout(500); await shot(page, 'teams-applied-' + width);
   await tab(page, 'Plan'); await page.locator('[data-fv4-message="all-opening"] summary').click(); await shot(page, 'plan-' + width); check('no overflow plan ' + width, await noOverflow(page));
   await tab(page, 'Review'); await shot(page, 'review-' + width); check('no overflow review ' + width, await noOverflow(page));

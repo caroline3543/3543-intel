@@ -21,9 +21,14 @@ export function BattlePlan({plan,names,startLabel,combatants,onBattle,onRoles,sa
   const roles=plan.v4?.roles||{};
   const toggleFloater=id=>{const cur=roles[id]||[];const next=cur.includes('floater')?cur.filter(r=>r!=='floater'):[...cur,'floater'];
     const all={...roles,[id]:next};if(!next.length)delete all[id];onRoles(all)};
+  const assigned=combatants.filter(p=>plan.teams?.[p.id]).length;
+  if(!assigned)return <section className="fv4-plan" data-fv4-plan data-fv4-plan-empty aria-label="Battle plan">
+    <h2 className="fv4-h">Battle plan</h2>
+    <p className="fv4-sub">Messages for your players appear here once teams are set.</p>
+  </section>;
   return <section className="fv4-plan" data-fv4-plan aria-label="Battle plan">
     <h2 className="fv4-h">Battle plan</h2>
-    <p className="fv4-sub">In the order players need it. Names and buildings come from your teams and strategy.</p>
+    <p className="fv4-sub">Messages for your players, in the order they need them.</p>
     {battle.reviewedAt&&!reviewedNow&&<p className="fv4-warn" role="status" data-fv4-plan-changed>The plan changed after you reviewed it. Check the instructions again.</p>}
     <div className="fv4-plan-actions">
       <button type="button" className="fv4-btn" data-fv4-copy-all onClick={()=>copy(copyAllText(messages),'All player messages')}>Copy all player messages</button>

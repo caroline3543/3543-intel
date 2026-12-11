@@ -54,6 +54,7 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
   await page.getByRole('button', {name:'After 15 min', exact:true}).click();
   const main = await order(page);
   check('main battle has 11 buildings, Imperial Foundry first', main.length === 11 && main[0] === 'imperial', main.join());
+  if (await page.getByText('things to check').count()) await page.getByText('things to check').click();
   check('handover defaults to decide with visible coverage warning', await page.getByText('coverage after 15 minutes is uncertain').isVisible());
   await page.getByLabel('Boiler Room handover').selectOption('transfer');
   check('transfer shows receiving team', await page.getByLabel('Receiving team').isVisible());
@@ -72,8 +73,7 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
   const cdp = await context.newCDPSession(page);
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints:type === 'touchEnd' ? [] : [{x, y, id:1}]});
   const before = await order(page);
-  await page.locator('[data-fv4-building="boiler"]').scrollIntoViewIfNeeded();
-  await page.evaluate(() => window.scrollBy(0, -200));
+  await page.locator('[data-fv4-building="boiler"]').evaluate(el => el.scrollIntoView({block:'center'})); await page.evaluate(() => window.scrollBy(0, -110));
   const from = await page.locator('[data-fv4-building="boiler"] .fv4-prio-rank').boundingBox();
   const to = await page.locator('[data-fv4-building="prototype-1"] .fv4-prio-rank').boundingBox();
   check('rows are within the viewport for the touch test', from.y > 0 && from.y < 800 && to.y > 0 && to.y < 800, JSON.stringify([from.y, to.y]));
@@ -81,14 +81,14 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
   await touch('touchStart', from.x + 8, from.y + 8); await touch('touchMove', from.x + 8, from.y - 40); await touch('touchEnd');
   check('quick swipe does not grab a row', JSON.stringify(await order(page)) === JSON.stringify(before));
   // press and hold, then drag (the swipe scrolled the page, so measure again)
-  await page.evaluate(() => window.scrollTo(0, 0)); await page.locator('[data-fv4-building="boiler"]').scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, -200));
+  await page.evaluate(() => window.scrollTo(0, 0)); await page.locator('[data-fv4-building="boiler"]').evaluate(el => el.scrollIntoView({block:'center'})); await page.evaluate(() => window.scrollBy(0, -110)); await page.waitForTimeout(400);
   const from2 = await page.locator('[data-fv4-building="boiler"] .fv4-prio-rank').boundingBox();
   const to2 = await page.locator('[data-fv4-building="prototype-1"] .fv4-prio-rank').boundingBox();
   Object.assign(from, from2); Object.assign(to, to2);
   await touch('touchStart', from.x + 8, from.y + 8); await page.waitForTimeout(420);
   const held = await page.evaluate(() => document.querySelector('[data-dragging=true]')?.getAttribute('data-fv4-building'));
   check('press-and-hold picks the row up', held === 'boiler', String(held));
-  for (let step = 1; step <= 8; step++) await touch('touchMove', from.x + 8, from.y + 8 + (to.y - from.y) * step / 8);
+  for (let step = 1; step <= 8; step++) await touch('touchMove', to.x + 8, from.y + 8 + (to.y - from.y) * step / 8);
   await touch('touchEnd');
   const after = await order(page);
   check('touch drag reorders', after.indexOf('boiler') < before.indexOf('boiler'), after.join());
@@ -104,7 +104,7 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
   check('two allocation modes only', await page.locator('[data-v4-mode]').count() === 2);
   check('no weighting inputs', await page.locator('.tw-weights, #tw-count').count() === 0);
   check('priority is default with a strategy', await page.locator('[data-v4-mode="priority"][aria-checked="true"]').count() === 1);
-  await page.locator('[data-v4-generate]').click();
+  await page.locator('[data-fv4-next]').click();
   await page.waitForSelector('[data-tw-preview]');
   check('preview shows before applying', await page.locator('[data-v4-explain]').isVisible());
   const teamsBefore = await page.evaluate(() => JSON.stringify(JSON.parse(sessionStorage.getItem('foundry-v4-preview-v1') || '{}')).length);
@@ -126,7 +126,7 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
 {
   const page = await open();
   await tab(page, 'Strategy'); await page.locator('[data-fv4-use-recommended]').click();
-  await tab(page, 'Teams'); await page.locator('[data-v4-generate]').click(); await page.waitForSelector('[data-tw-preview]');
+  await tab(page, 'Teams'); await page.locator('[data-fv4-next]').click(); await page.waitForSelector('[data-tw-preview]');
   await page.getByRole('button', {name:'Apply teams'}).click(); await page.waitForTimeout(600);
   await tab(page, 'Plan');
   check('plan messages collapsed by default', await page.locator('[data-fv4-message][open]').count() === 0 && await page.locator('[data-fv4-message]').count() >= 4);
@@ -191,12 +191,13 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
   await tab(page, 'Strategy');
   check('strategy page is titled Building priorities', await page.locator('[data-fv4-strategy] h2', {hasText:'Building priorities'}).count() === 1);
   await page.locator('[data-fv4-use-recommended]').click();
-  const ranks = await page.$$eval('.fv4-prio-rank', nodes => nodes.map(n => n.textContent));
-  check('tied buildings show the same rank with =, no repeated chip', ranks.every(r => /^\d+=?$/.test(r)) && ranks.some(r => r.endsWith('=')) && !(await page.getByText('Equal priority').count()), ranks.join());
+  const heads = await page.$$eval('.fv4-prio-head', nodes => nodes.map(n => n.textContent));
+  check('tied buildings are grouped under Priority N with an Equal priority label, no 1= notation', heads.length > 0 && heads.every((h, i) => h.startsWith('Priority ' + (i + 1))) && heads.some(h => /Equal priority/.test(h)) && !(await page.locator('[data-fv4-strategy]').innerText()).match(/\b\d=/), heads.join('|'));
+  check('every building row keeps its team chip and reorder buttons', await page.locator('.fv4-prio-row').count() === await page.locator('.fv4-prio-row .fv4-team-select').count() && await page.getByLabel(/Move .* down/).count() > 0);
   await tab(page, 'Teams');
   check('Teams tab: bar offers Generate teams', /Generate teams/.test(await page.locator('[data-fv4-next]').innerText()));
   check('no legacy gold primary card on Teams', await page.locator('[data-tw-next]').count() === 0);
-  const box = await page.locator('[data-v4-generate]').boundingBox();
+  const box = await page.locator('[data-fv4-next]').boundingBox();
   check('Generate teams button fully inside the 390px viewport', box.x >= 0 && box.x + box.width <= 390, JSON.stringify(box));
   await page.locator('[data-fv4-next]').click();
   await page.waitForSelector('[data-tw-preview]');
@@ -210,7 +211,7 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
   const text = await page.locator('[data-fv4-message="all-opening"] [data-fv4-text]').innerText();
   check('opening message carries the battle time', /^Foundry · .*19:00 UTC/.test(text), text.slice(0, 60));
   check('standing instructions message present', await page.locator('[data-fv4-message="instructions"]').count() === 1);
-  check('Plan tab bar says Review battle plan', /Review battle plan/.test(await page.locator('[data-fv4-next]').innerText()));
+  check('Plan tab bar says Mark plan reviewed', /Mark plan reviewed/.test(await page.locator('[data-fv4-next]').innerText()));
   check('stage dots have a non-colour shape', await page.evaluate(() => getComputedStyle(document.querySelector('.fv4-stage[data-state=partial] i'), '::before').content.includes('◐')));
   await page.evaluate(() => window.scrollTo(0, 600));
   check('workspace tabs stay reachable while scrolling', (await page.locator('.fv4-stages').boundingBox()).y <= 1);

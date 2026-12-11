@@ -244,8 +244,8 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
 
   return <section className="planner-attendance" aria-label="Record attendance">
     {start&&!historicalView&&<h2>Attendance</h2>}
-    {start&&!historicalView&&<div>{alliance} · Legion {legion}</div>}
-    {start&&!historicalView&&<div className="attendance-secondary">{utc(start)}</div>}
+    {start&&!historicalView&&<div className="attendance-context">{alliance} · Legion {legion}</div>}
+    {start&&!historicalView&&<div className="attendance-secondary attendance-context">{utc(start)}</div>}
     {historical&&!historicalView&&<p className="attendance-historical" role="note">Past battle · Read only. Records change only through a correction, which needs a reason.</p>}
     {choices.size>1&&!historicalView&&<label>Attendance event <select value={selected} disabled={saving||savingRows} onChange={e=>{setOccurrence(e.target.value);setFeedback(null);setRetry(null);setMenu(null);}}>
       {[...choices].sort((a,b)=>b[1].localeCompare(a[1])).map(([id,date])=><option value={id} key={id}>{utc(date)}{id===plan.occurrenceId?' · Current':''}</option>)}

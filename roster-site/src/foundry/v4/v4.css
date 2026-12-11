@@ -168,3 +168,63 @@
 /* ---- Legacy teams controls take the V4 accent ---- */
 .fv4 .tw-btn.tw-primary{background:var(--fv4-action);color:#171C24;border-color:transparent}
 .fv4 .tw-textbtn{color:var(--fv4-action)}
+
+/* ---- Design correction: calmer header, grouped priorities, compact map ---- */
+.fv4.pc-page{padding-top:6px!important}
+.fv4 .pc-bar{gap:2px;margin-bottom:0}
+.fv4 .pc-title h1{font-size:22px;line-height:1.15}
+.fv4 .pc-title h1 .beta-badge,.fv4 .pc-title h1 [class*=beta]{font-size:10px;vertical-align:middle;margin-left:8px;padding:2px 6px;opacity:.8}
+.fv4 .pc-icon-button{margin-right:0}
+.fv4 .pc-scope{border:0}
+.fv4 .pc-scope>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;cursor:pointer;color:var(--fv4-text2);font-size:13px;min-height:36px!important;padding:0}
+.fv4 .pc-scope>summary::-webkit-details-marker{display:none}
+.fv4 .pc-scope[open]>summary svg{transform:rotate(180deg)}
+.fv4 .pc-scope-body{display:grid;gap:8px;padding:4px 0 8px}
+.fv4 .pc-select select{background:var(--fv4-surface);border-color:var(--fv4-sep)}
+.fv4 .pc-segment{background:var(--fv4-surface)}
+.fv4-stages{margin:0 0 10px}
+.fv4 h2{margin:10px 0 2px}
+.fv4-sub{margin:0 0 8px}
+.fv4-prio-group{margin:0 0 6px;padding:0;list-style:none}
+.fv4-prio-group ol{list-style:none;margin:0;padding:0}
+.fv4-prio-head{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:12px;color:var(--fv4-text2)}
+.fv4-prio-group[data-equal] ol{background:var(--fv4-surface);border-radius:10px;padding:0 10px;margin-top:4px}
+.fv4-prio-group[data-equal] .fv4-prio-row{background:none}
+.fv4-prio-group[data-equal] .fv4-prio-row:last-child{border-bottom:0}
+.fv4-prio-row{grid-template-columns:16px minmax(0,1fr) auto auto auto;min-height:52px;gap:4px}
+.fv4-prio-rank{font-size:13px;letter-spacing:-2px;color:var(--fv4-sep);cursor:grab}
+.fv4-prio-name{min-height:40px!important}
+.fv4-prio-facts{color:var(--fv4-text2);font-size:12px;width:100%}
+.fv4-team-select{min-width:76px;padding:0 20px 0 8px;font-weight:500}
+.fv4-map{margin:12px 0;padding:6px 8px}
+.fv4-map svg{max-height:150px;margin:0 auto}
+.fv4-map[data-expanded] svg{max-height:none}
+.fv4-map figcaption{align-items:center}
+.fv4-map-toggle{margin-left:auto;font-size:12px;text-decoration:none;padding:0 4px;min-height:44px}
+.fv4-bar{margin-top:10px;padding-top:8px}
+.fv4-bar small{font-size:12px;min-height:0}
+
+/* Players: calmer summary and compact rows (legacy roster markup, V4 styling only) */
+.fv4 .fv4-stats{background:none!important;border:0!important;padding:0!important;margin:0 0 4px!important}
+.fv4 .fv4-stats>button{min-height:0!important}
+.fv4 .fv4-stats>button>div{display:none}
+.fv4 .fv4-stats summary{color:var(--fv4-text2);font-size:13px}
+.fv4 .planner-registration-actions{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.fv4 .planner-registration-actions button{background:var(--fv4-selected)!important;color:var(--fv4-text)!important;border:0!important;font-weight:500!important}
+.fv4 .planner-registration-actions button:nth-child(n+2){background:none!important;color:var(--fv4-action)!important}
+.fv4 .legion-roster-tools{margin:6px 0;gap:6px}
+.fv4 .legion-roster-tools input[type=search]{flex:1 1 100%;min-height:44px}
+.fv4 .legion-roster-tools select{flex:1 1 40%}
+.fv4 .legion-player{padding:4px 0!important}
+.fv4 .legion-player-context{display:none}
+
+/* Teams/Plan: one generate action (the sticky bar); the inline button stays for the bar to trigger */
+.fv4:has([data-v4-empty]) [data-v4-generate]{display:none!important}
+.fv4-plan[data-fv4-plan-empty]{padding:8px 0}
+.fv4.pc-page{display:flex;flex-direction:column;min-height:calc(100dvh - var(--fv4-nav-offset))}
+.fv4.pc-page>.fv4-bar{margin-top:auto}
+.fv4 .legion-roster-tools select{flex:1 1 calc(50% - 6px)!important;width:auto!important;min-width:0}
+.fv4 .legion-roster-tools input[type=search]{flex:1 1 100%!important}
+.fv4 [data-fv4-confirm-main]:not(:disabled){display:none!important}
+.fv4-prio-rank{align-self:stretch;display:grid;place-items:center}
+.fv4 .planner-attendance .attendance-context,.fv4 .planner-attendance>h2:first-child{display:none}

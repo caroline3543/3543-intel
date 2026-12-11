@@ -34,7 +34,7 @@ export const idsForPhase = phase => phase === 'opening' ? OPENING_IDS : MAIN_IDS
 
 // Chronology is separate from strategic rank: when a building can be entered and first controlled.
 export const PHASES = Object.freeze({
-  opening:{label:'First 15 min', short:'First 15 minutes', startsAtMinute:3, note:'The 8 opening buildings open 3 minutes in. Entering takes up to 30 seconds; a team takes first control about 2 minutes after entering (no Boiler Room buff yet).'},
+  opening:{label:'First 15 min', short:'First 15 minutes', startsAtMinute:3, note:'The 8 opening buildings open 3 minutes in. Teams take first control about 2 minutes later.'},
   main:{label:'After 15 min', short:'After 15 minutes', startsAtMinute:15, note:'Imperial Foundry, Munitions Warehouse and Mercenary Camp open at 15 minutes. First control is about 1 minute after entering, with the Boiler Room buff.'},
 });
 export const chronology = building => building.phase === 'opening'

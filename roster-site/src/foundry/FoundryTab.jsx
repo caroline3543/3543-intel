@@ -408,7 +408,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const teamsAssigned=joined.filter(p=>teams[p.id]&&colours.includes(teams[p.id])).length;
  const stage=planStage({hasTeams:teamsAssigned>0,changes:changeSummary.total>0||Object.keys(saved.teamVacancies||{}).length>0?1:0,foundry:isFoundry,
    unplacedBuildings:isFoundry?joined.filter(p=>teams[p.id]&&!saved.assignments?.[p.id]).length:0});
- const legacyView=v4?({plan:'buildings',review:'attendance',strategy:'__strategy'}[view]||view):view;
+ const legacyView=v4?({plan:joined.some(p=>saved.teams?.[p.id])?'buildings':'__empty',review:'attendance',strategy:'__strategy'}[view]||view):view;
  const readiness=v4?foundryReadiness(saved):null;
  const [strategyPhase,setStrategyPhase]=useState('opening');
  useEffect(()=>{if(v4)hideToast()},[view]);// eslint-disable-line
@@ -444,7 +444,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const status=saveStatus({local:saveState==='failed'||syncState==='unsaved'?'failed':teamSave==='saving'?'saving':saveState==='saving'?'saving':'saved',shared:sharedState});
  const syncChip=<span className="pc-sync" role="status" aria-live="polite" data-sync-status={status.key} data-tone={status.tone}><i aria-hidden="true"/>{status.label}</span>;
  return <section className={'pc-page'+(v4?' fv4':'')} style={v4?{padding:'10px 16px 0',background:'var(--fv4-bg)',color:'var(--fv4-text)'}:{padding:'10px 16px 110px',background:'var(--pc-page,var(--fv4-bg,#101720))',color:'var(--pc-page-text,var(--fv4-text,#eef5fc))'}}>
-  <PlannerContextBar title={title} kind={kind} status={prep} battle={battleLabel} sync={syncChip} cycles={cycles||[]} cycleValue={cycleValue} onCycle={onCycle||(()=>{})} onNewEvent={()=>setStartSheet('blank')}
+  <PlannerContextBar compact={v4} title={title} kind={kind} status={v4?undefined:prep} battle={battleLabel} sync={syncChip} cycles={cycles||[]} cycleValue={cycleValue} onCycle={onCycle||(()=>{})} onNewEvent={()=>setStartSheet('blank')}
     alliances={alliances} alliance={chosen} onAlliance={tag=>selectPlannerContext(tag,1)} legion={legion} onLegion={number=>selectPlannerContext(chosen,number)}
     presence={organisers} views={v4?[]:[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[]),['attendance','Attendance']]} view={view}
     onView={id=>{setView(id);onAttendanceView?.(id==='attendance');}} menu={plannerMenuItems}/>
@@ -494,7 +494,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
        }}>Move</button>
      </div>
    </div></div>}
-   <div style={{...style,display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8,background:'var(--fv4-surface,#142335)'}}>
+   <div className={v4?'fv4-stats':undefined} style={{...style,display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8,background:'var(--fv4-surface,#142335)'}}>
      {[['join','Combatants',joined.length],['sub','Substitutes',subs.length]].map(([role,label,count])=><button key={role} type="button" aria-pressed={roleFilter===role} onClick={()=>{setRoleFilter(roleFilter===role?'all':role)}} style={{...btn,textAlign:'left',minHeight:60,background:'transparent',borderColor:roleFilter===role?'var(--fv4-action,#a3cbef)':'transparent',padding:'4px'}}>
        <strong style={{display:'block',fontSize:19,color:role==='join'?'var(--fv4-ok,#9ce0c3)':'var(--fv4-action,#b4d8f7)'}}>{count}/{limits[role]}</strong><small>{label}</small><div role="progressbar" aria-label={label+' registration'} aria-valuemin={0} aria-valuemax={limits[role]} aria-valuenow={count} style={{height:4,background:'var(--fv4-sep,#30465c)',borderRadius:4,marginTop:8}}><div style={{height:4,width:Math.min(100,count/limits[role]*100)+'%',background:role==='join'?'var(--fv4-ok,#9ce0c3)':'var(--fv4-action,#b4d8f7)',borderRadius:4}}/></div>
      </button>)}
@@ -506,7 +506,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
 
 
    <div style={{margin:'9px 0'}}>
-     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h2 style={{fontSize:16,margin:0}}>Players</h2><small>{joined.length+subs.length}</small></div>
+     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h2 style={{fontSize:16,margin:0}}>{v4?'Register your players':'Players'}</h2>{!v4&&<small>{joined.length+subs.length}</small>}</div>{v4&&<p className="fv4-sub">Add combatants and substitutes for this battle.</p>}
      <div className="planner-registration-actions">
        {hasRoster||hasRegistrationDraft?<button type="button" style={{...btn,background:'var(--fv4-action,#f5ad36)',color:'#101b29'}} onClick={beginRegistration}>{hasRegistrationDraft?'Resume registration':'Edit players'}</button>:
          <button type="button" aria-expanded={rosterAction==='add'} style={{...btn,background:'var(--fv4-action,#f5ad36)',color:'#101b29'}} onClick={()=>toggleRosterAction('add')}>Add players</button>}
@@ -619,6 +619,6 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
    </>}
    {(isFoundry?legacyView==='buildings':legacyView==='teams'&&joined.length>0)&&<PlanReview plan={saved} kind={kind} start={start} conflicts={joined.filter(p=>elsewhereFor(p.id).length).length} title={EVENT_NAMES[kind]} alliance={chosen} legion={legion} teams={colours.map(c=>({name:teamTitle(c),players:joined.filter(p=>teams[p.id]===c).map(p=>p.name)})).filter(t=>t.players.length)} onGo={v=>setView(v)} style={style} btn={btn}/>}
   </>}
-  {v4&&<V4ActionBar action={actionFor(readiness,view,saved)} onAction={a=>{if(a.local){say('Review saved');return;}if(a.generate){const g=document.querySelector('[data-v4-generate]');if(g){g.scrollIntoView?.({block:'center'});g.click();return}}if(view==='plan'&&a.go==='plan'){v4Plan();return}if(a.phase)setStrategyPhase(a.phase);setView(a.go);onAttendanceView?.(a.go==='review');window.scrollTo?.(0,0);}}/>}
+  {v4&&<V4ActionBar action={actionFor(readiness,view,saved,{phase:strategyPhase})} onAction={a=>{if(a.local){say('Review saved');return;}if(a.click){const c=document.querySelector(a.click);if(c&&!c.disabled){c.click();return}}if(a.generate){const g=document.querySelector('[data-v4-generate]');if(g){g.scrollIntoView?.({block:'center'});g.click();return}}if(view==='plan'&&a.go==='plan'){v4Plan();return}if(a.phase)setStrategyPhase(a.phase);setView(a.go);onAttendanceView?.(a.go==='review');window.scrollTo?.(0,0);}}/>}
  </section>;
 }

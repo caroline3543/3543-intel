@@ -12,10 +12,14 @@
     body{margin:0;background:#15171B;color:#E3E7EE;font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}
     main{max-width:900px;margin:auto;padding-bottom:calc(140px + env(safe-area-inset-bottom))}
     a{color:#A9BED7}
-    .v4-banner{margin:0;padding:6px 16px;color:#A7B2C1;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-    .v4-banner select{min-height:32px;background:#202329;color:#E3E7EE;border:1px solid #30353D;border-radius:8px;font:inherit;padding:0 8px}
-    .v4-appbar{padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #30353D}
-    .v4-appbar strong{font-size:15px}.v4-appbar small{display:block;color:#A7B2C1;font-size:12px}
+    .v4-preview-menu{position:relative;font-size:11px}
+    .v4-preview-menu>summary{list-style:none;cursor:pointer;color:#6F7A89;min-height:44px;min-width:44px;display:grid;place-items:center;padding:0 8px;border-radius:8px}
+    .v4-preview-menu>summary::-webkit-details-marker{display:none}
+    .v4-preview-body{position:absolute;right:0;bottom:56px;width:240px;background:#202329;border:1px solid #30353D;border-radius:12px;padding:12px;display:grid;gap:10px;color:#A7B2C1}
+    .v4-preview-body p{margin:0}.v4-preview-body label{display:grid;gap:4px}
+    .v4-preview-body select{min-height:44px;background:#15171B;color:#E3E7EE;border:1px solid #30353D;border-radius:8px;font:inherit;padding:0 8px}
+    .v4-preview-body a{min-height:44px;display:flex;align-items:center}
+    main{position:relative}
     .v4-tabbar{height:calc(62px + env(safe-area-inset-bottom));position:fixed;left:0;right:0;bottom:0;background:#202329;border-top:1px solid #30353D;display:flex;justify-content:space-around;padding:8px 0 max(8px,env(safe-area-inset-bottom));font-size:11px;color:#A7B2C1;z-index:30}
     .v4-tabbar span{min-height:44px;min-width:44px;display:grid;place-items:center;padding:0 8px}.v4-tabbar .on{color:#A9BED7}
   </style>

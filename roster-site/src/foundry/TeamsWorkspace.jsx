@@ -91,7 +91,7 @@ function LanguageChips({members,limit=4,counts=false}){
 function V4Settings({v4,eligible,joined,saved,onlyNew,setOnlyNew,hasTeams,setPreview,preferencesEnabled,setPreferencesEnabled,onGenerate}){
   const n=v4.resolved.teams.length,over=eligible.length>MAX_COMBATANTS;
   return <div data-v4-allocation>
-    {!hasTeams&&<p className="tw-sub" data-v4-empty>No teams yet. Choose how to allocate players, then generate teams. You can check the result before it is applied.</p>}
+    {!hasTeams&&<p className="tw-sub" data-v4-empty>Choose how to fill the teams. You can check the result before it is applied.</p>}
     <div className="tw-seg" role="radiogroup" aria-label="Allocation mode">
       {ALLOCATION_MODES.map(([id,label])=><button type="button" key={id} role="radio" aria-checked={v4.mode===id} data-v4-mode={id} onClick={()=>{v4.onMode(id);setPreview(null)}}>{label}</button>)}
     </div>
