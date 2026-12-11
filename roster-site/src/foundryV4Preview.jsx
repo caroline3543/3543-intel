@@ -21,7 +21,7 @@ const storageKey = 'foundry-v4-preview-v1';
 try { localStorage.setItem('caroline3573_foundry_alliance', 'HOT'); } catch {}
 const fresh = () => v4Workspace({empty:params.get('scenario') === 'empty'});
 function load() {
-  if (params.get('fresh') === '1' || params.get('scenario')) { try { sessionStorage.removeItem(storageKey); } catch {} }
+  if (params.get('fresh') === '1' || params.get('scenario')) { try { sessionStorage.removeItem(storageKey); } catch {} if (params.get('fresh') === '1') history.replaceState(null, '', location.pathname); }
   try { return JSON.parse(sessionStorage.getItem(storageKey)) || fresh(); } catch { return fresh(); }
 }
 

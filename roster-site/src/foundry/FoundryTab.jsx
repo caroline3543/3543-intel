@@ -26,6 +26,7 @@ import {FOUNDRY_V4,isFoundryV4} from '../featureFlags.js';
 import {setTeamPalette,V4_TEAM_COLOURS} from '../../../src/services/teamPlanning.js';
 import {foundryReadiness,actionFor} from '../../../src/services/foundryV4/readiness.js';
 import {V4Stages,V4ActionBar} from './v4/V4Chrome.jsx';
+import {StrategyWorkspace} from './v4/StrategyWorkspace.jsx';
 import './v4/v4.css';
 if(FOUNDRY_V4)setTeamPalette(V4_TEAM_COLOURS);
 const supportedLanguageCodes=new Set(['en','ko','zh-TW','zh-CN','tr','ar','ru','es','pl','uk','it','fr','ka','de','pt','ja']);
@@ -402,6 +403,8 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
    unplacedBuildings:isFoundry?joined.filter(p=>teams[p.id]&&!saved.assignments?.[p.id]).length:0});
  const legacyView=v4?({plan:'buildings',review:'attendance',strategy:'__strategy'}[view]||view):view;
  const readiness=v4?foundryReadiness(saved):null;
+ const [strategyPhase,setStrategyPhase]=useState('opening');
+ const opId=()=>'op-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
  const prep=lifecycle==='completed'?'Completed':lifecycle==='archived'?'Archived':!joined.length?'No players yet':stage.key==='create'?'Teams not created':stage.status;
  const battleLabel=start?new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'}).format(new Date(start)).replace(',','')+' UTC':'No battle time';
  const sharedState=syncState==='unsaved'?undefined:syncState;
@@ -427,6 +430,10 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
     onCancel={()=>setResetOpen(false)} onConfirm={()=>{onResetPlanner(String(legion));setResetOpen(false);setUndo(null);endSelection();setConfirmMove(null);setManaging(null);setNotice('Planner cleared');}}/>}
   {startSheet&&onLifecycle&&<StartCycleSheet kind={kind} storage={screenshotStorage||{}} players={players} alliances={alliances} alliance={chosen} startWithCopy={startSheet==='copy'}
     onStart={onLifecycle} onOpen={(tag,number)=>{setUndo(null);endSelection();setConfirmMove(null);setManaging(null);selectPlannerContext(tag,number);setNotice('Battle planned');}} onClose={()=>setStartSheet(null)}/>}
+  {v4&&view==='strategy'&&<StrategyWorkspace plan={saved} teamCount={colours.length} defs={teamDefs(saved)} combatants={joined} phase={strategyPhase} onPhase={setStrategyPhase}
+    onChange={next=>update({v4:{...(saved.v4||{}),strategy:next}})}
+    onResize={count=>onTeamOp({id:opId(),type:'resize',count,releaseLocks:false},buildings)}
+    onIdentity={(team,patch)=>onTeamOp({id:opId(),type:'identity',team,...patch},buildings)}/>}
   {legacyView==='attendance'&&<PlannerAttendance key={saved.occurrenceId} kind={kind} alliance={chosen} legion={legion}
     plan={saved} players={attendancePlayers} attendanceRevision={attendanceRevision} operations={screenshotStorage?.attendanceOperations} onAttendance={onAttendance} onOpenPlayerProfile={onOpenPlayerProfile}/>}
   {legacyView==='players'&&<>
@@ -572,6 +579,6 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
    </>}
    {(isFoundry?legacyView==='buildings':legacyView==='teams'&&joined.length>0)&&<PlanReview plan={saved} kind={kind} start={start} conflicts={joined.filter(p=>elsewhereFor(p.id).length).length} title={EVENT_NAMES[kind]} alliance={chosen} legion={legion} teams={colours.map(c=>({name:teamTitle(c),players:joined.filter(p=>teams[p.id]===c).map(p=>p.name)})).filter(t=>t.players.length)} onGo={v=>setView(v)} style={style} btn={btn}/>}
   </>}
-  {v4&&<V4ActionBar action={actionFor(readiness,view)} onAction={a=>{if(a.local){say('Review saved');return;}setView(a.go);onAttendanceView?.(a.go==='review');window.scrollTo?.(0,0);}}/>}
+  {v4&&<V4ActionBar action={actionFor(readiness,view)} onAction={a=>{if(a.local){say('Review saved');return;}if(a.phase)setStrategyPhase(a.phase);setView(a.go);onAttendanceView?.(a.go==='review');window.scrollTo?.(0,0);}}/>}
  </section>;
 }

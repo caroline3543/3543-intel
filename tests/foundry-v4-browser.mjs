@@ -1,0 +1,100 @@
+// Foundry V4 browser suite (automated, not human testing). Run: node tests/foundry-v4-browser.mjs
+import {readFileSync} from 'node:fs';
+import {startPreview, playwright, check} from './helpers/v4Browser.mjs';
+const {chromium} = playwright();
+const preview = await startPreview();
+const browser = await chromium.launch();
+const errors = [];
+const open = async (query = '?fresh=1', width = 390) => {
+  const page = await browser.newPage({viewport:{width, height:844}});
+  page.on('pageerror', error => errors.push(String(error)));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.goto(preview.url + query); await page.waitForSelector('.fv4-stages');
+  return page;
+};
+const tab = (page, name) => page.locator('.fv4-stage', {hasText:name}).click();
+const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => rows.map(row => row.getAttribute('data-fv4-building')));
+
+// ---- M1: shell ----
+{
+  const page = await open();
+  check('five workspaces in order', JSON.stringify(await page.$$eval('.fv4-stage span', nodes => nodes.map(node => node.textContent))) === '["Players","Strategy","Teams","Plan","Review"]');
+  check('dark colour scheme, no light theme', await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme === 'dark' && getComputedStyle(document.querySelector('.fv4')).backgroundColor === 'rgb(21, 23, 27)'));
+  check('one dominant next action, visible', await page.locator('[data-fv4-next]').isVisible());
+  await page.close();
+}
+
+// ---- M2: strategy ----
+{
+  const page = await open();
+  await tab(page, 'Strategy');
+  check('recommended strategy offered, not saved', await page.locator('[data-fv4-use-recommended]').isVisible());
+  await page.locator('[data-fv4-use-recommended]').click();
+  check('recommended note gone once used', await page.locator('[data-fv4-use-recommended]').count() === 0);
+  const before = await order(page);
+  check('8 opening buildings ranked', before.length === 8, before.join());
+  // accessible move controls
+  await page.getByRole('button', {name:'Move Boiler Room up'}).click();
+  const afterUp = await order(page);
+  check('move up button reorders', afterUp.indexOf('boiler') === before.indexOf('boiler') - 1);
+  // owner change
+  await page.getByLabel('Boiler Room responsible team').selectOption('Green');
+  check('owner select updates the row', await page.getByLabel('Boiler Room responsible team').inputValue() === 'Green');
+  // whole-row mouse drag (press on the name area is a button; press on the rank gutter instead)
+  const rank = page.locator('[data-fv4-building="transit"] .fv4-prio-rank'), target = page.locator('[data-fv4-building="prototype-1"] .fv4-prio-rank');
+  const a = await rank.boundingBox(), b = await target.boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
+  await page.mouse.move(a.x + 4, a.y - 20, {steps:4}); await page.mouse.move(b.x + b.width / 2, b.y + 2, {steps:8}); await page.mouse.up();
+  const afterDrag = await order(page);
+  check('whole-row drag reorders', afterDrag[0] === 'transit' || afterDrag.indexOf('transit') < afterUp.indexOf('transit'), afterDrag.join());
+  // persistence across reload
+  await page.reload(); await page.waitForSelector('.fv4-stages'); await tab(page, 'Strategy');
+  check('strategy persists after reload', JSON.stringify(await order(page)) === JSON.stringify(afterDrag));
+  // phases
+  await page.getByRole('button', {name:'After 15 min', exact:true}).click();
+  const main = await order(page);
+  check('main battle has 11 buildings, Imperial Foundry first', main.length === 11 && main[0] === 'imperial', main.join());
+  check('handover defaults to decide with visible coverage warning', await page.getByText('coverage after 15 minutes is uncertain').isVisible());
+  await page.getByLabel('Boiler Room handover').selectOption('transfer');
+  check('transfer shows receiving team', await page.getByLabel('Receiving team').isVisible());
+  await page.getByLabel('Boiler Room handover').selectOption('abandon');
+  check('abandon removes Boiler Room from main', !(await order(page)).includes('boiler'));
+  check('ignored list shows it with no rank or team', await page.locator('.fv4-ignored', {hasText:'Boiler Room'}).count() === 1);
+  await page.close();
+}
+// ---- M2: touch drag is scroll-safe: a quick swipe scrolls, a press-and-hold drags ----
+{
+  const context = await browser.newContext({viewport:{width:390, height:844}, hasTouch:true, isMobile:true});
+  const page = await context.newPage();
+  page.on('pageerror', error => errors.push(String(error)));
+  await page.goto(preview.url + '?fresh=1'); await page.waitForSelector('.fv4-stages'); await tab(page, 'Strategy');
+  await page.locator('[data-fv4-use-recommended]').click();
+  const cdp = await context.newCDPSession(page);
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints:type === 'touchEnd' ? [] : [{x, y, id:1}]});
+  const before = await order(page);
+  await page.locator('[data-fv4-building="boiler"]').scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, -200));
+  const from = await page.locator('[data-fv4-building="boiler"] .fv4-prio-rank').boundingBox();
+  const to = await page.locator('[data-fv4-building="prototype-1"] .fv4-prio-rank').boundingBox();
+  check('rows are within the viewport for the touch test', from.y > 0 && from.y < 800 && to.y > 0 && to.y < 800, JSON.stringify([from.y, to.y]));
+  // quick swipe: must not reorder
+  await touch('touchStart', from.x + 8, from.y + 8); await touch('touchMove', from.x + 8, from.y - 40); await touch('touchEnd');
+  check('quick swipe does not grab a row', JSON.stringify(await order(page)) === JSON.stringify(before));
+  // press and hold, then drag (the swipe scrolled the page, so measure again)
+  await page.evaluate(() => window.scrollTo(0, 0)); await page.locator('[data-fv4-building="boiler"]').scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, -200));
+  const from2 = await page.locator('[data-fv4-building="boiler"] .fv4-prio-rank').boundingBox();
+  const to2 = await page.locator('[data-fv4-building="prototype-1"] .fv4-prio-rank').boundingBox();
+  Object.assign(from, from2); Object.assign(to, to2);
+  await touch('touchStart', from.x + 8, from.y + 8); await page.waitForTimeout(420);
+  const held = await page.evaluate(() => document.querySelector('[data-dragging=true]')?.getAttribute('data-fv4-building'));
+  check('press-and-hold picks the row up', held === 'boiler', String(held));
+  for (let step = 1; step <= 8; step++) await touch('touchMove', from.x + 8, from.y + 8 + (to.y - from.y) * step / 8);
+  await touch('touchEnd');
+  const after = await order(page);
+  check('touch drag reorders', after.indexOf('boiler') < before.indexOf('boiler'), after.join());
+  check('rows suppress text selection', await page.evaluate(() => getComputedStyle(document.querySelector('.fv4-prio-row')).userSelect === 'none'));
+  check('source CSS declares no iOS callout on rows', /\.fv4-prio-row[^{]*\{[^}]*-webkit-touch-callout:\s*none/.test(readFileSync(new URL('../roster-site/src/foundry/v4/v4.css', import.meta.url), 'utf8')));
+  await context.close();
+}
+await browser.close(); await preview.close();
+check('no console or page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
