@@ -24,6 +24,8 @@ import './plannerContext.css';
 import {gameLanguageName,gameLanguageCode,recordedLanguageNames} from '../../../src/services/gameLanguageService.js';
 import {FOUNDRY_V4,isFoundryV4} from '../featureFlags.js';
 import {setTeamPalette,V4_TEAM_COLOURS} from '../../../src/services/teamPlanning.js';
+import {resolveStrategy,ownership} from '../../../src/services/foundryV4/strategy.js';
+import {BUILDING_BY_ID} from '../../../src/services/foundryV4/buildings.js';
 import {foundryReadiness,actionFor} from '../../../src/services/foundryV4/readiness.js';
 import {V4Stages,V4ActionBar} from './v4/V4Chrome.jsx';
 import {StrategyWorkspace} from './v4/StrategyWorkspace.jsx';
@@ -404,6 +406,12 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const legacyView=v4?({plan:'buildings',review:'attendance',strategy:'__strategy'}[view]||view):view;
  const readiness=v4?foundryReadiness(saved):null;
  const [strategyPhase,setStrategyPhase]=useState('opening');
+ const v4Resolved=v4?resolveStrategy(saved.v4?.strategy,saved.teamCount||4):null;
+ const v4Own=v4Resolved?ownership(v4Resolved,'opening'):null;
+ const v4Buildings=()=>Object.fromEntries(v4Resolved.teams.map(t=>[t,(v4Own[t]||[]).map(id=>BUILDING_BY_ID[id].name)]));
+ const v4Mode=saved.v4?.allocationMode||(saved.v4?.strategy?'priority':'equal');
+ const v4Alloc=v4?{resolved:v4Resolved,mode:v4Mode,roles:saved.v4?.roles||{},players:joined.map(p=>({id:p.id,name:p.name,power:p.hasPower?p.power:null})),
+   onMode:m=>update({v4:{...(saved.v4||{}),allocationMode:m}})}:null;
  const opId=()=>'op-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
  const prep=lifecycle==='completed'?'Completed':lifecycle==='archived'?'Archived':!joined.length?'No players yet':stage.key==='create'?'Teams not created':stage.status;
  const battleLabel=start?new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'}).format(new Date(start)).replace(',','')+' UTC':'No battle time';
@@ -567,7 +575,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
     <button type="button" style={{...btn,background:'var(--fv4-action,#f5ad36)',color:'#101b29'}} onClick={()=>{setView('players');setRosterAction('add');}}>Add players</button>
    </section>}
    {legacyView==='teams'&&joined.length>0&&<TeamsWorkspace kind={kind} isFoundry={isFoundry} saved={saved} joined={joined} allEntries={allianceEntries} chosen={chosen} legion={legion}
-     buildingsFor={buildingsFor} teamworkPreferences={teamworkPreferences} preferencesEnabled={preferencesEnabled} setPreferencesEnabled={setPreferencesEnabled}
+     buildingsFor={v4?v4Buildings:buildingsFor} v4={v4?v4Alloc:null} teamworkPreferences={teamworkPreferences} preferencesEnabled={preferencesEnabled} setPreferencesEnabled={setPreferencesEnabled}
      start={start} onSavePower={onSaveTroopPower} onOpenProfile={onOpenPlayerProfile} elsewhereFor={elsewhereFor} title={title+' battle plan'} notify={notifyTeams} onSaveState={setTeamSave}
      onOp={(teamOp,teamBuildings)=>onTeamOp(teamOp,teamBuildings)} onOpenBuildings={()=>{setView('buildings');}}/>}
    {legacyView==='buildings'&&isFoundry&&<>

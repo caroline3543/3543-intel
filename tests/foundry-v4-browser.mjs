@@ -96,5 +96,31 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
   check('source CSS declares no iOS callout on rows', /\.fv4-prio-row[^{]*\{[^}]*-webkit-touch-callout:\s*none/.test(readFileSync(new URL('../roster-site/src/foundry/v4/v4.css', import.meta.url), 'utf8')));
   await context.close();
 }
+// ---- M3: allocation ----
+{
+  const page = await open();
+  await tab(page, 'Strategy'); await page.locator('[data-fv4-use-recommended]').click();
+  await tab(page, 'Teams');
+  check('two allocation modes only', await page.locator('[data-v4-mode]').count() === 2);
+  check('no weighting inputs', await page.locator('.tw-weights, #tw-count').count() === 0);
+  check('priority is default with a strategy', await page.locator('[data-v4-mode="priority"][aria-checked="true"]').count() === 1);
+  await page.locator('[data-v4-generate]').click();
+  await page.waitForSelector('[data-tw-preview]');
+  check('preview shows before applying', await page.locator('[data-v4-explain]').isVisible());
+  const teamsBefore = await page.evaluate(() => JSON.stringify(JSON.parse(sessionStorage.getItem('foundry-v4-preview-v1') || '{}')).length);
+  await page.getByRole('button', {name:'Apply teams'}).click();
+  await page.waitForTimeout(600);
+  check('apply populates teams', await page.locator('[data-team-bar]').count() >= 4);
+  // equal mode preview
+  await page.reload(); await page.waitForSelector('.fv4-stages'); await tab(page, 'Teams');
+  const gear = page.locator('[data-tw-settings]');
+  if (await gear.count() === 0) { await page.getByRole('button', {name:/team settings|settings|rebalance/i}).first().click().catch(() => {}); }
+  if (await page.locator('[data-v4-mode="equal"]').count()) {
+    await page.locator('[data-v4-mode="equal"]').click(); await page.locator('[data-v4-generate]').click();
+    await page.waitForSelector('[data-v4-spread]');
+    check('equal mode reports a power spread', await page.locator('[data-v4-spread]').isVisible());
+  } else check('equal mode reachable after apply', false, 'settings not found');
+  await page.close();
+}
 await browser.close(); await preview.close();
 check('no console or page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

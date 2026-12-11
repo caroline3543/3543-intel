@@ -35,7 +35,7 @@ Theoretical points are not earned points; the app labels them "available", never
 | M0 baseline audit | VERIFIED | (this commit) |
 | M1 design foundation | VERIFIED | 7c719c0 |
 | M2 strategy | VERIFIED | (see git log: 'Foundry V4 M2') |
-| M3 allocation | pending | |
+| M3 allocation | VERIFIED | npm test 1366 pass/0 fail; browser suite incl. M3 (modes, no weights, preview-before-apply, equal spread). docs/foundry-v4/ALLOCATION.md. Role chips/replacement UI: logic + tests only, minimal UI (see limitations) |
 | M4 battle plan | pending | |
 | M5 review | pending | |
 | M6 persistence | pending | |
@@ -55,3 +55,5 @@ Theoretical points are not earned points; the app labels them "available", never
 
 ## Known limitations / discrepancies
 (none yet)
+
+- M3 limitation: role recommendation and targeted-replacement ranking (`recommendRoles`, `rankReplacements`) are implemented and unit-tested; UI surfaces target/actual/spread in the preview and the two modes. Per-player role chips/replacement panel to be surfaced in M4 plan view.

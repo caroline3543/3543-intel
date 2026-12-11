@@ -8,6 +8,7 @@ import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
 import {newOperationId} from '../../../src/services/importOperations.js';
 import {balanceEventSquads} from './balanceEventSquads.js';
 import {copyPlannerText} from '../planner/copyPlannerText.js';
+import {allocate,summarise,ALLOCATION_MODES,MAX_COMBATANTS} from '../../../src/services/foundryV4/allocation.js';
 import './teamsWorkspace.css';
 
 const REASONS={
@@ -87,8 +88,32 @@ function LanguageChips({members,limit=4,counts=false}){
   </span>;
 }
 
+function V4Settings({v4,eligible,joined,saved,onlyNew,setOnlyNew,hasTeams,setPreview,preferencesEnabled,setPreferencesEnabled,onGenerate}){
+  const n=v4.resolved.teams.length,over=eligible.length>MAX_COMBATANTS;
+  return <div data-v4-allocation>
+    <div className="tw-seg" role="radiogroup" aria-label="Allocation mode">
+      {ALLOCATION_MODES.map(([id,label])=><button type="button" key={id} role="radio" aria-checked={v4.mode===id} data-v4-mode={id} onClick={()=>{v4.onMode(id);setPreview(null)}}>{label}</button>)}
+    </div>
+    <p className="tw-sub">{v4.mode==='priority'?'Teams are sized to the buildings they hold. Stronger players go where the plan needs them.':'Every team gets about the same total power.'} {n} teams.</p>
+    <label className="tw-check-row"><input type="checkbox" checked={preferencesEnabled} onChange={e=>{setPreferencesEnabled(e.target.checked);setPreview(null)}}/> Keep preferred teammates together</label>
+    {hasTeams&&<label className="tw-check-row"><input type="checkbox" checked={onlyNew} onChange={e=>{setOnlyNew(e.target.checked);setPreview(null)}}/> Only place unassigned players</label>}
+    <p className="tw-sub">Locked players, manual moves and leaders stay where they are.</p>
+    {over&&<p className="tw-sub tw-warn">{eligible.length} combatants is more than {MAX_COMBATANTS}. Move some to substitutes.</p>}
+    <div className="tw-choices"><button type="button" className="tw-btn tw-primary" data-v4-generate disabled={eligible.length<n||over} onClick={onGenerate}>Generate teams</button></div>
+    {eligible.length<n&&<p className="tw-sub">Add at least {n} combatants to prepare {n} teams.</p>}
+  </div>;
+}
+function V4Explain({out,v4,def,format}){
+  const sum=summarise({players:v4.players,resolved:v4.resolved,mode:out.mode,teams:out.teams});
+  return <div data-v4-explain>
+    <ul className="tw-list tw-sub">{v4.resolved.teams.map(t=>{const a=sum.actual[t],g=sum.targets[t];
+      return <li key={t}>{def[t]?.name||t}: {a.players} players · {format(a.power)}{g&&sum.combat.includes(t)?' (target '+format(g.power)+')':''}{a.unknown?' · '+a.unknown+' unknown power':''}</li>})}</ul>
+    {sum.spread!==null&&<p className="tw-sub" data-v4-spread>Power spread {format(sum.spread)}</p>}
+    {out.explanations.slice(0,4).map((e,i)=><p className="tw-sub" key={i}>{typeof e==='string'?e:e.text||''}</p>)}
+  </div>;
+}
 export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,legion,buildingsFor,teamworkPreferences,preferencesEnabled,setPreferencesEnabled,
-  start,onOp,onSavePower,onOpenBuildings,onOpenProfile,elsewhereFor=()=>[],title='Battle plan',notify=()=>{},onSaveState=()=>{}}){
+  start,onOp,onSavePower,onOpenBuildings,onOpenProfile,elsewhereFor=()=>[],title='Battle plan',notify=()=>{},onSaveState=()=>{},v4=null}){
   const format=value=>formatTroopPower(value,kind);
   const rev=teamRevision(saved);
   const defs=teamDefs(saved);
@@ -160,6 +185,22 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
   // --- balancing preview ------------------------------------------------------------------------------------
   const buildPreview=(overrides={})=>{
     const useMode=overrides.mode??mode,useCount=overrides.count??count;
+    if(v4){
+      const pool=joined.filter(p=>!elsewhereFor(p.id).length).map(p=>({id:p.id,name:p.name,power:p.hasPower?p.power:null,languages:p.languages}));
+      const out=allocate({players:pool,resolved:v4.resolved,mode:v4.mode,current:{teams:saved.teams||{},leaders:saved.teamLeaders||{},locks:saved.teamLocks||{},manual:saved.manualTeams||{}},
+        roles:v4.roles||{},preferences:preferencesEnabled?(teamworkPreferences||{}):{},onlyUnassigned:onlyNew});
+      const n=v4.resolved.teams.length;
+      let result;
+      if(out.infeasible.length)result={mode:v4.mode,baseRevision:rev,infeasible:out.infeasible.map(i=>i.problem+' '+i.action),changed:[],before:totals,after:null,unassigned:[],missingPower:missing.length,result:null};
+      else{
+        result=previewFromResult(saved,joined,{count:n,teams:out.teams,leaders:out.leaders,assignments:{...saved.assignments,...out.assignments},mode:v4.mode});
+        result.unmet=unmetPairs(result.result.teams,teamworkPreferences);
+      }
+      result.v4=out;result.joinedKey=combatantFingerprint(saved);result.weights=null;
+      setPreview(result);
+      requestAnimationFrame(()=>document.querySelector('[data-tw-preview]')?.scrollIntoView?.({block:'nearest'}));
+      return;
+    }
     if(useMode==='manual')return;
     const base={mode:useMode,count:useCount,onlyUnassigned:onlyNew,leaderIds:[...new Set([...Object.values(leaders),...leaderPick])]};
     if(useMode==='custom')base.weights=Object.fromEntries(ids.concat(TEAM_NAMES).slice(0,useCount).map(t=>[t,Number(weights[t]??1)]));
@@ -379,6 +420,8 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
         {compare.missing>0&&<p className="tw-sub" data-tw-incomplete>{plural(compare.missing,'player')} unrecorded. Totals use recorded power only.</p>}
       </div>}
       {(!hasTeams||settingsOpen)&&<div className="tw-settings" data-tw-settings>
+        {v4&&<V4Settings v4={v4} eligible={eligible} joined={joined} saved={saved} onlyNew={onlyNew} setOnlyNew={setOnlyNew} hasTeams={hasTeams} setPreview={setPreview} preferencesEnabled={preferencesEnabled} setPreferencesEnabled={setPreferencesEnabled} onGenerate={()=>buildPreview()}/>}
+        {!v4&&<>
         <div className="tw-fields">
           <div><label className="tw-label" htmlFor="tw-count">Teams</label>
             <select id="tw-count" className="tw-select" value={count} onChange={e=>{setCount(Number(e.target.value));setPreview(null)}}>{[2,3,4,5,6].map(n=><option key={n} value={n}>{n}</option>)}</select></div>
@@ -408,6 +451,7 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
         <p className="tw-sub">Locked players, manual moves and leaders stay where they are.</p>
         {mode!=='manual'&&<div className="tw-choices"><button type="button" className="tw-btn" disabled={eligible.length<count} onClick={()=>buildPreview()}>Preview teams</button></div>}
         {eligible.length<count&&<p className="tw-sub">Add at least {count} combatants to prepare {count} teams.</p>}
+        </>}
       </div>}
       {preview&&<div className="tw-preview" data-tw-preview role="region" aria-label="Team preview">
         {preview.infeasible.length>0?<ul className="tw-list tw-warn">{preview.infeasible.map(m=><li key={m}>{m}</li>)}</ul>:<>
@@ -422,6 +466,7 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
           {preview.changed.length>0&&<ul className="tw-list tw-sub" data-tw-moves>{preview.changed.slice(0,6).map(c=><li key={c.id}>{nameOf(c.id)}: {c.from?def[c.from]?.name||c.from:'No team'} → {def[c.to]?.name||c.to}</li>)}{preview.changed.length>6&&<li>and {preview.changed.length-6} more</li>}</ul>}
           {impact&&(impact.protectedPlayers>0||impact.protectedLeaders>0)&&<p className="tw-sub" data-tw-protected>Staying put: {[impact.protectedPlayers&&plural(impact.protectedPlayers,'locked player'),impact.protectedLeaders&&plural(impact.protectedLeaders,'team leader')].filter(Boolean).join(' · ')}.</p>}
           {impact?.countChanges.length>0&&<p className="tw-sub">Team sizes: {impact.countChanges.map(c=>def[c.team]?.name+' '+c.from+' → '+c.to).join(' · ')}.</p>}
+          {preview.v4&&<V4Explain out={preview.v4} v4={v4} def={def} format={format}/>}
           {preview.weights&&<p className="tw-sub">Aiming for custom targets: {TEAM_NAMES.slice(0,preview.result?.teamCount||count).map(t=>def[t]?.name+' '+preview.weights[t]).join(' : ')}.</p>}
           {isFoundry&&impact?.buildingChanges>0&&<p className="tw-sub tw-warn" data-tw-building-impact>{plural(impact.buildingChanges,'player')} would need a new building.</p>}
         </>}
