@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {EVENT_NAMES,plannerSlot} from '../../../src/services/eventPlanner.js';
 import {BetaBadge} from '../components/BetaBadge.jsx';
+import {FOUNDRY_V4} from '../featureFlags.js';
 import {DUPLICATE_OPTIONS,duplicateSources,duplicatedPlan,eventLifecycle,startBlocker,startEventAction} from '../../../src/services/eventLifecycle.js';
 import {findCycleByKey,newCycleId,validCycleDate} from '../../../src/services/eventCycles.js';
 import {nextEventDate} from '../../../src/services/eventOverview.js';
@@ -17,7 +18,7 @@ export function StartCycleSheet({kind,storage,players=[],alliances,alliance:init
   const [date,setDate] = useState(() => nextEventDate(now,storage,kind) || '');
   const [legions,setLegions] = useState([1,2]);
   const [mode,setMode] = useState(() => startWithCopy && duplicateSources(storage,{kind,alliance:initialAlliance || alliances[0],legion:1},Date.now()).length + duplicateSources(storage,{kind,alliance:initialAlliance || alliances[0],legion:2},Date.now()).length > 0 ? 'reuse' : 'fresh');
-  const [include,setInclude] = useState({roster:true,roles:true,teams:true,teamNames:true,time:true,settings:true});
+  const [include,setInclude] = useState({roster:true,roles:true,teams:true,teamNames:true,time:true,settings:true,...(FOUNDRY_V4?{strategy:true}:{})});
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const dialog = useRef(null);
@@ -84,7 +85,7 @@ export function StartCycleSheet({kind,storage,players=[],alliances,alliance:init
         <label><input type="radio" name="cycle-mode" checked={mode === 'reuse'} disabled={!rows.some(row => row.sources.length)} onChange={() => setMode('reuse')}/> Reuse a battle plan{!rows.some(row => row.sources.length) && <small> · No earlier plan for {alliance}</small>}</label>
       </fieldset>
       {mode === 'reuse' && <fieldset className="start-sheet-copy"><legend>Reuse from your latest battle plan</legend>
-        <div className="start-sheet-options">{DUPLICATE_OPTIONS.map(([id,label]) =>
+        <div className="start-sheet-options">{[...DUPLICATE_OPTIONS,...(FOUNDRY_V4?[['strategy','Building priorities and handover']]:[])].map(([id,label]) =>
           <label key={id}><input type="checkbox" checked={Boolean(include[id])} disabled={requires[id] && !include[requires[id]]} onChange={() => toggle(id)}/> {label}</label>)}</div>
         {(include.roles || include.teams) && <small>{include.teams ? 'Teams need the roster and roles, so those stay on.' : 'Roles need the roster, so it stays on.'}</small>}
         <small>Attendance and completion status aren’t copied.</small>

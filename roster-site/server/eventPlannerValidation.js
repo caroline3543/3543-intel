@@ -1,5 +1,6 @@
 import {validateEventCycles} from '../../src/services/eventCycles.js';
 import {ATTENDANCE_RESULTS,EVENT_LIMITS,EVENT_NAMES,attendanceOpen,eventStart,plannerKey,TEAM_NAMES} from '../../src/services/eventPlanner.js';
+import {validateV4} from '../../src/services/foundryV4/sections.js';
 const plain=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 
 export function validateEventPlannerData(data,now=Date.now()) {
@@ -58,6 +59,7 @@ export function validateEventPlannerData(data,now=Date.now()) {
     if(plan.cycleId!=null&&typeof plan.cycleId!=='string')throw Error('Invalid event cycle.');
     if(plan.review!=null&&(!plain(plan.review)||Object.entries(plan.review).some(([id,reasons])=>!Object.hasOwn(plan.registrations,id)||
        !Array.isArray(reasons)||reasons.length>6||reasons.some(reason=>!['unconfirmed','alliance-changed','no-troop-info','other-legion'].includes(reason)))))throw Error('Invalid event review flags.');
+    validateV4(plan.v4);
     if(plan.timeHint!=null&&(typeof plan.timeHint!=='string'||!eventStart('2026-01-01',plan.timeHint)))throw Error('Invalid event time.');
     const roles=Object.values(plan.registrations);
     if(roles.some(role=>!['','join','sub','out'].includes(role))||roles.filter(role=>role==='join').length>EVENT_LIMITS[kind].join||

@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {EVENT_NAMES,eventStart,plannerSlot} from '../../../src/services/eventPlanner.js';
 import {BetaBadge} from '../components/BetaBadge.jsx';
+import {FOUNDRY_V4} from '../featureFlags.js';
 import {DUPLICATE_OPTIONS,duplicateSources,duplicatedPlan,eventLifecycle,startBlocker,startEventAction} from '../../../src/services/eventLifecycle.js';
 import './startEventSheet.css';
 
@@ -17,7 +18,7 @@ export function StartEventSheet({kind,storage,players=[],alliances,alliance:init
   const [alliance,setAlliance] = useState(initialAlliance || alliances[0]);
   const [legion,setLegion] = useState(initialLegion);
   const [mode,setMode] = useState(startWithCopy ? 'copy' : 'blank');
-  const [include,setInclude] = useState({roster:true,roles:true,teams:true,teamNames:true,time:true,settings:true});
+  const [include,setInclude] = useState({roster:true,roles:true,teams:true,teamNames:true,time:true,settings:true,...(FOUNDRY_V4?{strategy:true}:{})});
   const [sourceId,setSourceId] = useState('');
   const [now] = useState(Date.now);
   const [busy,setBusy] = useState(false);
@@ -77,7 +78,7 @@ export function StartEventSheet({kind,storage,players=[],alliances,alliance:init
         <select aria-label="Battle plan to reuse" value={source.occurrenceId} onChange={event => setSourceId(event.target.value)}>
           {sources.map(item => <option key={item.occurrenceId} value={item.occurrenceId}>{when(item)}</option>)}
         </select>
-        <div className="start-sheet-options">{DUPLICATE_OPTIONS.map(([id,label]) =>
+        <div className="start-sheet-options">{[...DUPLICATE_OPTIONS,...(FOUNDRY_V4?[['strategy','Building priorities and handover']]:[])].map(([id,label]) =>
           <label key={id}><input type="checkbox" checked={Boolean(include[id])} disabled={requires[id] && !include[requires[id]]} onChange={() => toggle(id)}/> {label}</label>)}
         </div>
         <small>Attendance and completion status aren’t copied.</small>

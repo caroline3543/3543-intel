@@ -1,3 +1,4 @@
+import {mergeV4} from './foundryV4/sections.js';
 import {runTeamOp} from './teamPlanning.js';
 import {sharedPower,recordSharedPower,carryEventPower,teamSpread,MATERIAL_SPREAD_CHANGE} from './eventPower.js';
 import {undoPlannerChange} from '../../roster-site/src/planner/plannerUndo.js';
@@ -284,7 +285,9 @@ export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,pow
   }
   // Troop power is not part of a planner patch: it is written only through `powers`, into the shared event record.
   if(plan){const {powerByPlayer:_derived,powerConflicts:_conflicts,...rest}=plan;plan={...rest,...(current.powerByPlayer?{powerByPlayer:current.powerByPlayer}:{})};}
-  const fresh = plan||current;
+  let fresh = plan||current;
+  // Foundry V4 sections merge by revision so two organisers editing different parts never overwrite each other.
+  if(plan&&plan.occurrenceId===current.occurrenceId&&(plan.v4||current.v4))fresh={...plan,v4:mergeV4(current.v4,plan.v4||{}).v4};
   if(plan){
     const assignments=eventAssignments(storage,kind);
     if(Object.entries(plan.registrations).some(([id,role])=>isParticipant(role)&&

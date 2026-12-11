@@ -15,6 +15,7 @@
 //            attendance placeholders are voided); one that did start is archived with its history.
 //   archive  moves a started instance to history and leaves the slot with no active event.
 //   start    opens a clean instance; it can selectively copy PLANNING choices from a previous one.
+import {reusableStrategy} from './foundryV4/sections.js';
 import {EVENT_LIMITS,EVENT_NAMES,TEAM_NAMES,attendanceOpen,eventAssignments,eventStart,isParticipant,plannerKey,plannerSlot} from './eventPlanner.js';
 import {ensureCycle} from './eventCycles.js';
 
@@ -128,7 +129,7 @@ function sourcePlan(workspace, {kind, alliance, legion}, occurrenceId) {
 export function duplicatedPlan(workspace, {kind, alliance, legion, occurrenceId, sourceOccurrenceId, include = {}}) {
   const source = sourcePlan(workspace, {kind, alliance, legion}, sourceOccurrenceId);
   if (!source) return null;
-  const options = {roster:false, roles:false, teams:false, teamNames:false, time:false, settings:false, ...include};
+  const options = {roster:false, roles:false, teams:false, teamNames:false, time:false, settings:false, strategy:false, ...include};
   options.roles &&= options.roster;
   options.teams &&= options.roster && options.roles;
   const limits = EVENT_LIMITS[kind];
@@ -165,7 +166,9 @@ export function duplicatedPlan(workspace, {kind, alliance, legion, occurrenceId,
   if (Object.keys(review).length) plan.review = review;
   plan.copiedFrom = sourceOccurrenceId;
   const teamCount = [2, 3, 4, 5, 6].includes(source.teamCount) ? source.teamCount : 4;
-  if (options.teams || options.teamNames) plan.teamCount = teamCount;
+  if (options.teams || options.teamNames || options.strategy) plan.teamCount = teamCount;
+  // Foundry V4: priorities, handover and looting are reusable; power, teams, attendance, messages and reviews never are.
+  if (options.strategy && source.v4?.strategy) plan.v4 = reusableStrategy(source.v4);
   if (options.teams) {
     const names = TEAM_NAMES.slice(0, teamCount);
     plan.teams = Object.fromEntries(Object.entries(source.teams || {}).filter(([id, team]) => registrations[id] === 'join' && names.includes(team)));

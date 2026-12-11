@@ -166,5 +166,24 @@ const order = page => page.$$eval('[data-fv4-strategy] .fv4-prio-row', rows => r
   check('note saved privately', await page.locator('[data-fv4-note]').count() === 1);
   await page.close();
 }
+// ---- M6: persistence states ----
+{
+  const texts = {};
+  for (const state of ['synced', 'syncing', 'saved-locally', 'review-required', 'sync-failed']) {
+    const page = await open('?fresh=1&sync=' + state);
+    texts[state] = (await page.locator('.fv4').first().innerText()).toLowerCase();
+    await page.close();
+  }
+  check('local-only save is distinguishable from shared sync', texts['saved-locally'] !== texts['synced']);
+  check('conflict state asks for review', /review|conflict|another organiser/.test(texts['review-required']), texts['review-required'].slice(0, 80));
+  check('failed sync offers retry', /retry|failed|couldn/.test(texts['sync-failed']));
+  const page = await open();
+  await tab(page, 'Strategy'); await page.locator('[data-fv4-use-recommended]').click();
+  await page.waitForTimeout(300);
+  const stored = await page.evaluate(() => JSON.stringify(JSON.parse(sessionStorage.getItem('foundry-v4-preview-v1') || '{}')));
+  check('strategy section stored with a revision', /"rev":\{[^}]*"strategy":1/.test(stored));
+  check('stored data holds no secrets or private tokens', !/token|secret|password|apikey/i.test(stored));
+  await page.close();
+}
 await browser.close(); await preview.close();
 check('no console or page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

@@ -24,6 +24,7 @@ import './plannerContext.css';
 import {gameLanguageName,gameLanguageCode,recordedLanguageNames} from '../../../src/services/gameLanguageService.js';
 import {FOUNDRY_V4,isFoundryV4} from '../featureFlags.js';
 import {setTeamPalette,V4_TEAM_COLOURS} from '../../../src/services/teamPlanning.js';
+import {stampSection} from '../../../src/services/foundryV4/sections.js';
 import {BattlePlan} from './v4/BattlePlan.jsx';
 import {ReviewWorkspace} from './v4/ReviewWorkspace.jsx';
 import {generateMessages,mergeMessages,basisOf,copyAllText} from '../../../src/services/foundryV4/battlePlan.js';
@@ -409,14 +410,24 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const legacyView=v4?({plan:'buildings',review:'attendance',strategy:'__strategy'}[view]||view):view;
  const readiness=v4?foundryReadiness(saved):null;
  const [strategyPhase,setStrategyPhase]=useState('opening');
+ const attempt=useRef(null);
+ const [v4Conflict,setV4Conflict]=useState(null);
+ const v4Set=(key,value)=>{const next=stampSection(saved.v4||{},key,value);attempt.current={key,value,rev:next.rev[key]};update({v4:next})};
+ useEffect(()=>{
+  const a=attempt.current;if(!a||a.key==='review')return;
+  const have=saved.v4?.rev?.[a.key]||0;
+  if(have<a.rev)return;                       // our write has not come back yet
+  attempt.current=null;
+  if(JSON.stringify(saved.v4?.[a.key]??null)!==JSON.stringify(a.value??null))setV4Conflict(a);
+ },[saved]);
  const v4Resolved=v4?resolveStrategy(saved.v4?.strategy,saved.teamCount||4):null;
  const v4Own=v4Resolved?ownership(v4Resolved,'opening'):null;
  const v4Buildings=()=>Object.fromEntries(v4Resolved.teams.map(t=>[t,(v4Own[t]||[]).map(id=>BUILDING_BY_ID[id].name)]));
  const v4Mode=saved.v4?.allocationMode||(saved.v4?.strategy?'priority':'equal');
  const v4Alloc=v4?{resolved:v4Resolved,mode:v4Mode,roles:saved.v4?.roles||{},players:joined.map(p=>({id:p.id,name:p.name,power:p.hasPower?p.power:null})),
-   onMode:m=>update({v4:{...(saved.v4||{}),allocationMode:m}})}:null;
+   onMode:m=>v4Set('allocationMode',m)}:null;
  const v4Names=Object.fromEntries(joined.map(p=>[p.id,p.name]));
- const v4Battle=patch=>update({v4:{...(saved.v4||{}),battle:{...(saved.v4?.battle||{}),...patch}}});
+ const v4Battle=patch=>v4Set('battle',{...(saved.v4?.battle||{}),...patch});
  const v4Plan=async()=>{
   const battle=saved.v4?.battle||{};
   if(!battle.reviewedAt||battle.reviewedBasis!==basisOf(saved)){v4Battle({reviewedAt:new Date().toISOString(),reviewedBasis:basisOf(saved)});say('Battle plan reviewed');return}
@@ -450,11 +461,11 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   {startSheet&&onLifecycle&&<StartCycleSheet kind={kind} storage={screenshotStorage||{}} players={players} alliances={alliances} alliance={chosen} startWithCopy={startSheet==='copy'}
     onStart={onLifecycle} onOpen={(tag,number)=>{setUndo(null);endSelection();setConfirmMove(null);setManaging(null);selectPlannerContext(tag,number);setNotice('Battle planned');}} onClose={()=>setStartSheet(null)}/>}
   {v4&&view==='strategy'&&<StrategyWorkspace plan={saved} teamCount={colours.length} defs={teamDefs(saved)} combatants={joined} phase={strategyPhase} onPhase={setStrategyPhase}
-    onChange={next=>update({v4:{...(saved.v4||{}),strategy:next}})}
+    onChange={next=>v4Set('strategy',next)}
     onResize={count=>onTeamOp({id:opId(),type:'resize',count,releaseLocks:false},buildings)}
     onIdentity={(team,patch)=>onTeamOp({id:opId(),type:'identity',team,...patch},buildings)}/>}
   {legacyView==='attendance'&&(v4?<ReviewWorkspace plan={saved} players={allianceEntries.filter(p=>registrations[p.id]==='join'||registrations[p.id]==='sub')} subIds={new Set(subs.map(p=>p.id))} say={say}
-    onReview={review=>update({v4:{...(saved.v4||{}),review}})}
+    onReview={review=>v4Set('review',review)}
     attendance={<PlannerAttendance key={saved.occurrenceId} kind={kind} alliance={chosen} legion={legion}
     plan={saved} players={attendancePlayers} attendanceRevision={attendanceRevision} operations={screenshotStorage?.attendanceOperations} onAttendance={onAttendance} onOpenPlayerProfile={onOpenPlayerProfile}/>}/>:<PlannerAttendance key={saved.occurrenceId} kind={kind} alliance={chosen} legion={legion}
     plan={saved} players={attendancePlayers} attendanceRevision={attendanceRevision} operations={screenshotStorage?.attendanceOperations} onAttendance={onAttendance} onOpenPlayerProfile={onOpenPlayerProfile}/>)}
@@ -578,7 +589,10 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
      </div>}
    </div>
   </>}
-  {v4&&view==='plan'&&<BattlePlan plan={saved} names={v4Names} startLabel={''} combatants={joined} say={say} onBattle={v4Battle} onRoles={roles=>update({v4:{...(saved.v4||{}),roles}})}/>}
+  {v4&&v4Conflict&&<div className="fv4-conflict" role="alert" data-fv4-conflict>Another organiser changed the {({strategy:'strategy',battle:'battle plan',roles:'roles',allocationMode:'allocation mode'})[v4Conflict.key]||v4Conflict.key}. Their version was kept.
+    <button type="button" className="fv4-link" onClick={()=>{const c=v4Conflict;setV4Conflict(null);v4Set(c.key,c.value)}}>Use mine instead</button>
+    <button type="button" className="fv4-link" onClick={()=>setV4Conflict(null)}>Keep theirs</button></div>}
+  {v4&&view==='plan'&&<BattlePlan plan={saved} names={v4Names} startLabel={''} combatants={joined} say={say} onBattle={v4Battle} onRoles={roles=>v4Set('roles',roles)}/>}
   {(legacyView==='teams'||legacyView==='buildings')&&<>
    {legacyView==='buildings'&&<div style={{...style,padding:12}}>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}><strong>Team balance</strong><span style={{fontSize:12,color:'var(--fv4-text2,#a9bfd0)'}}>{assignedCount}/{joined.length} assigned</span></div>

@@ -150,3 +150,4 @@
 .fv4-pick-box{width:22px;height:22px;border:1.5px solid var(--fv4-text2);border-radius:6px;display:inline-grid;place-items:center;font-size:14px;flex:none}
 .fv4-pick[aria-pressed=true] .fv4-pick-box{background:var(--fv4-action);border-color:var(--fv4-action);color:#171C24}
 .fv4-rec{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--fv4-sep)}
+.fv4-conflict{background:var(--fv4-surface);border:1px solid var(--fv4-warn);border-radius:12px;padding:10px 12px;margin:0 0 10px;color:var(--fv4-text)}
