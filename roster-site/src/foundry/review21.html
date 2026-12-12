@@ -1,0 +1,26 @@
+<!doctype html><html lang="en-NZ"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Foundry · Caroline 3573</title>
+<style>body{background:#11161f;margin:0;font:16px system-ui;color:#f0f3f7}nav{position:fixed;bottom:0;left:0;right:0;background:#0e1827;display:flex;justify-content:space-around;padding:16px 4px calc(16px + env(safe-area-inset-bottom));font-size:12px;color:#aab4c1;z-index:5}b{color:#e9a944}#sites{max-width:680px;margin:auto;padding:16px 16px 110px}button{background:#283340;color:inherit;border:0;padding:14px;border-radius:10px;font:inherit}</style>
+<div id="app"></div><div id="sites" hidden></div><nav><span>Members</span><b>Events</b><span>Compare</span><span>Changes</span><span>Intelligence</span></nav>
+<script type="module">
+import {mountBuilder} from './builder21.js'
+import {openingSlots} from './buildingSlots.js'
+import {teamsOf} from './allocation21.js'
+const style=await (await fetch('./builder21.css')).text()
+const host=document.querySelector('#app'),sites=document.querySelector('#sites')
+const players='Aria Ben Cleo Dara Eli Finn Grace Hana Isaac Jules Kai Luna Mika Noor Owen Pia Quinn Ren'.split(' ').map((name,i)=>({id:String(i+1),name,languages:[['English'],['Korean'],['English','Korean'],['Spanish'],['Arabic'],[]][i%6],power:i===17?null:3456-i*93}))
+const key='3573-v21-demo'
+let state=JSON.parse(localStorage.getItem(key)||'{"plan":{},"prefs":{}}'),last
+function persist(next){last=state;localStorage.setItem(key,JSON.stringify(next));state=next;refresh(props());return {changed:true}}
+function props(){return {...state,players,status:'Preview only · Sample players · Saved in this browser',preferences:prefs=>persist({...state,prefs}),save:(plan,prefs)=>persist({plan,prefs}),undo:()=>last&&persist(last),buildings(){
+ const p=state.plan,slots=openingSlots(teamsOf(p.builder21.config),p.buildingOrder,p.builder21.config,p.builder21.duties,p.teams)
+ host.hidden=true;sites.hidden=false;sites.innerHTML='<button>Back to teams</button><h1>Opening assignments</h1>'
+ sites.querySelector('button').onclick=()=>{sites.hidden=true;host.hidden=false;scrollTo(0,0)}
+ for(const t of slots.teams){
+ const h=document.createElement('h2');h.textContent=p.teamNames[t]||t;sites.append(h)
+ for(const b of slots.buildings[t]){const line=document.createElement('p');line.textContent=b+' · '+players.filter(x=>p.teams[x.id]===t&&p.assignments[x.id]===b).map(x=>x.name).join(', ');sites.append(line)}
+ }
+ scrollTo(0,0)
+}}}
+const refresh=mountBuilder(host,props(),style)
+window.addEventListener('storage',e=>{if(e.key===key&&e.newValue){state=JSON.parse(e.newValue);refresh(props())}})
+</script></html>

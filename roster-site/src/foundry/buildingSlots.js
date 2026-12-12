@@ -22,3 +22,22 @@ export function exchangeBuildings(plan,colours,a,b){
  }
  return {buildingOrder,assignments,teamRevision:(plan.teamRevision||0)+1};
 }
+
+
+// Specialists occupy the final slots. Redistribute the eight opening sites over the remaining teams.
+export function openingSlots(colours,order,config={},duties={},map={}){
+ const slots=buildingSlots(colours,order)
+ const n=colours.length-Number(!!config.gather)-Number(!!config.loot)
+ const positions={}
+ if(n<colours.length){
+  const defaults=n===1?{Blue:allBuildings}:buildingsFor(n)
+  slots.teams.forEach((team,i)=>{
+   slots.buildings[team]=i<n?defaults[colours[i]]:[i===n&&config.gather?'Gathering':'Looting']
+  })
+ }
+ slots.teams.forEach((team,i)=>{
+  positions[team]=i<n&&n>1?colours[i]:null
+  for(const duty of ['Gathering','Looting'])if(Object.keys(duties).some(id=>map[id]===team&&duties[id]===duty)&&!slots.buildings[team].includes(duty))slots.buildings[team]=[...slots.buildings[team],duty]
+ })
+ return {...slots,positions}
+}

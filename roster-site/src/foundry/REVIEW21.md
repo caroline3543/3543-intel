@@ -1,0 +1,11 @@
+# Foundry Team Builder 2.1
+
+Based on production df43be36b9a67a2db078d6a6ccaf0cd032f098fb. The event planner uses the existing slot keys, revision, plan undo, workspace cache and organiser merge. Optional foundry.builderPreferences stores relationships and one configuration preset. Plan builder21 records configuration and individual duties. No database migration. Share instructions receive building labels and names only. The public review page uses invented players and local storage only.
+
+Foundry values remain numeric integers in the original thousands convention. Display groups digits without unit conversion. Missing power is excluded from totals and coverage is shown as an estimate. Canyon formatting is unchanged.
+
+Allocation contracts participating Must be together components, tracks separate edges, pins manual choices, locks and leaders, and searches deterministically by pinned status, constraint degree, group size, known power and ID. Feasible placements are ordered by the change in squared power and size deviations with bonuses for actual language intersections and preferred pairs. After finding a feasible result within a 45,000-node budget, up to four passes exchange equally sized unpinned groups to improve the balance and social preferences. This heuristic does not prove optimal balance. Manual allocation checks feasibility and leaves choices to the organiser. Sizes are exact on confirmation. A changed draft is checked against its starting plan before saving. Existing shared changes can require reloading and reapplying a draft.
+
+Run node --test roster-site/src/foundry/allocation21.test.mjs roster-site/src/foundry/builderIntegration.test.mjs from the project root. Serve the review HTML alongside the JS and CSS modules. Use a fresh browser context to reset the sample state.
+
+Review scope covers the team editor. The isolated host uses a read-only opening assignment summary and static navigation. The authenticated app keeps the original planner shell, additional tools, registration, attendance, and editable Buildings tab. Test a signed-in pair of organisers on staging before release. The fixture tests simulate the merge and device failures without writing production data.

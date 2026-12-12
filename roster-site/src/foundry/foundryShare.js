@@ -11,10 +11,10 @@ export function foundryMessageStats(message){
  const value=String(message);
  return {characters:[...value].length,lines:value.split('\n').length};
 }
-export function foundryShareMessages({teamNames={},buildings={},active=[],teams={},assignments={},instructions=FOUNDRY_DEFAULT_INSTRUCTIONS,colours=['Blue','Yellow','Green','Pink']}){
+export function foundryShareMessages({positions=null,teamNames={},buildings={},active=[],teams={},assignments={},instructions=FOUNDRY_DEFAULT_INSTRUCTIONS,colours=['Blue','Yellow','Green','Pink']}){
  const block=colour=>{
   const title=String(teamNames[colour]||colour).trim()||colour;
-  return [title.toUpperCase()+(FOUNDRY_POSITIONS[colour]?' · '+FOUNDRY_POSITIONS[colour]:''),...(buildings[colour]||[]).map(building=>{
+  return [title.toUpperCase()+(FOUNDRY_POSITIONS[positions?positions[colour]:colour]?' · '+FOUNDRY_POSITIONS[positions?positions[colour]:colour]:''),...(buildings[colour]||[]).map(building=>{
    const label=FOUNDRY_BUILDING_LABELS[building]||building;
    const names=active.filter(player=>teams[player.id]===colour&&assignments[player.id]===building).map(player=>player.name);
    return label+' · '+names.join(', ');
@@ -27,3 +27,4 @@ export function foundryShareMessages({teamNames={},buildings={},active=[],teams=
   ['Foundry instructions',['FOUNDRY INSTRUCTIONS',instructions].join('\n\n')]
  ];
 }
+

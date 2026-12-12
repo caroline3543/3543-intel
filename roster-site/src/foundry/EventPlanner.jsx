@@ -94,10 +94,12 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
     }}
     onUndo={undo=>update({undo,expectedOccurrenceId:undo.expected.occurrenceId})}
     syncState={syncState} onTeamOp={(teamOp,buildings)=>update({teamOp,buildings})}
-    sharedFoundry={plan} onSaveFoundry={(next,powers)=>update({plan:next,powers})}
+    builderPreferences={storage?.builderPreferences} onBuilderSave={(plan,builderPreferences)=>update({plan,builderPreferences})}
+    onBuilderPreferences={builderPreferences=>update({builderPreferences})} sharedFoundry={plan} onSaveFoundry={(next,powers)=>update({plan:next,powers})}
     onSaveTroopPower={(id,value)=>update({powers:[{id,value}]})}
     onAttendance={action=>onAttendanceUpdate({...action,kind,alliance,legion})}
     onResetPlanner={scope=>onUpdate(resetEventAction(storage,{kind,alliance,legions:scope==='both'?[1,2]:[Number(scope)]}))}
     onLifecycle={action=>onUpdate(action)}
     onNewEvent={()=>onUpdate(startEventAction(storage,{kind,alliance,legion}))}/>;
 }
+

@@ -1,3 +1,4 @@
+import {invalidChange} from '../../roster-site/src/foundry/allocation21.js';
 import {runTeamOp} from './teamPlanning.js';
 import {sharedPower,recordSharedPower,carryEventPower,teamSpread,MATERIAL_SPREAD_CHANGE} from './eventPower.js';
 import {undoPlannerChange} from '../../roster-site/src/planner/plannerUndo.js';
@@ -223,7 +224,16 @@ function applyImportOperation(workspace,action,now){
   return {...next,foundry:{...next.foundry,importOperations:receipts}};
 }
 
-export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,powers=[],attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations,confirmReview,operationId,teamOp,buildings},now=Date.now()) {
+export function updateEventPlanner(workspace,action,now=Date.now()){
+ const {builderPreferences,kind,alliance,legion,expectedOccurrenceId}=action;
+ if(kind!=='foundry')return updatePlannerCore(workspace,action,now);
+ if(builderPreferences&&plannerSlot(workspace.foundry,kind,alliance,legion).occurrenceId!==expectedOccurrenceId)return workspace;
+ let next=builderPreferences&&!action.plan?workspace:updatePlannerCore(workspace,action,now);
+ if(action.plan&&next===workspace)return workspace;
+ if(builderPreferences)next={...next,foundry:{...next.foundry,builderPreferences}};
+ return invalidChange(workspace.foundry,next.foundry)?workspace:next;
+}
+function updatePlannerCore(workspace,{kind,alliance,legion,plan,undo,powers=[],attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations,confirmReview,operationId,teamOp,buildings},now=Date.now()) {
   if(operationId!==undefined)return applyImportOperation(workspace,{kind,alliance,legion,plan,undo,powers,attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations,confirmReview,operationId},now);
   if(!Object.hasOwn(EVENT_NAMES,kind)||![1,2].includes(legion))return workspace;
   if(resetPlanner)return resetEventPlanner(workspace,{kind,alliance,slots:resetPlanner.slots},now);
@@ -369,3 +379,4 @@ export function formatPlannerPower(value,kind) {
   }
   return new Intl.NumberFormat('en-NZ',{maximumFractionDigits:0}).format(value);
 }
+

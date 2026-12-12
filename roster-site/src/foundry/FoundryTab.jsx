@@ -1,3 +1,6 @@
+import {Builder21} from './Builder21.jsx';
+import {relationshipConflict} from './allocation21.js';
+import {openingSlots} from './buildingSlots.js';
 import {PlannerChoice,PlannerHeading,PlannerSelectionCount} from '../planner/PlannerControls.jsx';
 import {copyPlannerText} from '../planner/copyPlannerText.js';
 import {createPlannerUndo,undoPlannerChange} from '../planner/plannerUndo.js';
@@ -71,23 +74,28 @@ function InlinePower({player,onSave,metric,onClose}){
    onClose();
  };
  return <div style={{width:112,maxWidth:"100%"}}>
-  <input autoFocus placeholder="Enter troop power" id={'foundry-power-'+player.id} aria-label={metric+' for '+player.name} inputMode="numeric" type="text" value={focused?value:latest} onFocus={()=>{setValue(latest);setFocused(true)}} onChange={e=>{setValue(e.target.value);setError(false)}} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){cancel.current=true;setValue(latest);e.currentTarget.blur()}}} style={{width:'100%',boxSizing:'border-box',height:32,minHeight:32,padding:'4px 6px',fontSize:13,fontWeight:600,textAlign:'center',fontVariantNumeric:'tabular-nums',color:'#eef5fc',background:'#20344a',border:'1px solid '+(error?'#f1a9a9':'#496077'),borderRadius:999}} placeholder="0"/>
+  <input autoFocus placeholder="Enter troop power" id={'foundry-power-'+player.id} aria-label={metric+' for '+player.name} inputMode="numeric" type="text" value={focused?value:latest} onFocus={()=>{setValue(latest);setFocused(true)}} onChange={e=>{setValue(e.target.value);setError(false)}} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){cancel.current=true;setValue(latest);e.currentTarget.blur()}}} style={{width:'100%',boxSizing:'border-box',height:32,minHeight:32,padding:'4px 6px',fontSize:13,fontWeight:600,textAlign:'center',fontVariantNumeric:'tabular-nums',color:'#eef5fc',background:'#20344a',border:'1px solid '+(error?'#f1a9a9':'#496077'),borderRadius:999}} />
   {error&&<span role="alert" style={{fontSize:10,color:'#f1a9a9'}}>Whole number only</span>}
  </div>;
 }
-export function FoundryTab({players=[],attendancePlayers=players,attendanceRevision,kind='foundry',chosen,legion,changeSelection,storedAlliances=[],organisers,cycles,cycleValue,onCycle,sharedFoundry={},
+export function FoundryTab({players=[],attendancePlayers=players,attendanceRevision,kind='foundry',chosen,legion,changeSelection,storedAlliances=[],organisers,cycles,cycleValue,onCycle,sharedFoundry={},builderPreferences,onBuilderSave,onBuilderPreferences,
   otherPlan,otherLegion,eventRegistrations,onChangeRoles,onValidateRegistration,onSaveRegistration,onRoleFeedback,onSaveScreenshotPowers,importSaver,onRememberOcrAlias,screenshotStorage,onSaveFoundry,onUndo,onSaveTroopPower,onAttendance,attendanceView,initialView,onAttendanceView,onNewEvent,onLifecycle,onResetPlanner,teamworkPreferences={},onSaveTeamworkPreferences,onUpdatePlayerLanguage,onOpenPlayerProfile,extractionInstructions,onSaveExtractionInstructions,onTeamOp=()=>{},syncState,saveState,onRetrySync}){
  const title=EVENT_NAMES[kind],isFoundry=kind==='foundry',metric=isFoundry?'Troop power':'Canyon Clash power';
  const limits=EVENT_LIMITS[kind];
  const colours=TEAM_NAMES.slice(0,sharedFoundry.teamCount||4);
- const {teams:orderedTeams,buildings}=buildingSlots(colours,sharedFoundry.buildingOrder);
- const buildingsFor=count=>buildingSlots(TEAM_NAMES.slice(0,count),sharedFoundry.buildingOrder).buildings;
+ const {teams:orderedTeams,buildings,positions}=openingSlots(colours,sharedFoundry.buildingOrder,sharedFoundry.builder21?.config,sharedFoundry.builder21?.duties,sharedFoundry.teams);
+ const buildingsFor=count=>openingSlots(TEAM_NAMES.slice(0,count),sharedFoundry.buildingOrder,sharedFoundry.builder21?.config).buildings;
  const [swapping,setSwapping]=useState(false),teamDrag=useRef(null);
  const exchange=(from,to)=>{
   setSwapping(false);teamDrag.current=null;
   const patch=exchangeBuildings(saved,colours,from,to);
   if(!patch)return;
   setSelected(null);setMoving(null);setFocusTeam(from);
+  if(saved.builder21){
+   if(!window.confirm(teamTitle(from)+' receives '+buildings[to].join(', ')+'. '+teamTitle(to)+' receives '+buildings[from].join(', ')+'. Swap buildings?'))return;
+   const next=openingSlots(colours,patch.buildingOrder,saved.builder21.config)
+   for(const [id,t] of Object.entries(teams))if(t===from||t===to)patch.assignments[id]=saved.builder21.duties?.[id]||next.buildings[t][buildings[t].indexOf(assignments[id])]||next.buildings[t][0]
+  }
   update(patch,teamTitle(from)+' and '+teamTitle(to)+' swapped buildings');
  };
  const format=n=>formatTroopPower(n,kind);
@@ -98,6 +106,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const setUndo=value=>{undoRef.current=value;setUndoState(value)};
  // Brief, contextual feedback. A routine success is a toast that clears itself; it never becomes a banner.
  const [toast,setToast]=useState(null),toastTimer=useRef(null);
+ const [moreTools,setMoreTools]=useState(false);
  const [teamSave,setTeamSave]=useState('saved');
  const hideToast=()=>{clearTimeout(toastTimer.current);setToast(null)};
  const say=(text,action=null)=>{
@@ -329,13 +338,16 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   if(locks[id]||elsewhereFor(id).length)return;
   const colour=buildings[focusTeam]?.includes(building)?focusTeam:colours.find(c=>buildings[c].includes(building));
   if(!colour)return;
+  const issue=relationshipConflict({...saved,teams:{...teams,[id]:colour}},builderPreferences?.rules);
+  if(issue){setNotice(issue);return;}
+  if(saved.builder21&&teams[id]!==colour){setNotice('Move players between teams in Teams to check sizes and required relationships.');return;}
   const teamLeaders=Object.fromEntries(Object.entries(saved.teamLeaders??{}).filter(([team,leader])=>leader!==id||team===colour));
-  update({teams:{...teams,[id]:colour},assignments:{...assignments,[id]:building},teamLeaders,manualTeams:{...saved.manualTeams,[id]:true}},'Building updated');
+  update({...(saved.builder21?{builder21:{...saved.builder21,duties:{...saved.builder21.duties,[id]:['Gathering','Looting'].includes(building)?building:''}}}:{}),teams:{...teams,[id]:colour},assignments:{...assignments,[id]:building},teamLeaders,manualTeams:{...saved.manualTeams,[id]:true}},'Building updated');
   setSelected(null);
  };
  const generatedTeamMessage=()=>colours.map(c=>c.toUpperCase()+' TEAM\n'+joined.filter(p=>teams[p.id]===c).sort((a,b)=>b.power-a.power||a.name.localeCompare(b.name)).map(p=>p.name).join(', ')).join('\n\n');
  const copyTeamMessage=async()=>{const message=teamMessage===null?generatedTeamMessage():teamMessage;setNotice(await copyPlannerText(message)?'Team message copied':'Copy failed. Select the text and copy manually.');};
- const shareMessages=foundryShareMessages({teamNames,buildings,active,teams,assignments:validAssignments,instructions,colours});
+ const shareMessages=foundryShareMessages({positions,teamNames,buildings,active,teams,assignments:validAssignments,instructions,colours});
  const messageStats=foundryMessageStats;
  const copyShare=async message=>{setNotice(await copyPlannerText(message)?'Message copied':'Copy failed. Select the preview and copy manually.');};
  const saveTeamName=(c,value)=>{const next={...teamNames,[c]:value};setTeamNames(next);update({teamNames:next},'Team name updated')};
@@ -545,7 +557,8 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
    </div>
   </>}
   {(view==='teams'||view==='buildings')&&<>
-   {view==='buildings'&&<div style={{...style,padding:12}}>
+   {view==='buildings'&&!active.length&&<section style={style}><h2>Create teams first</h2><button style={btn} onClick={()=>setView('teams')}>Create teams</button></section>}
+   {view==='buildings'&&active.length>0&&<div style={{...style,padding:12}}>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}><strong>Team balance</strong><span style={{fontSize:12,color:'#a9bfd0'}}>{assignedCount}/{joined.length} assigned</span></div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(68px,1fr))',gap:7}}>{orderedTeams.map(c=><button key={c} type="button" draggable aria-pressed={focusTeam===c}
      aria-label={teamTitle(c)+' · '+buildings[c].join(', ')}
@@ -562,11 +575,16 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
     <h3 style={{margin:'0 0 6px'}}>No combatants yet</h3><p style={{margin:'0 0 12px',color:'#adc2d6'}}>Add players to prepare your teams.</p>
     <button type="button" style={{...btn,background:'#f5ad36',color:'#101b29'}} onClick={()=>{setView('players');setRosterAction('add');}}>Add players</button>
    </section>}
-   {view==='teams'&&joined.length>0&&<TeamsWorkspace kind={kind} isFoundry={isFoundry} saved={saved} joined={joined} allEntries={allianceEntries} chosen={chosen} legion={legion}
+   {view==='teams'&&joined.length>0&&isFoundry&&!moreTools&&<Builder21 players={joined} plan={saved} prefs={builderPreferences} pairs={teamworkPreferences.pairs} sync={syncState}
+     status={syncState==='failed'||syncState==='pending'?'Saved on this device. Not yet synced.':status.detail||status.label}
+     save={(patch,prefs)=>{const next={...saved,...patch};setUndo(createPlannerUndo(saved,next));return onBuilderSave(next,prefs)}}
+     preferences={onBuilderPreferences} undo={undo?undoChange:undefined} buildings={()=>setView('buildings')}/>}
+   {view==='teams'&&isFoundry&&active.length>0&&<button style={btn} onClick={()=>setMoreTools(!moreTools)}>{moreTools?'Return to team builder':'More tools · Bulk edits, power and history'}</button>}
+   {view==='teams'&&joined.length>0&&(!isFoundry||moreTools&&active.length>0)&&<TeamsWorkspace kind={kind} isFoundry={isFoundry} saved={saved} joined={joined} allEntries={allianceEntries} chosen={chosen} legion={legion}
      buildingsFor={buildingsFor} teamworkPreferences={teamworkPreferences} preferencesEnabled={preferencesEnabled} setPreferencesEnabled={setPreferencesEnabled}
      start={start} onSavePower={onSaveTroopPower} onOpenProfile={onOpenPlayerProfile} elsewhereFor={elsewhereFor} title={title+' battle plan'} notify={notifyTeams} onSaveState={setTeamSave}
      onOp={(teamOp,teamBuildings)=>onTeamOp(teamOp,teamBuildings)} onOpenBuildings={()=>{setView('buildings');}}/>}
-   {view==='buildings'&&isFoundry&&<>
+   {view==='buildings'&&active.length>0&&isFoundry&&buildings[focusTeam]&&<>
     <p style={{fontSize:12,color:'#9ab1c3',margin:'0 0 12px'}}>Drag a player into a building, or select their name and choose a destination.</p>
     <h2 style={{fontSize:19,color:teamColour(focusTeam),margin:'0 0 12px'}}>{teamTitle(focusTeam)} · opening assignments</h2>
     {buildings[focusTeam].map(b=>{const list=active.filter(p=>teams[p.id]===focusTeam&&validAssignments[p.id]===b);return <div key={b} data-foundry-building={b} onDragOver={e=>{if(dragging)e.preventDefault()}} onDrop={e=>{e.preventDefault();if(dragging){move(dragging,b);setDragging(null)}}} style={{...style,borderColor:dragging?teamColour(focusTeam):selected?teamColour(focusTeam):'#30465a'}}><div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center'}}><strong>{b}</strong><span style={{fontSize:12,color:'#a9bfd0'}}>{list.length} players · {format(total(list))}</span></div><div style={{display:'flex',gap:7,flexWrap:'wrap',marginTop:12}}>{list.map(p=><button key={p.id} draggable onDragStart={e=>{setDragging(p.id);e.dataTransfer.setData('text/plain',p.id)}} onDragEnd={()=>setDragging(null)} onClick={()=>setSelected(selected===p.id?null:p.id)} style={{...btn,padding:'8px 10px',userSelect:'none',WebkitUserSelect:'none',touchAction:'manipulation',borderColor:selected===p.id?teamColour(focusTeam):'#40546a'}}><span aria-hidden="true" onPointerDown={e=>{if(e.pointerType==='touch'){e.stopPropagation();touchDrag.current={id:p.id,building:b};e.currentTarget.setPointerCapture(e.pointerId);setDragging(p.id)}}} onPointerUp={e=>{if(e.pointerType==='touch'){e.stopPropagation();finishTouchDrag(e)}}} onPointerCancel={()=>{touchDrag.current=null;setDragging(null)}} style={{display:'inline-block',padding:'3px 7px',touchAction:'none',cursor:'grab',userSelect:'none',WebkitUserSelect:'none'}}>⠿</span> {p.name}</button>)}</div>{selected&&active.some(p=>p.id===selected&&validAssignments[p.id]!==b)&&<button style={{...btn,width:'100%',marginTop:10}} onClick={()=>move(selected,b)}>Move selected player here</button>}</div>})}
@@ -577,3 +595,4 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   </>}
  </section>;
 }
+

@@ -1,3 +1,4 @@
+import {invalidChange} from './foundry/allocation21.js';
 import {recordServerTime} from './serverClock.js';
 import {preparePlanRestoration} from '../shared/planRestoration.js';
 import {failureKind,systemMessage} from '../shared/systemMessages.js';
@@ -21,6 +22,7 @@ export function mergeEventWorkspace(base,mine,shared) {
  // Two devices that started the same cycle at once each created a cycle: keep one, re-point the planners.
  const deduped=dedupeEventCycles(reconciled.data);
  const merged={data:deduped.data,conflicts:[...open,...reconciled.conflicts],superseded:reconciled.superseded,mergedCycles:deduped.merged};
+ if(invalidChange(shared?.foundry,merged.data?.foundry))return {data:structuredClone(mine),conflicts:[{path:[],base,mine,shared}]};
  for(const kind of Object.keys(EVENT_NAMES)){
   const local=eventAssignments(mine?.foundry,kind),remote=eventAssignments(shared?.foundry,kind);
   if([...eventAssignments(merged.data.foundry,kind)].some(([id,rows])=>
@@ -354,3 +356,4 @@ export async function workspaceRequest(method,input){
   }
   return equal(withoutAttribution(actual),withoutAttribution(submitted));
  }
+
