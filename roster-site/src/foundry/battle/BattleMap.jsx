@@ -4,8 +4,10 @@ import {useRef,useState} from 'react';
 import {BUILDINGS, MAP_VIEWBOX, PHASES} from '../../../../src/services/foundry/battlefield.js';
 
 const NEUTRAL = '#5B6B7C';
-export function BattleMap({resolved, defs = [], phase = 'opening', mode: initialMode = 'combined', exportTitle, gathering, selected, onSelect, suggested = null, caption, compact = false}) {
+export function BattleMap({resolved, defs = [], phase = 'opening', mode: initialMode = 'combined', exportTitle, gathering, selected, onSelect, suggested = null, caption, compact = false, large = false}) {
   const [mode,setMode]=useState(initialMode);
+  const [full,setFull]=useState(false);
+  const dialog=useRef(null);
   const [error,setError]=useState('');
   const svg=useRef(null);
   const symbol=team=>String(defs.findIndex(d=>d.id===team)+1);
@@ -48,9 +50,15 @@ export function BattleMap({resolved, defs = [], phase = 'opening', mode: initial
     finally {URL.revokeObjectURL(url);}
   }
   return <figure className="fb-map" data-map-mode={mode} data-map-phase={phase}>
-    <div className="fb-seg fv-modes" role="group" aria-label="Map view">
-      {['points','coverage','combined'].map(id=><button type="button" key={id} aria-pressed={mode===id} onClick={()=>setMode(id)}>{id[0].toUpperCase()+id.slice(1)}</button>)}
-    </div>
+    {!compact&&<div className="fv-maptools">
+      <select className="fb-select" aria-label="Map layers" value={mode} onChange={e=>setMode(e.target.value)}>
+        {[['points','Points'],['coverage','Coverage'],['combined','Points and coverage']].map(([id,l])=><option key={id} value={id}>{l}</option>)}</select>
+      {!large&&<button type="button" className="fb-btn" onClick={()=>{setFull(true);dialog.current?.showModal()}}>Expand</button>}
+    </div>}
+    {!large&&<dialog ref={dialog} className="fv-large" aria-label="Full-screen battlefield" onClose={()=>setFull(false)}>
+      <div className="fb-row"><b>Battlefield · {PHASES.find(p=>p.id===phase)?.label}</b><button type="button" className="fb-btn" onClick={()=>dialog.current.close()}>Close</button></div>
+      {full&&<div className="fv-largemap"><BattleMap large {...{resolved,defs,phase,gathering,selected,suggested,caption}} mode={mode} onSelect={onSelect?id=>{dialog.current.close();onSelect(id)}:undefined}/></div>}
+    </dialog>}
     <svg fontFamily="system-ui,sans-serif" ref={svg} viewBox={`0 0 ${MAP_VIEWBOX.width} ${MAP_VIEWBOX.height}`} role="group" aria-label={'Battlefield, ' + (PHASES.find(p => p.id === phase)?.label || '') + ' phase. Approximate reference positions.'}>
       <rect x="4" y="4" width={MAP_VIEWBOX.width - 8} height={MAP_VIEWBOX.height - 8} rx="14" fill="#141E28" stroke="#2B3948"/>
       {lines.map(([team, a, b]) => <line key={team + a.id + b.id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={colour[team]} strokeOpacity=".55" strokeWidth="1.5" strokeDasharray="4 4"/>)}

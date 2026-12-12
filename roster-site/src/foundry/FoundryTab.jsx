@@ -31,10 +31,11 @@ const resolveLanguage=value=>{const raw=String(value||'').trim();if(!raw)return 
 const languageLabel=value=>gameLanguageName(value)||String(value||'');
 const teamColors={Blue:'#397DB6',Yellow:'#D8A13C',Green:'#348D68',Pink:'#F05A9D',Purple:'#B28DEC',Teal:'#50B4BD'};
 import {buildingSlots,exchangeBuildings} from './buildingSlots.js';
-import {StrategyView,PlanView,ReviewView,NextAction,useBattleEdits} from './battle/BattleWorkspace.jsx';
+import {StrategyView,PlanView,ReviewView,NextAction,useBattleEdits,WorkspaceFooter,usePref} from './battle/BattleWorkspace.jsx';
 import {readiness as battleReadiness} from '../../../src/services/foundry/plan.js';
 import {libraryOf,saveStrategy,deleteStrategy} from '../../../src/services/foundry/library.js';
-import {battleOf} from '../../../src/services/foundry/strategy.js';
+import {battleOf,resolve as resolveBattle} from '../../../src/services/foundry/strategy.js';
+import {BattleMap} from './battle/BattleMap.jsx';
 import {suggestLeaders} from '../../../src/services/foundry/intelligence.js';
 import {newOperationId} from '../../../src/services/importOperations.js';
 const style={background:'#142438',border:'1px solid #30465a',borderRadius:16,padding:12,marginBottom:10};
@@ -406,6 +407,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  // --- Foundry programme: one plan for strategy, map, timeline and instructions ---
  const battleState=battleOf(saved);
  const battleDefs=teamDefs(saved).filter(d=>colours.includes(d.id));
+ const battleResolved=useMemo(()=>resolveBattle(battleState,colours),[saved.battle,saved.teamMeta,colours.length]);
  const nameMap=useMemo(()=>Object.fromEntries(entries.map(p=>[p.id,p.name])),[entries]);
  const memberCounts=Object.fromEntries(colours.map(c=>[c,joined.filter(p=>teams[p.id]===c).length]));
  const library=libraryOf(teamworkPreferences,kind,chosen);
@@ -424,7 +426,12 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  // Leader suggestions use role factors (voice, strategy, reliability, language reach), not simply the strongest player.
  const suggestTeamLeaders=()=>{const named=[];for(const c of colours){if(saved.teamLeaders?.[c])continue;const members=joined.filter(p=>teams[p.id]===c);const pick=suggestLeaders(members,teamworkPreferences.players||{})[0];if(pick){runTeamOp({type:'leader',team:c,playerId:pick.id},named.length);named.push(teamTitle(c)+': '+(nameMap[pick.id]||pick.id))}}say(named.length?'Suggested leaders chosen. '+named.join(' · ')+'. Change them in Teams.':'Choose leaders in Teams.');};
  const [launch,setLaunch]=useState(null);
- const nextBar=planState.next&&!(view==='teams'&&planState.next.id==='leaders')&&['players','teams','plan'].includes(view)&&planState.next?.id!=='power'&&(planState.next?.stage!==view||planState.next?.id==='leaders')&&!(view==='teams'&&planState.next?.stage==='plan')&&battleState.assist!=='compact'?<NextAction readiness={planState} assist={battleState.assist} onGo={goStage} view={view==='buildings'?'plan':view} onSuggestLeaders={suggestTeamLeaders}/>:null;
+ // V3: guidance is a personal preference remembered on this device, not a plan decision.
+ const [guidance,setGuidance]=usePref('guidance','guided');
+ const blocking=planState.items.find(i=>i.blocking)||null;
+ // Leaders are the one decision with a one-step fix, offered beside the Teams primary rather than as a banner.
+ const nextBar=view==='teams'&&planState.next?.id==='leaders'&&guidance!=='compact'?<NextAction readiness={planState} assist={guidance} onGo={goStage} view="teams" onSuggestLeaders={suggestTeamLeaders}/>:null;
+ const footerProps={attention:blocking,onGo:goStage,assist:guidance};
  const plannerMenuItems=[
   {id:'new',label:'Plan next battle',onSelect:()=>setStartSheet('blank')},
   {id:'reuse',label:'Reuse a battle plan',onSelect:()=>setStartSheet('copy')},
@@ -432,7 +439,8 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   {id:'archive',label:'Archive battle',disabled:!canArchive,note:canArchive?'':'Available an hour after the start',onSelect:()=>{
     if(!window.confirm('Archive this battle? Its attendance and reliability history is kept.'))return;
     onLifecycle?.(archiveEventAction(screenshotStorage,{kind,alliance:chosen,legion}));setNotice('Battle archived');}},
-  ...(isFoundry?[{id:'attendance',label:'Attendance',onSelect:()=>{setView('attendance');onAttendanceView?.(true);}}]:[]),
+  ...(isFoundry?[{id:'attendance',label:'Attendance',onSelect:()=>{setView('attendance');onAttendanceView?.(true);}},
+   {id:'guidance',label:guidance==='compact'?'Show guidance':'Hide guidance',note:'Only on this device',onSelect:()=>{setGuidance(guidance==='compact'?'guided':'compact');setNotice(guidance==='compact'?'Guidance shown':'Guidance hidden');}}]:[]),
   {id:'history',label:'Event history',onSelect:()=>{onCycle?.(cycles?.find(c=>c.key!==cycleValue)?.key||cycleValue);}}
  ];
  const lifecycle=eventLifecycle(saved,{now:Date.now()});
@@ -465,11 +473,11 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   {startSheet&&onLifecycle&&<StartCycleSheet kind={kind} storage={screenshotStorage||{}} players={players} alliances={alliances} alliance={chosen} startWithCopy={startSheet==='copy'}
     onStart={onLifecycle} onOpen={(tag,number)=>{setUndo(null);endSelection();setConfirmMove(null);setManaging(null);selectPlannerContext(tag,number);setNotice('Battle planned');}} onClose={()=>setStartSheet(null)}/>}
   {isFoundry&&nextBar}
-  {isFoundry&&view==='strategy'&&<StrategyView slot={saved} defs={battleDefs} teamIds={colours} edits={battleEdits} onTeamOp={runTeamOp} library={library} onStrategy={strategyOp} notify={battleNotify} archives={archives} onOpenTeams={action=>{hideToast();setLaunch(action);setView('teams')}}/>}
-  {isFoundry&&view==='plan'&&<><PlanView slot={saved} defs={battleDefs} teamIds={colours} edits={battleEdits} names={nameMap} memberCounts={memberCounts} notify={battleNotify}/>
+  {isFoundry&&view==='strategy'&&<StrategyView slot={saved} defs={battleDefs} teamIds={colours} edits={battleEdits} onTeamOp={runTeamOp} library={library} onStrategy={strategyOp} notify={battleNotify} archives={archives} onOpenTeams={action=>{hideToast();setLaunch(action);setView('teams')}} {...footerProps}/>}
+  {isFoundry&&view==='plan'&&<><PlanView slot={saved} defs={battleDefs} teamIds={colours} edits={battleEdits} names={nameMap} memberCounts={memberCounts} notify={battleNotify} onReview={()=>setView('review')} {...footerProps}/>
     <p style={{maxWidth:1280,margin:'12px auto'}}><button type="button" className="fb-link" onClick={()=>setView('buildings')}>Player positions within teams</button></p></>}
   {isFoundry&&view==='review'&&<ReviewView slot={saved} defs={battleDefs} teamIds={colours} edits={battleEdits} names={nameMap} readiness={planState} entries={allianceEntries} prefs={teamworkPreferences} traits={teamworkPreferences.players||{}}
-    title={title} alliance={chosen} legion={legion} kind={kind} onGo={goStage} onReplace={replacePlayer} notify={battleNotify} memberCounts={memberCounts}
+    title={title} alliance={chosen} legion={legion} kind={kind} onGo={goStage} onReplace={replacePlayer} notify={battleNotify} memberCounts={memberCounts} assist={guidance} attention={blocking}
     legacy={<details className="fb-card"><summary className="fb-muted">Player positions and announcements</summary><button type="button" className="fb-link" onClick={()=>setView('buildings')}>Open player positions and earlier share messages</button></details>}/>}
   {view==='attendance'&&<PlannerAttendance key={saved.occurrenceId} kind={kind} alliance={chosen} legion={legion}
     plan={saved} players={attendancePlayers} attendanceRevision={attendanceRevision} operations={screenshotStorage?.attendanceOperations} onAttendance={onAttendance} onOpenPlayerProfile={onOpenPlayerProfile}/>}
@@ -594,6 +602,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
        </div>}
      </div>}
    </div>
+   {isFoundry&&joined.length>0&&<WorkspaceFooter view="players" {...footerProps} primary={{label:'Continue to strategy',onClick:()=>setView('strategy')}}/>}
   </>}
   {(view==='teams'||view==='buildings')&&<>
    {view==='buildings'&&<div style={{...style,padding:12}}>
@@ -616,7 +625,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
    {view==='teams'&&joined.length>0&&<TeamsWorkspace suggestLeaders={isFoundry&&planState.next?.id==='leaders'?suggestTeamLeaders:null} launch={launch} consumeLaunch={()=>setLaunch(null)} people={players} savePrefs={onSaveTeamworkPreferences} kind={kind} isFoundry={isFoundry} saved={saved} joined={joined} allEntries={allianceEntries} chosen={chosen} legion={legion}
      buildingsFor={buildingsFor} teamworkPreferences={teamworkPreferences} preferencesEnabled={preferencesEnabled} setPreferencesEnabled={setPreferencesEnabled}
      start={start} onSavePower={onSaveTroopPower} onOpenProfile={onOpenPlayerProfile} elsewhereFor={elsewhereFor} title={title+' battle plan'} notify={notifyTeams} onSaveState={setTeamSave}
-     onOp={(teamOp,teamBuildings)=>onTeamOp(teamOp,teamBuildings)} onOpenBuildings={()=>{setView(isFoundry?'plan':'buildings');}} battleWeights={isFoundry?battleState.strength||{}:{}}/>}
+     onOp={(teamOp,teamBuildings)=>onTeamOp(teamOp,teamBuildings)} onOpenBuildings={()=>{setView(isFoundry?'plan':'buildings');}} battleWeights={isFoundry?battleState.strength||{}:{}} coverage={isFoundry&&<details className="fv-teams-map"><summary>Building coverage</summary><BattleMap resolved={battleResolved} defs={battleDefs} phase="opening" mode="coverage"/></details>}/>}
    {view==='buildings'&&isFoundry&&<>
     <p style={{fontSize:12,color:'#9ab1c3',margin:'0 0 12px'}}>Drag a player into a building, or select their name and choose a destination.</p>
     <h2 style={{fontSize:19,color:teamColour(focusTeam),margin:'0 0 12px'}}>{teamTitle(focusTeam)} · opening assignments</h2>

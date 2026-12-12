@@ -95,7 +95,7 @@ function LanguageChips({members,limit=4,counts=false}){
 }
 
 export function TeamsWorkspace({suggestLeaders,launch,consumeLaunch,people,savePrefs,kind,isFoundry,saved,joined,allEntries,chosen,legion,buildingsFor,teamworkPreferences,preferencesEnabled,setPreferencesEnabled,
-  start,onOp,onSavePower,onOpenBuildings,onOpenProfile,elsewhereFor=()=>[],title='Battle plan',notify=()=>{},onSaveState=()=>{},battleWeights={}}){
+  start,onOp,onSavePower,onOpenBuildings,onOpenProfile,elsewhereFor=()=>[],title='Battle plan',notify=()=>{},onSaveState=()=>{},battleWeights={},coverage=null}){
   const format=value=>formatTroopPower(value,kind);
   const issues=conflicts(saved,teamworkPreferences)
   const groups=components(participants(saved),teamworkPreferences).group
@@ -262,7 +262,7 @@ export function TeamsWorkspace({suggestLeaders,launch,consumeLaunch,people,saveP
     if(stage.key==='create')return buildPreview();
     if(stage.key==='apply')return applyPreview();
     if(stage.key==='changes')return changesRef.current?.scrollIntoView?.({behavior:'smooth',block:'start'});
-    if(stage.key==='buildings')return onOpenBuildings();
+    if(stage.key==='buildings'||(isFoundry&&['review','share'].includes(stage.key)))return onOpenBuildings();
     if(stage.key==='review'){setReviewOpen(true);setReviewed(true);requestAnimationFrame(()=>reviewRef.current?.scrollIntoView?.({behavior:'smooth',block:'start'}));return}
     setReviewOpen(true);requestAnimationFrame(()=>reviewRef.current?.scrollIntoView?.({behavior:'smooth',block:'start'}));copy();
   };
@@ -378,7 +378,7 @@ export function TeamsWorkspace({suggestLeaders,launch,consumeLaunch,people,saveP
       <div className="tw-next-text"><span className="tw-next-status" data-tw-stage>{isFoundry&&hasTeams&&stage.key==='buildings'?'Teams assigned':stage.status}</span>
         {!isFoundry&&missing.length>0&&<span className="tw-sub" data-tw-missing>{missing.length===1?'1 player has':missing.length+' players have'} unrecorded troop power. You can still prepare teams.</span>}
       </div>
-      {stage.key!=='apply'&&<button type="button" className="tw-btn tw-primary" data-tw-primary disabled={stage.key==='create'&&eligible.length<count} onClick={suggestLeaders||primary}>{suggestLeaders?'Use suggested leaders':isFoundry&&stage.key==='buildings'?'Review battle plan':stage.label}</button>}
+      {stage.key!=='apply'&&<button type="button" className="tw-btn tw-primary" data-tw-primary disabled={stage.key==='create'&&eligible.length<count} onClick={suggestLeaders||primary}>{suggestLeaders?'Use suggested leaders':isFoundry&&['buildings','review','share'].includes(stage.key)?'Continue to battle plan':stage.label}</button>}
     </section>
 
     {saved.powerReview&&hasTeams&&<section className="tw-section" aria-label="Troop power changed" data-tw-power-review>
@@ -424,7 +424,8 @@ export function TeamsWorkspace({suggestLeaders,launch,consumeLaunch,people,saveP
         <p className="tw-diff" data-tw-difference>{compare.comparable
           ?<><span className="tw-num">Power difference {formatPowerDifference(compare.difference,kind)}</span>{compare.fraction!==null&&<span className="tw-sub" title="Difference ÷ strongest team"> · {formatPercentage(compare.fraction)} of strongest</span>}{compare.target&&<span className="tw-sub"> · custom targets</span>}</>
           :<span className="tw-sub">Record troop power for at least two teams to compare them.</span>}</p>
-        {compare.missing>0&&<p className="tw-sub" data-tw-incomplete>{plural(compare.missing,'player')} missing power. Recorded totals and targets are provisional.</p>}
+        {compare.missing>0&&<p className="tw-sub" data-tw-incomplete>Recorded power excludes {plural(compare.missing,'player')}. Totals and targets are provisional.</p>}
+        {isFoundry&&coverage}
       </div>}
       {(!hasTeams||settingsOpen)&&<div className="tw-settings" data-tw-settings>
         <div className="tw-fields">
@@ -513,10 +514,10 @@ export function TeamsWorkspace({suggestLeaders,launch,consumeLaunch,people,saveP
             </button>
             <button type="button" className="tw-icon" aria-label={'Edit team '+d.name} title="Edit team" onClick={()=>setEditing({id:d.id,name:d.name,colour:d.colour})}><PencilIcon/></button>
           </div>
-          {isOpen&&intel[d.id]&&<details className="fv-intel"><summary>Leadership and communication</summary>
+          {isOpen&&intel[d.id]&&<details className="fv-intel"><summary>Team communication and backup leader</summary>
             <p>{({gap:'Some players need a translator.',bridge:'A teammate can translate.',direct:'Leader matches all recorded languages.',unknown:'Language coverage unknown.',none:'Choose a leader.'})[intel[d.id].language.kind]}</p>
             <p>Backup leader · {nameOf(intel[d.id].backups[0]?.id)||'None recorded'}</p>
-            <p>Strongest player · {intel[d.id].dependency.share==null?'Unknown':Math.round(100*intel[d.id].dependency.share)+'% of recorded power'}</p>
+            <p>Reliance on key players · {intel[d.id].dependency.share==null?'Unknown':Math.round(100*intel[d.id].dependency.share)+'% of recorded power'}</p>
           </details>}
           {isOpen&&<ul className="tw-players"  id={'tw-body-'+d.id}>{members.length?members.map(p=>renderPlayer(p,d.id)):<li className="tw-sub tw-empty">No players on this team yet.</li>}</ul>}
         </div>;
@@ -538,7 +539,7 @@ export function TeamsWorkspace({suggestLeaders,launch,consumeLaunch,people,saveP
         :<p className="tw-sub">Nobody selected can move to that team.</p>)}
     </div>}
 
-    {hasTeams&&<section className="tw-section" aria-label="Review and share" data-tw-review ref={reviewRef}>
+    {hasTeams&&!isFoundry&&<section className="tw-section" aria-label="Review and share" data-tw-review ref={reviewRef}>
       <div className="tw-row">{(stage.key!=='review'||reviewOpen)?<button type="button" className="tw-textbtn" aria-expanded={reviewOpen} onClick={()=>setReviewOpen(v=>!v)}>{reviewOpen?'Hide plan review':'Review plan'}</button>:<span/>}
         {isFoundry&&stage.key!=='buildings'&&<button type="button" className="tw-textbtn" onClick={onOpenBuildings}>Buildings</button>}</div>
       {reviewOpen&&<div className="tw-review">

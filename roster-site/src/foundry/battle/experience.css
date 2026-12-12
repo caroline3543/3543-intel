@@ -104,3 +104,41 @@ body:has(.fv-large[open]){overflow:hidden}
  .pc-page[data-foundry-view]{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))!important}
  .pc-page[data-foundry-view] :is(input[type=search],input[type=text],textarea){font-size:16px}
 }
+/* Experience V3 ---------------------------------------------------------------------------------------------- */
+.fv-footer{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:30;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 12px;
+  margin:12px 0 0;padding:8px;background:color-mix(in srgb,#101720 88%,transparent);backdrop-filter:blur(8px);border-radius:14px;grid-column:1/-1}
+.fv-footer .fb-primary{min-width:min(100%,260px);justify-content:center;min-height:48px;font-size:15px}
+.fv-footer .fv-attention{flex:1 1 260px;margin:0;font-size:13px;color:#f0f3f7;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fv-footer .fv-attention:before{content:'';width:8px;height:8px;border-radius:50%;background:#e0b25c;flex:none}
+.fv-footer>small{flex-basis:100%;text-align:right}
+@media(max-width:767px){.fv-footer .fb-primary{flex:1 1 100%}.fv-footer>small{text-align:left}}
+.fv-sub{display:block;font-weight:400;margin-top:2px}
+.fv-setup>.fb-row:first-child{border-top:0}
+.fv-setup .fb-row>span{flex:1;min-width:0}
+.fv-stepper{display:inline-flex;align-items:center;gap:4px;background:#101720;border-radius:10px;padding:2px}
+.fv-stepper .fb-btn{width:44px;justify-content:center;font-size:18px;padding:0}
+.fv-stepper output{min-width:28px;text-align:center;font-size:17px;font-weight:600}
+.fv-summary{border-top:1px solid #2b3948;padding-top:10px}
+.fb-layout details.fb-card .fb-h4{margin:14px 0 4px}
+.fv-maptools{display:flex;gap:8px;margin:4px 0}
+.fv-maptools .fb-select{flex:1}
+.fv-largemap{max-width:min(92vw,calc(100dvh - 140px));margin:0 auto}
+.fv-at30 .fb-buildrow>span:first-child small{display:block}
+.fv-group{border-top:1px solid #2b3948;padding-top:6px}
+.fv-group>summary{min-height:44px}
+@media(min-width:768px){.fb-layout .fb-aside>.fb-aside-sum,.fv-review .fv-reviewmap>.fb-aside-sum{display:none!important}}
+.fv-key p{margin:6px 0}
+/* V3 timeline: no clipped lanes on larger screens (page scroll keeps the axis sticky); intentional internal
+   scroll with pinned names and axis on phones. */
+.fv-conn{position:absolute;top:50%;transform:translate(calc(-100% - 8px),-50%);z-index:2;font:600 11px/20px system-ui;padding:0 7px;border-radius:999px;white-space:nowrap;
+  background:#101720;color:var(--c);border:1px solid var(--c);pointer-events:none}
+.fv-conn[data-kind=decide],.fv-conn[data-kind=undefended]{border-style:dashed}
+.fv-emptylane{display:flex;align-items:center;font-size:12px;color:#a8b5c3;min-height:48px;padding-left:8px}
+@media(min-width:768px){
+ .fb-timeline .fb-scroll{overflow:visible;max-height:none}
+ .fb-calendar .fb-axis{position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:4}
+}
+@media(max-width:767px){.fb-timeline .fb-scroll{max-height:min(68vh,560px)}}
+@media(min-width:768px){.fv-footer{position:static;background:transparent;backdrop-filter:none;padding:4px 0}}
+.fv-teams-map{border-top:1px solid #2b3948;margin-top:8px}
+.fv-teams-map>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:13px;color:#b2c1d0}
