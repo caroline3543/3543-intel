@@ -32,7 +32,7 @@ export default defineConfig({
     } : process.env.BUILD_FROSTDRAGON_PREVIEW === '1' ? {
       rollupOptions:{input:resolve('frostdragon-preview.html')},
     } : includeProfilePreview ? {
-      rollupOptions:{input:{index:resolve('index.html'),profilePreview:resolve('profile-preview.html'),eventPreview:resolve('event-preview.html')}},
+      rollupOptions:{input:{index:resolve('index.html'),statePreview:resolve('state-preview.html'),profilePreview:resolve('profile-preview.html'),eventPreview:resolve('event-preview.html')}},
     } : {}),
   },
 });

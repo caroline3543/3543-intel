@@ -77,7 +77,7 @@ function compareRosterPlayers(a,b,field,direction) {
   return (av-bv)*order || fallback();
 }
 
-export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,roles,onSaveCustomRoles,onSavePlayer,onRememberOcrAlias,onUpdatePlayers,onDeletePlayer,onGoToIntel,showToast,onLoadAlliance,legionPlan,onRefreshLegion,legionRefresh,teamworkPreferences,onSaveTeamworkPreferences,enable3573Tracking=false,transferEvents=[],membershipReviewRequest=0,onVisiblePlayers,browseState,adaptiveLayout=false,viewsKey,castleRecords,onApplyTroopPoll,onVerifyTroopPoll,troopPollSync})  {
+export function RosterTab({rosterState,initialPlayerId,onInitialPlayerOpened,players,events,roles,onSaveCustomRoles,onSavePlayer,onRememberOcrAlias,onUpdatePlayers,onDeletePlayer,onGoToIntel,showToast,onLoadAlliance,legionPlan,onRefreshLegion,legionRefresh,teamworkPreferences,onSaveTeamworkPreferences,enable3573Tracking=false,transferEvents=[],membershipReviewRequest=0,onVisiblePlayers,browseState,adaptiveLayout=false,viewsKey,castleRecords,onApplyTroopPoll,onVerifyTroopPoll,troopPollSync})  {
   const [stored,setStored]=useState(()=>readRosterViews(viewsKey));
   const loadedViewsKey=useRef(viewsKey);
   const [search,setSearch]=useState(()=>browseState?.current?.search??'');
@@ -118,9 +118,10 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
     if(!validPlayerFid(fid)){setPlayerLookup({status:'error',message:'This player needs a valid Player ID.'});return;}
     setPlayerLookup({status:'loading',fid});
     try{
-      const response=await mightpulseRequest('player',{fid});
+      const response=await mightpulseRequest('player',rosterState?{fid,state:rosterState}:{fid});
       const base=response?.data?.player||response?.data;
       const returnedId=String(base?.chief_id??base?.fid??response?.data?.chief_id??'');
+      if(rosterState&&base?.kid&&String(base.kid)!==rosterState)throw Error('Player belongs to a different state.');
       if(returnedId!==fid)throw Error('Provider returned a different player ID. No changes made.');
       const name=String(base?.nick_name||'').trim();
       if(!name)throw Error('Provider did not return a username. No changes made.');
@@ -144,7 +145,7 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
     if(!validPlayerFid(fid)){setLocationChecks(v=>({...v,[player.id]:{status:'error',message:'Valid player ID required'}}));return;}
     setLocationChecks(v=>({...v,[player.id]:{status:'loading'}}));
     try{
-      const response=await mightpulseRequest('player',{fid});
+      const response=await mightpulseRequest('player',rosterState?{fid,state:rosterState}:{fid});
       const found=verifiedPlayerLocation(response,fid);
       const base=response.data.player;
       const online=base.last_online_at??base.last_online??base.last_login_at??base.last_login??base.lastOnline??null;
@@ -152,7 +153,7 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
       setLocationChecks(v=>({...v,[player.id]:found}));
       // Only verified, recent in-state observations can change alliance.
       // External state transfers still require explicit archive confirmation.
-      if(found.state==='3573'){
+      if(found.state===(rosterState||'3573')){
         onSavePlayer(applyVerifiedMembership(player,found));
         if(String(player.allianceTag||'').trim()!==found.tag) showToast?.('API-confirmed alliance: '+(found.tag||'No Alliance'));
       }
@@ -160,9 +161,9 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
   }
   function applyLocation(player){
     const found=locationChecks[player.id];if(found?.status!=='verified')return;
-    if(found.state==='3573'){
+    if(found.state===(rosterState||'3573')){
       onSavePlayer(applyVerifiedMembership(player,found));
-      showToast?.('Confirmed in state 3573 · '+(found.tag||'No alliance'));
+      showToast?.('Confirmed in state '+(rosterState||'3573')+' · '+(found.tag||'No alliance'));
     }else{
       onSavePlayer(archiveStateTransfer(player,found));
       showToast?.('Transferred-out profile saved · State '+found.state);
@@ -349,7 +350,7 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
     </>}
     {!players.length && <section style={{textAlign:'center',padding:'32px 0'}}><h2 style={{fontSize:20}}>Load your alliance roster</h2><p style={{fontSize:16,color:C.icy,lineHeight:1.5}}>Choose an alliance to retrieve its players and available game data.</p><button style={{...button,background:C.gold,color:C.bg}} onClick={onLoadAlliance}>Load alliance</button></section>}
     {players.length>0&&!visible.length && <p style={{textAlign:'center',padding:24,color:C.icy}}>No players match. Clear filters or try another search.</p>}
-    {trackingView!=='current'&&displayed.map(p=><div key={p.id} style={{background:C.card,borderRadius:12,padding:12,marginBottom:9}}><div style={{fontWeight:700,overflowWrap:'anywhere'}}>{p.username||p.alias||p.fid||'Unknown player'}</div><div style={{fontSize:12,color:C.icy,margin:'5px 0 10px'}}>ID {p.fid||p.id} · Last known alliance: {p.lastKnownAlliance||p.allianceTag||'Unknown'}{trackingView==='transferred'&&p.transferDestinationState?' · State '+p.transferDestinationState+(p.transferDestinationAlliance?' · '+p.transferDestinationAlliance:''):''}{trackingView==='review'&&reviewReasons.get(p.id)?' · '+reviewReasons.get(p.id):''}</div>{trackingView==='review'&&<div style={{fontSize:12,color:C.icy,marginBottom:8}}>Last online: {onlineLabel(p)} · Membership verified: {verifiedMembershipTime(p)?new Date(verifiedMembershipTime(p)).toLocaleString():'No verified timestamp'}</div>}{(trackingView==='review'||trackingView==='transferred')&&<div style={{marginBottom:10}}><button type="button" style={button} disabled={locationChecks[p.id]?.status==='loading'} onClick={()=>checkLocation(p)}>{locationChecks[p.id]?.status==='loading'?'Checking…':'Find current location'}</button>{locationChecks[p.id]?.status==='verified'&&<p role="status" style={{fontSize:13,color:C.icy}}>Confirmed: State {locationChecks[p.id].state} · {locationChecks[p.id].tag||'No alliance'} · {new Date(locationChecks[p.id].at).toLocaleString()}</p>}{locationChecks[p.id]?.status==='error'&&<p role="alert" style={{fontSize:12,color:C.red}}>{locationChecks[p.id].message}</p>}{locationChecks[p.id]?.status==='verified'&&<button type="button" style={{...button,marginLeft:7}} onClick={()=>applyLocation(p)}>{locationChecks[p.id].state==='3573'?(locationChecks[p.id].tag?'Confirm current alliance':'Confirm no alliance'):'Confirm transfer to state '+locationChecks[p.id].state}</button>}</div>}<div style={{display:'flex',gap:7,flexWrap:'wrap'}}>{trackingView==='review'&&<button style={button} onClick={()=>openProfile(p)}>Open profile</button>}{trackingView==='review'&&p.membershipStatus==='transfer_review'&&<button style={button} onClick={()=>{onSavePlayer(moveReviewedPlayerToNoAlliance(p));showToast?.('Moved to No alliance; previous alliance preserved');}}>Move to No alliance</button>}{trackingView==='review'&&<button style={button} disabled={!(locationChecks[p.id]?.status==='verified'&&locationChecks[p.id]?.state!=='3573')} onClick={()=>applyLocation(p)}>Confirm transferred out</button>}<button style={button} onClick={()=>{if(trackingView==='transferred'){const found=locationChecks[p.id];if(found?.status==='verified'&&found.state==='3573')applyLocation(p);else showToast?.('Verify the player has returned to 3573 before restoring.');}else markMembership(p,'active');}}>{trackingView==='transferred'?'Restore after verification':'Keep in 3573'}</button></div></div>)}
+    {trackingView!=='current'&&displayed.map(p=><div key={p.id} style={{background:C.card,borderRadius:12,padding:12,marginBottom:9}}><div style={{fontWeight:700,overflowWrap:'anywhere'}}>{p.username||p.alias||p.fid||'Unknown player'}</div><div style={{fontSize:12,color:C.icy,margin:'5px 0 10px'}}>ID {p.fid||p.id} · Last known alliance: {p.lastKnownAlliance||p.allianceTag||'Unknown'}{trackingView==='transferred'&&p.transferDestinationState?' · State '+p.transferDestinationState+(p.transferDestinationAlliance?' · '+p.transferDestinationAlliance:''):''}{trackingView==='review'&&reviewReasons.get(p.id)?' · '+reviewReasons.get(p.id):''}</div>{trackingView==='review'&&<div style={{fontSize:12,color:C.icy,marginBottom:8}}>Last online: {onlineLabel(p)} · Membership verified: {verifiedMembershipTime(p)?new Date(verifiedMembershipTime(p)).toLocaleString():'No verified timestamp'}</div>}{(trackingView==='review'||trackingView==='transferred')&&<div style={{marginBottom:10}}><button type="button" style={button} disabled={locationChecks[p.id]?.status==='loading'} onClick={()=>checkLocation(p)}>{locationChecks[p.id]?.status==='loading'?'Checking…':'Find current location'}</button>{locationChecks[p.id]?.status==='verified'&&<p role="status" style={{fontSize:13,color:C.icy}}>Confirmed: State {locationChecks[p.id].state} · {locationChecks[p.id].tag||'No alliance'} · {new Date(locationChecks[p.id].at).toLocaleString()}</p>}{locationChecks[p.id]?.status==='error'&&<p role="alert" style={{fontSize:12,color:C.red}}>{locationChecks[p.id].message}</p>}{locationChecks[p.id]?.status==='verified'&&<button type="button" style={{...button,marginLeft:7}} onClick={()=>applyLocation(p)}>{locationChecks[p.id].state==='3573'?(locationChecks[p.id].tag?'Confirm current alliance':'Confirm no alliance'):'Confirm transfer to state '+locationChecks[p.id].state}</button>}</div>}<div style={{display:'flex',gap:7,flexWrap:'wrap'}}>{trackingView==='review'&&<button style={button} onClick={()=>openProfile(p)}>Open profile</button>}{trackingView==='review'&&p.membershipStatus==='transfer_review'&&<button style={button} onClick={()=>{onSavePlayer(moveReviewedPlayerToNoAlliance(p));showToast?.('Moved to No alliance; previous alliance preserved');}}>Move to No alliance</button>}{trackingView==='review'&&<button style={button} disabled={!(locationChecks[p.id]?.status==='verified'&&locationChecks[p.id]?.state!=='3573')} onClick={()=>applyLocation(p)}>Confirm transferred out</button>}<button style={button} onClick={()=>{if(trackingView==='transferred'){const found=locationChecks[p.id];if(found?.status==='verified'&&found.state===(rosterState||'3573'))applyLocation(p);else showToast?.('Verify the player has returned to 3573 before restoring.');}else markMembership(p,'active');}}>{trackingView==='transferred'?'Restore after verification':'Keep in 3573'}</button></div></div>)}
     {(!enable3573Tracking||trackingView==='current')&&(grouped?groups.filter(g=>g.members.length).map(group=><section key={group.name}><h3 style={{fontSize:16,color:C.icy}}>{group.name} · {group.members.length}</h3>{renderCards(group.members)}</section>):renderCards(displayed))}
     {(!enable3573Tracking||trackingView==='current')&&visibleCount<visible.length&&<div ref={loadRef} role="status" style={{textAlign:'center',padding:18,color:C.icy,fontSize:13}}>Showing {displayed.length} of {visible.length} · More players load as you scroll <button style={{...button,marginLeft:8}} onClick={()=>setVisibleCount(n=>Math.min(n+20,visible.length))}>Load more</button></div>}
     {filtersOpen && <RosterFilters eventFilters={Boolean(viewsKey)} allianceTags={enable3573Tracking?allStateAllianceTags:undefined} players={players} roles={roles} filters={filters} onChange={next=>setFilters(next)} onClose={()=>setFiltersOpen(false)} count={visible.length}/>}

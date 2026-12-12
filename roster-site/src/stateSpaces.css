@@ -1,0 +1,16 @@
+.state-local{max-width:940px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));min-height:100dvh;background:#101720;color:#f0f3f7}
+.state-ui{color:#f0f3f7;font:15px system-ui}
+dialog.state-ui{background:#19232e;border:0;border-radius:22px;width:min(400px,92vw);padding:18px;max-height:85dvh}
+dialog.state-ui::backdrop{background:#03080eba;backdrop-filter:blur(5px)}
+.state-ui h2{font-size:20px;margin:12px 0}
+.state-line,.state-ui .state-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
+.state-ui button,.state-ui input,.state-ui textarea{background:#2b3948;color:inherit;border:0;border-radius:11px;padding:10px;min-height:44px;font-weight:600;font-size:14px}
+.state-ui button,.state-picker{cursor:pointer}
+.state-ui input,.state-ui textarea{font-size:16px;font-weight:400;width:100%;background:#253442}
+.state-ui button[aria-pressed=true],.state-ui .state-row[aria-current=true],.state-picker span,.state-ui [role=status]{color:#d8b66d}
+.state-ui .gold{background:#d8b66d;color:#101720;white-space:nowrap}
+.state-ui .state-row{width:100%;background:transparent;border-radius:0;border-bottom:1px solid #ffffff18}
+.state-ui form{display:grid;gap:8px;padding:14px 0}
+.state-ui small{display:block;line-height:1.5;color:#a8b5c3;margin-bottom:6px}
+.state-ui .state-picker,.state-picker{color:inherit;background:transparent;border:0;font-size:18px;letter-spacing:-.025em;font-weight:700;padding:0;min-height:44px;text-align:left}
+.state-picker:disabled{opacity:.7}
