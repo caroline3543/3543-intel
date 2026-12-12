@@ -1,7 +1,7 @@
 // Foundry programme R08/R09/R13: derived views of the one battle plan — A2 timeline blocks, handovers, readiness,
 // next action and change fingerprints. Everything here is a pure function of the slot; nothing is stored twice.
 import {BUILDINGS, BUILDING, PHASES, BATTLE_END, WORKSHOPS} from './battlefield.js';
-import {battleOf, resolve, strategyWarnings} from './strategy.js';
+import {battleOf, resolve, strategyWarnings, holders} from './strategy.js';
 import {constraintContext, violations, feasibilityIssues} from './constraints.js';
 import {activeTeamIds, teamDefs} from '../teamPlanning.js';
 
@@ -12,14 +12,29 @@ export function timeline(slot, teamIds = activeTeamIds(slot)) {
     let open = null;
     for (const phase of PHASES) {
       const row = r[phase.id][b.id];
-      const key = row.state === 'assigned' ? 'team:' + row.team : row.state;
+      const key = row.state === 'assigned' ? 'team:' + holders(row).join('+') : row.state;
       if (open && open.key === key) { open.end = phase.end; continue; }
       if (open) { blocks.push(open); if (open.team && row.state === 'assigned' && row.team !== open.team) links.push({building: b.id, at: phase.start, from: open.team, to: row.team, kind: 'handover'}); }
       if (open?.team && row.state !== 'assigned' && row.state !== 'closed') markers.push({building: b.id, at: phase.start, from: open.team, state: row.state, needsHandover: !!row.needsHandover});
+      const shared = holders(row).slice(1);
       open = row.state === 'closed' ? null : {id: b.id + ':' + phase.id, key, building: b.id, team: row.state === 'assigned' ? row.team : null,
-        state: row.state, start: phase.start, end: phase.end, kind: row.state === 'assigned' ? 'defend' : row.state};
+        state: row.state, start: phase.start, end: phase.end, kind: row.state === 'assigned' ? 'defend' : row.state, ...(shared.length ? {shared} : {})};
     }
     if (open) blocks.push(open);
+    // A shared building (e.g. Imperial Foundry held by Blue and Yellow) also appears in each sharing team's lane.
+    const sharers = [...new Set(PHASES.flatMap(p => holders(r[p.id][b.id]).slice(1)))];
+    for (const team of sharers) {
+      let mine = null;
+      for (const phase of PHASES) {
+        const hs = holders(r[phase.id][b.id]);
+        if (hs.slice(1).includes(team)) {
+          if (mine) { mine.end = phase.end; continue; }
+          mine = {id: b.id + ':' + phase.id + ':' + team, key: 'team:' + hs.join('+'), building: b.id, team, state: 'assigned', start: phase.start, end: phase.end,
+            kind: 'defend', shared: hs.filter(t => t !== team), secondary: true};
+        } else if (mine) { blocks.push(mine); mine = null; }
+      }
+      if (mine) blocks.push(mine);
+    }
   }
   const gather = battle.gather && teamIds.includes(battle.gather.team) ? battle.gather : null;
   if (gather) blocks.push({id: 'gather:' + gather.team, key: 'gather', building: WORKSHOPS.id, team: gather.team, state: 'assigned', kind: 'gather',
@@ -30,7 +45,7 @@ export function timeline(slot, teamIds = activeTeamIds(slot)) {
 }
 
 export const blocksForTeam = (tl, team) => tl.blocks.filter(b => b.team === team).sort((a, b) => a.start - b.start || String(a.building).localeCompare(String(b.building)));
-export const blocksForBuilding = (tl, building) => tl.blocks.filter(b => b.building === building).sort((a, b) => a.start - b.start);
+export const blocksForBuilding = (tl, building) => tl.blocks.filter(b => b.building === building && !b.secondary).sort((a, b) => a.start - b.start);
 export const blocksStartingIn = (tl, phase) => tl.blocks.filter(b => b.start === phase.start);
 
 // Fingerprint of everything that instructions depend on (outdated detection).

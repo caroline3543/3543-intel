@@ -13,6 +13,7 @@ export const STATES = Object.freeze({
 });
 export const ROLES = Object.freeze({building: 'Building defence', gathering: 'Gathering', looting: 'Looting'});
 export const PRESETS = Object.freeze({
+  usual: {label: 'Usual four-team plan', description: 'Blue and Yellow share Imperial Foundry; each team holds its own side of the map.', teams: 4},
   balanced: {label: 'Balanced control', description: 'Cover every open building with nearby teams.'},
   'high-value': {label: 'High-value buildings', description: 'Prioritise Imperial Foundry and Prototype Sites; decide lower-value buildings in battle.'},
   gathering: {label: 'Gathering support', description: 'One team defends early, then gathers at Weapon Workshops after 30 minutes.'},
@@ -20,11 +21,34 @@ export const PRESETS = Object.freeze({
 });
 const ids = list => list.map(b => b.id);
 const PRIORITY_PRESETS = {
+  usual: [['imperial', 'proto1', 'proto2'], ['repair1', 'repair2', 'repair3', 'repair4'], ['boiler', 'transit', 'mercenary', 'munitions']],
   balanced: [['imperial', 'proto1', 'proto2'], ['repair1', 'repair2', 'repair3', 'repair4'], ['boiler', 'transit', 'mercenary', 'munitions']],
   'high-value': [['imperial'], ['proto1', 'proto2'], ['repair1', 'repair2', 'repair3', 'repair4'], ['boiler', 'transit', 'mercenary', 'munitions']],
   gathering: [['imperial', 'proto1', 'proto2'], ['repair1', 'repair2', 'repair3', 'repair4'], ['boiler', 'transit', 'mercenary', 'munitions']],
   custom: [ids(BUILDINGS)],
 };
+
+// The alliance's usual four-team layout (building teams in order: Blue, Yellow, Green, Pink). Blue and Yellow share
+// Imperial Foundry. Each entry: building → [team position, ...shared team positions].
+const USUAL_LAYOUT = {boiler: [0], proto1: [0], imperial: [0, 1], proto2: [1], transit: [1],
+  repair1: [2], repair3: [2], munitions: [2], repair4: [3], repair2: [3], mercenary: [3]};
+export const presetAvailable = (preset, buildingCount) => !PRESETS[preset]?.teams || PRESETS[preset].teams === buildingCount;
+export const defaultPreset = buildingCount => buildingCount === 4 ? 'usual' : 'balanced';
+// Every team that holds an assigned row (the lead team first, then teams sharing it).
+export const holders = row => row?.state === 'assigned' ? [row.team, ...(row.shared || [])] : [];
+function usualResponsibilities(teams) {
+  if (teams.length !== 4) return null;
+  const out = {};
+  for (const phase of PHASES) {
+    out[phase.id] = {};
+    for (const b of BUILDINGS) {
+      if (b.open !== phase.start || !USUAL_LAYOUT[b.id]) continue;
+      const [lead, ...rest] = USUAL_LAYOUT[b.id].map(i => teams[i]);
+      out[phase.id][b.id] = rest.length ? {state: 'assigned', team: lead, shared: rest} : {state: 'assigned', team: lead};
+    }
+  }
+  return out;
+}
 
 export function emptyBattle() {
   return {version: 1, mode: 'simple', assist: 'guided', preset: null, priorities: [], roles: {}, strength: {},
@@ -50,6 +74,7 @@ export function suggestResponsibilities(battle, teamIds) {
   const teams = buildingTeams(battle, teamIds);
   const out = {};
   if (!teams.length) return out;
+  if ((battle.preset || defaultPreset(teams.length)) === 'usual' && !battle.gather) { const usual = usualResponsibilities(teams); if (usual) return usual; }
   const anchor = {}, load = Object.fromEntries(teams.map(t => [t, 0]));
   const held = Object.fromEntries(teams.map(t => [t, []]));
   const order = [...BUILDINGS].sort((a, b) => a.open - b.open || priorityRank(battle, a.id) - priorityRank(battle, b.id) || b.perMinute - a.perMinute || a.id.localeCompare(b.id));
@@ -121,7 +146,13 @@ export function resolve(battle, teamIds) {
       const previous = carried[b.id];
       let row = own ? {...own, inherited: false} : previous && previous.state !== 'closed' ? {...previous, inherited: true} : {state: 'unassigned', inherited: false};
       if (row.state === 'assigned' && !teamIds.includes(row.team)) row = {state: 'unassigned', inherited: false, orphaned: true};
+      if (row.shared) { const shared = row.shared.filter(t => t !== row.team && teamIds.includes(t)); row = shared.length && row.state === 'assigned' ? {...row, shared} : (({shared: _s, ...rest}) => rest)(row); }
       // At 30 minutes the gathering team leaves its buildings unless the organiser explicitly kept them.
+      // A shared building simply stays with the teams that remain when one of its holders leaves to gather.
+      if (gather && phase.id === 'final' && gather.scope !== 'players' && row.state === 'assigned' && !own && holders(row).includes(gather.team) && holders(row).length > 1) {
+        const [team, ...shared] = holders(row).filter(t => t !== gather.team);
+        row = {state: 'assigned', team, ...(shared.length ? {shared} : {}), inherited: false};
+      }
       if (gather && phase.id === 'final' && gather.scope !== 'players' && row.state === 'assigned' && row.team === gather.team && !own) {
         const choice = gather.handover?.[b.id];
         row = choice?.startsWith?.('team:') && teamIds.includes(choice.slice(5)) ? {state: 'assigned', team: choice.slice(5), handover: true, from: gather.team, inherited: false}
@@ -129,7 +160,7 @@ export function resolve(battle, teamIds) {
           : choice === 'decide' ? {state: 'decide', handover: true, from: gather.team, inherited: false}
           : {state: 'unassigned', handover: true, from: gather.team, needsHandover: true, inherited: false};
       }
-      row.changed = !previous || previous.state === 'closed' || previous.state !== row.state || previous.team !== row.team;
+      row.changed = !previous || previous.state === 'closed' || previous.state !== row.state || holders(previous).join() !== holders(row).join();
       rows[b.id] = row;
     }
     out[phase.id] = rows; carried = rows;
@@ -142,7 +173,9 @@ export function byTeam(battle, teamIds) {
   const r = resolve(battle, teamIds);
   return Object.fromEntries(teamIds.map(team => [team, PHASES.map(phase => ({
     phase: phase.id,
-    buildings: BUILDINGS.filter(b => r[phase.id][b.id].team === team && r[phase.id][b.id].state === 'assigned').map(b => b.id),
+    buildings: BUILDINGS.filter(b => holders(r[phase.id][b.id]).includes(team)).map(b => b.id),
+    sharedWith: Object.fromEntries(BUILDINGS.filter(b => holders(r[phase.id][b.id]).includes(team) && holders(r[phase.id][b.id]).length > 1)
+      .map(b => [b.id, holders(r[phase.id][b.id]).filter(t => t !== team)])),
     gathering: !!battle.gather && battle.gather.team === team && phase.id === 'final',
     gatherScope: battle.gather?.team === team ? battle.gather.scope : null,
     role: battle.roles?.[team] || 'building',

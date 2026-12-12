@@ -18,7 +18,7 @@ export function Timeline({expanded=false,tl, defs, view, onView, selected, onSel
   const name = Object.fromEntries(defs.map(d => [d.id, d.name]));
   const teams = defs.filter(d => filter === 'all' || filter === d.id);
   const blockLabel = (b, laneKind) => {
-    if (b.kind === 'defend') return laneKind === 'building' ? name[b.team] : BUILDING[b.building].short;
+    if (b.kind === 'defend') return laneKind === 'building' ? [b.team, ...(b.shared || [])].map(t => name[t]).join(' + ') : BUILDING[b.building].short + (b.shared?.length ? ' · with ' + b.shared.map(t => name[t]).join(', ') : '');
     if (b.kind === 'gather') return 'Gather · Workshops' + (b.players ? ' (' + b.players.length + ')' : '');
     return (laneKind === 'team' && b.building ? BUILDING[b.building].short + ' · ' : '') + STATE_LABEL[b.kind];
   };
@@ -26,7 +26,7 @@ export function Timeline({expanded=false,tl, defs, view, onView, selected, onSel
     const c = b.team ? colour[b.team] : '#8C9AA8';
     const handover = tl.links.find(l=>l.building===b.building && l.at===b.start && l.to===b.team);
     const text = (handover?'↳ ':'')+blockLabel(b, laneKind);
-    const aria = (b.building ? BUILDING[b.building].name : '') + (b.team ? ', ' + name[b.team] + ' team' : '') + ', ' + b.start + ' to ' + b.end + ' minutes' + (b.kind !== 'defend' ? ', ' + STATE_LABEL[b.kind] : '');
+    const aria = (b.building ? BUILDING[b.building].name : '') + (b.team ? ', ' + name[b.team] + ' team' + (b.shared?.length ? ', shared with ' + b.shared.map(t => name[t]).join(' and ') : '') : '') + ', ' + b.start + ' to ' + b.end + ' minutes' + (b.kind !== 'defend' ? ', ' + STATE_LABEL[b.kind] : '');
     return <button type="button" className="fb-event" disabled={readOnly} title={handover?name[handover.from]+" → "+name[handover.to]:aria} data-kind={b.kind} data-active={!!selected && selected === b.building || undefined}
       style={{'--c': c, left: pct(b.start), width: `calc(${pct(b.end - b.start)} - 2px)`}} aria-label={aria}
       draggable={!readOnly && b.kind === 'defend' && !!onDrop} onDragStart={e => { setDrag(b); e.dataTransfer.setData('text/plain', b.id); }} onDragEnd={() => setDrag(null)}

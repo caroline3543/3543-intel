@@ -16,9 +16,9 @@ export function BattleMap({resolved, defs = [], phase = 'opening', mode: initial
   const rows = resolved?.[phase] || {};
   const radius = b => Math.sqrt(b.perMinute) * 0.56;
   const held = {};
-  for (const b of BUILDINGS) { const r = rows[b.id]; if (r?.state === 'assigned') (held[r.team] ??= []).push(b); }
+  for (const b of BUILDINGS) { const r = rows[b.id]; if (r?.state === 'assigned') for (const t of [r.team, ...(r.shared || [])]) (held[t] ??= []).push(b); }
   const lines = mode === 'points' ? [] : Object.entries(held).flatMap(([team, list]) => list.slice(1).map((b, i) => [team, list[i], b]));
-  const label = b => { const r = rows[b.id]; if (!r || r.state === 'closed') return 'not yet open'; if (r.state === 'assigned') return name[r.team] + ' team'; return {unassigned: 'needs review', undefended: 'leave undefended', decide: 'decide in battle'}[r.state]; };
+  const label = b => { const r = rows[b.id]; if (!r || r.state === 'closed') return 'not yet open'; if (r.state === 'assigned') return [r.team, ...(r.shared || [])].map(t => name[t]).join(' and ') + (r.shared?.length ? ' teams' : ' team'); return {unassigned: 'needs review', undefended: 'leave undefended', decide: 'decide in battle'}[r.state]; };
   async function download() {
     const phaseInfo=PHASES.find(p=>p.id===phase);
     const image=new Image();
@@ -77,7 +77,8 @@ export function BattleMap({resolved, defs = [], phase = 'opening', mode: initial
           <circle cx={b.x} cy={b.y} r={mode === 'coverage' ? 13 : radius(b)} fill={c} fillOpacity={closed ? 0.06 : r.state === 'assigned' ? 0.22 : 0.1}
             stroke={selected === b.id ? '#D8B66D' : c} strokeWidth={selected === b.id ? 2.5 : 1.4}
             strokeDasharray={closed?'2 5':s?'6 3':r.state==='decide'?'4 2' : r.state === 'undefended' ? '1 3' : undefined}/>
-          {mode !== 'points' && r.state === 'assigned' && <text x={b.x} y={b.y + 4} textAnchor="middle" fontSize="11" fontWeight="600" fill={c}>{symbol(r.team)}</text>}
+          {r.shared?.map((t, i) => <circle key={t} cx={b.x} cy={b.y} r={(mode === 'coverage' ? 13 : radius(b)) + 4 + i * 4} fill="none" stroke={colour[t]} strokeWidth="1.6"/>)}
+          {mode !== 'points' && r.state === 'assigned' && <text x={b.x} y={b.y + 4} textAnchor="middle" fontSize="11" fontWeight="600" fill={c}>{[r.team, ...(r.shared || [])].map(symbol).join('+')}</text>}
           {r.state === 'unassigned' && mode !== 'points' && <text x={b.x} y={b.y + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill="#D8B66D">!</text>}
           {['closed','undefended','decide'].includes(r.state)&&<text x={b.x} y={b.y+4} textAnchor="middle" fontSize="12" fill="#B2C1D0">{{closed:'·',undefended:'−',decide:'?'}[r.state]}</text>}
           {!compact&&<text x={x} y={top} textAnchor="middle" fontSize="13" fontWeight="600" fill={closed?'#A8B5C3':'#F0F3F7'}>{b.short}</text>}

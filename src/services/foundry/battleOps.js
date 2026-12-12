@@ -84,7 +84,7 @@ export function validateBattle(battle) {
     if(!period||!record(rows))return 'Invalid phase.';
     for(const [id,row] of Object.entries(rows)){
       if(!BUILDINGS.some(b=>b.id===id&&b.open<=period.start))return 'Building is not open in this phase.';
-      if(!record(row)||!['assigned','decide','undefended','unassigned'].includes(row.state)||(row.state==='assigned'&&typeof row.team!=='string'))return 'Invalid responsibility.';
+      if(!record(row)||!['assigned','decide','undefended','unassigned'].includes(row.state)||(row.state==='assigned'&&typeof row.team!=='string')||(row.shared!=null&&(row.state!=='assigned'||!strings(row.shared))))return 'Invalid responsibility.';
     }
   }
   const g=battle.gather;

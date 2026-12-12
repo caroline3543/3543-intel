@@ -4,7 +4,7 @@
 import {useMemo, useState, useEffect} from 'react';
 import {BUILDINGS, BUILDING, PHASES, WORKSHOPS, theoreticalPoints, openRate} from '../../../../src/services/foundry/battlefield.js';
 import {battleOf, emptyBattle, applyPreset, resolve, byTeam, strategyWarnings, coverage, suggestResponsibilities, preserveIntentional, PRESETS, ROLES, STATES,
-  strategyForLibrary, strategyCompatibility, applyStrategy, priorityRank, META_ROLE} from '../../../../src/services/foundry/strategy.js';
+  strategyForLibrary, strategyCompatibility, applyStrategy, priorityRank, META_ROLE, presetAvailable, defaultPreset} from '../../../../src/services/foundry/strategy.js';
 import {timeline} from '../../../../src/services/foundry/plan.js';
 import {teamInstructions, fullPlan, changeOnly, planSnapshot, contradictions, messageStats} from '../../../../src/services/foundry/instructions.js';
 import {applyBattlePatches, diffPatches, invertPatches} from '../../../../src/services/foundry/battleOps.js';
@@ -102,7 +102,7 @@ export function NextAction({readiness, onGo, assist = 'guided', view, onSuggestL
 }
 
 // --- Strategy --------------------------------------------------------------------------------------------------
-export function StrategyView({slot, defs, teamIds, edits, onTeamOp, library, onStrategy, notify, archives = [], onOpenTeams, assist = 'guided', attention, onGo}) {
+export function StrategyView({slot, defs, teamIds, edits, onTeamOp, library, onStrategy, notify, archives = [], onOpenTeams, onOpenPlan, assist = 'guided', attention, onGo}) {
   const {battle, commit} = edits;
   const [phase, setPhase] = useState('opening'), [calc, setCalc] = useState({building: 'imperial', start: 0, end: 30, first: false});
   const [name, setName] = useState(''), [selected, setSelected] = useState(null);
@@ -118,7 +118,9 @@ export function StrategyView({slot, defs, teamIds, edits, onTeamOp, library, onS
   const building=teamIds.filter(id=>!battle.roles[id]);
   const dedicated=teamIds.length-building.length;
   const registered=Object.values(slot.registrations||{}).filter(r=>r==='join').length;
-  const initial=()=>Object.keys(battle.responsibilities).length?battle:applyPreset(battle,battle.preset||'balanced',teamIds);
+  const preset=presetAvailable(battle.preset,building.length)&&battle.preset?battle.preset:defaultPreset(building.length);
+  const initial=()=>Object.keys(battle.responsibilities).length?battle:applyPreset(battle,preset,teamIds);
+  const hasTeams=teamIds.some(id=>Object.entries(slot.teams||{}).some(([p,t])=>t===id&&slot.registrations?.[p]==='join'));
   const boiler=resolve(initial(),teamIds).expansion.boiler?.team;
   const incompatible=Object.values(resolved).some(rows=>Object.values(rows).some(row=>row.orphaned || row.team && battle.roles[row.team]));
   const [customOpen, setCustomOpen] = usePref('customise-open', false);
@@ -131,7 +133,7 @@ export function StrategyView({slot, defs, teamIds, edits, onTeamOp, library, onS
         if (row.team && (!teamIds.includes(row.team) || battle.roles[row.team])) { const team = suggested[phase][id].team; rows[id] = team ? {state: 'assigned', team} : {state: 'unassigned'}; }
       commit({...battle, responsibilities}, 'Building assignments updated');
     } else if (!Object.keys(battle.responsibilities).length) commit(initial(), 'Starting strategy applied');
-    onOpenTeams('generate');
+    onOpenTeams(hasTeams ? 'generate' : 'build-all');
   };
   const placed = id => Object.entries(slot.teams || {}).some(([p, t]) => t === id && slot.registrations?.[p] === 'join');
   // Dedicated gathering/looting teams are additional teams (total 6 at most), not converted building teams.
@@ -175,12 +177,12 @@ export function StrategyView({slot, defs, teamIds, edits, onTeamOp, library, onS
   </>}>
     <header><h2 className="fb-h2">Strategy</h2>{assist === 'guided' && <p className="fb-muted">Decide what your teams should focus on.</p>}</header>
     <section className="fb-card fv-setup" aria-label="Essential decisions">
-      <label className="fb-row"><span>Battle strategy{assist === 'guided' && <small className="fb-muted fv-sub">{PRESETS[battle.preset || 'balanced']?.description}</small>}</span>
-        <select className="fb-select" aria-label="Battle strategy" value={battle.preset || 'balanced'} onChange={e => {
+      <label className="fb-row"><span>Battle strategy{assist === 'guided' && <small className="fb-muted fv-sub">{PRESETS[preset]?.description}</small>}</span>
+        <select className="fb-select" aria-label="Battle strategy" value={preset} onChange={e => {
           const p = PRESETS[e.target.value];
           if (Object.keys(battle.responsibilities).length && !window.confirm('Use ' + p.label + '? Building assignments are suggested again. Leave undefended and decide in battle stay as you set them.')) return;
           commit(applyPreset(battle, e.target.value, teamIds), p.label + ' applied');
-        }}>{Object.entries(PRESETS).map(([id, p]) => <option key={id} value={id}>{p.label}{id === 'balanced' ? ' · recommended' : ''}</option>)}</select></label>
+        }}>{Object.entries(PRESETS).filter(([id]) => presetAvailable(id, building.length)).map(([id, p]) => <option key={id} value={id}>{p.label}{id === defaultPreset(building.length) ? ' · recommended' : ''}</option>)}</select></label>
       <div className="fb-row"><span id="fv-bt">Building teams</span>
         <div className="fv-stepper" role="group" aria-labelledby="fv-bt">
           <button type="button" className="fb-btn" aria-label="Fewer building teams" disabled={building.length <= 1 || teamIds.length <= 2} onClick={() => changeBuilding(-1)}>−</button>
@@ -228,7 +230,8 @@ export function StrategyView({slot, defs, teamIds, edits, onTeamOp, library, onS
         <button type="button" className="fb-btn" disabled={!name.trim() || !slot.battle} onClick={() => { if (onStrategy({type: 'save', itemId: opId(), item: {...strategyForLibrary(battle, name), at: new Date().toISOString()}})) setName(''); }}>Save strategy</button></div>
       {assist === 'guided' && <p className="fb-muted">Reuses priorities and assignments. Player registrations and power stay with this event.</p>}
     </details>
-    <WorkspaceFooter view="strategy" attention={attention} onGo={onGo} primary={{label: 'Generate teams', onClick: generate, disabled: registered < teamIds.length || !building.length,
+    {hasTeams && <button type="button" className="fb-link" onClick={generate}>Rebalance teams</button>}
+    <WorkspaceFooter view="strategy" attention={attention} onGo={onGo} primary={hasTeams ? {label: 'Continue to battle plan', onClick: () => { if (!Object.keys(battle.responsibilities).length) commit(initial(), 'Starting strategy applied'); onOpenPlan(); }} : {label: 'Build teams and plan', onClick: generate, disabled: registered < teamIds.length || !building.length,
       note: !building.length ? 'Choose at least one building team.' : registered < teamIds.length ? 'Add at least one combatant per team in Players.' : null}}/>
   </Layout>;
 }
@@ -261,8 +264,9 @@ export function PlanView({slot, defs, teamIds, edits, names, memberCounts, notif
   // One responsibility per building and phase. When the gathering team leaves at 30 minutes, the 30–60 choice for its
   // buildings is that same responsibility (stored as the handover), never a second state to keep in step.
   const setState = (bid, p, value) => {
-    const row = value.startsWith('team:') ? {state: 'assigned', team: value.slice(5)} : {state: value};
-    const label = BUILDING[bid].short + ': ' + (row.team ? name[row.team] : STATES[row.state]);
+    const [lead, ...shared] = value.startsWith('team:') ? value.slice(5).split('+') : [];
+    const row = lead ? {state: 'assigned', team: lead, ...(shared.length ? {shared} : {})} : {state: value};
+    const label = BUILDING[bid].short + ': ' + (row.team ? [lead, ...shared].map(t => name[t]).join(' + ') : STATES[row.state]);
     const g = battle.gather;
     if (p === 'final' && g && g.scope !== 'players' && resolved.expansion[bid]?.state === 'assigned' && resolved.expansion[bid].team === g.team) {
       const handover = {...g.handover}; if (value === 'unassigned') delete handover[bid]; else handover[bid] = value;
@@ -271,7 +275,7 @@ export function PlanView({slot, defs, teamIds, edits, names, memberCounts, notif
     }
     commit({...battle, responsibilities: {...battle.responsibilities, [p]: {...battle.responsibilities?.[p], [bid]: row}}}, label);
   };
-  const value = row => row?.state === 'assigned' ? 'team:' + row.team : row?.state || 'unassigned';
+  const value = row => row?.state === 'assigned' ? 'team:' + [row.team, ...(row.shared || [])].join('+') : row?.state || 'unassigned';
   function inspectBuilding(id,phaseId) {
     if (phaseId) setPhase(phaseId);
     if(id==='workshops'||!id) {
@@ -294,6 +298,7 @@ export function PlanView({slot, defs, teamIds, edits, names, memberCounts, notif
       return <label key={p.id} className="fb-buildrow"><span>{p.start}–{p.end} min{row.inherited ? <small className="fb-muted"> · continues</small> : ''}</span>
         <select className="fb-select" value={value(row)} onChange={e => setState(selected, p.id, e.target.value)}>
           {defs.map(d => <option key={d.id} value={'team:' + d.id}>{d.name} team</option>)}
+          {row.shared?.length > 0 && <option value={value(row)}>{[row.team, ...row.shared].map(t => name[t]).join(' and ')} (shared)</option>}
           <option value="unassigned">Needs review</option><option value="undefended">Leave undefended</option><option value="decide">Decide in battle</option></select></label>; })}
     <button type="button" className="fb-btn" onClick={() => setSelected(null)}>Close</button>
   </section>;
@@ -322,7 +327,7 @@ export function PlanView({slot, defs, teamIds, edits, names, memberCounts, notif
       {PHASES.map(p=>{const changed=BUILDINGS.filter(b=>value(resolved[p.id][b.id])!==value(draftMap[p.id][b.id]));
         return <div key={p.id}><b>{p.label}</b>{changed.length?changed.map(b=>{
           const row=draftMap[p.id][b.id];
-          return <p key={b.id}>{b.name} → {name[row.team]||STATES[row.state]}</p>;
+          return <p key={b.id}>{b.name} → {row.team ? [row.team, ...(row.shared || [])].map(t => name[t]).join(" + ") : STATES[row.state]}</p>;
         }):' · No changes'}</div>})}
       <div className="fb-row"><button className="fb-btn" type="button" onClick={()=>setProposal(null)}>Cancel</button>
       <button className="fb-btn fb-primary" type="button" onClick={()=>{commit(preview,'Suggested responsibilities applied');setProposal(null)}}>Apply changes</button></div>

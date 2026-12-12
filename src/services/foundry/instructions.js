@@ -2,7 +2,7 @@
 // translation-friendly sentences; exact names, times and buildings; unchanged phases combined; change-only output.
 // Private relationships and assessments are never inputs to this module. Copying is not delivery.
 import {BUILDING, PHASES, WORKSHOPS} from './battlefield.js';
-import {battleOf, resolve, byTeam, priorityRank} from './strategy.js';
+import {battleOf, resolve, byTeam, priorityRank, holders} from './strategy.js';
 import {activeTeamIds, teamDefs} from '../teamPlanning.js';
 
 export const DEFAULT_TEMPLATES = Object.freeze({
@@ -27,7 +27,7 @@ function segments(battle, team, teamIds) {
     const key = JSON.stringify([row.buildings, row.gathering || (battle.roles?.[team]==='gathering' && phase.start===30)]);
     const last = out.at(-1);
     if (last && last.key === key) last.end = phase.end;
-    else out.push({key, start: phase.start, end: phase.end, buildings: row.buildings, gathering: row.gathering, scope: row.gatherScope});
+    else out.push({key, start: phase.start, end: phase.end, buildings: row.buildings, sharedWith: row.sharedWith, gathering: row.gathering, scope: row.gatherScope});
   });
   return out;
 }
@@ -47,7 +47,7 @@ export function teamInstructions(slot, team, {names = {}, markdown = false, incl
     const span = seg.start === 30 && seg.gathering ? 'At 30 min' : range(seg.start, seg.end);
     // Approved wording (COPY.md): when a handover is left to the commander, say so without inventing a confirmation step.
     if (seg.gathering && seg.scope !== 'players') { const open = Object.values(battle.gather?.handover || {}).includes('decide'); lines.push(span + ': Move to ' + WORKSHOPS.name + ' and gather' + (open ? ', following commander handover instructions.' : '.')); continue; }
-    if (seg.buildings.length) lines.push(span + ': Capture and defend ' + listNames(seg.buildings.map(x => BUILDING[x].name)) + '.');
+    if (seg.buildings.length) lines.push(span + ': Capture and defend ' + listNames(seg.buildings.map(x => BUILDING[x].name + (seg.sharedWith?.[x]?.length ? ' (with ' + listNames(seg.sharedWith[x].map(t => teamDefs(slot).find(d => d.id === t)?.name || t)) + ')' : ''))) + '.');
     else if (role === 'looting') lines.push(span + ': Loot as the organiser instructs.');
     else if (role === 'floater') lines.push(span + ': Respond where needed.');
     else if (role === 'gathering' && seg.start >= 30) lines.push(span + ': Gather at ' + WORKSHOPS.name + '.');
@@ -59,13 +59,13 @@ export function teamInstructions(slot, team, {names = {}, markdown = false, incl
   }
   // Handovers this team gives or receives, worded exactly as decided.
   for (const phase of PHASES.slice(1)) for (const [bid, row] of Object.entries(r[phase.id])) {
-    if (!row.handover && !(row.state === 'assigned' && row.team === team)) continue;
+    if (!row.handover && !(row.state === 'assigned' && holders(row).includes(team))) continue;
     const prev = r[PHASES[PHASES.indexOf(phase) - 1].id][bid];
     if (row.handover && row.from === team) {
       const choice = row.state === 'assigned' ? 'hand over to ' + (teamDefs(slot).find(d => d.id === row.team)?.name || row.team) + ' team'
         : row.state === 'undefended' ? 'leave undefended' : row.state === 'decide' ? 'decide during battle' : 'not decided yet';
       lines.push(BUILDING[bid].name + ' handover: ' + choice + '.');
-    } else if (row.state === 'assigned' && row.team === team && prev?.state === 'assigned' && prev.team !== team) {
+    } else if (row.state === 'assigned' && holders(row).includes(team) && prev?.state === 'assigned' && !holders(prev).includes(team)) {
       lines.push('At ' + phase.start + ' min: Take over ' + BUILDING[bid].name + ' from ' + (teamDefs(slot).find(d => d.id === prev.team)?.name || prev.team) + ' team.');
     }
   }
@@ -151,8 +151,8 @@ export function contradictions(slot, {names = {}} = {}) {
   for (const [role, text] of Object.entries(battle.templates || {})) {
     if (!text) continue;
     for (const b of Object.values(BUILDING)) if (b.name && text.includes(b.name)) {
-      const holders = new Set(PHASES.map(p => r[p.id][b.id]?.team).filter(Boolean));
-      if (!holders.size) out.push({type: 'suspected', role, text: 'Custom ' + role + ' text mentions ' + b.name + ', which no team is assigned to.'});
+      const held = new Set(PHASES.flatMap(p => holders(r[p.id][b.id])));
+      if (!held.size) out.push({type: 'suspected', role, text: 'Custom ' + role + ' text mentions ' + b.name + ', which no team is assigned to.'});
     }
     for (const id of Object.keys(names)) if (names[id] && names[id].length > 2 && text.includes(names[id]) && !slot.registrations?.[id])
       out.push({type: 'stale', role, text: 'Custom ' + role + ' text mentions ' + names[id] + ', who is not registered for this battle.'});

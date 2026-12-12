@@ -95,7 +95,7 @@ function LanguageChips({members,limit=4,counts=false}){
 }
 
 export function TeamsWorkspace({suggestLeaders,launch,consumeLaunch,people,savePrefs,kind,isFoundry,saved,joined,allEntries,chosen,legion,buildingsFor,teamworkPreferences,preferencesEnabled,setPreferencesEnabled,
-  start,onOp,onSavePower,onOpenBuildings,onOpenProfile,elsewhereFor=()=>[],title='Battle plan',notify=()=>{},onSaveState=()=>{},battleWeights={},coverage=null}){
+  start,onOp,onSavePower,onOpenBuildings,onOpenProfile,elsewhereFor=()=>[],title='Battle plan',notify=()=>{},onSaveState=()=>{},battleWeights={},coverage=null,onBuilt=null}){
   const format=value=>formatTroopPower(value,kind);
   const issues=conflicts(saved,teamworkPreferences)
   const groups=components(participants(saved),teamworkPreferences).group
@@ -125,7 +125,7 @@ export function TeamsWorkspace({suggestLeaders,launch,consumeLaunch,people,saveP
   const toggle=id=>setExpansion({...open,[id]:!open[id]});
 
   const [feedback,setFeedback]=useState(''),[pending,setPending]=useState([]);
-  const runRef=useRef(null);
+  const runRef=useRef(null);const autoBuild=useRef(false);
   const [chosenSetup,chooseSetup]=useState(null);
   const [settingsOpen,setSettingsOpen]=useState(false),[mode,setMode]=useState('even'),[count,setCount]=useState(!Object.keys(teams).length&&preset?preset.items.length:saved.teamCount||4);
   const [weights,setWeights]=useState({}),[useSizes,setUseSizes]=useState(!!Object.keys(saved.teamCaps||{}).length),[sizes,setSizes]=useState(saved.teamCaps||{}),[onlyNew,setOnlyNew]=useState(false);
@@ -216,9 +216,18 @@ export function TeamsWorkspace({suggestLeaders,launch,consumeLaunch,people,saveP
   useEffect(()=>{
     if(!launch)return;
     consumeLaunch();
-    if(launch==='generate')buildPreview({count:saved.teamCount});
+    if(launch==='build-all'){autoBuild.current=true;buildPreview({count:saved.teamCount});}
+    else if(launch==='generate')buildPreview({count:saved.teamCount});
     else {setSettingsOpen(true);setUseSizes(true);requestAnimationFrame(()=>document.querySelector('[data-tw-settings]')?.scrollIntoView({block:'start'}))}
   },[launch]);
+  // One-click build from Strategy: apply the suggested teams straight away when nothing needs a decision.
+  useEffect(()=>{
+    if(!autoBuild.current||!preview)return;
+    autoBuild.current=false;
+    if(!preview.result||preview.infeasible?.length||preview.unmet?.length)return notify('Teams need a decision before they can be applied. Review the suggestion below.');
+    const result=run({type:'apply-balance',result:preview.result,expectedRevision:preview.baseRevision});
+    if(result.status==='applied'){setPreview(null);setSettingsOpen(false);onBuilt?.();}
+  },[preview]);
   const stalePreview=!!preview&&(preview.baseRevision!==rev||preview.joinedKey!==combatantFingerprint(saved));
   const impact=useMemo(()=>preview?.result?previewImpact(saved,preview):null,[preview,saved]);
   const applyPreview=()=>{
