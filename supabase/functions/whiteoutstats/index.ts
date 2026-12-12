@@ -115,6 +115,9 @@ Deno.serve(async req => {
     } finally { clearTimeout(timer); }
     const payload = await upstream.json().catch(() => ({ error: "Invalid upstream response" }));
     if (!upstream.ok) console.error(JSON.stringify({ event: "whiteoutstats_provider_error", action, status: upstream.status }));
+    if (upstream.status === 401) {
+      return respond({ error: "Whiteout Stats rejected the server API key. The site owner needs to update it.", provider_status: 401 }, 502, origin);
+    }
     if (!upstream.ok) return respond({
       error: "Provider request failed", provider_status: upstream.status,
       provider_error: typeof payload?.error === "string" ? payload.error : undefined,
