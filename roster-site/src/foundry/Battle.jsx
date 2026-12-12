@@ -1,3 +1,4 @@
+import {Instructions} from './Instructions.jsx'
 import {sameWorkspaceValue} from '../../shared/workspace.js'
 import {useState} from 'react'
 import {teamDefs} from '../../../src/services/teamPlanning.js'
@@ -103,7 +104,7 @@ function Workspace({registrationSummary,saved,view,setView,joined,subs,chosen,le
  {detail&&<div className="bf-line"><label>Minutes <input type="number" min="0" max="60" value={minutes} onChange={e=>duration(e.target.value)}/></label><label>First occupation <input type="checkbox" checked={first} onChange={()=>capture(!first)}/></label></div>}
  {group?[...new Set(open.map(s=>owner(p,s,time)))].map(id=><section key={id}><h3>{label(id)}</h3>{open.filter(s=>owner(p,s,time)===id).map(card)}</section>):open.map(card)}
  <button onClick={()=>go('buildings')}>Individual building assignments</button></div>}
- {view==='review'&&<div className="bf-ui"><section className="bf-panel"><h2>Review battle plan</h2>{warnings.map(w=><p key={w}>{w}</p>)}{intent.length>0&&<label><input type="checkbox" checked={p.ack===ack} onChange={()=>change({ack:p.ack===ack?'':ack})}/> Reviewed · {intent.join(', ')}</label>}</section></div>}
+ {view==='review'&&<div className="bf-ui"><section className="bf-panel"><h2>Review battle plan</h2>{warnings.map(w=><p key={w}>{w}</p>)}{intent.length>0&&<label><input type="checkbox" checked={p.ack===ack} onChange={()=>change({ack:p.ack===ack?'':ack})}/> Reviewed · {intent.join(', ')}</label>}</section><Instructions {...{saved,active,joined,chosen,legion,update,change,phasePicker,time}}/></div>}
  {children}
  </div></div>
  <div className="bf-ui bf-foot"><small>Next step</small><button onClick={()=>go(next)}>{{players:'Add registrations',strategy:'Prepare strategy',teams:'Prepare teams',plan:'Review coverage',review:'Review battle plan'}[next]}</button></div>

@@ -33,3 +33,12 @@ test('stale restore cannot overwrite another organiser',()=>{
  const before={occurrenceId:'a'},after={...before,strategy:{mode:'Simple'}}
  assert.equal(undoPlannerChange({...after,strategy:{mode:'Advanced'}},createPlannerUndo(before,after)),null)
 })
+import {briefing,message} from './orders.js'
+test('private data excluded, phases coalesced and change-only output preserves names',()=>{
+ const a={strategy:{note:'SECRET',orders:{'0-boiler':'Blue'}},teams:{a:'Blue'},teamLeaders:{Blue:'a'},relationships:'SECRET'}
+ const rows=name=>briefing(a,[{id:'Blue',name:'Sea'}],[{id:'a',name}],'ARC',1)
+ const out=message(rows('Říse'),rows('Frost'),'Players',false,true)
+ assert.match(out,/Říse/);assert.match(out,/Frost/);assert.match(out,/unchanged/)
+ assert.match(rows('Frost').dutiesBlue,/0–60/)
+ assert.ok(!JSON.stringify(rows('Frost')).includes('SECRET'))
+})
