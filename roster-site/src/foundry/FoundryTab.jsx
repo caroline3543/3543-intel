@@ -28,11 +28,7 @@ const languageAliases={kr:'ko',kor:'ko',eng:'en',tw:'zh-TW',cn:'zh-CN',ua:'uk',j
 const resolveLanguage=value=>{const raw=String(value||'').trim();if(!raw)return null;const alias=languageAliases[raw.toLowerCase()];const names={'traditional chinese':'zh-TW','simplified chinese':'zh-CN',georgian:'ka'};return alias||names[raw.toLowerCase()]||gameLanguageCode(raw)};
 const languageLabel=value=>gameLanguageName(value)||String(value||'');
 const teamColors={Blue:'#397DB6',Yellow:'#D8A13C',Green:'#348D68',Pink:'#F05A9D',Purple:'#B28DEC',Teal:'#50B4BD'};
-const standardBuildings={Blue:['Prototype Site I','Boiler Room'],Yellow:['Prototype Site II','Central Transit Station'],Green:['Repair Facility I','Repair Facility III'],Pink:['Repair Facility II','Repair Facility IV']};
-const buildingsFor = count => ({...standardBuildings, Purple:allBuildings,Teal:allBuildings,
- ...(count===2?{Blue:[...standardBuildings.Blue,...standardBuildings.Green],Yellow:[...standardBuildings.Yellow,...standardBuildings.Pink]}:
- count===3?{Green:[...standardBuildings.Green,...standardBuildings.Pink]}:{})});
-const allBuildings=Object.values(standardBuildings).flat();
+import {buildingSlots,exchangeBuildings} from './buildingSlots.js';
 const style={background:'#142438',border:'1px solid #30465a',borderRadius:16,padding:12,marginBottom:10};
 const btn={border:'1px solid #40546a',borderRadius:12,background:'#21354b',color:'#e9f2fa',padding:'9px 12px',minHeight:40,fontWeight:650,cursor:'pointer'};
 const name=p=>p.username||p.alias||p.name||String(p.fid||p.id);
@@ -84,7 +80,16 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const title=EVENT_NAMES[kind],isFoundry=kind==='foundry',metric=isFoundry?'Troop power':'Canyon Clash power';
  const limits=EVENT_LIMITS[kind];
  const colours=TEAM_NAMES.slice(0,sharedFoundry.teamCount||4);
- const buildings=buildingsFor(colours.length);
+ const {teams:orderedTeams,buildings}=buildingSlots(colours,sharedFoundry.buildingOrder);
+ const buildingsFor=count=>buildingSlots(TEAM_NAMES.slice(0,count),sharedFoundry.buildingOrder).buildings;
+ const [swapping,setSwapping]=useState(false),teamDrag=useRef(null);
+ const exchange=(from,to)=>{
+  setSwapping(false);teamDrag.current=null;
+  const patch=exchangeBuildings(saved,colours,from,to);
+  if(!patch)return;
+  setSelected(null);setMoving(null);setFocusTeam(from);
+  update(patch,teamTitle(from)+' and '+teamTitle(to)+' swapped buildings');
+ };
  const format=n=>formatTroopPower(n,kind);
  const saved=sharedFoundry||{};
  const [view,setView]=useState(attendanceView?'attendance':initialView==='attendance'?'players':initialView||'players'),[query,setQuery]=useState('');
@@ -542,8 +547,16 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   {(view==='teams'||view==='buildings')&&<>
    {view==='buildings'&&<div style={{...style,padding:12}}>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}><strong>Team balance</strong><span style={{fontSize:12,color:'#a9bfd0'}}>{assignedCount}/{joined.length} assigned</span></div>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(68px,1fr))',gap:7}}>{colours.map(c=><button key={c} onClick={()=>{setMoving(null);setSelected(null);if(view==='teams')jumpToTeam(c);else setFocusTeam(c)}} style={{...btn,minWidth:0,padding:'10px 3px',borderColor:focusTeam===c?teamColour(c):'#40546a',background:focusTeam===c?'#263b50':'#1a2b40'}}><div style={{height:4,background:teamColour(c),borderRadius:4,marginBottom:8}}/><div style={{fontSize:11}}>{teamTitle(c)}</div><div style={{fontSize:13,marginTop:3}}>{teamTotals[c]?format(teamTotals[c]):'—'}</div></button>)}</div>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(68px,1fr))',gap:7}}>{orderedTeams.map(c=><button key={c} type="button" draggable aria-pressed={focusTeam===c}
+     aria-label={teamTitle(c)+' · '+buildings[c].join(', ')}
+     onDragStart={e=>{teamDrag.current=c;e.dataTransfer.setData('text/plain',c);e.dataTransfer.effectAllowed='move';}}
+     onDragEnd={()=>{teamDrag.current=null;}}
+     onDragOver={e=>{if(teamDrag.current)e.preventDefault();}}
+     onDrop={e=>{if(teamDrag.current){e.preventDefault();exchange(teamDrag.current,c);}}}
+     onClick={()=>{if(swapping)return exchange(focusTeam,c);setMoving(null);setSelected(null);setFocusTeam(c)}} style={{...btn,minWidth:0,padding:'10px 3px',borderColor:focusTeam===c?teamColour(c):'#40546a',background:focusTeam===c?'#263b50':'#1a2b40'}}><div style={{height:4,background:teamColour(c),borderRadius:4,marginBottom:8}}/><div style={{fontSize:11}}>{teamTitle(c)}</div><div style={{fontSize:13,marginTop:3}}>{teamTotals[c]?format(teamTotals[c]):'—'}</div></button>)}</div>
     <div style={{fontSize:12,color:'#a9bfd0',marginTop:10}}>{!assignedCount?'Create teams to compare them':buildingCompare.comparable?'Difference '+formatPowerDifference(buildingCompare.difference,kind)+(buildingCompare.fraction!==null?' · '+formatPercentage(buildingCompare.fraction)+' of the strongest team':'')+(buildingCompare.missing?' · '+buildingCompare.missing+' unrecorded':''):'Record troop power to compare teams'}</div>
+    <button type="button" style={{...btn,marginTop:10,width:'100%',minHeight:44}} onClick={()=>setSwapping(!swapping)}>{swapping?'Cancel swap':'Swap buildings with '+teamTitle(focusTeam)}</button>
+    <div role="status" style={{fontSize:12,color:'#bdd7ee',marginTop:6}}>{swapping?'Choose another team above to exchange buildings with '+teamTitle(focusTeam)+'. Players stay on their teams.':'Drag one team onto another to swap buildings.'}</div>
    </div>}
    {view==='teams'&&joined.length===0&&<section style={{...style,textAlign:'center'}} aria-label="No combatants yet">
     <h3 style={{margin:'0 0 6px'}}>No combatants yet</h3><p style={{margin:'0 0 12px',color:'#adc2d6'}}>Add players to prepare your teams.</p>
