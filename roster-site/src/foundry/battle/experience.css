@@ -135,8 +135,8 @@ body:has(.fv-large[open]){overflow:hidden}
 .fv-conn[data-kind=decide],.fv-conn[data-kind=undefended]{border-style:dashed}
 .fv-emptylane{display:flex;align-items:center;font-size:12px;color:#a8b5c3;min-height:48px;padding-left:8px}
 @media(min-width:768px){
- .fb-timeline .fb-scroll{overflow:visible;max-height:none}
- .fb-calendar .fb-axis{position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:4}
+ .fb-timeline .fb-scroll{overflow-x:auto;overflow-y:hidden;max-height:none}
+ .fb-timeline .fb-calendar .fb-axis{position:relative;top:auto}
 }
 @media(max-width:767px){.fb-timeline .fb-scroll{max-height:min(68vh,560px)}}
 @media(min-width:768px){.fv-footer{position:static;background:transparent;backdrop-filter:none;padding:4px 0}}

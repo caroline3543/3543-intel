@@ -1,0 +1,189 @@
+[
+ {
+  "workflow": "first-time-standard",
+  "width": 1024,
+  "marks": [
+   [
+    0.56,
+    "opened Players"
+   ],
+   [
+    0.66,
+    "Strategy"
+   ],
+   [
+    0.89,
+    "Teams"
+   ],
+   [
+    1.62,
+    "first allocation applied"
+   ],
+   [
+    1.66,
+    "leaders"
+   ],
+   [
+    1.73,
+    "Plan"
+   ],
+   [
+    1.81,
+    "Review"
+   ],
+   [
+    1.86,
+    "instructions copied"
+   ]
+  ],
+  "errors": [],
+  "readiness": "Ready",
+  "copiedLines": 33,
+  "copiedStartsWith": "**ARC · Foundry · Legion 1**"
+ },
+ {
+  "workflow": "gathering-phone",
+  "width": 390,
+  "marks": [
+   [
+    0.55,
+    "opened"
+   ],
+   [
+    0.69,
+    "Boiler gathers on"
+   ],
+   [
+    0.78,
+    "gathering team added"
+   ],
+   [
+    3.89,
+    "first allocation applied"
+   ],
+   [
+    5.47,
+    "copied"
+   ]
+  ],
+  "errors": [],
+  "summary": "5 teams · 4 building · 1 gathering · automatic sizes · 30 combatants",
+  "timelineGroups": 6,
+  "gatherLines": [
+   "At 30 min: Move to Weapon Workshops and gather.",
+   "30–60 min: Gather at Weapon Workshops.",
+   "Gather at Weapon Workshops when told."
+  ]
+ },
+ {
+  "workflow": "relationship-conflict",
+  "width": 1440,
+  "marks": [
+   [
+    0.55,
+    "opened"
+   ],
+   [
+    0.74,
+    "conflict identified in Review"
+   ]
+  ],
+  "errors": [],
+  "teamsAlert": "Review relationships · Cinder and Gale",
+  "reviewShowsNeedsAttention": true,
+  "reviewStatus": "Needs attention"
+ },
+ {
+  "workflow": "edit-undo-keyboard",
+  "width": 768,
+  "marks": [
+   [
+    0.65,
+    "Plan"
+   ],
+   [
+    0.68,
+    "handover changed"
+   ],
+   [
+    0.75,
+    "undone"
+   ],
+   [
+    0.78,
+    "keyboard opened editor"
+   ]
+  ],
+  "errors": [],
+  "before": "decide",
+  "connectorsAfterChange": [
+   "→ Pink",
+   "− Undefended"
+  ],
+  "afterUndo": "decide",
+  "undoRestored": true,
+  "keyboardEditor": true
+ },
+ {
+  "workflow": "replacement",
+  "width": 430,
+  "marks": [
+   [
+    0.67,
+    "Review"
+   ],
+   [
+    0.7,
+    "chosen"
+   ],
+   [
+    0.78,
+    "replaced"
+   ]
+  ],
+  "errors": [],
+  "toast": "Ivo replaces Lumen on Pink. Other teams are unchanged."
+ },
+ {
+  "workflow": "first-time-phone",
+  "width": 390,
+  "marks": [
+   [
+    0.55,
+    "opened Players"
+   ],
+   [
+    0.65,
+    "Strategy"
+   ],
+   [
+    0.89,
+    "Teams"
+   ],
+   [
+    1.59,
+    "first allocation applied"
+   ],
+   [
+    1.64,
+    "leaders"
+   ],
+   [
+    1.68,
+    "Plan"
+   ],
+   [
+    1.94,
+    "Review"
+   ],
+   [
+    1.99,
+    "instructions copied"
+   ]
+  ],
+  "errors": [],
+  "readiness": "Ready",
+  "copiedLines": 33,
+  "copiedStartsWith": "**ARC · Foundry · Legion 1**"
+ }
+]
