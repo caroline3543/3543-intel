@@ -176,7 +176,7 @@
    normal scrolling. */
 @media (min-width:768px){
   .tw{display:grid;grid-template-columns:minmax(260px,300px) minmax(0,1fr);column-gap:24px;row-gap:0;align-items:start;max-width:1280px}
-  .tw>*,.tw>[data-tw-teams],.tw>.team-library,.tw>[data-tw-unassigned]{grid-column:2;grid-row:auto;margin-bottom:20px}
+  .tw>*,.tw>.tw-head,.tw>.tw-alert,.tw>.tw-next,.tw>[data-tw-changes],.tw>[data-tw-review],.tw>[data-tw-power-review],.tw>[data-tw-power-conflicts],.tw>[data-tw-bulk],.tw>[data-tw-teams],.tw>.team-library,.tw>[data-tw-unassigned]{grid-column:2;grid-row:auto;margin-bottom:20px}
   .tw>[data-tw-balance],.tw>[data-tw-balance][data-sticky]{grid-column:1;grid-row:1 / span 60;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:var(--tw-surface,#19232e);border-radius:12px;padding:12px;z-index:2}
   .tw>[data-tw-teams]{grid-template-columns:minmax(0,1fr)}
 }

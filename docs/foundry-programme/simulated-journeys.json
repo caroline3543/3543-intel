@@ -1,0 +1,224 @@
+[
+ {
+  "width": 390,
+  "log": [
+   [
+    0.56,
+    "opened"
+   ],
+   [
+    0.65,
+    "strategy"
+   ],
+   [
+    0.7,
+    "preset applied"
+   ],
+   [
+    1.04,
+    "create teams"
+   ],
+   [
+    1.63,
+    "first allocation applied"
+   ],
+   [
+    1.68,
+    "leaders"
+   ],
+   [
+    1.79,
+    "copied"
+   ]
+  ],
+  "toast": "Suggested leaders chosen. Blue: Aurelia \u00b7 Yellow: Gale \u00b7 Green: Juniper \u00b7 Pink: Onyx. Change them in Teams.",
+  "next": "2 players have unknown troop power. Team balance is provisional.Update troop power",
+  "timelineBlocks": 11,
+  "errors": []
+ },
+ {
+  "width": 430,
+  "log": [
+   [
+    0.57,
+    "opened"
+   ],
+   [
+    0.66,
+    "strategy"
+   ],
+   [
+    0.71,
+    "preset applied"
+   ],
+   [
+    1.05,
+    "create teams"
+   ],
+   [
+    1.65,
+    "first allocation applied"
+   ],
+   [
+    1.71,
+    "leaders"
+   ],
+   [
+    1.79,
+    "copied"
+   ]
+  ],
+  "toast": "Suggested leaders chosen. Blue: Aurelia \u00b7 Yellow: Gale \u00b7 Green: Juniper \u00b7 Pink: Onyx. Change them in Teams.",
+  "next": "2 players have unknown troop power. Team balance is provisional.Update troop power",
+  "timelineBlocks": 11,
+  "errors": []
+ },
+ {
+  "width": 768,
+  "log": [
+   [
+    0.56,
+    "opened"
+   ],
+   [
+    0.67,
+    "strategy"
+   ],
+   [
+    0.72,
+    "preset applied"
+   ],
+   [
+    1.07,
+    "create teams"
+   ],
+   [
+    1.59,
+    "first allocation applied"
+   ],
+   [
+    1.63,
+    "leaders"
+   ],
+   [
+    1.72,
+    "copied"
+   ]
+  ],
+  "toast": "Suggested leaders chosen. Blue: Aurelia \u00b7 Yellow: Gale \u00b7 Green: Juniper \u00b7 Pink: Onyx. Change them in Teams.",
+  "next": "2 players have unknown troop power. Team balance is provisional.Update troop power",
+  "timelineBlocks": 11,
+  "errors": []
+ },
+ {
+  "width": 1024,
+  "log": [
+   [
+    0.56,
+    "opened"
+   ],
+   [
+    0.67,
+    "strategy"
+   ],
+   [
+    0.72,
+    "preset applied"
+   ],
+   [
+    1.05,
+    "create teams"
+   ],
+   [
+    1.55,
+    "first allocation applied"
+   ],
+   [
+    1.59,
+    "leaders"
+   ],
+   [
+    1.68,
+    "copied"
+   ]
+  ],
+  "toast": "Suggested leaders chosen. Blue: Aurelia \u00b7 Yellow: Gale \u00b7 Green: Juniper \u00b7 Pink: Onyx. Change them in Teams.",
+  "next": "2 players have unknown troop power. Team balance is provisional.Update troop power",
+  "timelineBlocks": 11,
+  "errors": []
+ },
+ {
+  "width": 1280,
+  "log": [
+   [
+    0.57,
+    "opened"
+   ],
+   [
+    0.66,
+    "strategy"
+   ],
+   [
+    0.71,
+    "preset applied"
+   ],
+   [
+    1.03,
+    "create teams"
+   ],
+   [
+    1.53,
+    "first allocation applied"
+   ],
+   [
+    1.58,
+    "leaders"
+   ],
+   [
+    1.69,
+    "copied"
+   ]
+  ],
+  "toast": "Suggested leaders chosen. Blue: Aurelia \u00b7 Yellow: Gale \u00b7 Green: Juniper \u00b7 Pink: Onyx. Change them in Teams.",
+  "next": "2 players have unknown troop power. Team balance is provisional.Update troop power",
+  "timelineBlocks": 11,
+  "errors": []
+ },
+ {
+  "width": 1440,
+  "log": [
+   [
+    0.57,
+    "opened"
+   ],
+   [
+    0.67,
+    "strategy"
+   ],
+   [
+    0.71,
+    "preset applied"
+   ],
+   [
+    1.05,
+    "create teams"
+   ],
+   [
+    1.58,
+    "first allocation applied"
+   ],
+   [
+    1.62,
+    "leaders"
+   ],
+   [
+    1.73,
+    "copied"
+   ]
+  ],
+  "toast": "Suggested leaders chosen. Blue: Aurelia \u00b7 Yellow: Gale \u00b7 Green: Juniper \u00b7 Pink: Onyx. Change them in Teams.",
+  "next": "2 players have unknown troop power. Team balance is provisional.Update troop power",
+  "timelineBlocks": 11,
+  "errors": []
+ }
+]
