@@ -1,3 +1,5 @@
+import {outstanding} from '../../roster-site/src/foundry/phases.js'
+import {conflicts as relationshipConflicts} from './relationships.js'
 // Exception-driven Events dashboard model.
 //
 // Readiness is computed from what a planner actually needs, not from "has some players" or "has any
@@ -57,6 +59,11 @@ export function slotReadiness(workspace, {kind, alliance, legion}, now = Date.no
   if (stage === 'none' || (stage === 'draft' && !planHasContent(plan))) return {...base, state:'not-started', issues:[]};
 
   const issues = [];
+  if(kind==='foundry'&&plan.strategy){
+    const decisions=outstanding(plan);
+    if(decisions.length)issues.push({id:'strategy', label:decisions.join(' · '),view:'review'});
+    if(relationshipConflicts(plan,workspace.talTeamPreferences).length)issues.push({id:'relationships',label:'Review team assignments',view:'teams'});
+  }
   if (start === null) issues.push({id:'schedule', label:'Set the start time', view:'players'});
   if (!combatants.length) issues.push({id:'combatants', label:'Register combatants', view:'players'});
   else if (teamed < combatants.length) issues.push({id:'teams', label:plural(combatants.length - teamed, 'combatant') + ' without a team', view:'teams'});

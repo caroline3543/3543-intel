@@ -1,0 +1,60 @@
+from playwright.sync_api import sync_playwright
+import os
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/tmp/chromium'),args=['--no-sandbox'])
+ p=b.new_page(viewport={'width':390,'height':844},has_touch=True,reduced_motion='reduce')
+ p.set_default_timeout(2500)
+ errors=[]
+ p.on("pageerror",lambda e:errors.append(str(e)))
+ url='file:///tmp/phase/index.html'
+ p.goto(url+'?blank')
+ def click(n):p.get_by_role("button",name=n,exact=True).first.click()
+ def step():p.locator('.registration-primary').click()
+ click('Add players')
+ for i in range(4):p.locator('.registration-player[aria-pressed=false]').first.click()
+ step();step()
+ p.locator('[aria-label^="Draft troop"]').first.fill('13467')
+ step();step()
+ p.locator('dialog[open]').first.wait_for(state='hidden')
+ assert '13,467' in p.locator('body').inner_text()
+ click('Strategy');click('Simple');click('Teams');click('Preview teams');click('Apply teams')
+ click('Plan');click('Review')
+ print('new event sample registration and teams passed')
+ p.goto(url)
+ click('Strategy');click('Advanced')
+ p.locator('select[aria-label="Blue strength"]').count()
+ p.get_by_label('Blue strength').fill('120')
+ p.get_by_text('Reuse strategy',exact=True).first.click()
+ p.once('dialog',lambda d:d.accept('January'))
+ click('Save strategy')
+ p.get_by_label('Blue strength').fill('90')
+ p.once('dialog',lambda d:d.accept())
+ click('January')
+ assert p.get_by_label('Blue strength').input_value()=='120'
+ p.locator('.bf').get_by_role('button',name='Undo',exact=True).click();assert p.get_by_label('Blue strength').input_value()=='90'
+ click('Redo')
+ print('reuse and undo passed')
+ click('Compact') if p.get_by_text('Compact',exact=True).count() else click('Guided')
+ click('Plan')
+ p.get_by_label('Assign Boiler Room').select_option('Blue')
+ click('15–30 min')
+ assert p.get_by_label('Assign Boiler Room').input_value()=='Blue'
+ click('30–60 min');p.get_by_label('Assign Boiler Room').select_option('leave')
+ click('Review')
+ with p.expect_download() as d:click('Download phase map')
+ assert d.value.suggested_filename=='Foundry-30.png'
+ print('mobile phase edit and export passed')
+ p.once('dialog',lambda d:d.accept());click('Mark as shared')
+ p.reload();click('Plan')
+ assert p.get_by_label('Assign Boiler Room').input_value()=='Blue'
+ print('resume recorded sample passed')
+ click('Players');click('Edit players')
+ p.locator('.registration-player[aria-pressed=true]').first.click()
+ step();step();step();step()
+ p.locator('dialog[open]').first.wait_for(state='hidden')
+ click('Review')
+ assert 'Instructions have changed' in p.locator('body').inner_text()
+ p.get_by_label('Changes only').check()
+ assert 'Previously' in p.locator('.bf-ui pre').inner_text()
+ print('late withdrawal passed')
+ assert not errors,errors

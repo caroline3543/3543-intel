@@ -9,8 +9,8 @@ export function PlanReview({plan,kind,start,conflicts=0,title,alliance,legion,te
   const review=reviewPlan({plan,start,kind,crossLegionConflicts:conflicts});
   const startLabel=start==null?'':new Date(start).toISOString().slice(11,16)+' UTC';
   const copy=async()=>setCopied(await copyPlannerText(battleInstructions({title,alliance,legion,startLabel,teams}))?'Battle instructions copied':'Copy failed. Select the text and copy manually.');
-  return <section style={style} aria-label={review.headline} data-testid="plan-review">
-    <h2 style={{fontSize:19,margin:'0 0 8px',color:review.ready?'#8dccb3':'#eef5fc'}}>{review.headline}</h2>
+  return <section style={style} aria-label={kind==='foundry'?'Individual assignments':review.headline} data-testid="plan-review">
+    <h2 style={{fontSize:19,margin:'0 0 8px',color:review.ready?'#8dccb3':'#eef5fc'}}>{kind==='foundry'?'Individual assignments':review.headline}</h2>
     <ul style={{listStyle:'none',margin:0,padding:0,display:'grid',gap:6}}>
       {review.items.map(item=><li key={item.id}>
         {item.met

@@ -17,7 +17,7 @@ export function StartCycleSheet({kind,storage,players=[],alliances,alliance:init
   const [date,setDate] = useState(() => nextEventDate(now,storage,kind) || '');
   const [legions,setLegions] = useState([1,2]);
   const [mode,setMode] = useState(() => startWithCopy && duplicateSources(storage,{kind,alliance:initialAlliance || alliances[0],legion:1},Date.now()).length + duplicateSources(storage,{kind,alliance:initialAlliance || alliances[0],legion:2},Date.now()).length > 0 ? 'reuse' : 'fresh');
-  const [include,setInclude] = useState({roster:true,roles:true,teams:true,teamNames:true,time:true,settings:true});
+  const [include,setInclude] = useState({roster:kind!=='foundry',roles:kind!=='foundry',teams:kind!=='foundry',teamNames:true,time:true,settings:true});
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const dialog = useRef(null);
@@ -84,10 +84,10 @@ export function StartCycleSheet({kind,storage,players=[],alliances,alliance:init
         <label><input type="radio" name="cycle-mode" checked={mode === 'reuse'} disabled={!rows.some(row => row.sources.length)} onChange={() => setMode('reuse')}/> Reuse a battle plan{!rows.some(row => row.sources.length) && <small> · No earlier plan for {alliance}</small>}</label>
       </fieldset>
       {mode === 'reuse' && <fieldset className="start-sheet-copy"><legend>Reuse from your latest battle plan</legend>
-        <div className="start-sheet-options">{DUPLICATE_OPTIONS.map(([id,label]) =>
+        <div className="start-sheet-options">{DUPLICATE_OPTIONS.filter(([id])=>kind!=='foundry'||!['roster','roles','teams'].includes(id)).map(([id,label]) =>
           <label key={id}><input type="checkbox" checked={Boolean(include[id])} disabled={requires[id] && !include[requires[id]]} onChange={() => toggle(id)}/> {label}</label>)}</div>
         {(include.roles || include.teams) && <small>{include.teams ? 'Teams need the roster and roles, so those stay on.' : 'Roles need the roster, so it stays on.'}</small>}
-        <small>Attendance and completion status aren’t copied.</small>
+        <small>{kind==='foundry'?'Registrations, troop power and attendance stay with the previous battle.':'Attendance and completion status aren’t copied.'}</small>
         {reviewTotal > 0 && <small role="status">{reviewTotal} {reviewTotal === 1 ? 'registration needs' : 'registrations need'} review. Copied players aren’t confirmed yet.</small>}
         {skipped > 0 && <small role="status">{skipped} {skipped === 1 ? 'player isn’t' : 'players aren’t'} carried over (left the state or in another legion).</small>}
         {chosen.some(row => Object.values(row.preview?.plan.review || {}).some(reasons => reasons.length > 1)) && <small>Review reasons: {[...new Set(chosen.flatMap(row => Object.values(row.preview?.plan.review || {}).flat()))].filter(reason => reason !== 'unconfirmed').map(reason => reasonText[reason]).join(', ')}.</small>}

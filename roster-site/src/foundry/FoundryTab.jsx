@@ -373,7 +373,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
           {bulkMode?<strong>{p.name}</strong>:<button type="button" className="legion-player-name" aria-label={'Open profile for '+p.name} onClick={()=>onOpenPlayerProfile?.(p.id)}>{p.name}</button>}
           <small className="legion-player-context">{p.alliance} · {p.rank}{!p.matched?' · Needs matching':''}</small>
           {bulkMode?<small className="legion-player-context">{p.hasPower?format(p.power):'Power not recorded'}</small>:editingPower===p.id?<InlinePower player={p} metric={metric} onClose={()=>setEditingPower(null)} onSave={(id,value)=>{onSaveTroopPower?.(id,value);setNotice('Troop power updated for '+p.name)}}/>:
-            <button type="button" className="legion-player-power" aria-label={'Edit '+metric.toLowerCase()+' for '+p.name} onClick={()=>setEditingPower(p.id)}>{p.hasPower?format(p.power):'—'}</button>}
+            <button type="button" className="legion-player-power" aria-label={'Edit '+metric.toLowerCase()+' for '+p.name+(p.hasPower?', '+format(p.power):', unknown')} onClick={()=>setEditingPower(p.id)}>{p.hasPower?format(p.power):'—'}</button>}
           <PlayerChips languages={p.languages}/>{!bulkMode&&<Relationships id={p.id} prefs={teamworkPreferences} people={players} save={onSaveTeamworkPreferences} issues={conflicts(saved,teamworkPreferences)}/>}
           {p.recentNoShow&&<NoShow/>}
         </div>
@@ -413,7 +413,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const teamsAssigned=joined.filter(p=>teams[p.id]&&colours.includes(teams[p.id])).length;
  const stage=planStage({hasTeams:teamsAssigned>0,changes:changeSummary.total>0||Object.keys(saved.teamVacancies||{}).length>0?1:0,foundry:isFoundry,
    unplacedBuildings:isFoundry?joined.filter(p=>teams[p.id]&&!saved.assignments?.[p.id]).length:0});
- const prep=lifecycle==='completed'?'Completed':lifecycle==='archived'?'Archived':!joined.length?'No players yet':stage.key==='create'?'Teams not created':stage.status;
+ const prep=lifecycle==='completed'?'Completed':lifecycle==='archived'?'Archived':!joined.length?'No players yet':stage.key==='create'?'Teams not created':isFoundry?'Battle draft':stage.status;
  const battleLabel=start?new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'}).format(new Date(start)).replace(',','')+' UTC':'No battle time';
  const sharedState=syncState==='unsaved'?undefined:syncState;
  const status=saveStatus({local:saveState==='failed'||syncState==='unsaved'?'failed':teamSave==='saving'?'saving':saveState==='saving'?'saving':'saved',shared:sharedState});
@@ -449,7 +449,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
     onStart={onLifecycle} onOpen={(tag,number)=>{setUndo(null);endSelection();setConfirmMove(null);setManaging(null);selectPlannerContext(tag,number);setNotice('Battle planned');}} onClose={()=>setStartSheet(null)}/>}
   {view==='attendance'&&<PlannerAttendance key={saved.occurrenceId} kind={kind} alliance={chosen} legion={legion}
     plan={saved} players={attendancePlayers} attendanceRevision={attendanceRevision} operations={screenshotStorage?.attendanceOperations} onAttendance={onAttendance} onOpenPlayerProfile={onOpenPlayerProfile}/>}
-  <Battle {...{registrationSummary,isFoundry,saved,view,setView,joined,subs,chosen,legion,update,teamworkPreferences,onSaveTeamworkPreferences}}>
+  <Battle {...{screenshotStorage,registrationSummary,isFoundry,saved,view,setView,joined,subs,chosen,legion,update,teamworkPreferences,onSaveTeamworkPreferences}}>
   {view==='players'&&<>
    {confirmMove&&<div className="legion-move-overlay"><div role="dialog" aria-modal="true" aria-label="Move players" className="legion-bulk-dialog legion-move-dialog"
      onKeyDown={event=>{if(event.key==='Escape')setConfirmMove(null)}}>

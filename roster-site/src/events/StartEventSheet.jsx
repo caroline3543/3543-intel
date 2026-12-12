@@ -17,7 +17,7 @@ export function StartEventSheet({kind,storage,players=[],alliances,alliance:init
   const [alliance,setAlliance] = useState(initialAlliance || alliances[0]);
   const [legion,setLegion] = useState(initialLegion);
   const [mode,setMode] = useState(startWithCopy ? 'copy' : 'blank');
-  const [include,setInclude] = useState({roster:true,roles:true,teams:true,teamNames:true,time:true,settings:true});
+  const [include,setInclude] = useState({roster:kind!=='foundry',roles:kind!=='foundry',teams:kind!=='foundry',teamNames:true,time:true,settings:true});
   const [sourceId,setSourceId] = useState('');
   const [now] = useState(Date.now);
   const [busy,setBusy] = useState(false);
@@ -77,10 +77,10 @@ export function StartEventSheet({kind,storage,players=[],alliances,alliance:init
         <select aria-label="Battle plan to reuse" value={source.occurrenceId} onChange={event => setSourceId(event.target.value)}>
           {sources.map(item => <option key={item.occurrenceId} value={item.occurrenceId}>{when(item)}</option>)}
         </select>
-        <div className="start-sheet-options">{DUPLICATE_OPTIONS.map(([id,label]) =>
+        <div className="start-sheet-options">{DUPLICATE_OPTIONS.filter(([id])=>kind!=='foundry'||!['roster','roles','teams'].includes(id)).map(([id,label]) =>
           <label key={id}><input type="checkbox" checked={Boolean(include[id])} disabled={requires[id] && !include[requires[id]]} onChange={() => toggle(id)}/> {label}</label>)}
         </div>
-        <small>Attendance and completion status aren’t copied.</small>
+        <small>{kind==='foundry'?'Registrations, troop power and attendance stay with the previous battle.':'Attendance and completion status aren’t copied.'}</small>
         {preview?.skipped.length > 0 && <small role="status">{preview.skipped.length} {preview.skipped.length === 1 ? 'player isn’t' : 'players aren’t'} carried over (left the state or in another legion).</small>}
       </fieldset>}
       {blocker && <p className="start-sheet-note" role="status">{blocker.message}</p>}

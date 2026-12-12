@@ -20,6 +20,7 @@ import {conflicts} from './relationships.js'
 import {ensureCycle} from './eventCycles.js';
 
 export const EVENT_LIFECYCLE = Object.freeze(['draft','planning','ready','completed','archived']);
+import {strategyCopy,outstanding} from '../../roster-site/src/foundry/phases.js'
 export const DUPLICATE_OPTIONS = Object.freeze([
   ['roster','Player roster'],
   ['roles','Combatant and substitute selections'],
@@ -42,7 +43,7 @@ export const planStarted = (plan, now = Date.now()) => {
   return start !== null && start <= now;
 };
 // An instance counts as "used" once anything has been planned on it.
-export const planHasContent = plan => Boolean(plan && (plan.date || plan.time || count(plan.registrations) ||
+export const planHasContent = plan => Boolean(plan && (plan.date || plan.time || plan.strategy?.version || count(plan.registrations) ||
   count(plan.teams) || count(plan.assignments)));
 
 // 'none' means the slot has no active event: it is either untouched or was reset / archived.
@@ -55,7 +56,7 @@ export function eventLifecycle(plan, {now = Date.now(), archived = false} = {}) 
   const scheduled = planStart(plan) !== null;
   if (!scheduled && !participants) return 'draft';
   const combatants = Object.entries(plan.registrations || {}).filter(([, role]) => role === 'join').map(([id]) => id);
-  if (scheduled && combatants.length && combatants.every(id => plan.teams?.[id]) && !count(plan.review)) return 'ready';
+  if (scheduled && combatants.length && combatants.every(id => plan.teams?.[id]) && !count(plan.review) && !outstanding(plan).length) return 'ready';
   return 'planning';
 }
 export const isActiveLifecycle = state => ['draft', 'planning', 'ready', 'completed'].includes(state);
@@ -164,6 +165,7 @@ export function duplicatedPlan(workspace, {kind, alliance, legion, occurrenceId,
     review[id] = reasons;
   }
   if (Object.keys(review).length) plan.review = review;
+  if(kind==='foundry'&&options.settings&&source.strategy)plan.strategy=strategyCopy(source.strategy);
   plan.copiedFrom = sourceOccurrenceId;
   const teamCount = [2, 3, 4, 5, 6].includes(source.teamCount) ? source.teamCount : 4;
   if (options.teams || options.teamNames) plan.teamCount = teamCount;

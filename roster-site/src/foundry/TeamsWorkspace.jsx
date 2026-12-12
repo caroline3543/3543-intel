@@ -114,12 +114,14 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
   const targetKey='3573:teams-targets:'+slotKey;
   const readStore=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}};
   const writeStore=(key,value)=>{try{value==null?localStorage.removeItem(key):localStorage.setItem(key,JSON.stringify(value))}catch{}};
-  const [open,setOpen]=useState(()=>readStore(storeKey,{}));
+  const defaultOpen=isFoundry?Object.fromEntries(ids.map(id=>[id,true])):{};
+  const [open,setOpen]=useState(()=>readStore(storeKey,defaultOpen));
   const [targets,setTargets]=useState(()=>readStore(targetKey,null));
-  useEffect(()=>{setOpen(readStore(storeKey,{}));setTargets(readStore(targetKey,null))},[storeKey]);// eslint-disable-line
+  useEffect(()=>{setOpen(readStore(storeKey,defaultOpen));setTargets(readStore(targetKey,null))},[storeKey]);// eslint-disable-line
   const setExpansion=next=>{setOpen(next);writeStore(storeKey,next)};
   const toggle=id=>setExpansion({...open,[id]:!open[id]});
 
+  const [folded,fold]=useState(false)
   const [feedback,setFeedback]=useState(''),[pending,setPending]=useState([]);
   const runRef=useRef(null);
   const [chosenSetup,chooseSetup]=useState(null);
@@ -202,12 +204,17 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
     if(result.result&&appearance&&!assigned.length&&appearance.items.length===useCount)result.result.appearance=Object.fromEntries(appearance.items.map(({id,...meta})=>[id,meta]));
     if(result.result&&!useSizes)result.result.caps={}
     if(result.result)result.unmet=unmetPairs(result.result.teams,teamworkPreferences);
+    if(result.result?.appearance&&!chosenSetup)for(const id of Object.keys(result.result.appearance)){
+      if(saved.teamMeta?.[id]?.role)result.result.appearance[id].role=saved.teamMeta[id].role
+    }
     result.joinedKey=combatantFingerprint(saved);
+    result.inputs=previewInputs;
     result.weights=useMode==='custom'?base.weights:null;
     setPreview(result);
     requestAnimationFrame(()=>document.querySelector('[data-tw-preview]')?.scrollIntoView?.({block:'nearest'}));
   };
-  const stalePreview=!!preview&&(preview.baseRevision!==rev||preview.joinedKey!==combatantFingerprint(saved));
+  const previewInputs=JSON.stringify([saved.strategy,saved.teamMeta,saved.teamLocks,teamworkPreferences,joined.map(x=>[x.id,x.power,x.languages])])
+  const stalePreview=!!preview&&(preview.inputs!==previewInputs||preview.baseRevision!==rev||preview.joinedKey!==combatantFingerprint(saved));
   const impact=useMemo(()=>preview?.result?previewImpact(saved,preview):null,[preview,saved]);
   const applyPreview=()=>{
     if(!preview?.result||stalePreview)return;
@@ -231,7 +238,7 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
   };
 
   const hasTeams=assigned.length>0;
-  const compare=useMemo(()=>compareTeams(defs,totals,targets),[defs,totals,targets]);
+  const compare=useMemo(()=>compareTeams(defs,totals,saved.strategy?.weights||targets),[defs,totals,targets,saved.strategy]);
   const withdrawnByTeam=useMemo(()=>{const map={};for(const w of changes.withdrawals)map[w.team]=(map[w.team]||0)+1;return map},[changes]);
   const teamsToReview=new Set([...changes.withdrawals.map(w=>w.team),...Object.values(saved.teamVacancies||{}).map(v=>v.team)].filter(Boolean)).size;
   const reviewCount=changes.total>0||Object.keys(saved.teamVacancies||{}).length>0?Math.max(teamsToReview,changes.newcomers.length?1:0,1):0;
@@ -398,7 +405,8 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
         <h2 className="tw-h2">{hasTeams?'Team balance':'Balance settings'}{hasTeams&&<Help label="About troop power">Troop power is shared by both legions for this event. Balance compares recorded troop power only. It doesn’t measure overall readiness.</Help>}</h2>
         <button type="button" className="tw-textbtn" aria-expanded={settingsOpen||!hasTeams} data-tw-settings-toggle onClick={()=>setSettingsOpen(v=>!v)} hidden={!hasTeams}>Balance settings</button>
       </div>
-      {hasTeams&&<div className="tw-bars" data-tw-bars>
+      {isFoundry&&hasTeams&&<button type="button" className="bf-fold tw-textbtn" aria-expanded={!folded} onClick={()=>fold(!folded)}>{folded?'Show balance':'Hide balance'}</button>}
+      {hasTeams&&<div className="tw-bars" data-folded={folded} data-tw-bars>
         {compare.rows.map(row=>{const share=compare.target?.[row.id];
           return <div className="tw-bar-row" key={row.id} data-team-bar={row.id}>
             <span className="tw-bar-name"><i className="tw-dot" style={{background:row.colour}}/>{row.name}</span>
@@ -523,7 +531,7 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
       {reviewOpen&&<div className="tw-review">
         {readiness.blockers.length>0&&<><h3 className="tw-h3">Needs attention</h3><ul className="tw-list" data-tw-blockers>{readiness.blockers.map(b=><li key={b}>{b}</li>)}</ul></>}
         {readiness.warnings.length>0&&<><h3 className="tw-h3">Optional</h3><ul className="tw-list tw-muted" data-tw-warnings>{readiness.warnings.map(b=><li key={b}>{b}</li>)}</ul></>}
-        {!issues.length&&readiness.ready&&<p className="tw-ok">Nothing is blocking this plan.</p>}
+        {!isFoundry&&!issues.length&&readiness.ready&&<p className="tw-ok">Nothing is blocking this plan.</p>}
         <div className="tw-seg" role="radiogroup" aria-label="Announcement format">
           {[['compact','Compact'],['detailed','Detailed']].map(([id,label])=><button type="button" key={id} role="radio" aria-checked={style===id} onClick={()=>{setStyle(id);setDraft(null)}}>{label}</button>)}
         </div>
