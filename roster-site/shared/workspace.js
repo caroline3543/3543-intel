@@ -81,6 +81,16 @@ export function mergeWorkspace(base,mine,shared){
  const conflicts=[];
  function merge(b,m,s,path){
   if(eq(m,b))return structuredClone(s);if(eq(s,b)||eq(m,s))return structuredClone(m);
+  // Treat an assignment as one decision. A state and another organiser's team cannot be combined.
+  if(path[0]==='foundry' && path[1]==='eventPlans' && path[3]==='battle'){
+   const field=path[4];
+   if(field==='ops' && Array.isArray(m)&&Array.isArray(s))return [...new Set([...s,...m])].slice(-60);
+   if(field==='rev'&&Number.isInteger(m)&&Number.isInteger(s))return Math.max(m,s);
+   if(field==='updatedAt'&&typeof s==='string'&&typeof m==='string')return s>m?s:m;
+   if((field==='responsibilities'&&path.length===7)||(['shared','gather'].includes(field)&&path.length===5)){
+    conflicts.push({path,base:b,mine:m,shared:s});return structuredClone(m);
+   }
+  }
   if(plain(m)&&plain(s)&&(plain(b)||b===undefined)){
    const out={};for(const key of new Set([...Object.keys(b||{}),...Object.keys(m),...Object.keys(s)])){const v=merge(b?.[key],m[key],s[key],[...path,key]);if(v!==undefined)out[key]=v;}return out;
   }

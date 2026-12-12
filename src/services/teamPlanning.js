@@ -354,8 +354,8 @@ export function balancePreview(slot,players,settings,{buildings}={}){
   const pinned=new Set(Object.keys(slot.teams||{}).filter(id=>settings.onlyUnassigned||slot.teamLocks?.[id]||slot.manualTeams?.[id]||leaderIds.includes(id)));
   const mode=settings.mode||'even';
   if(mode==='manual')return {mode,baseRevision:base,infeasible:[],noChange:true,changed:[],before:totals(slot,players,ids,slot.teams),after:totals(slot,players,ids,slot.teams),unassigned:unassigned(slot,combatants),missingPower:combatants.filter(p=>power(p)===null).length,result:null};
-  const raw=ids.map(id=>mode==='custom'?Number(settings.weights?.[id]):1);
-  if(raw.some(w=>!(w>0)))infeasible.push('Every team weight must be greater than zero.');
+  const raw=ids.map(id=>mode==='custom'?Number(settings.weights?.[id]):Number(settings.weights?.[id]??1));
+  if(raw.some(w=>!Number.isFinite(w)||!(w>0)))infeasible.push('Every team weight must be greater than zero.');
   const sum=raw.reduce((a,b)=>a+b,0)||1;
   const shares=Object.fromEntries(ids.map((id,i)=>[id,raw[i]/sum]));
   let caps=null;

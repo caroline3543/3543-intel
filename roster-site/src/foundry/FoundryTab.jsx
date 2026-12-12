@@ -368,7 +368,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   const label=elsewhere?assignmentLabel(elsewhere):isParticipant(role)?assignmentLabel({alliance:chosen,legion,role}):roleTitle(role);
   const nextRole=elsewhere?'join':role==='join'?'sub':role==='sub'?'':'join';
   const isSelected=bulkSelected.includes(p.id);
-  return <div key={p.id} className="legion-player" data-relationship={p.id} data-selected={bulkMode&&isSelected}>
+  return <div key={p.id} className="legion-player" data-compact={isFoundry||undefined} data-relationship={p.id} data-selected={bulkMode&&isSelected}>
     {bulkMode&&p.matched&&<button type="button" className="legion-card-select" aria-label={'Select '+p.name}
       aria-pressed={isSelected} onClick={()=>setBulkSelected(ids=>ids.includes(p.id)?ids.filter(id=>id!==p.id):[...ids,p.id])}/>}
     <div className="legion-player-main">
@@ -376,7 +376,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
         <PlayerAvatar player={avatarFor(p)} size={36}/>
         <div style={{minWidth:0}}>
           {bulkMode?<strong>{p.name}</strong>:<button type="button" className="legion-player-name" aria-label={'Open profile for '+p.name} onClick={()=>onOpenPlayerProfile?.(p.id)}>{p.name}</button>}
-          <small className="legion-player-context">{p.alliance} · {p.rank}{!p.matched?' · Needs matching':''}</small>
+          <small className="legion-player-context" data-matched={p.matched||undefined}>{p.alliance} · {p.rank}{!p.matched?' · Needs matching':''}</small>
           {bulkMode?<small className="legion-player-context">{p.hasPower?format(p.power):'Power not recorded'}</small>:editingPower===p.id?<InlinePower player={p} metric={metric} onClose={()=>setEditingPower(null)} onSave={(id,value)=>{onSaveTroopPower?.(id,value);setNotice('Troop power updated for '+p.name)}}/>:
             <button type="button" className="legion-player-power" aria-label={'Edit '+metric.toLowerCase()+' for '+p.name} onClick={()=>setEditingPower(p.id)}>{p.hasPower?format(p.power):'—'}</button>}
           <PlayerChips languages={p.languages}/>{!bulkMode&&<Relationships id={p.id} prefs={teamworkPreferences} people={players} save={onSaveTeamworkPreferences} issues={conflicts(saved,teamworkPreferences)}/>}
@@ -417,12 +417,9 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const planState=useMemo(()=>battleReadiness(saved,{players:joined,preferences:teamworkPreferences,names:nameMap,capacity:limits?.join??30}),[saved,joined,teamworkPreferences,nameMap]);
  const goStage=(stage)=>{setView(stage==='players'?'players':stage);if(stage==='players'&&!joined.length)setRosterAction('add');};
  const runTeamOp=(partial,offset=0)=>onTeamOp({id:newOperationId(),...(['identity','reset-identity','undo','setup'].includes(partial.type)?{}:{expectedRevision:(saved.teamRevision||0)+offset}),...partial},buildingsFor(partial.count||colours.length));
- // Targeted replacement: only the departing player's team changes; the newcomer brings any must-stay-together group.
+ // Commit the registration and allocation together against the latest roster.
  const replacePlayer=(leavingId,option,info)=>{
-  const result=onChangeRoles([{id:leavingId,role:'out',expectedRole:registrations[leavingId]||''},...(registrations[option.id]==='join'?[]:[{id:option.id,role:'join',expectedRole:registrations[option.id]||''}])]);
-  if(result?.error){say(result.error);return}
-  if(info.team)setTimeout(()=>runTeamOp({type:'move',playerId:option.id,to:info.team}),0);
-  say((nameMap[option.id]||'Player')+' replaces '+(nameMap[leavingId]||'player')+'. Other teams are unchanged.'+(info.wasLeader?' Choose a new leader.':''));
+  runTeamOp({type:'replace',leaving:leavingId,playerId:option.id,to:info.team});
  };
  // Leader suggestions use role factors (voice, strategy, reliability, language reach), not simply the strongest player.
  const suggestTeamLeaders=()=>{const named=[];for(const c of colours){if(saved.teamLeaders?.[c])continue;const members=joined.filter(p=>teams[p.id]===c);const pick=suggestLeaders(members,teamworkPreferences.players||{})[0];if(pick){runTeamOp({type:'leader',team:c,playerId:pick.id},named.length);named.push(teamTitle(c)+': '+(nameMap[pick.id]||pick.id))}}say(named.length?'Suggested leaders chosen. '+named.join(' · ')+'. Change them in Teams.':'Choose leaders in Teams.');};
@@ -447,7 +444,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const sharedState=syncState==='unsaved'?undefined:syncState;
  const status=saveStatus({local:saveState==='failed'||syncState==='unsaved'?'failed':teamSave==='saving'?'saving':saveState==='saving'?'saving':'saved',shared:sharedState});
  const syncChip=<span className="pc-sync" role="status" aria-live="polite" data-sync-status={status.key} data-tone={status.tone}><i aria-hidden="true"/>{status.label}</span>;
- return <section className="pc-page" style={{padding:'10px 16px 110px',background:'var(--pc-page,#101720)',color:'var(--pc-page-text,#eef5fc)'}}>
+ return <section className="pc-page" data-foundry-view={isFoundry?view:undefined} style={{padding:'10px 16px 110px',background:'var(--pc-page,#101720)',color:'var(--pc-page-text,#eef5fc)'}}>
   <PlannerContextBar title={title} kind={kind} status={prep} battle={battleLabel} sync={status.tone==='ok'?null:syncChip} cycles={cycles||[]} cycleValue={cycleValue} onCycle={onCycle||(()=>{})} onNewEvent={()=>setStartSheet('blank')}
     alliances={alliances} alliance={chosen} onAlliance={tag=>selectPlannerContext(tag,1)} legion={legion} onLegion={number=>selectPlannerContext(chosen,number)}
     presence={organisers} views={isFoundry?[['players','Players'],['strategy','Strategy'],['teams','Teams'],['plan','Plan'],['review','Review']]:[['players','Players'],['teams','Teams'],['attendance','Attendance']]} view={isFoundry&&view==='buildings'?'plan':isFoundry&&view==='attendance'?'review':view}

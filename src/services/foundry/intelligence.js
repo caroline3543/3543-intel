@@ -64,14 +64,18 @@ export function replacementOptions(slot, leavingId, entries, prefs, {traits = {}
   const byId = new Map(entries.map(p => [p.id, p]));
   const leaving = byId.get(leavingId);
   const members = Object.keys(slot.teams || {}).filter(id => slot.teams[id] === team && id !== leavingId && slot.registrations?.[id] === 'join').map(id => byId.get(id)).filter(Boolean);
-  const pool = Object.keys(slot.registrations || {}).filter(id => id !== leavingId && (slot.registrations[id] === 'sub' || (slot.registrations[id] === 'join' && !slot.teams?.[id])));
-  const combatants = [...Object.keys(slot.registrations || {}).filter(id => slot.registrations[id] === 'join' && id !== leavingId), ...pool];
-  const ctx = constraintContext(prefs, [...new Set(combatants)]);
+  const pool = Object.keys(slot.registrations || {}).filter(id => id !== leavingId && slot.registrations[id] === 'sub');
+  const combatants = [...Object.keys(slot.registrations || {}).filter(id => slot.registrations[id] === 'join' && id !== leavingId)];
+
   const teams = {...slot.teams}; delete teams[leavingId];
   const options = pool.map(id => {
     const p = byId.get(id);
     if (!p) return null;
-    const move = team ? planMove(ctx, teams, [id], team, {locks: Object.fromEntries(Object.keys(slot.teamLocks || {}).map(x => [x, slot.teams[x]]))}) : {ok: true, moving: [id]};
+    const ctx = constraintContext(prefs, [...combatants, id]);
+    const move = team ? planMove(ctx, teams, [id], team, {capacity:slot.teamCaps||{},locks: Object.fromEntries(Object.keys(slot.teamLocks || {}).map(x => [x, slot.teams[x]]))}) : {ok: true, moving: [id]};
+    if (slot.teamLocks?.[leavingId]) Object.assign(move,{ok:false,message:'Unlock the departing player in Teams first.'});
+    else if (move.ok && move.moving.some(other => other !== id && teams[other] !== team))
+      Object.assign(move,{ok:false,message:'This would move another player. Review teams first.'});
     const delta = known(p) && known(leaving) ? p.power - leaving.power : null;
     const shared = members.filter(m => langs(m).some(l => langs(p).includes(l))).length;
     const reasons = [delta == null ? 'troop power unknown' : 'power ' + (delta >= 0 ? '+' : '−') + Math.abs(delta).toLocaleString('en-NZ'),

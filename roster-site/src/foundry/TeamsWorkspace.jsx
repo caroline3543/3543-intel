@@ -172,13 +172,13 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
     const useMode=overrides.mode??mode,useCount=overrides.count??count;
     if(useMode==='manual')return;
     const base={mode:useMode,count:useCount,onlyUnassigned:onlyNew,leaderIds:[...new Set([...Object.values(leaders),...leaderPick])]};
-    if(useMode==='custom')base.weights=Object.fromEntries(ids.concat(TEAM_NAMES).slice(0,useCount).map(t=>[t,Number(weights[t]??1)]));
+    if(useMode==='custom')base.weights=Object.fromEntries(TEAM_NAMES.slice(0,useCount).map(t=>[t,Number(weights[t]??1)]));
     // Foundry programme: relative strength from Strategy (standard building team = 1) shapes even balancing too.
     else if(Object.values(battleWeights).some(Boolean))base.weights=Object.fromEntries(TEAM_NAMES.slice(0,useCount).map(t=>[t,Number(battleWeights[t]||1)]));
     if(useSizes){
-      const list=TEAM_NAMES.slice(0,useCount),remaining=list.filter(t=>!sizes[t])
+      const list=TEAM_NAMES.slice(0,useCount),remaining=list.filter(t=>sizes[t]==null||sizes[t]==='')
       let spare=joined.length-list.reduce((sum,t)=>sum+Number(sizes[t]||0),0)
-      base.sizes=Object.fromEntries(list.map(t=>[t,sizes[t]?Number(sizes[t]):Math.floor(spare/remaining.length)+Number(remaining.indexOf(t)<spare%remaining.length)]))
+      base.sizes=Object.fromEntries(list.map(t=>[t,!remaining.includes(t)?Number(sizes[t]):Math.floor(spare/remaining.length)+Number(remaining.indexOf(t)<spare%remaining.length)]))
     }
     const map=buildingMap(useCount);
     let result;

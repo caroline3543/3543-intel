@@ -39,7 +39,7 @@ export function planFingerprintFull(slot, names = {}) {
   const battle = battleOf(slot);
   const data = {teams: Object.entries(slot.teams || {}).filter(([id]) => slot.registrations?.[id] === 'join').sort(),
     leaders: slot.teamLeaders || {}, defs: teamDefs(slot), resp: resolve(battle, ids), gather: battle.gather, roles: battle.roles,
-    templates: battle.templates, subs: Object.keys(slot.registrations || {}).filter(id => slot.registrations[id] === 'sub').sort(),
+    priorities: battle.priorities, templates: battle.templates, subs: Object.keys(slot.registrations || {}).filter(id => slot.registrations[id] === 'sub').sort(),
     names: Object.fromEntries(Object.keys(slot.registrations || {}).map(id => [id, names[id] || id]))};
   let h = 2166136261; const text = JSON.stringify(data);
   for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -65,10 +65,19 @@ export function readiness(slot, {players = [], preferences = {}, names = {}, cap
   if (combatants.length && !slot.battle) add('strategy', 'strategy', 'Decide what your teams should focus on.', 'Set up strategy', {blocking: true});
   const unplaced = combatants.filter(id => !slot.teams?.[id] || !ids.includes(slot.teams[id]));
   if (combatants.length && unplaced.length) add('teams', 'teams', unplaced.length === combatants.length ? 'Organise players around your strategy.' : unplaced.length + (unplaced.length === 1 ? ' combatant is' : ' combatants are') + ' not on a team.', 'Generate teams', {blocking: true});
-  const hard = violations(ctx, slot.teams || {});
+  const hard = violations(ctx, slot.teams || {}, {capacity:slot.teamCaps||{}});
+  if (combatants.length > capacity || subs.length > 10) add('over','players','Registration exceeds the legion limit.','Review players',{blocking:true});
+  const gather = battle.gather;
+  if (gather && (!ids.includes(gather.team) || (gather.scope==='players' && (!gather.players?.length || gather.players.some(id=>!combatants.includes(id)||slot.teams?.[id]!==gather.team)))))
+    add('gather','plan','Choose current team members for gathering.','Review gathering',{blocking:true});
   if (hard.length) add('hard', 'teams', hard[0].message + (hard.length > 1 ? ' (' + hard.length + ' rules)' : ''), 'Review teams', {blocking: true, severity: 'conflict'});
   const withPlayers = ids.filter(t => combatants.some(id => slot.teams?.[id] === t));
-  const leaderless = withPlayers.filter(t => !slot.teamLeaders?.[t]);
+  const leaderless = withPlayers.filter(t => !combatants.some(id=>slot.teamLeaders?.[t]===id && slot.teams[id]===t));
+  if (!unplaced.length && combatants.length) {
+    const duties=timeline(slot,ids).blocks;
+    if (duties.some(d=>d.team && !withPlayers.includes(d.team))) add('empty','teams','A team with responsibilities has no players.','Review teams',{blocking:true});
+    if (gather && gather.scope!=='players' && duties.some(d=>d.team===gather.team && d.kind==='defend' && d.end>30)) add('overlap','plan','The gathering team still has a building after 30 minutes.','Review handovers',{blocking:true});
+  }
   if (!unplaced.length && leaderless.length) add('leaders', 'teams', (leaderless.length === 1 ? 'One team needs' : leaderless.length + ' teams need') + ' a leader.', 'Choose leaders', {blocking: true});
   if (slot.battle) for (const w of strategyWarnings(battle, ids, {unknownPower: 0}))
     if (w.severity === 'review' && !w.acknowledged) add('w:' + w.key, 'plan', w.text, 'Review responsibilities', {blocking: true, warning: w.key});
@@ -78,7 +87,7 @@ export function readiness(slot, {players = [], preferences = {}, names = {}, cap
   const shared = battle.shared;
   if (!out.some(x => x.blocking)) {
     if (!shared) add('share', 'review', 'Prepare and copy instructions for your teams.', 'Review instructions', {blocking: false});
-    else if (shared.fingerprint !== fp) add('outdated', 'review', 'Instructions are outdated. The plan changed after they were last copied.', 'Review changes', {blocking: false, outdated: true});
+    else if (shared.fingerprint !== fp) add('outdated', 'review', 'Instructions are outdated. The plan changed since you marked them as shared.', 'Review changes', {blocking: false, outdated: true});
   }
   const blocking = out.filter(x => x.blocking);
   const next = blocking[0] || out.find(x => !x.recommended && !x.incomplete) || null;

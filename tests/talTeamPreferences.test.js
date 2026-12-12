@@ -26,9 +26,11 @@ test('familiar pairing nudges equivalent joiners toward their leader',()=>{
   assert.equal(r.players.find(p=>!p.leader).id,'b');
   assert.equal(r.familiarPairs,1);
 });
-test('uncorroborated criteria are false, relationships deduplicate without self pairing',()=>{
+test('uncorroborated criteria remain unknown and score as unconfirmed, relationships deduplicate without self pairing',()=>{
   const p=normaliseRallyPreferences({players:{a:{reliable:'yes',strategy:true,priority:true}},pairs:[['a','b'],['b','a'],['a','a'],['b','c']]});
-  assert.equal(p.players.a.reliable,false);
+  assert.equal(p.players.a.reliable,undefined);
+  assert.equal(joinerPreferenceScore('a',[],p),5);
+  assert.equal(normaliseRallyPreferences({players:{a:{reliable:false}}}).players.a.reliable,false);
   assert.equal(p.players.a.priority,true);
   assert.equal(p.pairs.length,2);
   assert.equal(relationshipMatches('b',['a'],p),1);

@@ -22,9 +22,10 @@ export function Timeline({tl, defs, view, onView, selected, onSelect, readOnly =
   };
   const Block = ({b, laneKind}) => {
     const c = b.team ? colour[b.team] : '#8C9AA8';
-    const text = blockLabel(b, laneKind);
+    const handover = tl.links.find(l=>l.building===b.building && l.at===b.start && l.to===b.team);
+    const text = (handover?'↳ ':'')+blockLabel(b, laneKind);
     const aria = (b.building ? BUILDING[b.building].name : '') + (b.team ? ', ' + name[b.team] + ' team' : '') + ', ' + b.start + ' to ' + b.end + ' minutes' + (b.kind !== 'defend' ? ', ' + STATE_LABEL[b.kind] : '');
-    return <button type="button" className="fb-event" data-kind={b.kind} data-active={selected === b.building || undefined}
+    return <button type="button" className="fb-event" disabled={readOnly} title={handover?name[handover.from]+" → "+name[handover.to]:aria} data-kind={b.kind} data-active={selected === b.building || undefined}
       style={{'--c': c, left: pct(b.start), width: `calc(${pct(b.end - b.start)} - 2px)`}} aria-label={aria}
       draggable={!readOnly && b.kind === 'defend' && !!onDrop} onDragStart={e => { setDrag(b); e.dataTransfer.setData('text/plain', b.id); }} onDragEnd={() => setDrag(null)}
       onClick={() => onSelect?.(b.building, b)}>{text}</button>;
@@ -52,6 +53,7 @@ export function Timeline({tl, defs, view, onView, selected, onSelect, readOnly =
           return <div className="fb-group" key={d.id}>{(lanes.length ? lanes : [[]]).map((blocks, i) =>
             <Lane key={i} team={d.id} laneKind="team" blocks={blocks} ariaLabel={d.name + ' team'} label={i ? '' : <b style={{color: d.colour}}>{d.name}</b>} sub={i ? '' : (memberCounts[d.id] ?? 0) + ' players'}/>)}</div>;
         })}
+        {view === 'team' && tl.blocks.some(b=>!b.team) && <div className="fb-group">{pack(tl.blocks.filter(b=>!b.team)).map((blocks,i)=><Lane key={i} label={i?'':'No team'} laneKind="team" blocks={blocks} ariaLabel="No team"/>)}</div>}
         {view === 'building' && BUILDINGS.filter(b => filter === 'all' || tl.blocks.some(x => x.building === b.id && x.team === filter)).map(b =>
           <div className="fb-group" key={b.id}><Lane laneKind="building" blocks={blocksForBuilding(tl, b.id).filter(x => filter === 'all' || x.team === filter || !x.team)} label={b.short} sub={b.perMinute + '/min'} ariaLabel={b.name}/></div>)}
         {view === 'phase' && PHASES.map(p => {

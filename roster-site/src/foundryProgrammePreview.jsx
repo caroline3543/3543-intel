@@ -52,6 +52,7 @@ function fixture() {
     const planned = {...current, teams: r.teams, teamLeaders: r.leaders, battle, date: '2026-12-19', time: '12:00'};
     const held = Object.entries(resolve(battle, ['Blue', 'Yellow', 'Green', 'Pink']).expansion).filter(([, row]) => row.team === battle.gather.team).map(([id]) => id);
     battle = {...battle, gather: {...battle.gather, handover: Object.fromEntries(held.map((id, i) => [id, i ? 'undefended' : 'decide']))}};
+    delete battle.roles;
     planned.battle = battle;
     const names = Object.fromEntries(players.map(p => [p.id, p.username]));
     planned.battle = {...battle, shared: {fingerprint: planFingerprintFull(planned, names), at, snapshot: planSnapshot(planned)}};
@@ -68,15 +69,17 @@ const read = () => { try { const v = JSON.parse(sessionStorage.getItem(key) || '
 
 function Preview() {
   const [workspace, setWorkspace] = useState(read);
-  const persist = next => { try { sessionStorage.setItem(key, JSON.stringify(next)); } catch { /* tab only */ } return next; };
+  const [storageError,setStorageError]=useState(false);
+  const persist = next => { try { sessionStorage.setItem(key, JSON.stringify(next)); } catch { queueMicrotask(()=>setStorageError(true)); } return next; };
   const save = next => setWorkspace(prev => persist(typeof next === 'function' ? next(prev) : next));
   const apply = action => { const next = updateEventPlanner(workspace, action); if (next !== workspace) save(next); return next === workspace ? {error: 'That change could not be applied.'} : {message: 'Saved in this tab.'}; };
   return <main>
     <header className="pv-head">
+      {storageError && <p role="alert">Changes are in memory only. Reloading may lose them.</p>}
       <p><b>Foundry programme preview</b> · synthetic players · changes stay in this browser tab · not connected to the live site</p>
       <nav aria-label="Preview scenario">{[['fresh', 'First-time'], ['planned', 'Planned'], ['conflict', 'Rule conflict'], ['incomplete', '23 combatants']].map(([id, l]) =>
         <a key={id} href={'?scenario=' + id} aria-current={scenario === id ? 'page' : undefined}>{l}</a>)}
-        <button type="button" onClick={() => { sessionStorage.removeItem(key); setWorkspace(fixture()); }}>Reset scenario</button></nav>
+        <button type="button" onClick={() => { save(fixture()); }}>Reset scenario</button></nav>
     </header>
     <EventPlanner sharedStore="sandbox" kind="foundry" players={workspace.players} storage={workspace.foundry} syncState="synced"
       onUpdate={action => save(prev => updateEventPlanner(prev, action))}

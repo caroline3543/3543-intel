@@ -24,7 +24,7 @@ function segments(battle, team, teamIds) {
   const out = [];
   rows.forEach((row, i) => {
     const phase = PHASES[i];
-    const key = JSON.stringify([row.buildings, row.gathering && row.gatherScope !== 'players']);
+    const key = JSON.stringify([row.buildings, row.gathering || (battle.roles?.[team]==='gathering' && phase.start===30)]);
     const last = out.at(-1);
     if (last && last.key === key) last.end = phase.end;
     else out.push({key, start: phase.start, end: phase.end, buildings: row.buildings, gathering: row.gathering, scope: row.gatherScope});
@@ -69,6 +69,8 @@ export function teamInstructions(slot, team, {names = {}, markdown = false, incl
     }
   }
   const t = {...DEFAULT_TEMPLATES, ...battle.templates};
+  if (leader && battle.templates?.leader) lines.push(t.leader);
+  if (battle.gather?.team===team && battle.templates?.gathering && role!=='gathering') lines.push(t.gathering);
   if (role && t[role]) lines.push(t[role]);
   return lines.join('\n');
 }
@@ -77,6 +79,7 @@ export function fullPlan(slot, {names = {}, markdown = false, title = 'Foundry',
   const ids = activeTeamIds(slot), battle = battleOf(slot);
   const b = s => markdown ? '**' + s + '**' : s;
   const head = [b([alliance, title, legion && 'Legion ' + legion].filter(Boolean).join(' · ')), ''];
+  if (battle.templates?.commander) head.push(battle.templates.commander,'');
   const groups = battle.priorities?.length ? battle.priorities : [];
   if (groups.length > 1) {
     head.push(b('Building priorities'));
@@ -94,12 +97,14 @@ export function planSnapshot(slot) {
   const ids = activeTeamIds(slot), battle = battleOf(slot), r = resolve(battle, ids);
   return {teams: Object.fromEntries(Object.entries(slot.teams || {}).filter(([id]) => slot.registrations?.[id] === 'join')),
     leaders: {...slot.teamLeaders}, responsibilities: Object.fromEntries(PHASES.map(p => [p.id, Object.fromEntries(Object.entries(r[p.id]).map(([k, v]) => [k, v.state === 'assigned' ? 'team:' + v.team : v.state]))])),
-    gather: battle.gather ? {team: battle.gather.team, scope: battle.gather.scope} : null};
+    gather: battle.gather ? {team: battle.gather.team, scope: battle.gather.scope, players:battle.gather.players||[]} : null,
+    priorities:battle.priorities, templates:battle.templates, roles:battle.roles, defs:teamDefs(slot),
+    subs:Object.keys(slot.registrations||{}).filter(id=>slot.registrations[id]==='sub').sort()};
 }
 
 // Change-only instructions against the last recorded shared plan: replacements, leadership, responsibilities,
 // and which teams are unchanged.
-export function changeOnly(slot, previous, {names = {}, markdown = false} = {}) {
+export function changeOnly(slot, previous, {names = {}, markdown = false, outdated = false} = {}) {
   if (!previous) return null;
   const now = planSnapshot(slot), ids = activeTeamIds(slot), defs = teamDefs(slot);
   const label = t => (defs.find(d => d.id === t)?.name || t) + ' team', name = id => names[id] || id;
@@ -119,6 +124,17 @@ export function changeOnly(slot, previous, {names = {}, markdown = false} = {}) 
     lines.push(range(phase.start, phase.end) + ' · ' + BUILDING[bid].name + ': ' + words(v) + ' (was ' + words(was) + ').');
     for (const s of [v, was]) if (s?.startsWith('team:')) changed.add(s.slice(5));
   }
+  if (JSON.stringify(previous.gather)!==JSON.stringify(now.gather)) {
+    if(previous.gather) {changed.add(previous.gather.team); lines.push(label(previous.gather.team)+': Previous gathering instructions cancelled.');}
+    if(now.gather) {
+      changed.add(now.gather.team);
+      const who=now.gather.scope==='players'?listNames(now.gather.players.map(name)):label(now.gather.team);
+      lines.push('At 30 min: '+(who||'Players to be confirmed')+' gather at '+WORKSHOPS.name+'.');
+    }
+  }
+  if (JSON.stringify(previous.subs)!==JSON.stringify(now.subs)) lines.push('Substitutes: '+(now.subs.map(name).join(', ')||'none')+'.');
+  if (['templates','roles','defs','priorities'].some(key=>JSON.stringify(previous[key])!==JSON.stringify(now[key])) || lines.length===1 && outdated)
+    return lines.join('\n')+'\nUse these updated instructions:\n'+fullPlan(slot,{names,markdown});
   const unchanged = ids.filter(t => !changed.has(t) && Object.values(now.teams).includes(t));
   if (lines.length === 1) lines.push('No changes since instructions were last copied.');
   if (unchanged.length) lines.push('Unchanged: ' + listNames(unchanged.map(label)) + '.');

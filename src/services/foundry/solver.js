@@ -86,6 +86,8 @@ export function allocate(input) {
   const conflictLeaders = Object.entries(fixed).filter(([, t]) => t === '__conflict').map(([id]) => id);
   const ids = new Set(players.map(p => p.id));
   const issues = feasibilityIssues(ctx, {teamIds, capacity, sizes, locks: fixed});
+  for (const t of teamIds) if (sizes[t]!=null && sizes[t] > (capacity[t] ?? Infinity))
+    issues.push({type:'capacity',players:[],message:'An exact team size exceeds its capacity.'});
   if (conflictLeaders.length) issues.push({type: 'lock-conflict', players: conflictLeaders, message: 'A leader is locked to a different team.'});
   if (!teamIds.length) issues.push({type: 'capacity', players: [], message: 'Choose at least one team.'});
   if (issues.length) return {status: 'infeasible', proven: true, issues, runtimeMs: Date.now() - started};
@@ -117,7 +119,7 @@ export function allocate(input) {
   let nodes = 0, timedOut = false;
   const suffix = []; let acc = 0; for (let k = order.length - 1; k >= 0; k--) { acc += order[k].size; suffix[k] = acc; }
   function dfs(k) {
-    if (++nodes % 512 === 0 && (Date.now() - started > timeLimitMs * 0.6 || nodes > nodeLimit)) { timedOut = true; return false; }
+    if (++nodes > nodeLimit || timeLimitMs <= 0 || (nodes % 128 === 0 && Date.now() - started >= timeLimitMs * 0.6)) { timedOut = true; return false; }
     if (k === order.length) return remainingExact();
     // Prune: exact teams still needing players must be fillable by what remains.
     const need = teamIds.filter(t => exact[t]).reduce((sum, t) => sum + (sizes[t] - load[t]), 0);

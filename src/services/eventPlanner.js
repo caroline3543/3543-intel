@@ -238,6 +238,23 @@ export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,pow
     if(result.status!=='applied')return workspace;
     return {...workspace,foundry:{...workspace.foundry,eventPlans:{...workspace.foundry?.eventPlans,[plannerKey(kind,alliance,legion)]:{...current,battle:result.battle}}}};
   }
+  if(kind==='foundry' && teamOp?.type==='replace'){
+    const current=plannerSlot(workspace.foundry,kind,alliance,legion);
+    const {leaving,playerId,to,id,expectedRevision}=teamOp;
+    if(current.occurrenceId!==expectedOccurrenceId || (current.teamRevision||0)!==expectedRevision ||
+       current.registrations[leaving]!=='join' || current.teams[leaving]!==to || !to ||
+       current.teamLocks?.[leaving] || current.registrations[playerId]!=='sub')return workspace;
+    const context={kind,alliance,legion,expectedOccurrenceId};
+    const staged=updateEventPlanner(workspace,{...context,protectStartedRoster:true,roleChanges:[
+      {id:leaving,expectedRole:'join',role:'out'},{id:playerId,expectedRole:'sub',role:'join'}
+    ]},now);
+    if(staged===workspace)return workspace;
+    const moved=runTeamOp(staged,{...context,buildings,teamOp:{id,type:'move',playerId,to}},now);
+    if(moved.status!=='applied')return workspace;
+    const next=plannerSlot(moved.workspace.foundry,kind,alliance,legion);
+    if(Object.entries(current.teams).some(([key,t])=>key!==leaving&&next.teams[key]!==t))return workspace;
+    return moved.workspace;
+  }
   if(teamOp)return runTeamOp(workspace,{kind,alliance,legion,expectedOccurrenceId,teamOp,buildings},now).workspace;
   if(confirmReview){
     const current=plannerSlot(workspace.foundry,kind,alliance,legion);

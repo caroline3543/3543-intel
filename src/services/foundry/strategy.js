@@ -172,13 +172,13 @@ export function strategyWarnings(battle, teamIds, {teamNames = {}, unknownPower 
     const row = r[phase.id][b.id];
     if (row.needsHandover) out.push({key: 'handover:' + b.id, severity: 'review', buildings: [b.id], phase: phase.id,
       text: 'The ' + b.name + ' needs a handover after ' + phase.start + ' minutes.', fingerprint: (battle.gather?.team || '') + b.id});
-    else if (row.state === 'unassigned' && phase.start === b.open && b.open > 0) out.push({key: 'unassigned:' + b.id, severity: 'review', buildings: [b.id], phase: phase.id,
-      text: b.name + ' opens at ' + b.open + ' minutes and needs a team or a decision.', fingerprint: b.id});
+    else if (row.state === 'unassigned' && row.changed) out.push({key: 'unassigned:' + phase.id + ':' + b.id, severity: 'review', buildings: [b.id], phase: phase.id,
+      text: b.name + ' needs a team or a decision at ' + phase.start + ' minutes.', fingerprint: b.id});
   }
   const gatherers = teamIds.filter(t => battle.roles?.[t] === 'gathering' || battle.gather?.team === t);
   if (gatherers.length > 1) out.push({key: 'two-gather', severity: 'advisory', text: (gatherers.length === 2 ? 'Two' : gatherers.length) + ' teams will gather after 30 minutes. Keep both if additional gathering support is needed.', fingerprint: gatherers.join(',')});
   if (unknownPower) out.push({key: 'unknown-power', severity: 'review', text: (unknownPower === 1 ? 'One player has' : unknownPower + ' players have') + ' unknown troop power. Team balance is provisional.', fingerprint: String(unknownPower)});
-  return out.map(w => ({...w, acknowledged: battle.acknowledged?.[w.key] === w.fingerprint}));
+  return out.map(w => ({...w, acknowledged: w.severity !== 'review' && battle.acknowledged?.[w.key] === w.fingerprint}));
 }
 
 // Theoretical uninterrupted coverage per phase (no wins or opponents predicted).
@@ -197,6 +197,7 @@ export function coverage(battle, teamIds) {
 // Reusable strategy (R07): priorities, roles, phases, omissions, optional setup. No registrations, power or locks.
 export function strategyForLibrary(battle, name) {
   const {acknowledged: _a, notes: _n, shared: _s, roles: _roles, rev: _rev, ops: _ops, ...rest} = battle;
+  if (rest.gather) rest.gather = {...rest.gather, players: []};
   return {name: String(name || 'Strategy').slice(0, 60), battle: structuredClone(rest)};
 }
 export function strategyCompatibility(saved, teamIds) {
@@ -206,5 +207,8 @@ export function strategyCompatibility(saved, teamIds) {
 }
 // Applying a strategy is a draft change to the battle record only; registrations, power, teams and locks are untouched.
 export function applyStrategy(current, saved) {
-  return {...emptyBattle(), ...structuredClone(saved.battle), roles: current.roles || {}, notes: current.notes || [], shared: current.shared, acknowledged: {}};
+  return {...emptyBattle(), ...structuredClone(saved.battle),
+    gather: saved.battle.gather ? {...structuredClone(saved.battle.gather), players: []} : null,
+    responsibilities: preserveIntentional(current.responsibilities, saved.battle.responsibilities),
+    roles: current.roles || {}, notes: current.notes || [], shared: current.shared, acknowledged: {}};
 }

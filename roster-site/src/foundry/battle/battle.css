@@ -115,3 +115,33 @@
 
 .fb-aside-sum{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;color:var(--fb-text)}
 @media (min-width:768px){.fb-aside-sum{display:none}}
+.fb-picker {min-width:0;border:1px solid var(--fb-elevated);border-radius:10px}
+.fb-picker label,.fb-template,.fb-card summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.fb-template{flex-direction:column;align-items:stretch;gap:4px;margin:8px 0}
+.fb-template textarea{padding:10px;resize:vertical}
+.fb-event:disabled{opacity:1;cursor:default}
+.fb-aside .fb-map{max-height:none}
+.legion-player[data-compact=true]{margin:0;border:none;border-radius:0;background:#19232e;padding:2px 8px}
+.legion-player[data-compact=true]+.legion-player:before{content:'';position:absolute;inset:0 8px auto 52px;height:1px;background:#2b3948}
+.legion-player[data-compact=true][data-selected=true]{background:#343331}
+.legion-player[data-compact=true] .legion-player-identity>div:last-child{display:flex;align-items:center;flex-wrap:wrap;column-gap:6px;flex:1}
+.legion-player[data-compact=true] .legion-player-name{font-size:14px;font-weight:500;flex:1;min-width:44px;overflow-wrap:anywhere}
+.legion-player[data-compact=true] .legion-player-context{font-size:11px}
+.legion-player[data-compact=true] .legion-player-chips{margin:0;gap:3px}
+.legion-player[data-compact=true] button{min-height:44px;min-width:44px}
+.fb-seg button,.fb-layout button:not(.fb-event),.fb-layout select{min-height:44px}
+.fb-aside-sum:after,.fb-card details>summary:after{content:'＋';margin-left:auto;padding-left:6px}
+.fb-aside[open]>.fb-aside-sum:after,.fb-card details[open]>summary:after{content:'−'}
+.fb-aside .fb-editor{padding:4px;scroll-margin:16px}
+@media(max-width:600px){
+ .legion-player[data-compact=true] .legion-player-identity>div:last-child{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 4px}
+ .legion-player[data-compact=true] .legion-player-power{grid-column:2;grid-row:1;text-align:right}
+ .legion-player[data-compact=true] .legion-player-context,.legion-player[data-compact=true] .legion-player-chips{grid-column:1/-1}
+ .legion-player[data-compact=true] .legion-player-name{min-width:0}
+ .legion-player[data-compact=true] .legion-player-identity>div:last-child>:not(.legion-player-power,.legion-player-name){grid-column:1/-1}
+}
+.pc-page[data-foundry-view=players] :is(button,select,input[type=search]){min-height:44px!important}
+@media(max-width:600px){
+ .legion-player[data-compact=true] .legion-player-context[data-matched=true]{display:none}
+ .legion-player[data-compact=true] .legion-player-chips{margin-top:-6px;pointer-events:none;padding-bottom:3px}
+}
