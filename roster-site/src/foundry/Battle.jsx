@@ -1,3 +1,4 @@
+import {sameWorkspaceValue} from '../../shared/workspace.js'
 import {useState} from 'react'
 import {teamDefs} from '../../../src/services/teamPlanning.js'
 import {conflicts} from '../../../src/services/relationships.js'
@@ -10,7 +11,7 @@ export function Battle(props){
  if(!props.isFoundry||!hints[props.view])return props.children
  return <Workspace {...props}/>
 }
-function Workspace({saved,view,setView,joined,subs,chosen,legion,update,teamworkPreferences:prefs,onSaveTeamworkPreferences:save,children}){
+function Workspace({registrationSummary,saved,view,setView,joined,subs,chosen,legion,update,teamworkPreferences:prefs,onSaveTeamworkPreferences:save,children}){
  const [time,phase]=useState(0),[guide,help]=useState(true),[detail,details]=useState(false),[group,byTeam]=useState(false)
  const [minutes,duration]=useState(15),[first,capture]=useState(false)
  const p=saved.strategy||{}, defs=teamDefs(saved), members=id=>joined.filter(x=>saved.teams[x.id]===id)
@@ -18,13 +19,27 @@ function Workspace({saved,view,setView,joined,subs,chosen,legion,update,teamwork
  const {missing,spread,intent}=assess(p,ids)
  const ranks=p.ranks||initialRanks
  const label=id=>active.find(d=>d.id===id)?.name||omissions[id]||'Needs review'
- const change=patch=>update({strategy:{...p,version:1,...patch}})
+ const [history,remember]=useState(null)
+ const write=(fields,msg)=>{
+  const previous={strategy:saved.strategy||{},teamMeta:saved.teamMeta||{}}
+  const expected={...previous,...fields}
+  remember({previous,expected,redo:false})
+  update(fields,msg)
+ }
+ const change=patch=>write({strategy:{...p,version:1,...patch}})
+ const safe=history&&sameWorkspaceValue(history.expected,{strategy:saved.strategy||{},teamMeta:saved.teamMeta||{}})
+ function reverse(){
+  if(!safe)return
+  update(history.previous)
+  remember({previous:history.expected,expected:history.previous,redo:!history.redo})
+ }
+
  const scope='foundry:'+chosen,lib=prefs.libraries?.[scope]||{}
  const strategies=lib.strategies||{}
  function store(){
   const name=prompt('Strategy name')?.trim()
   if(!name)return
-  const item={name,count:defs.length,plan:strategyCopy(p)}
+  const item={name,count:defs.length,plan:strategyCopy({...p,roles:Object.fromEntries(defs.map(d=>[d.id,saved.teamMeta?.[d.id]?.role||'standard']))})}
   save({...prefs,libraries:{...prefs.libraries,[scope]:{...lib,strategies:{...strategies,[crypto.randomUUID()]:item}}}})
  }
  const unplaced=joined.filter(x=>!ids.includes(saved.teams[x.id])).length
@@ -50,9 +65,9 @@ function Workspace({saved,view,setView,joined,subs,chosen,legion,update,teamwork
  })}</div>{active.map((d,i)=><small key={d.id}>{i+1} · {d.name}</small>)}<small>× Closed · ? Review · – Undefended · … Decide in battle</small>{time===30&&<small>Weapon Workshops open{p.gather?' · '+label(owner(p,sites[0],15))+' to gather':''}</small>}</>
  const side=['strategy','plan'].includes(view)?map:summary
  return <div className={'bf bf-'+view}>
- <div className="bf-ui bf-line">{guide?<span>{hints[view]}</span>:<span/>}<button onClick={()=>help(!guide)}>{guide?'Guided':'Compact'}</button></div>
+ <div className="bf-ui bf-line">{guide?<span>{hints[view]}</span>:<span/>} {history&&(safe?<button onClick={reverse}>{history.redo?'Redo':'Undo'}</button>:<small>Plan changed. Review the latest decisions.</small>)}<button onClick={()=>help(!guide)}>{guide?'Guided':'Compact'}</button></div>
  <div className="bf-grid">
- {view!=='teams'&&<aside className="bf-ui bf-panel"><details open={window.innerWidth>=768}><summary>{['plan','strategy'].includes(view)?'Phase map':'Battle summary'}</summary>{side}</details></aside>}
+ {view==='players'?<aside className="bf-registration">{registrationSummary}</aside>:view!=='teams'&&<aside className="bf-ui bf-panel"><details open={window.innerWidth>=768}><summary>{['plan','strategy'].includes(view)?'Phase map':'Battle summary'}</summary>{side}</details></aside>}
  <div className="bf-main">
  {view==='strategy'&&<div className="bf-ui">
  <section className="bf-panel"><h2>Battle strategy</h2>
@@ -66,15 +81,18 @@ function Workspace({saved,view,setView,joined,subs,chosen,legion,update,teamwork
  <section className="bf-panel"><h3>Team setup</h3>
  <small>Set a player count or leave it blank to distribute remaining players. Standard strength is 100%.</small>
  {defs.map(d=><div className="bf-line" key={d.id}><span>{d.name}</span>
- <select aria-label={d.name+' role'} value={saved.teamMeta?.[d.id]?.role||'standard'} onChange={e=>{const role=e.target.value;update({teamMeta:{...saved.teamMeta,[d.id]:{...saved.teamMeta?.[d.id],role}},strategy:{...p,version:1,roles:{...p.roles,[d.id]:role}}})}}><option value="standard">Building</option><option value="gather">Gathering</option><option value="loot">Looting</option></select>
+ <select aria-label={d.name+' role'} value={saved.teamMeta?.[d.id]?.role||'standard'} onChange={e=>{const role=e.target.value;write({teamMeta:{...saved.teamMeta,[d.id]:{...saved.teamMeta?.[d.id],role}},strategy:{...p,version:1,roles:{...p.roles,[d.id]:role}}})}}><option value="standard">Building</option><option value="gather">Gathering</option><option value="loot">Looting</option></select>
  {['sizes','weights'].map(k=><label key={k}><input type="number" min="1" max={k==='sizes'?30:500} aria-label={d.name+(k==='sizes'?' players':' strength')} placeholder="Auto" value={p[k]?.[d.id]??(k==='sizes'?'':100)} onChange={e=>change({[k]:{...Object.fromEntries(defs.map(x=>[x.id,k==='sizes'?'':100])),...p[k],[d.id]:e.target.value}})}/>{k==='weights'?'%':''}</label>)}</div>)}
  <label className="bf-line">Boiler team gathers after 30 minutes<input type="checkbox" checked={!!p.gather} onChange={()=>change({gather:!p.gather})}/></label>
+ <details><summary>Organiser handover</summary><label>Private note<textarea maxLength={600} value={p.note||''} onChange={e=>change({note:e.target.value})}/></label>
+ <button onClick={()=>change({checkpoint:strategyCopy(p)})}>Save restore point</button>
+ {p.checkpoint&&<button onClick={()=>confirm('Restore coverage and targets as a new edit? Current players and team identities are kept.')&&change({...p.checkpoint,ack:''})}>Restore decisions</button>}</details>
  <details><summary>Reuse strategy</summary>{!Object.keys(strategies).length&&<small>No saved strategies</small>}
  {Object.entries(strategies).map(([id,item])=><button key={id} onClick={()=>{
  if(confirm(item.name+' · '+item.count+' teams'+(item.count!==defs.length?' · Different team counts. Review unmatched assignments.':'')+' Replace priorities, roles and coverage? Players, locks and power stay in place.')){
  const teamMeta={...saved.teamMeta}
  defs.forEach(d=>{if(item.plan.roles[d.id])teamMeta[d.id]={...teamMeta[d.id],role:item.plan.roles[d.id]}})
- update({teamMeta,strategy:{...structuredClone(item.plan),mode:p.mode||'Simple'}},'Strategy applied')
+ write({teamMeta,strategy:{...structuredClone(item.plan),mode:p.mode||'Simple'}},'Strategy applied')
  }
  }}>{item.name}</button>)}
  {save&&<button onClick={store}>Save strategy</button>}</details></section>

@@ -19,3 +19,17 @@ test('reuse excludes player state, handover supersedes inheritance',()=>{
  assert.deepEqual(assess(copy,['Blue','Yellow']).spread,['Blue'])
  assert.ok(!JSON.stringify(copy).includes('private'))
 })
+import {mergeWorkspace,sharedData} from '../../shared/workspace.js'
+import {createPlannerUndo,undoPlannerChange} from '../planner/plannerUndo.js'
+test('two organisers merge distinct sites, simultaneous Boiler edits require review',()=>{
+ const workspace=orders=>sharedData({foundry:{eventPlans:{slot:{strategy:{orders}}}}})
+ const b=workspace({}),m=workspace({'0-boiler':'Blue'})
+ const ok=mergeWorkspace(b,m,workspace({'0-one':'Yellow'}))
+ assert.deepEqual(ok.conflicts,[])
+ assert.deepEqual(ok.data.foundry.eventPlans.slot.strategy.orders,{'0-one':'Yellow','0-boiler':'Blue'})
+ assert.deepEqual(mergeWorkspace(b,m,workspace({'0-boiler':'leave'})).conflicts[0].path.slice(-2),['orders','0-boiler'])
+})
+test('stale restore cannot overwrite another organiser',()=>{
+ const before={occurrenceId:'a'},after={...before,strategy:{mode:'Simple'}}
+ assert.equal(undoPlannerChange({...after,strategy:{mode:'Advanced'}},createPlannerUndo(before,after)),null)
+})

@@ -382,6 +382,12 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
         {changes.withdrawals.map(w=><li key={w.id}>{w.name} is no longer registered. {def[w.team]?.name||w.team} has a space{w.wasLeader?' and no leader':''}{w.building?' · was at '+w.building:''}.</li>)}
         {changes.newcomers.map(n=><li key={n.id}>{n.name} is registered but has no team.</li>)}
       </ul>
+      {isFoundry&&changes.withdrawals.map(w=>{
+        const candidate=changes.newcomers.find(n=>!checkDestination({type:'move',playerId:n.id,to:w.team}))
+        if(!candidate)return null
+        const names=(groups.get(candidate.id)||[candidate.id]).map(nameOf).join(', ')
+        return <button key={w.id} className="tw-btn" onClick={()=>run({type:'move',playerId:candidate.id,to:w.team})}>Assign {names} to {def[w.team]?.name||w.team}</button>
+      })}
       {Object.keys(saved.teamVacancies||{}).length>0&&<button type="button" className="tw-btn" onClick={()=>run({type:'review-vacancies'})}>Mark as reviewed</button>}
       {changes.substitutes.length>0&&<p className="tw-muted">{plural(changes.substitutes.length,'substitute')} available. Choose who steps in.</p>}
     </section>}

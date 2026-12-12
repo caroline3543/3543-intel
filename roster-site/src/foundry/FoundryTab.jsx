@@ -417,9 +417,19 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const battleLabel=start?new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'}).format(new Date(start)).replace(',','')+' UTC':'No battle time';
  const sharedState=syncState==='unsaved'?undefined:syncState;
  const status=saveStatus({local:saveState==='failed'||syncState==='unsaved'?'failed':teamSave==='saving'?'saving':saveState==='saving'?'saving':'saved',shared:sharedState});
+ if(isFoundry)status.label=({synced:'Up to date',conflict:'Review conflicting changes',syncing:'Sharing changes…','sync-failed':'Changes not shared','save-failed':'Changes not saved'})[status.key]||({pending:'Waiting to share',offline:'Offline · Saved on this device'})[sharedState]||status.label
  const syncChip=<span className="pc-sync" role="status" aria-live="polite" data-sync-status={status.key} data-tone={status.tone}><i aria-hidden="true"/>{status.label}</span>;
+ const registrationSummary=(<div style={{...style,display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8,background:'#142335'}}>
+     {[['join','Combatants',joined.length],['sub','Substitutes',subs.length]].map(([role,label,count])=><button key={role} type="button" aria-pressed={roleFilter===role} onClick={()=>{setRoleFilter(roleFilter===role?'all':role)}} style={{...btn,textAlign:'left',minHeight:60,background:'transparent',borderColor:roleFilter===role?'#a3cbef':'transparent',padding:'4px'}}>
+       <strong style={{display:'block',fontSize:19,color:role==='join'?'#9ce0c3':'#b4d8f7'}}>{count}/{limits[role]}</strong><small>{label}</small><div role="progressbar" aria-label={label+' registration'} aria-valuemin={0} aria-valuemax={limits[role]} aria-valuenow={count} style={{height:4,background:'#30465c',borderRadius:4,marginTop:8}}><div style={{height:4,width:Math.min(100,count/limits[role]*100)+'%',background:role==='join'?'#9ce0c3':'#b4d8f7',borderRadius:4}}/></div>
+     </button>)}
+     <div style={{fontSize:12,color:'#adc2d6',padding:4,minWidth:0}}><strong data-testid="combatant-power" style={{display:'block',fontSize:19,color:'#eef5fc',overflowWrap:'anywhere'}}>{joined.length===missingPower.length?'—':format(total(joined))}</strong>Troop power{missingPower.length>0&&<span> · {missingPower.length} not recorded</span>}</div>
+     {joined.length>0&&joined.length<limits.join&&<p style={{gridColumn:'1 / -1',margin:0,padding:'0 4px',fontSize:13,color:'#adc2d6'}}>{limits.join-joined.length} combatant {limits.join-joined.length===1?'place':'places'} available. You can prepare teams now.</p>}
+   <PlannerSchedule plan={saved}
+    onSchedule={(date,time)=>update({date,time},'Battle time saved')} onNewEvent={()=>{setUndo(null);onNewEvent();}} card={{gridColumn:"1 / -1",borderTop:"1px solid #30465c",padding:"12px 4px 4px",marginTop:4}} button={btn}/>
+   </div>)
  return <section className="pc-page" style={{padding:'10px 16px 110px',background:'var(--pc-page,#101720)',color:'var(--pc-page-text,#eef5fc)'}}>
-  <PlannerContextBar title={title} kind={kind} status={prep} battle={battleLabel} sync={status.tone==='ok'?null:syncChip} cycles={cycles||[]} cycleValue={cycleValue} onCycle={onCycle||(()=>{})} onNewEvent={()=>setStartSheet('blank')}
+  <PlannerContextBar title={title} kind={kind} status={prep} battle={battleLabel} sync={!isFoundry&&status.tone==='ok'?null:syncChip} cycles={cycles||[]} cycleValue={cycleValue} onCycle={onCycle||(()=>{})} onNewEvent={()=>setStartSheet('blank')}
     alliances={alliances} alliance={chosen} onAlliance={tag=>selectPlannerContext(tag,1)} legion={legion} onLegion={number=>selectPlannerContext(chosen,number)}
     presence={organisers} views={isFoundry?[['players','Players'],['strategy','Strategy'],['teams','Teams'],['plan','Plan'],['review','Review']]:[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[]),['attendance','Attendance']]} view={view}
     onView={id=>{setView(id);onAttendanceView?.(id==='attendance');}} menu={plannerMenuItems}/>
@@ -439,7 +449,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
     onStart={onLifecycle} onOpen={(tag,number)=>{setUndo(null);endSelection();setConfirmMove(null);setManaging(null);selectPlannerContext(tag,number);setNotice('Battle planned');}} onClose={()=>setStartSheet(null)}/>}
   {view==='attendance'&&<PlannerAttendance key={saved.occurrenceId} kind={kind} alliance={chosen} legion={legion}
     plan={saved} players={attendancePlayers} attendanceRevision={attendanceRevision} operations={screenshotStorage?.attendanceOperations} onAttendance={onAttendance} onOpenPlayerProfile={onOpenPlayerProfile}/>}
-  <Battle {...{isFoundry,saved,view,setView,joined,subs,chosen,legion,update,teamworkPreferences,onSaveTeamworkPreferences}}>
+  <Battle {...{registrationSummary,isFoundry,saved,view,setView,joined,subs,chosen,legion,update,teamworkPreferences,onSaveTeamworkPreferences}}>
   {view==='players'&&<>
    {confirmMove&&<div className="legion-move-overlay"><div role="dialog" aria-modal="true" aria-label="Move players" className="legion-bulk-dialog legion-move-dialog"
      onKeyDown={event=>{if(event.key==='Escape')setConfirmMove(null)}}>
@@ -462,15 +472,8 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
        }}>Move</button>
      </div>
    </div></div>}
-   <div style={{...style,display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:8,background:'#142335'}}>
-     {[['join','Combatants',joined.length],['sub','Substitutes',subs.length]].map(([role,label,count])=><button key={role} type="button" aria-pressed={roleFilter===role} onClick={()=>{setRoleFilter(roleFilter===role?'all':role)}} style={{...btn,textAlign:'left',minHeight:60,background:'transparent',borderColor:roleFilter===role?'#a3cbef':'transparent',padding:'4px'}}>
-       <strong style={{display:'block',fontSize:19,color:role==='join'?'#9ce0c3':'#b4d8f7'}}>{count}/{limits[role]}</strong><small>{label}</small><div role="progressbar" aria-label={label+' registration'} aria-valuemin={0} aria-valuemax={limits[role]} aria-valuenow={count} style={{height:4,background:'#30465c',borderRadius:4,marginTop:8}}><div style={{height:4,width:Math.min(100,count/limits[role]*100)+'%',background:role==='join'?'#9ce0c3':'#b4d8f7',borderRadius:4}}/></div>
-     </button>)}
-     <div style={{fontSize:12,color:'#adc2d6',padding:4,minWidth:0}}><strong data-testid="combatant-power" style={{display:'block',fontSize:19,color:'#eef5fc',overflowWrap:'anywhere'}}>{joined.length===missingPower.length?'—':format(total(joined))}</strong>Troop power{missingPower.length>0&&<span> · {missingPower.length} not recorded</span>}</div>
-     {joined.length>0&&joined.length<limits.join&&<p style={{gridColumn:'1 / -1',margin:0,padding:'0 4px',fontSize:13,color:'#adc2d6'}}>{limits.join-joined.length} combatant {limits.join-joined.length===1?'place':'places'} available. You can prepare teams now.</p>}
-   <PlannerSchedule plan={saved}
-    onSchedule={(date,time)=>update({date,time},'Battle time saved')} onNewEvent={()=>{setUndo(null);onNewEvent();}} card={{gridColumn:"1 / -1",borderTop:"1px solid #30465c",padding:"12px 4px 4px",marginTop:4}} button={btn}/>
-   </div>
+   {!isFoundry&&registrationSummary}
+
 
 
    <div style={{margin:'9px 0'}}>
