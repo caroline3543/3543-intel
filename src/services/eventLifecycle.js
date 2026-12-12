@@ -16,6 +16,7 @@
 //   archive  moves a started instance to history and leaves the slot with no active event.
 //   start    opens a clean instance; it can selectively copy PLANNING choices from a previous one.
 import {EVENT_LIMITS,EVENT_NAMES,TEAM_NAMES,attendanceOpen,eventAssignments,eventStart,isParticipant,plannerKey,plannerSlot} from './eventPlanner.js';
+import {conflicts} from './relationships.js'
 import {ensureCycle} from './eventCycles.js';
 
 export const EVENT_LIFECYCLE = Object.freeze(['draft','planning','ready','completed','archived']);
@@ -181,6 +182,7 @@ export function duplicatedPlan(workspace, {kind, alliance, legion, occurrenceId,
   const time = source.time || source.timeHint;
   if (options.time && /^\d{2}:\d{2}$/.test(time || '')) plan.timeHint = time;
   if (options.settings && typeof source.shareInstructions === 'string') plan.shareInstructions = source.shareInstructions;
+  if(conflicts(plan,workspace.talTeamPreferences).length)return null
   return {plan, skipped};
 }
 
@@ -218,6 +220,20 @@ export function startEvent(workspace, {kind, alliance, legion, expectedOccurrenc
 export function applyLifecycleAction(workspace, action, now = Date.now()) {
   const {kind, alliance, legion, lifecycle} = action;
   if (!Object.hasOwn(EVENT_NAMES, kind) || !alliance || ![1, 2].includes(legion) || !plain(lifecycle)) return workspace;
+  if(lifecycle.type==='register'){
+    const prior=[1,2].map(n=>plannerSlot(workspace.foundry,kind,alliance,n))
+    if(prior.some((p,i)=>p.occurrenceId!==lifecycle.slots[i]?.expectedOccurrenceId))return workspace
+    const active=prior.find(p=>['planning','ready','draft'].includes(eventLifecycle(p,{now})))
+    const draftGroup=active?.draftGroup||lifecycle.slots[0].occurrenceId
+    return lifecycle.slots.reduce((data,entry,i)=>{
+      if(!['none','archived','completed'].includes(eventLifecycle(prior[i],{now})))return data
+      const next=startEvent(data,{kind,alliance,legion:i+1,...entry},now)
+      if(data===next)return data
+      const key=plannerKey(kind,alliance,i+1)
+      const slot=next.foundry.eventPlans[key]
+      return {...next,foundry:{...next.foundry,eventPlans:{...next.foundry.eventPlans,[key]:{...slot,...(active?.cycleId?{cycleId:active.cycleId}:{draftGroup})}}}}
+    },workspace)
+  }
   if (lifecycle.type === 'archive') return archiveEvent(workspace, {kind, alliance, legion, ...lifecycle}, now);
   if (lifecycle.type === 'start') return startEvent(workspace, {kind, alliance, legion, ...lifecycle}, now);
   return workspace;

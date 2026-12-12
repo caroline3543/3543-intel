@@ -20,6 +20,7 @@ function plan({kind, alliance, legion, occ, cycleId, date, time, combatants = 0,
   const join = playerIds(alliance, from, combatants), sub = playerIds(alliance, from + combatants, subs);
   const registrations = {...Object.fromEntries(join.map(id => [id, 'join'])), ...Object.fromEntries(sub.map(id => [id, 'sub']))};
   return {key, occurrenceId, plan:{occurrenceId, ...(cycleId ? {cycleId} : {}), ...(date ? {date, time} : {}), teamCount:4, registrations,
+    ...(kind==='foundry'&&alliance==='HOT'&&combatants?{powerByPlayer:Object.fromEntries(join.map((id,i)=>[id,13467-i*280]))}:{}),
     registeredUnder:Object.fromEntries(Object.keys(registrations).map(id => [id, alliance])),
     teams:teamed ? Object.fromEntries(join.map((id, index) => [id, TEAMS[index % 4]])) : {}, assignments:{},
     ...(review ? {review:Object.fromEntries(join.slice(0, review).map(id => [id, ['unconfirmed', 'no-troop-info']]))} : {})}};

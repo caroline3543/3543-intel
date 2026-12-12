@@ -1,3 +1,4 @@
+import {components,participants,conflicts,solve} from './relationships.js'
 // Reusable Event Planners V3.3: team identity and safe allocation operations.
 //
 // Team ids are the existing slot-scoped keys (Blue, Yellow, ...). They are opaque: names and colours are metadata in
@@ -7,13 +8,13 @@
 // operation id. Undo reverses only the keys the operation changed, and only where nobody has changed them since.
 import {TEAM_NAMES,isParticipant,plannerSlot,plannerKey} from './eventPlanner.js';
 
-// Foundry V3.5 approved palette: 12 vibrant + 12 soft shades. Each team stores its own chosen hex; the tabs only filter choices.
-export const TEAM_SWATCHES=[['Cyan','#5AC4F6','#79D3F6'],['Blue','#5085F5','#7FA5F8'],['Indigo','#5831E2','#7E51F4'],['Purple','#AF42EB','#C35FF5'],['Pink','#D44A7B','#DE789D'],['Coral','#ED6C57','#EE9285'],['Orange','#EF8C55','#F3A984'],['Amber','#F3B757','#F5C982'],['Gold','#F5CD5B','#F8DA84'],['Yellow','#FDF77F','#FEF8A0'],['Lime','#E5EE79','#EBF19B'],['Green','#A3D16E','#BADB94']];
+// Each of the 24 palette colours has a unique hex per variant.
+export const TEAM_SWATCHES=[["Slate blue", "#81B0F1", "#789BCB"], ["Cornflower", "#A4B4FF", "#929ED6"], ["Steel blue", "#669EC5", "#648DAA"], ["Sky", "#95D8FD", "#87B8D4"], ["Sage", "#9ED5B3", "#8DB69D"], ["Eucalyptus", "#7DC3B4", "#75A99E"], ["Olive", "#BED48C", "#A5B580"], ["Mint", "#AFF4D4", "#9ACDB5"], ["Dusty rose", "#E99FC3", "#C58EA9"], ["Mauve", "#D1ACE9", "#B398C5"], ["Lavender", "#BDAFF4", "#A49ACD"], ["Plum", "#C18BC2", "#A77FA8"], ["Champagne", "#FFD572", "#D8B66D"], ["Sand", "#E9CA98", "#C5AE89"], ["Amber", "#EFAF65", "#C99A63"], ["Peach", "#F8B99B", "#D0A18B"], ["Terracotta", "#E5947E", "#C28676"], ["Coral", "#FBAAAA", "#D29696"], ["Cranberry", "#D68398", "#B77989"], ["Copper", "#D49B79", "#B58B72"], ["Teal", "#71C3CD", "#6CA9B0"], ["Sea glass", "#9EDEDC", "#8DBDBB"], ["Periwinkle", "#8DA6E4", "#8193C1"], ["Silver", "#C2D4E6", "#A8B5C3"]];
 export const TEAM_PALETTE=TEAM_SWATCHES.flatMap(([,vibrant,soft])=>[vibrant,soft]);
 export const swatchName=hex=>{const upper=String(hex||'').toUpperCase();const row=TEAM_SWATCHES.find(([,a,b])=>a===upper||b===upper);return row?row[0]+(row[2]===upper?' (soft)':''):null};
-export const DEFAULT_TEAM_COLOURS={Blue:'#5085F5',Yellow:'#FDF77F',Green:'#A3D16E',Pink:'#D44A7B',Purple:'#AF42EB',Teal:'#5AC4F6'};
+export const DEFAULT_TEAM_COLOURS={Blue:'#789BCB',Yellow:'#D8B66D',Green:'#8DB69D',Pink:'#C58EA9',Purple:'#A49ACD',Teal:'#6CA9B0'};
 export const TEAM_NAME_LIMIT=40, TEAM_HISTORY_LIMIT=40;
-const FIELDS=['teams','assignments','teamLeaders','teamLocks','manualTeams','teamMeta','teamVacancies'];
+const FIELDS=['teams','assignments','teamLeaders','teamLocks','manualTeams','teamMeta','teamVacancies','teamCaps','teamNames'];
 const OP_ID=/^[A-Za-z0-9-]{8,64}$/;
 
 export const activeTeamIds=slot=>TEAM_NAMES.slice(0,[2,3,4,5,6].includes(slot?.teamCount)?slot.teamCount:4);
@@ -76,15 +77,14 @@ function diff(before,after){
 }
 
 function commit(slot,draft,{id,type,label,now}){
+  const names={...draft.teamNames};
+  for(const [teamId,meta] of Object.entries(draft.teamMeta||{}))if(meta?.name)names[teamId]=meta.name;
+  if(Object.keys(names).length)draft.teamNames=names;
   const changes=diff(slot,draft);
   if(!Object.keys(changes).length)return {status:'unchanged',slot};
   const rev=teamRevision(slot)+1;
   const entry={id,type,label,at:new Date(now).toISOString(),rev,changes};
   const next={...draft,teamRevision:rev,teamHistory:[...(slot.teamHistory||[]),entry].slice(-TEAM_HISTORY_LIMIT)};
-  // Legacy display names stay in step with the metadata so older readers show the same names.
-  const names={...next.teamNames};
-  for(const [teamId,meta] of Object.entries(next.teamMeta||{}))if(meta?.name)names[teamId]=meta.name;
-  if(Object.keys(names).length)next.teamNames=names;
   return {status:'applied',slot:next,entry};
 }
 
@@ -118,6 +118,23 @@ function moveOne(draft,slot,playerId,to,{resolveLeader,buildings}){
 }
 
 export function applyTeamOp(slot,op,ctx={}){
+ const {group}=components(participants(slot),ctx.prefs)
+ const members=id=>group.get(String(id))||[id]
+ const blocked=()=>reject(slot,'relationship',{message:'Check relationships, locks and team sizes.'})
+ if(op?.type==='move'&&members(op.playerId).length>1)op={...op,type:'bulk-move',playerIds:members(op.playerId)}
+ if(op?.type==='bulk-move'){
+  const playerIds=[...new Set((op.playerIds||[]).flatMap(members))]
+  if(playerIds.some(i=>slot.teamLocks?.[i]&&slot.teams?.[i]!==op.to))return reject(slot,'locked')
+  op={...op,playerIds}
+ }
+ const r=perform(slot,op,{...ctx,members})
+ if(r.status==='applied'&&JSON.stringify(slot.teams)!==JSON.stringify(r.slot.teams)){
+  if(conflicts(r.slot,ctx.prefs).length||Object.keys(slot.teamLocks||{}).some(i=>slot.teamLocks[i]&&slot.teams?.[i]!==r.slot.teams?.[i]))return blocked()
+  if(Object.entries(r.slot.teamCaps||{}).some(([t,n])=>Object.values(r.slot.teams||{}).filter(x=>x===t).length>n))return blocked()
+ }
+ return r
+}
+function perform(slot,op,ctx){
   const now=ctx.now??Date.now();
   if(!op||!OP_ID.test(op.id||''))return reject(slot,'invalid-operation');
   if((slot.teamHistory||[]).some(entry=>entry.id===op.id))return {status:'duplicate',slot};
@@ -125,11 +142,29 @@ export function applyTeamOp(slot,op,ctx={}){
   if(op.type!=='undo'&&op.type!=='identity'&&op.type!=='reset-identity'&&op.expectedRevision!==undefined&&op.expectedRevision!==current)
     return reject(slot,'stale-revision',{current});
   const draft=fresh(slot);
-  const done=label=>commit(slot,dropEmpty(draft),{id:op.id,type:op.type,label,now});
+  const done=label=>{
+    if(['move','bulk-move'].includes(op.type)&&op.building&&ctx.buildings?.[op.to]?.includes(op.building)&&draft.teams[op.playerId]===op.to)draft.assignments[op.playerId]=op.building
+    return commit(slot,dropEmpty(draft),{id:op.id,type:op.type,label,now})
+  }
   switch(op.type){
+    case 'setup':{
+      if(!Array.isArray(op.items)||op.items.length!==activeTeamIds(slot).length)return reject(slot,'invalid-team')
+      draft.teamMeta={};if(op.reset)draft.teamNames={}
+      for(const [i,id] of activeTeamIds(slot).entries()){
+        const item=op.items[i]
+        if(item?.id!==id||!validateTeamColour(item.colour,slot,id).ok||!item.name?.trim()||item.name.length>TEAM_NAME_LIMIT)return reject(slot,'invalid-operation')
+        if(!op.reset)draft.teamMeta[id]={name:item.name,colour:item.colour,role:item.role||'standard'}
+        else if(slot.teamMeta?.[id]?.role)draft.teamMeta[id]={role:slot.teamMeta[id].role}
+      }
+      for(const {id,name} of teamDefs(draft)){
+        const valid=validateTeamName(name,draft,id)
+        if(!valid.ok)return reject(slot,'invalid-name',{message:valid.error})
+      }
+      return done('Team appearance updated');
+    }
     case 'identity':{
       if(!activeTeamIds(slot).includes(op.team))return reject(slot,'invalid-team');
-      const meta={...draft.teamMeta?.[op.team]};
+      const meta={...draft.teamMeta?.[op.team]};if(op.role)meta.role=op.role;
       if(op.name!==undefined){const v=validateTeamName(op.name,slot,op.team);if(!v.ok)return reject(slot,'invalid-name',{message:v.error});meta.name=v.value}
       if(op.colour!==undefined){const v=validateTeamColour(op.colour,slot,op.team);if(!v.ok)return reject(slot,'invalid-colour',{message:v.error});meta.colour=v.value}
       draft.teamMeta[op.team]=meta;
@@ -137,7 +172,7 @@ export function applyTeamOp(slot,op,ctx={}){
     }
     case 'reset-identity':{
       if(!activeTeamIds(slot).includes(op.team))return reject(slot,'invalid-team');
-      delete draft.teamMeta[op.team];
+      const role=draft.teamMeta[op.team]?.role;delete draft.teamMeta[op.team];if(role)draft.teamMeta[op.team]={role};
       if(draft.teamNames){draft.teamNames={...draft.teamNames};delete draft.teamNames[op.team]}
       return done('Team name and colour reset');
     }
@@ -153,6 +188,7 @@ export function applyTeamOp(slot,op,ctx={}){
         const reason=moveOne(draft,slot,id,op.to,{resolveLeader:op.resolveLeader,buildings:ctx.buildings});
         if(reason&&reason!=='same-team')skipped.push({id,reason});
       }
+      if(skipped.length&&ctx.prefs)return reject(slot,skipped[0].reason,{skipped})
       const result=done('Players moved');
       return result.status==='unchanged'?reject(slot,skipped[0]?.reason||'same-team',{skipped}):{...result,skipped};
     }
@@ -165,6 +201,11 @@ export function applyTeamOp(slot,op,ctx={}){
       for(const [player,team] of [[a,ta],[b,tb]])if(slot.teamLeaders?.[team]===player){
         if(op.resolveLeader!=='clear')return reject(slot,'leader-needs-resolution');
         delete draft.teamLeaders[team];
+      }
+      for(const [source,to] of [[a,tb],[b,ta]])for(const id of ctx.members(source)){
+        if(id===source)continue
+        const reason=moveOne(draft,slot,id,to,{resolveLeader:op.resolveLeader,buildings:ctx.buildings})
+        if(reason&&reason!=='same-team')return reject(slot,reason)
       }
       draft.teams[a]=tb;draft.teams[b]=ta;draft.manualTeams[a]=draft.manualTeams[b]=true;
       placeInBuilding(draft,a,tb,ctx.buildings);placeInBuilding(draft,b,ta,ctx.buildings);
@@ -238,6 +279,7 @@ export function applyTeamOp(slot,op,ctx={}){
       if(Object.entries(r.teamLeaders).some(([team,id])=>r.teams[id]!==team))return reject(slot,'invalid-operation');
       for(const id of Object.keys(slot.teams||{}))if(isCombatant(slot,id)&&!(id in r.teams))return reject(slot,'stale-preview',{current});
       draft.teams={...r.teams};draft.assignments={...r.assignments};draft.teamLeaders={...r.teamLeaders};
+      if(r.caps!==undefined)draft.teamCaps=r.caps||{};if(r.appearance&&!Object.keys(slot.teams||{}).length)draft.teamMeta=r.appearance;
       if(r.teamCount)draft.teamCount=r.teamCount;
       return done('Teams applied');
     }
@@ -322,6 +364,11 @@ export function balancePreview(slot,players,settings,{buildings}={}){
   }
   if(infeasible.length)return {mode,baseRevision:base,infeasible,changed:[],before:totals(slot,players,ids,slot.teams),after:null,unassigned:unassigned(slot,combatants),missingPower:combatants.filter(p=>power(p)===null).length,result:null};
   const teams={...fixed},leaders={};
+  if(settings.prefs){
+    const solution=solve({players:combatants,prefs:settings.prefs,ids,fixed,leaderIds,caps,shares})
+    if(solution.error)return {mode,baseRevision:base,infeasible:[solution.error],changed:[],before:totals(slot,players,ids,slot.teams),after:null,result:null,unassigned:[],missingPower:0}
+    Object.assign(teams,solution.teams);Object.assign(leaders,solution.leaders)
+  }else{
   for(const id of leaderIds)if(fixed[id])leaders[fixed[id]]=id;
   const load=Object.fromEntries(ids.map(id=>[id,0])),size={...fixedCounts};
   for(const id of Object.keys(fixed)){const p=combatants.find(x=>x.id===id);load[fixed[id]]+=power(p)??0}
@@ -357,6 +404,7 @@ export function balancePreview(slot,players,settings,{buildings}={}){
     }
     if(!better)break;
   }
+  }
   const assignments={...slot.assignments};
   for(const [id,team] of Object.entries(teams)){
     if(buildings?.[team]&&slot.teams?.[id]!==team&&!buildings[team].includes(assignments[id]))delete assignments[id];
@@ -368,7 +416,7 @@ export function balancePreview(slot,players,settings,{buildings}={}){
   const unmet=[];
   return {mode,baseRevision:base,infeasible:[],changed,before:totals(slot,players,ids,slot.teams),after:totals(slot,players,ids,teams),
     unassigned:unassigned(slot,combatants),missingPower:combatants.filter(p=>power(p)===null).length,unmet,
-    result:{baseRevision:base,teamCount:count,teams:{...Object.fromEntries(Object.entries(slot.teams||{}).filter(([id])=>!combatants.some(p=>p.id===id)&&ids.includes(slot.teams[id]))),...teams},assignments,teamLeaders:leaders}};
+    result:{caps:settings.sizes||{},baseRevision:base,teamCount:count,teams:{...Object.fromEntries(Object.entries(slot.teams||{}).filter(([id])=>!combatants.some(p=>p.id===id)&&ids.includes(slot.teams[id]))),...teams},assignments,teamLeaders:leaders}};
 }
 
 function unassigned(slot,combatants){return combatants.filter(p=>!slot.teams?.[p.id]).map(p=>p.id)}
@@ -473,7 +521,7 @@ export function runTeamOp(workspace,{kind,alliance,legion,expectedOccurrenceId,t
   const slot=plannerSlot(workspace?.foundry,kind,alliance,legion);
   if(expectedOccurrenceId&&slot.occurrenceId!==expectedOccurrenceId)return {status:'rejected',reason:'event-changed',workspace};
   const safeBuildings=buildings&&typeof buildings==='object'?Object.fromEntries(Object.entries(buildings).filter(([team,list])=>TEAM_NAMES.includes(team)&&Array.isArray(list)).map(([team,list])=>[team,list.filter(x=>typeof x==='string').slice(0,12)])):undefined;
-  const result=applyTeamOp(slot,teamOp,{now,buildings:safeBuildings});
+  const result=applyTeamOp(slot,teamOp,{prefs:workspace.talTeamPreferences,now,buildings:safeBuildings});
   if(result.status!=='applied')return {...result,workspace};
   const {slot:next,...rest}=result;
   return {...rest,status:'applied',workspace:{...workspace,foundry:{...workspace.foundry,eventPlans:{...workspace.foundry?.eventPlans,[plannerKey(kind,alliance,legion)]:next}}}};

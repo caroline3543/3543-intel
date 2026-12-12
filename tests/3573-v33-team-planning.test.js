@@ -35,7 +35,7 @@ test('identity validation: empty, long, duplicate (case and accent insensitive),
   assert.equal(validateTeamName('Yellow',slot,'Yellow').ok,true);
   assert.equal(validateTeamName('Défense',{...slot,teamNames:{Green:'Defense'}},'Blue').ok,false);
   assert.equal(validateTeamColour('zzz',slot,'Blue').ok,false);
-  const similar=validateTeamColour('#FDF77E',slot,'Blue');
+  const similar=validateTeamColour('#D8B66E',slot,'Blue');
   assert.equal(similar.ok,true);assert.match(similar.warnings[0],/Similar to Yellow/);
   assert.match(validateTeamColour('#101720',slot,'Blue').warnings.join(' '),/contrast/i);
   assert.equal(apply(slot,{type:'identity',team:'Blue',name:'Yellow'}).reason,'invalid-name');

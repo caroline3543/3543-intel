@@ -1,3 +1,4 @@
+import {ProfileTeamwork} from '../../src/components/players/ProfileTeamwork.jsx'
 import {useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {applyAttendanceOperation} from '../../src/services/eventAttendance.js';
@@ -39,6 +40,7 @@ function load() {
 }
 
 function Preview() {
+  const [profile,setProfile]=useState(null)
   const [workspace,setWorkspace] = useState(load);
   const current = useRef(workspace);
   const [organiser,setOrganiser] = useState(params.get('as') || 'leadera');
@@ -51,8 +53,10 @@ function Preview() {
   const apply = change => { const next = change(current.current); if (next === current.current) return {changed:false}; commit(next); return {changed:true}; };
   const open = (id,next) => { if (!['foundry','canyon'].includes(id)) return; setTarget(next); setView({id,key:Math.random()}); window.scrollTo(0,0); };
   const indicator = syncIndicator(SYNC[syncMode]);
+  const person=workspace.players.find(p=>p.id===profile)
   return <main>
-    <p className="v3-banner">Interactive design concept · Synthetic data · No live data modified ·
+    {person&&<dialog className="rel-dialog" ref={e=>{if(e&&!e.open)e.showModal()}} onCancel={()=>setProfile(null)}><button onClick={()=>setProfile(null)}>Done</button><h2>{person.username}</h2><ProfileTeamwork softDark player={person} players={workspace.players} preferences={workspace.talTeamPreferences||{}} onSavePreferences={prefs=>apply(prev=>({...prev,talTeamPreferences:prefs}))}/></dialog>}
+    <p className="v3-banner">Foundry preview · Sample players · Simulated sync ·
       <label>Organiser <select aria-label="Preview organiser" value={organiser} onChange={event => setOrganiser(event.target.value)}>{ORGANISERS.map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
       <label>Sync <select aria-label="Preview sync state" value={syncMode} onChange={event => setSyncMode(event.target.value)}>{Object.keys(SYNC).map(id => <option key={id}>{id}</option>)}</select></label>
       <a href="?fresh=1">Reset sample data</a></p>
@@ -70,7 +74,7 @@ function Preview() {
         <EventPlanner sharedStore="sandbox" key={view.key} kind={view.id} players={workspace.players} attendancePlayers={workspace.players} storage={workspace.foundry}
           attendanceTarget={target} syncState={(c=>c.conflicts?.length?'conflict':c.issue?'failed':c.syncing?'syncing':c.dirty?'pending':c.joined?'synced':undefined)(SYNC[syncMode])} onRetrySync={()=>{setSyncMode('syncing');setTimeout(()=>setSyncMode('synced'),400)}} onUpdate={action => apply(prev => updateEventPlanner(prev,action))}
           onAttendanceUpdate={action => { const result = applyAttendanceOperation(current.current,action,organiser,Date.now(),{name:ORGANISERS.find(([id]) => id === organiser)?.[1]}); if (result.workspace) commit(result.workspace); return result; }}
-          renderOrganisers={() => <PresenceRow assigned={[{name:'Leader B'},{name:'Leader C'}]} active={[{name:'Leader B'},{name:'Leader C'}]} live="live"/>} onRoleFeedback={() => {}} teamworkPreferences={{}} onSaveTeamworkPreferences={() => {}} onOpenPlayerProfile={() => {}}/>
+          renderOrganisers={() => <PresenceRow assigned={[{name:'Leader B'},{name:'Leader C'}]} active={[{name:'Leader B'},{name:'Leader C'}]} live="live"/>} onRoleFeedback={() => {}} teamworkPreferences={workspace.talTeamPreferences||{}} onSaveTeamworkPreferences={prefs=>apply(prev=>({...prev,talTeamPreferences:prefs}))} onOpenPlayerProfile={id=>setProfile(id)}/>
       </>}
     <nav className="v3-tabbar" aria-label="Application"><span>Members</span><span className="on">Events</span><span>Compare</span><span>Changes</span><span>Intelligence</span></nav>
   </main>;

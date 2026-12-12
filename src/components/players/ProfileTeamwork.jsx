@@ -1,3 +1,4 @@
+import {Relationships} from './Relationships.jsx'
 import {useState} from 'react';
 import {C,LANGUAGES} from '../../utils/constants.js';
 import {ProfileSection,profileButton} from './ProfileParts.jsx';
@@ -37,11 +38,9 @@ export function ProfileTeamwork({player,players=[],preferences={},onSavePreferen
    </label>)}
    </>}
    {softDark&&[['voice','Voice chat'],['reliable','Reliable'],['strategy','Understands strategy']].map(([key,title])=><div key={key} className="soft-profile-row soft-profile-divider">
-     <span>{title}</span><button type="button" className="soft-profile-button" role="switch" aria-label={title} aria-checked={values[key]===true} disabled={!onSavePreferences} onClick={()=>trait(key,values[key]!==true)}>{values[key]===true?'On':'Off'}</button>
+     <span>{title}</span>{key!=='voice'?<select className="rel-control" aria-label={title} disabled={!onSavePreferences} value={String(values[key]??'')} onChange={e=>trait(key,e.target.value===''?undefined:e.target.value==='true')}><option value="">Not recorded</option><option value="true">Yes</option><option value="false">No</option></select>:<button type="button" className="soft-profile-button" role="switch" aria-label={title} aria-checked={values[key]===true} disabled={!onSavePreferences} onClick={()=>trait(key,values[key]!==true)}>{values[key]===true?'On':'Off'}</button>}
    </div>)}
-   {softDark&&<div className="soft-profile-row soft-profile-divider">
-     <span>Works well with</span><span>{pairs.map(([a,b])=>name(String(a)===String(player.id)?b:a)).join(', ')||'Not recorded'}{onSavePreferences&&<button type="button" className="soft-profile-edit" aria-expanded={editingPairs} onClick={()=>setEditingPairs(!editingPairs)}>{editingPairs?'Done':'Edit'}</button>}</span>
-   </div>}
+   {softDark&&<Relationships profile id={player.id} people={players} prefs={preferences} save={onSavePreferences}/>}
    {(!softDark||editingPairs)&&<><p style={{fontSize:13,color:C.icy,margin:'12px 0 6px'}}>Works well with</p>
    {pairs.map(([a,b])=><div key={pairKey(a,b)} style={{display:'flex',gap:8,justifyContent:'space-between',alignItems:'center',minHeight:40}}>
      <span style={{fontSize:13,color:C.white}}>{name(String(a)===String(player.id)?b:a)}</span>

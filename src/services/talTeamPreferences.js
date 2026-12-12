@@ -6,7 +6,7 @@ export function normaliseRallyPreferences(raw = {}) {
   const players = {};
   for (const [id, value] of Object.entries(raw.players || {})) {
     if (!value || typeof value !== 'object') continue;
-    players[String(id)] = Object.fromEntries(TRAITS.map(t => [t, value[t] === true]));
+    players[String(id)] = Object.fromEntries(TRAITS.filter(t=>typeof value[t]==="boolean").map(t => [t, value[t] === true]));
     players[String(id)].priority = value.priority === true;
   }
   const seen = new Set();
@@ -17,7 +17,7 @@ export function normaliseRallyPreferences(raw = {}) {
     seen.add(key); return true;
   }).map(([a,b]) => [String(a), String(b)]);
   const groups=(Array.isArray(raw.groups)?raw.groups:[]).filter(g=>g&&typeof g.id==='string'&&Array.isArray(g.memberIds)&&g.memberIds.length>=2&&g.memberIds.every(id=>typeof id==='string'&&id));
-  return {players, pairs,groups};
+  return {players,pairs,groups,...(raw.rules&&{rules:raw.rules}),...(raw.libraries&&{libraries:raw.libraries})};
 }
 export function joinerPreference(playerId, preferences) {
   const p = preferences?.players?.[String(playerId)] || {};

@@ -18,7 +18,7 @@ export function PlanReview({plan,kind,start,conflicts=0,title,alliance,legion,te
           : <button type="button" style={{...btn,width:'100%',textAlign:'left'}} onClick={()=>onGo(item.view)}>{item.open}</button>}
       </li>)}
     </ul>
-    <button type="button" style={{...btn,width:'100%',marginTop:12}} onClick={copy} disabled={!review.capacity.combatants}>Copy battle instructions</button>
+    <button type="button" style={{...btn,width:'100%',marginTop:12}} onClick={copy} disabled={!!conflicts||!review.capacity.combatants}>Copy battle instructions</button>
     {copied&&<p role="status" style={{fontSize:12,color:'#a9bfd0',margin:'8px 0 0'}}>{copied}</p>}
   </section>;
 }

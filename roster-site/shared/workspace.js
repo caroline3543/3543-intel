@@ -18,6 +18,36 @@ export function validateWorkspace(data){
    if(!id||!plain(fields)||Object.entries(fields).some(([key,value])=>!['priority','reliable','strategy','voice','punctual'].includes(key)||typeof value!=='boolean'))throw Error('Invalid TAL teamwork player preference.');
   }
   if((prefs.pairs||[]).some(pair=>!Array.isArray(pair)||pair.length!==2||pair.some(id=>typeof id!=='string'||!id)||pair[0]===pair[1]))throw Error('Invalid TAL teamwork pairing.');
+  if(prefs.rules!=null){
+   if(!plain(prefs.rules))throw Error('Invalid player relationships.')
+   const parents=new Map(),apart=[]
+   function root(id){
+    while(parents.has(id)){const next=parents.get(id);if(parents.has(next))parents.set(id,parents.get(next));id=next}
+    return id
+   }
+   const preferred=new Set((prefs.pairs||[]).map(pair=>JSON.stringify([...pair].sort())))
+   for(const [key,kind] of Object.entries(prefs.rules)){
+    const pair=JSON.parse(key)
+    if(!Array.isArray(pair)||pair.length!==2||!pair.every(id=>typeof id==='string'&&id)||pair[0]>=pair[1]||JSON.stringify(pair)!==key||!['together','apart'].includes(kind)||preferred.has(key))throw Error('Review overlapping player relationships.')
+    if(kind==='apart')apart.push(pair)
+    else{
+     const a=root(pair[0]),b=root(pair[1])
+     if(a!==b)parents.set(a,b)
+    }
+   }
+   if(apart.some(([a,b])=>root(a)===root(b)))throw Error('Review conflicting player groups.')
+  }
+  if(prefs.libraries!=null){
+   const valid=item=>plain(item)&&typeof item.name==='string'&&item.name.trim()&&item.name.length<=40&&/^#[A-F0-9]{6}$/i.test(item.colour)
+   if(!plain(prefs.libraries))throw Error('Invalid saved teams.')
+   for(const [scope,lib] of Object.entries(prefs.libraries)){
+    if(!/^(foundry|canyon):.+/.test(scope)||!plain(lib)||!plain(lib.setups||{})||!plain(lib.identities||{})||!Object.values(lib.identities||{}).every(valid))throw Error('Invalid team library.')
+    if(lib.defaultId&&!Object.hasOwn(lib.setups||{},lib.defaultId))throw Error('Choose a saved setup as the default.')
+    for(const setup of Object.values(lib.setups||{})){
+     if(!plain(setup)||typeof setup.name!=='string'||!setup.name.trim()||!Array.isArray(setup.items)||setup.items.length<2||setup.items.length>6||!setup.items.every((item,i)=>valid(item)&&item.id===['Blue','Yellow','Green','Pink','Purple','Teal'][i]&&['standard','gather','loot'].includes(item.role)))throw Error('Review the saved team setup.')
+    }
+   }
+  }
  }
  if(data.foundry!=null){
   const f=data.foundry;

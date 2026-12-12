@@ -1,3 +1,4 @@
+import {startEventAction} from '../../../src/services/eventLifecycle.js'
 import {lazy, Suspense, useEffect, useMemo, useState} from 'react';
 import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
 import {EVENT_NAMES, attendanceLabel, attendanceOpen, plannerAlliances} from '../../../src/services/eventPlanner.js';
@@ -132,6 +133,14 @@ export function EventCommandCentre({workspace, players = workspace.players || []
   const [prefs,setPrefs] = useState(() => readEventPrefs(storage,scope));
   const [context,setContext] = useState(() => readEventContext(session,scope));
   const {view,attention,expanded} = context;
+  const [pickKind,pick]=useState(null)
+  function register(kind,tag){
+    if(!tag){pick(kind);return}
+    pick(null)
+    const slots=[1,2].map(legion=>startEventAction(workspace.foundry||{},{kind,alliance:tag,legion}).lifecycle)
+    onLifecycle({kind,alliance:tag,legion:1,lifecycle:{type:'register',slots}})
+    onPlanner(kind,{alliance:tag,legion:1,view:'players'})
+  }
   const [starting,setStarting] = useState(null);
   const [previousKind,setPreviousKind] = useState(null);
   const [archiveError,setArchiveError] = useState('');
@@ -202,6 +211,7 @@ export function EventCommandCentre({workspace, players = workspace.players || []
     )}</nav></>}
     {syncPending && !selected && <p className="events-sync" role="status">Saved on this device</p>}
     {archiveError && !selected && <p className="events-sync" role="alert">{archiveError}</p>}
+    {pickKind&&<dialog className="rel-dialog" aria-label="Choose alliance" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={()=>pick(null)}><h3>Choose alliance</h3>{available.map(tag=><button key={tag} onClick={()=>register(pickKind,tag)}>{tag}</button>)}<button onClick={()=>pick(null)}>Cancel</button></dialog>}
     {starting && <StartCycleSheet kind={starting} storage={workspace.foundry || {}} players={workspace.players || players}
       alliances={available} alliance={alliance || undefined}
       onStart={onLifecycle} onOpen={(tag,legion) => onPlanner(starting,{alliance:tag,legion,view:'players'})} onClose={() => setStarting(null)}/>}
@@ -233,7 +243,7 @@ export function EventCommandCentre({workspace, players = workspace.players || []
           </article>}
           <div className="ev3-cards">{overview.map(row => <EventKindCard key={row.kind} row={row} alliance={alliance} attentionOnly={attention} now={now}
             expanded={expanded} onToggleAlliance={key => updateContext({expanded:{...expanded,[key]:!expanded[key]}})}
-            onOpen={(slot,view) => openSlot(row.kind,slot,view)} onStartCycle={setStarting} onPrevious={setPreviousKind}
+            onOpen={(slot,view) => openSlot(row.kind,slot,view)} onStartCycle={kind=>register(kind,alliance||(available.length===1?available[0]:null))} onPrevious={setPreviousKind}
             previousCount={filtered.filter(event => event.kind === row.kind && isPreviousEvent(event,now)).length}
             onHistoricalTask={openHistorical}/>)}</div>
           {!attention && eventCards.filter(card => !EVENT_NAMES[card.id]).map(({available,...card}) => <article key={card.id} className="command-card events-card" aria-label={card.label}>

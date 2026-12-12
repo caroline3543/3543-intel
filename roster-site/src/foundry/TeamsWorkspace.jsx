@@ -1,3 +1,6 @@
+import {Relationships} from '../../../src/components/players/Relationships.jsx'
+import {components,conflicts,participants} from '../../../src/services/relationships.js'
+import {Library} from './TeamLibrary.jsx'
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {TEAM_NAMES} from '../../../src/services/eventPlanner.js';
 import {applyTeamOp,balancePreview,previewFromResult,unmetPairs,teamDefs,teamRevision,teamTotals,
@@ -87,9 +90,15 @@ function LanguageChips({members,limit=4,counts=false}){
   </span>;
 }
 
-export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,legion,buildingsFor,teamworkPreferences,preferencesEnabled,setPreferencesEnabled,
+export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,allEntries,chosen,legion,buildingsFor,teamworkPreferences,preferencesEnabled,setPreferencesEnabled,
   start,onOp,onSavePower,onOpenBuildings,onOpenProfile,elsewhereFor=()=>[],title='Battle plan',notify=()=>{},onSaveState=()=>{}}){
   const format=value=>formatTroopPower(value,kind);
+  const issues=conflicts(saved,teamworkPreferences)
+  const groups=components(participants(saved),teamworkPreferences).group
+  const libraryKey=kind+':'+chosen
+  const library=teamworkPreferences?.libraries?.[libraryKey]||{}
+  const updateLib=patch=>savePrefs({...teamworkPreferences,libraries:{...teamworkPreferences.libraries,[libraryKey]:{...library,...patch}}})
+  const preset=library.setups?.[library.defaultId]
   const rev=teamRevision(saved);
   const defs=teamDefs(saved);
   const ids=defs.map(d=>d.id);
@@ -113,8 +122,9 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
 
   const [feedback,setFeedback]=useState(''),[pending,setPending]=useState([]);
   const runRef=useRef(null);
-  const [settingsOpen,setSettingsOpen]=useState(false),[mode,setMode]=useState('even'),[count,setCount]=useState(saved.teamCount||4);
-  const [weights,setWeights]=useState({}),[useSizes,setUseSizes]=useState(false),[sizes,setSizes]=useState({}),[onlyNew,setOnlyNew]=useState(false);
+  const [chosenSetup,chooseSetup]=useState(null);
+  const [settingsOpen,setSettingsOpen]=useState(false),[mode,setMode]=useState('even'),[count,setCount]=useState(!Object.keys(teams).length&&preset?preset.items.length:saved.teamCount||4);
+  const [weights,setWeights]=useState({}),[useSizes,setUseSizes]=useState(!!Object.keys(saved.teamCaps||{}).length),[sizes,setSizes]=useState(saved.teamCaps||{}),[onlyNew,setOnlyNew]=useState(false);
   const [preview,setPreview]=useState(null),[leaderPick,setLeaderPick]=useState([]),[swapPair,setSwapPair]=useState(['','']);
   const [menu,setMenu]=useState(null),[panel,setPanel]=useState(null),[editingPower,setEditingPower]=useState(null);
   const [select,setSelect]=useState(false),[picked,setPicked]=useState([]),[bulkTo,setBulkTo]=useState('');
@@ -146,7 +156,7 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
 
   function run(partial,{quiet=false}={}){
     const op={id:newOperationId(),...(['undo','identity','reset-identity'].includes(partial.type)?{}:{expectedRevision:rev}),...partial};
-    const ctx={buildings:buildingMap(saved.teamCount||4)};
+    const ctx={prefs:teamworkPreferences,buildings:buildingMap(saved.teamCount||4)};
     const result=applyTeamOp(saved,op,ctx);
     if(result.status!=='applied'){setFeedback(reasonText(result));return result}
     setFeedback('');
@@ -163,10 +173,14 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
     if(useMode==='manual')return;
     const base={mode:useMode,count:useCount,onlyUnassigned:onlyNew,leaderIds:[...new Set([...Object.values(leaders),...leaderPick])]};
     if(useMode==='custom')base.weights=Object.fromEntries(ids.concat(TEAM_NAMES).slice(0,useCount).map(t=>[t,Number(weights[t]??1)]));
-    if(useSizes)base.sizes=Object.fromEntries(TEAM_NAMES.slice(0,useCount).map(t=>[t,Number(sizes[t]??0)]));
+    if(useSizes){
+      const list=TEAM_NAMES.slice(0,useCount),remaining=list.filter(t=>!sizes[t])
+      let spare=joined.length-list.reduce((sum,t)=>sum+Number(sizes[t]||0),0)
+      base.sizes=Object.fromEntries(list.map(t=>[t,sizes[t]?Number(sizes[t]):Math.floor(spare/remaining.length)+Number(remaining.indexOf(t)<spare%remaining.length)]))
+    }
     const map=buildingMap(useCount);
     let result;
-    if(useMode==='even'&&!useSizes&&!onlyNew){
+    if(useMode==='even'&&!useSizes&&!onlyNew&&!Object.keys(teamworkPreferences?.rules||{}).length){
       const pool=joined.filter(p=>!elsewhereFor(p.id).length);
       const raw=balanceEventSquads({players:pool,count:useCount,leaderIds:base.leaderIds.filter(id=>pool.some(p=>p.id===id)),plan:saved,preferences:teamworkPreferences||{},preserveAll:false,preferencesEnabled});
       if(raw.error)result={mode:useMode,baseRevision:rev,infeasible:[raw.error],changed:[],before:totals,after:null,unassigned:[],missingPower:missing.length,result:null};
@@ -183,7 +197,10 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
         result=previewFromResult(saved,joined,{count:useCount,teams:raw.teams,leaders:raw.leaders,assignments:alloc,mode:useMode});
         result.keepLocks=raw.locks;
       }
-    }else result=balancePreview(saved,joined,base,{buildings:map});
+     }else result=balancePreview(saved,eligible,{...base,prefs:{...teamworkPreferences,pairs:preferencesEnabled?teamworkPreferences.pairs:[]}},{buildings:map});
+    const appearance=chosenSetup||preset;
+    if(result.result&&appearance&&!assigned.length&&appearance.items.length===useCount)result.result.appearance=Object.fromEntries(appearance.items.map(({id,...meta})=>[id,meta]));
+    if(result.result&&!useSizes)result.result.caps={}
     if(result.result)result.unmet=unmetPairs(result.result.teams,teamworkPreferences);
     result.joinedKey=combatantFingerprint(saved);
     result.weights=useMode==='custom'?base.weights:null;
@@ -208,6 +225,7 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
   const isStale=draft&&draft.fingerprint!==fingerprint;
   const bodyText=draft?draft.text:fresh;
   const copy=async()=>{
+    if(issues.length)return setFeedback('Resolve relationship conflicts before sharing.')
     const ok=await copyPlannerText(bodyText);
     notify(ok?'Announcement copied':'Couldn’t copy. Select the text and copy it manually.');
   };
@@ -233,6 +251,10 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
   };
 
   // --- player actions ---------------------------------------------------------------------------------------
+  function checkDestination(op){
+    const result=applyTeamOp(saved,{id:'check-destination',...op},{prefs:teamworkPreferences})
+    return result.status==='rejected'?reasonText(result):''
+  }
   const moveTo=(playerId,to,resolveLeader)=>{
     const result=run({type:'move',playerId,to,resolveLeader});
     if(result.status==='applied'){setMenu(null);setPanel(null)}
@@ -248,9 +270,11 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
     if(!player.hasPower||number!==player.power){onSavePower?.(player.id,number);notify('Troop power saved')}
   };
 
-  const renderImpact=(moves,{onConfirm,confirmLabel,onCancel,leaderNote,skipNote})=>{
+  const renderImpact=(proposed,{onConfirm,confirmLabel,onCancel,leaderNote,skipNote})=>{
+    const moves=Object.fromEntries(Object.entries(proposed).flatMap(([x,t])=>(groups.get(x)||[x]).map(id=>[id,t])))
     const projection=projectAssignments(saved,joined,moves);
     return <div className="tw-impact" data-tw-impact role="group" aria-label="Projected result">
+      <p className="tw-sub">{Object.keys(moves).map(nameOf).join(', ')}</p>
       {projection.teams.map(id=>{
         const b=projection.before[id],a=projection.after[id];
         return <div className="tw-impact-row" key={id}>
@@ -277,19 +301,21 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
       <div className="tw-player-row">
         {select&&<label className="tw-check-hit"><input type="checkbox" className="tw-check" aria-label={'Select '+p.name} checked={picked.includes(p.id)} onChange={e=>setPicked(cur=>e.target.checked?[...cur,p.id]:cur.filter(x=>x!==p.id))}/></label>}
         <span className="tw-avatar" aria-hidden="true"><PlayerAvatar player={{username:p.name,avatarUrl:p.avatarUrl}} size={36}/></span>
-        <div className="tw-player-main">
+        <div className="tw-player-main" data-rel-player={p.id}>
           <span className="tw-name">{p.name}{isLeader&&<span className="tw-crown" data-tw-leader role="img" aria-label="Team leader" title="Team leader"><CrownIcon/></span>}</span>
           <span className="tw-meta"><LanguageChips members={[p]} limit={3}/></span>
+          <Relationships id={p.id} people={people} prefs={teamworkPreferences} save={savePrefs} issues={issues}/>
         </div>
         {editingPower===p.id
           ?<input className="tw-power-input" inputMode="numeric" autoFocus aria-label={'Troop power for '+p.name} defaultValue={p.hasPower?String(p.power):''} placeholder="Troop power"
             onBlur={e=>savePower(p,e.target.value)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){setEditingPower(null)}}}/>
-          :<button type="button" className="tw-power" data-missing={!p.hasPower||undefined} aria-label={p.hasPower?'Edit troop power for '+p.name+', '+format(p.power):'Add troop power for '+p.name} onClick={()=>setEditingPower(p.id)}>{p.hasPower?format(p.power):'Power not recorded'}</button>}
+          :<button type="button" className="tw-power" data-missing={!p.hasPower||undefined} aria-label={p.hasPower?'Edit troop power for '+p.name+', '+format(p.power):'Add troop power for '+p.name} onClick={()=>setEditingPower(p.id)}>{p.hasPower?format(p.power):'—'}</button>}
         {isLocked
           ?<span className="tw-lockmark" data-lock role="img" aria-label={p.name+' is locked'} title="Locked"><LockIcon locked/></span>
           :<button type="button" className="tw-icon tw-move" data-move aria-expanded={moving} aria-label={'Move player '+p.name} title="Move player" onClick={()=>moving?closeRow():(setMenu(null),setPanel({id:p.id,type:'move',to:null}))}><MoveIcon/></button>}
         <ActionMenu label={'Actions for '+p.name} open={rowMenu} onOpen={()=>{setMenu(p.id);setPanel(null)}} onClose={()=>setMenu(null)}
           items={[
+            {id:'relationships',label:'Relationships',onSelect:()=>document.querySelector('[data-rel-player="'+CSS.escape(String(p.id))+'"] .rel-dialog')?.showModal()},
             {id:'swap',label:'Swap players',disabled:isLocked,note:isLocked?'Unlock first':undefined,onSelect:()=>setPanel({id:p.id,type:'swap',with:null})},
             {id:'lock',label:isLocked?'Unlock player':'Lock player',onSelect:()=>run({type:'lock',playerIds:[p.id],locked:!isLocked})},
             isLeader?{id:'unleader',label:'Remove team leader',onSelect:()=>run({type:'leader',team,playerId:null})}:{id:'leader',label:'Make team leader',onSelect:()=>run({type:'leader',team,playerId:p.id})},
@@ -298,15 +324,15 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
           ]}/>
       </div>
       {moving&&<div className="tw-dest" role="group" aria-label={'Move '+p.name}>
-        <span className="tw-label">Move to</span>
+        <span className="tw-label">Move {(groups.get(p.id)||[p.id]).map(nameOf).join(', ')} to</span>
         {isLeader&&<p className="tw-alert" role="alert">{p.name} leads {def[team].name}. Moving them clears the leader seat.</p>}
-        <div className="tw-pills">{others.map(t=><button type="button" key={t} className="tw-pill" onClick={()=>moveTo(p.id,t,isLeader?'clear':undefined)}><i className="tw-dot" style={{background:def[t].colour}}/>{def[t].name}</button>)}</div>
+        <div className="tw-pills">{others.map(t=><button type="button" key={t} className="tw-pill" {...(()=>{const r=applyTeamOp(saved,{type:'move',id:'check-destination',playerId:p.id,to:t,resolveLeader:'clear'},{prefs:teamworkPreferences});return r.status==='rejected'?{disabled:true,title:reasonText(r),'aria-label':def[t].name+' · '+reasonText(r)}:{}})()} onClick={()=>moveTo(p.id,t,isLeader?'clear':undefined)}><i className="tw-dot" style={{background:def[t].colour}}/>{def[t].name}</button>)}</div>
       </div>}
       {mine?.type==='swap'&&<div className="tw-sheet" role="group" aria-label={'Swap '+p.name}>
         <label className="tw-label" htmlFor={'swap-'+p.id}>Swap {p.name} with</label>
         <select id={'swap-'+p.id} className="tw-select" value={mine.with||''} onChange={e=>setPanel({...mine,with:e.target.value||null})}>
           <option value="">Choose a player</option>
-          {assigned.filter(o=>teams[o.id]!==team&&!locks[o.id]).map(o=><option key={o.id} value={o.id}>{o.name} · {def[teams[o.id]].name}</option>)}
+          {assigned.filter(o=>teams[o.id]!==team&&!locks[o.id]).map(o=>{const reason=checkDestination({type:'swap',a:p.id,b:o.id,resolveLeader:'clear'});return <option disabled={!!reason} key={o.id} value={o.id}>{o.name} · {def[teams[o.id]].name}{reason?' · '+reason:''}</option>})}
         </select>
         {swapWith&&(()=>{
           const swapLeaders=[[p,team],[swapWith,teams[swapWith.id]]].filter(([player,t])=>leaders[t]===player.id);
@@ -320,7 +346,7 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
   };
 
   // --- bulk -------------------------------------------------------------------------------------------------
-  const bulkMovable=picked.filter(id=>!locks[id]&&!Object.values(leaders).includes(id)&&teams[id]&&teams[id]!==bulkTo);
+  const bulkMovable=[...new Set(picked.flatMap(id=>groups.get(id)||[id]))].filter(id=>!locks[id]&&!Object.values(leaders).includes(id)&&teams[id]&&teams[id]!==bulkTo);
   const bulkHeld=picked.length-picked.filter(id=>!locks[id]&&!Object.values(leaders).includes(id)).length;
   const endSelect=()=>{setSelect(false);setPicked([]);setBulkTo('')};
 
@@ -360,7 +386,8 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
       {changes.substitutes.length>0&&<p className="tw-muted">{plural(changes.substitutes.length,'substitute')} available. Choose who steps in.</p>}
     </section>}
 
-    <section className="tw-section" aria-label="Troop power balance" data-tw-balance>
+    {issues.length>0&&<p className="tw-alert" role="alert">Review relationships · {issues.map(([x,y])=>nameOf(x)+' and '+nameOf(y)).join(', ')}</p>}
+    <section className="tw-section" aria-label="Troop power balance" data-sticky={hasTeams&&!settingsOpen&&!preview} data-tw-balance>
       <div className="tw-row">
         <h2 className="tw-h2">{hasTeams?'Team balance':'Balance settings'}{hasTeams&&<Help label="About troop power">Troop power is shared by both legions for this event. Balance compares recorded troop power only. It doesn’t measure overall readiness.</Help>}</h2>
         <button type="button" className="tw-textbtn" aria-expanded={settingsOpen||!hasTeams} data-tw-settings-toggle onClick={()=>setSettingsOpen(v=>!v)} hidden={!hasTeams}>Balance settings</button>
@@ -370,7 +397,7 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
           return <div className="tw-bar-row" key={row.id} data-team-bar={row.id}>
             <span className="tw-bar-name"><i className="tw-dot" style={{background:row.colour}}/>{row.name}</span>
             <div className="tw-bar" role="img" aria-label={row.name+' '+format(row.power)}><i style={{width:row.power===null||!compare.max?'0%':(row.power/compare.max*100)+'%',background:row.colour}}/></div>
-            <span className="tw-bar-val tw-num" data-power-value>{row.power===null?<span className="tw-sub">Not recorded</span>:format(row.power)}</span>
+            <span className="tw-bar-val tw-num" data-power-value>{row.power===null?<span className="tw-sub" aria-label="Power not recorded">—</span>:format(row.power)}</span>
             {share&&<span className="tw-sub tw-target" data-tw-target>Target {Math.round(share.share*100)}%{share.actual!==null?' · now '+Math.round(share.actual*100)+'%':''}</span>}
           </div>})}
         <p className="tw-diff" data-tw-difference>{compare.comparable
@@ -434,10 +461,11 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
       </div>}
     </section>
 
+    {savePrefs&&<Library {...{saved,library,updateLib,defs,run,hasTeams,setCount,setSettingsOpen,chooseSetup,setPreview}}/>}
     {unassigned.length>0&&hasTeams&&<section className="tw-section" aria-label="Unassigned players" data-tw-unassigned>
       <h2 className="tw-h2">Unassigned <span className="tw-muted">{unassigned.length}</span></h2>
       <ul className="tw-players">{unassigned.map(p=><li className="tw-player" key={p.id}><div className="tw-player-row"><div className="tw-player-main"><span className="tw-name">{p.name}</span></div>
-        <span className="tw-power tw-static" data-missing={!p.hasPower||undefined}>{p.hasPower?format(p.power):'Not recorded'}</span>
+        <span className="tw-power tw-static" data-missing={!p.hasPower||undefined}>{p.hasPower?format(p.power):'—'}</span>
         <select className="tw-select tw-assign" aria-label={'Assign '+p.name+' to a team'} value="" onChange={e=>{if(e.target.value)run({type:'move',playerId:p.id,to:e.target.value})}}><option value="">Assign…</option>{defs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></div></li>)}</ul>
     </section>}
 
@@ -456,8 +484,8 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
         return <div className="tw-panel" key={d.id} data-team={d.id} data-open={isOpen}>
           <div className="tw-teamhead">
             <button type="button" className="tw-teambtn" aria-expanded={isOpen} aria-controls={'tw-body-'+d.id} onClick={()=>toggle(d.id)}>
-              <span className="tw-teamline"><i className="tw-dot" style={{background:d.colour}}/><span className="tw-teamtitle">{d.name}</span>
-                <span className="tw-teamtotal tw-num" data-team-power>{known?format(t.power):'Not recorded'}</span><span className="tw-chev" data-open={isOpen}><ChevronIcon/></span></span>
+              <span className="tw-teamline"><i className="tw-dot" style={{background:d.colour}}/><span className="tw-teamtitle">{d.name}{saved.teamMeta?.[d.id]?.role==='gather'?' · Gathering':saved.teamMeta?.[d.id]?.role==='loot'?' · Looting':''}</span>
+                <span className="tw-teamtotal tw-num" data-team-power>{known?format(t.power):'—'}</span><span className="tw-chev" data-open={isOpen}><ChevronIcon/></span></span>
               <span className="tw-sub tw-indent" data-team-summary>{plural(t.count,'player')}{leader?' · Leader '+nameOf(leader):''}{t.missing>0&&known?' · '+t.missing+' power not recorded':''}{withdrawnByTeam[d.id]>0?' · '+withdrawnByTeam[d.id]+' left':''}</span>
               <span className="tw-sub tw-indent tw-line3"><LanguageChips members={members} counts limit={6}/></span>
             </button>
@@ -471,7 +499,7 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
     {select&&hasTeams&&<div className="tw-bulk" role="toolbar" aria-label="Selected players" data-tw-bulk>
       <div className="tw-bulk-row">
         <strong className="tw-bulk-count">{picked.length} selected</strong>
-        <select className="tw-select" aria-label="Move selected players to" value={bulkTo} disabled={!picked.length} onChange={e=>setBulkTo(e.target.value)}><option value="">Move to…</option>{defs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select>
+        <select className="tw-select" aria-label="Move selected players to" value={bulkTo} disabled={!picked.length} onChange={e=>setBulkTo(e.target.value)}><option value="">Move to…</option>{defs.map(d=>{const reason=checkDestination({type:'bulk-move',playerIds:picked,to:d.id});return <option key={d.id} disabled={!!reason} value={d.id}>{d.name}{reason?' · '+reason:''}</option>})}</select>
         <button type="button" className="tw-btn" disabled={!picked.length} onClick={()=>run({type:'lock',playerIds:picked,locked:true})}>Lock</button>
         <button type="button" className="tw-btn" disabled={!picked.length} onClick={()=>run({type:'lock',playerIds:picked,locked:false})}>Unlock</button>
         <button type="button" className="tw-btn" onClick={endSelect}>Done</button>
@@ -489,7 +517,7 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
       {reviewOpen&&<div className="tw-review">
         {readiness.blockers.length>0&&<><h3 className="tw-h3">Needs attention</h3><ul className="tw-list" data-tw-blockers>{readiness.blockers.map(b=><li key={b}>{b}</li>)}</ul></>}
         {readiness.warnings.length>0&&<><h3 className="tw-h3">Optional</h3><ul className="tw-list tw-muted" data-tw-warnings>{readiness.warnings.map(b=><li key={b}>{b}</li>)}</ul></>}
-        {readiness.ready&&<p className="tw-ok">Nothing is blocking this plan.</p>}
+        {!issues.length&&readiness.ready&&<p className="tw-ok">Nothing is blocking this plan.</p>}
         <div className="tw-seg" role="radiogroup" aria-label="Announcement format">
           {[['compact','Compact'],['detailed','Detailed']].map(([id,label])=><button type="button" key={id} role="radio" aria-checked={style===id} onClick={()=>{setStyle(id);setDraft(null)}}>{label}</button>)}
         </div>
@@ -499,12 +527,14 @@ export function TeamsWorkspace({kind,isFoundry,saved,joined,allEntries,chosen,le
       </div>}
     </section>}
 
-    {editing&&<TeamDialog slot={saved} editing={editing} onClose={()=>setEditing(null)} onApply={(name,colour)=>{const r=run({type:'identity',team:editing.id,name,colour});if(r.status==='applied')setEditing(null);return r}} onReset={()=>{const r=run({type:'reset-identity',team:editing.id});if(r.status==='applied')setEditing(null)}}/>}
+    {editing&&<TeamDialog library={library} updateLib={updateLib} slot={saved} editing={editing} onClose={()=>setEditing(null)} onApply={(name,colour,role)=>{const r=run({type:'identity',role,team:editing.id,name,colour});if(r.status==='applied')setEditing(null);return r}} onReset={()=>{const r=run({type:'reset-identity',team:editing.id});if(r.status==='applied')setEditing(null)}}/>}
   </div>;
 }
 
-function TeamDialog({slot,editing,onClose,onApply,onReset}){
+function TeamDialog({library,updateLib,slot,editing,onClose,onApply,onReset}){
   const ref=useRef(null);
+  const [role,setRole]=useState(slot.teamMeta?.[editing.id]?.role||'standard')
+  const [keep,setKeep]=useState(false)
   const [tone,setTone]=useState(()=>TEAM_SWATCHES.some(r=>r[2]===String(editing.colour).toUpperCase())?2:1);
   const [name,setName]=useState(editing.name),[colour,setColour]=useState(editing.colour),[hex,setHex]=useState(editing.colour);
   useEffect(()=>{const el=ref.current;if(el&&!el.open){try{el.showModal()}catch{el.setAttribute('open','')}}},[]);
@@ -517,17 +547,20 @@ function TeamDialog({slot,editing,onClose,onApply,onReset}){
     <label className="tw-label" htmlFor="tw-name">Team name</label>
     <input id="tw-name" className="tw-input" maxLength={TEAM_NAME_LIMIT} value={name} onChange={e=>setName(e.target.value)} aria-invalid={!nameCheck.ok}/>
     {!nameCheck.ok&&<p className="tw-warn" role="alert">{nameCheck.error}</p>}
+    <label className="tw-label">Saved teams<select className="tw-select" value="" onChange={e=>{const item=library.identities[e.target.value];if(item){setName(item.name);pickColour(item.colour);setTone(item.tone)}}}><option value="">Choose a team</option>{Object.entries(library.identities||{}).map(([id,item])=><option key={id} value={id}>{item.name}</option>)}</select></label>
+    <label className="tw-label">Role<select className="tw-select" value={role} onChange={e=>setRole(e.target.value)}><option value="standard">Standard</option><option value="gather">Gathering</option><option value="loot">Looting</option></select></label>
     <span className="tw-label" id="tw-colour-label">Team colour</span>
-    <div className="tw-seg" role="group" aria-label="Palette">{[[1,'Vibrant'],[2,'Soft']].map(([n,l])=><button type="button" key={n} aria-pressed={tone===n} onClick={()=>setTone(n)}>{l}</button>)}</div>
+    <div className="tw-seg" role="group" aria-label="Palette">{[[2,'Soft'],[1,'Vibrant']].map(([n,l])=><button type="button" key={n} aria-pressed={tone===n} onClick={()=>{setTone(n);const row=TEAM_SWATCHES.find(r=>r.includes(colour));if(row)pickColour(row[n])}}>{l}</button>)}</div>
     <div className="tw-swatches" role="group" aria-labelledby="tw-colour-label">{TEAM_SWATCHES.map(row=>{const c=row[tone];return <button type="button" key={c} className="tw-swatch" aria-label={'Use colour '+row[0]+(tone===2?' (soft)':'')+' '+c} aria-pressed={colourCheck.ok&&colourCheck.value===c} onClick={()=>pickColour(c)}><span style={{background:c}}/></button>})}
       <input id="tw-colour" className="tw-picker" type="color" aria-label="Choose any colour" value={colourCheck.ok?colourCheck.value.toLowerCase():'#000000'} onChange={e=>pickColour(e.target.value)}/></div>
     <details className="tw-adv"><summary>Custom HEX</summary><label className="tw-label" htmlFor="tw-hex">HEX colour</label><input id="tw-hex" className="tw-input" value={hex} onChange={e=>pickColour(e.target.value)} aria-invalid={!colourCheck.ok}/></details>
     {!colourCheck.ok&&<p className="tw-warn" role="alert">{colourCheck.error}</p>}
     {colourCheck.warnings?.map(w=><p className="tw-warn" key={w}>{w}</p>)}
+    <label className="tw-check-row"><input type="checkbox" checked={keep} onChange={e=>setKeep(e.target.checked)}/>Save for future events</label>
     <div className="tw-choices tw-dialog-actions">
       <button type="button" className="tw-btn" onClick={onReset}>Reset to default</button>
       <button type="button" className="tw-btn" onClick={onClose}>Cancel</button>
-      <button type="button" className="tw-btn tw-primary" disabled={!nameCheck.ok||!colourCheck.ok||unchanged} onClick={()=>onApply(nameCheck.value,colourCheck.value)}>Apply</button>
+      <button type="button" className="tw-btn tw-primary" disabled={!nameCheck.ok||!colourCheck.ok||(unchanged&&!keep&&role===(slot.teamMeta?.[editing.id]?.role||'standard'))} onClick={()=>{if(keep)updateLib({identities:{...library.identities,[crypto.randomUUID()]:{name:nameCheck.value,colour:colourCheck.value,tone}}});if(unchanged&&role===(slot.teamMeta?.[editing.id]?.role||'standard'))onClose();else onApply(nameCheck.value,colourCheck.value,role)}}>Apply</button>
     </div>
   </dialog>;
 }

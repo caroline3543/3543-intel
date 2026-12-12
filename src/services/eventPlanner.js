@@ -1,3 +1,4 @@
+import {conflicts} from './relationships.js'
 import {runTeamOp} from './teamPlanning.js';
 import {sharedPower,recordSharedPower,carryEventPower,teamSpread,MATERIAL_SPREAD_CHANGE} from './eventPower.js';
 import {undoPlannerChange} from '../../roster-site/src/planner/plannerUndo.js';
@@ -283,6 +284,7 @@ export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,pow
     if(!plan)return workspace;
   }
   // Troop power is not part of a planner patch: it is written only through `powers`, into the shared event record.
+  if(plan&&JSON.stringify(current.teams)!==JSON.stringify(plan.teams)&&conflicts(plan,workspace.talTeamPreferences).length)return workspace;
   if(plan){const {powerByPlayer:_derived,powerConflicts:_conflicts,...rest}=plan;plan={...rest,...(current.powerByPlayer?{powerByPlayer:current.powerByPlayer}:{})};}
   const fresh = plan||current;
   if(plan){

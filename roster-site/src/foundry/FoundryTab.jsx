@@ -1,3 +1,5 @@
+import {Relationships} from '../../../src/components/players/Relationships.jsx'
+import {components,conflicts,participants} from '../../../src/services/relationships.js'
 import {PlannerChoice,PlannerHeading,PlannerSelectionCount} from '../planner/PlannerControls.jsx';
 import {copyPlannerText} from '../planner/copyPlannerText.js';
 import {createPlannerUndo,undoPlannerChange} from '../planner/plannerUndo.js';
@@ -17,7 +19,7 @@ import {StartCycleSheet} from '../events/StartCycleSheet.jsx';
 import {PlannerContextBar,ResetDraftDialog} from './PlannerContextBar.jsx';
 import {PlanReview} from './PlanReview.jsx';
 import {TeamsWorkspace} from './TeamsWorkspace.jsx';
-import {teamDefs,registrationChanges,planReadiness} from '../../../src/services/teamPlanning.js';
+import {applyTeamOp,teamDefs,registrationChanges,planReadiness} from '../../../src/services/teamPlanning.js';
 import {formatTroopPower,saveStatus,compareTeams,formatPowerDifference,formatPercentage,planStage} from '../../../src/services/troopPower.js';
 import {registrationImpact,impactMessage} from '../../../src/services/registrationImpact.js';
 import './plannerContext.css';
@@ -71,7 +73,7 @@ function InlinePower({player,onSave,metric,onClose}){
    onClose();
  };
  return <div style={{width:112,maxWidth:"100%"}}>
-  <input autoFocus placeholder="Enter troop power" id={'foundry-power-'+player.id} aria-label={metric+' for '+player.name} inputMode="numeric" type="text" value={focused?value:latest} onFocus={()=>{setValue(latest);setFocused(true)}} onChange={e=>{setValue(e.target.value);setError(false)}} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){cancel.current=true;setValue(latest);e.currentTarget.blur()}}} style={{width:'100%',boxSizing:'border-box',height:32,minHeight:32,padding:'4px 6px',fontSize:13,fontWeight:600,textAlign:'center',fontVariantNumeric:'tabular-nums',color:'#eef5fc',background:'#20344a',border:'1px solid '+(error?'#f1a9a9':'#496077'),borderRadius:999}} placeholder="0"/>
+  <input autoFocus  id={'foundry-power-'+player.id} aria-label={metric+' for '+player.name} inputMode="numeric" type="text" value={focused?value:latest} onFocus={()=>{setValue(latest);setFocused(true)}} onChange={e=>{setValue(e.target.value);setError(false)}} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){cancel.current=true;setValue(latest);e.currentTarget.blur()}}} style={{width:'100%',boxSizing:'border-box',height:32,minHeight:32,padding:'4px 6px',fontSize:13,fontWeight:600,textAlign:'center',fontVariantNumeric:'tabular-nums',color:'#eef5fc',background:'#20344a',border:'1px solid '+(error?'#f1a9a9':'#496077'),borderRadius:999}} placeholder="0"/>
   {error&&<span role="alert" style={{fontSize:10,color:'#f1a9a9'}}>Whole number only</span>}
  </div>;
 }
@@ -163,6 +165,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const validAssignments=isFoundry?Object.fromEntries(active.map(p=>[p.id,buildings[teams[p.id]].includes(assignments[p.id])?assignments[p.id]:buildings[teams[p.id]][0]])):{};
  const update=(patch,msg,powers)=>{
   const next={...saved,...patch};
+  if(patch.teams&&conflicts(next,teamworkPreferences).length)return setNotice('Review relationships in Teams before moving these players.');
   setUndo(!powers?.length&&onUndo?createPlannerUndo(saved,next):null);
   onSaveFoundry?.(next,powers);if(msg)setNotice(msg);else say('');
  };
@@ -277,7 +280,8 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   if(!code||!supportedLanguageCodes.has(code)){setNotice('Choose a recognised, specific language');return}
   onUpdatePlayerLanguage?.(ids,code);setNotice(languageLabel(code)+' added to selected players');endSelection();
  };
- const applyBulkRelationships=()=>{const ids=selectedIds();if(!ids.length)return;const existing=Array.isArray(teamworkPreferences.pairs)?teamworkPreferences.pairs:[];const key=p=>Array.isArray(p)?p.map(String).sort().join('|'):'';const additions=[];if(bulkRelationshipMode==='each'){for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)additions.push([ids[i],ids[j]])}else{for(const id of ids)for(const teammate of teammateIds)if(id!==teammate)additions.push([id,teammate])}if(!additions.length){setNotice('Choose at least one teammate');return}const keys=new Set(existing.map(key));const pairs=[...existing];for(const pair of additions){if(!keys.has(key(pair))){pairs.push(pair);keys.add(key(pair))}}onSaveTeamworkPreferences?.({...teamworkPreferences,pairs});setNotice('Teammate preferences updated');closeEditor();setBulkSelected([]);setBulkMode(false)};
+ const applyBulkRelationships=()=>{const ids=selectedIds();if(!ids.length)return;const existing=Array.isArray(teamworkPreferences.pairs)?teamworkPreferences.pairs:[];const key=p=>Array.isArray(p)?p.map(String).sort().join('|'):'';const additions=[];if(bulkRelationshipMode==='each'){for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)additions.push([ids[i],ids[j]])}else{for(const id of ids)for(const teammate of teammateIds)if(id!==teammate)additions.push([id,teammate])}if(!additions.length){setNotice('Choose at least one teammate');return}if(additions.some(pair=>teamworkPreferences.rules?.[JSON.stringify(pair.map(String).sort())]))return setNotice('Edit the existing mandatory relationship first.')
+ const keys=new Set(existing.map(key));const pairs=[...existing];for(const pair of additions){if(!keys.has(key(pair))){pairs.push(pair);keys.add(key(pair))}}onSaveTeamworkPreferences?.({...teamworkPreferences,pairs});setNotice('Teammate preferences updated');closeEditor();setBulkSelected([]);setBulkMode(false)};
  const removeTeammate=(a,b)=>{const pairs=(teamworkPreferences.pairs||[]).filter(pair=>!Array.isArray(pair)||!(pair.map(String).includes(String(a))&&pair.map(String).includes(String(b))));const groups=[];const pairKeys=new Set(pairs.map(pair=>pair.map(String).sort().join('|')));for(const group of teamworkPreferences.groups||[]){const ids=(group.memberIds||[]).map(String);if(!ids.includes(String(a))||!ids.includes(String(b))){groups.push(group);continue}for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const pair=[ids[i],ids[j]],key=pair.slice().sort().join('|');if(key!==[String(a),String(b)].sort().join('|')&&!pairKeys.has(key)){pairs.push(pair);pairKeys.add(key)}}}onSaveTeamworkPreferences?.({...teamworkPreferences,pairs,groups})};
  const relatedTo=id=>[...new Set((teamworkPreferences.pairs||[]).filter(pair=>Array.isArray(pair)&&pair.map(String).includes(String(id))).flatMap(pair=>pair.map(String).filter(other=>other!==String(id))))];
  const teammateMatches=teammateQuery.trim()?allianceEntries.filter(p=>p.matched&&!selectedIds().includes(p.id)&&!teammateIds.includes(p.id)&&fields(p).some(field=>norm(field).includes(norm(teammateQuery)))).sort((a,b)=>{const score=p=>p.id===teammateQuery.trim()?0:norm(p.name)===norm(teammateQuery)?1:fields(p).some(v=>norm(v).startsWith(norm(teammateQuery)))?2:3;return score(a)-score(b)||a.name.localeCompare(b.name)}).slice(0,6):[];
@@ -329,6 +333,14 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   if(locks[id]||elsewhereFor(id).length)return;
   const colour=buildings[focusTeam]?.includes(building)?focusTeam:colours.find(c=>buildings[c].includes(building));
   if(!colour)return;
+  if(teams[id]!==colour){
+    const group=components(participants(saved),teamworkPreferences).group.get(id)||[id]
+    if(group.length>1&&!window.confirm('Move '+group.map(x=>joined.find(p=>p.id===x)?.name||x).join(', ')+' to '+teamTitle(colour)+'?'))return
+    const op={type:'move',id:crypto.randomUUID(),playerId:id,to:colour,building,expectedRevision:saved.teamRevision||0}
+    const result=applyTeamOp(saved,op,{buildings,prefs:teamworkPreferences})
+    if(result.status!=='applied')return setNotice(result.message||'Check team leaders, locks and relationships before moving.')
+    onTeamOp(op,buildings);setSelected(null);return
+  }
   const teamLeaders=Object.fromEntries(Object.entries(saved.teamLeaders??{}).filter(([team,leader])=>leader!==id||team===colour));
   update({teams:{...teams,[id]:colour},assignments:{...assignments,[id]:building},teamLeaders,manualTeams:{...saved.manualTeams,[id]:true}},'Building updated');
   setSelected(null);
@@ -337,7 +349,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const copyTeamMessage=async()=>{const message=teamMessage===null?generatedTeamMessage():teamMessage;setNotice(await copyPlannerText(message)?'Team message copied':'Copy failed. Select the text and copy manually.');};
  const shareMessages=foundryShareMessages({teamNames,buildings,active,teams,assignments:validAssignments,instructions,colours});
  const messageStats=foundryMessageStats;
- const copyShare=async message=>{setNotice(await copyPlannerText(message)?'Message copied':'Copy failed. Select the preview and copy manually.');};
+ const copyShare=async message=>{if(conflicts(saved,teamworkPreferences).length)return setNotice('Resolve relationship conflicts before sharing.');setNotice(await copyPlannerText(message)?'Message copied':'Copy failed. Select the preview and copy manually.');};
  const saveTeamName=(c,value)=>{const next={...teamNames,[c]:value};setTeamNames(next);update({teamNames:next},'Team name updated')};
  const saveInstructions=value=>{setInstructions(value);update({shareInstructions:value},'Instructions updated')};
  const total=arr=>arr.reduce((n,p)=>n+p.power,0);
@@ -350,18 +362,18 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   const label=elsewhere?assignmentLabel(elsewhere):isParticipant(role)?assignmentLabel({alliance:chosen,legion,role}):roleTitle(role);
   const nextRole=elsewhere?'join':role==='join'?'sub':role==='sub'?'':'join';
   const isSelected=bulkSelected.includes(p.id);
-  return <div key={p.id} className="legion-player" data-selected={bulkMode&&isSelected}>
+  return <div key={p.id} className="legion-player" data-relationship={p.id} data-selected={bulkMode&&isSelected}>
     {bulkMode&&p.matched&&<button type="button" className="legion-card-select" aria-label={'Select '+p.name}
       aria-pressed={isSelected} onClick={()=>setBulkSelected(ids=>ids.includes(p.id)?ids.filter(id=>id!==p.id):[...ids,p.id])}/>}
     <div className="legion-player-main">
       <div className="legion-player-identity">
-        <PlayerAvatar player={avatarFor(p)} size={34}/>
+        <PlayerAvatar player={avatarFor(p)} size={36}/>
         <div style={{minWidth:0}}>
           {bulkMode?<strong>{p.name}</strong>:<button type="button" className="legion-player-name" aria-label={'Open profile for '+p.name} onClick={()=>onOpenPlayerProfile?.(p.id)}>{p.name}</button>}
           <small className="legion-player-context">{p.alliance} · {p.rank}{!p.matched?' · Needs matching':''}</small>
           {bulkMode?<small className="legion-player-context">{p.hasPower?format(p.power):'Power not recorded'}</small>:editingPower===p.id?<InlinePower player={p} metric={metric} onClose={()=>setEditingPower(null)} onSave={(id,value)=>{onSaveTroopPower?.(id,value);setNotice('Troop power updated for '+p.name)}}/>:
-            <button type="button" className="legion-player-power" aria-label={'Edit '+metric.toLowerCase()+' for '+p.name} onClick={()=>setEditingPower(p.id)}>{p.hasPower?format(p.power):'Add power'}</button>}
-          <PlayerChips languages={p.languages} teammates={teammateNames(p)}/>
+            <button type="button" className="legion-player-power" aria-label={'Edit '+metric.toLowerCase()+' for '+p.name} onClick={()=>setEditingPower(p.id)}>{p.hasPower?format(p.power):'—'}</button>}
+          <PlayerChips languages={p.languages}/>{!bulkMode&&<Relationships id={p.id} prefs={teamworkPreferences} people={players} save={onSaveTeamworkPreferences} issues={conflicts(saved,teamworkPreferences)}/>}
           {p.recentNoShow&&<NoShow/>}
         </div>
       </div>
@@ -373,6 +385,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
       </div>}
     </div>
     {!bulkMode&&managing===p.id&&<div className="legion-player-options">
+      {onSaveTeamworkPreferences&&<button type="button" style={btn} onClick={e=>{e.currentTarget.closest('.legion-player').querySelector('.rel-dialog')?.showModal();setManaging(null)}}>Relationships</button>}
       {elsewhere&&<button type="button" style={btn} onClick={()=>selectPlannerContext(elsewhere.alliance,elsewhere.legion)}>View {assignmentLabel(elsewhere)}</button>}
       {!elsewhere&&<>
         <button type="button" data-role-feedback style={btn} onClick={()=>requestRoles([p.id],'out')}>Not participating</button>
@@ -404,7 +417,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const status=saveStatus({local:saveState==='failed'||syncState==='unsaved'?'failed':teamSave==='saving'?'saving':saveState==='saving'?'saving':'saved',shared:sharedState});
  const syncChip=<span className="pc-sync" role="status" aria-live="polite" data-sync-status={status.key} data-tone={status.tone}><i aria-hidden="true"/>{status.label}</span>;
  return <section className="pc-page" style={{padding:'10px 16px 110px',background:'var(--pc-page,#101720)',color:'var(--pc-page-text,#eef5fc)'}}>
-  <PlannerContextBar title={title} kind={kind} status={prep} battle={battleLabel} sync={syncChip} cycles={cycles||[]} cycleValue={cycleValue} onCycle={onCycle||(()=>{})} onNewEvent={()=>setStartSheet('blank')}
+  <PlannerContextBar title={title} kind={kind} status={prep} battle={battleLabel} sync={status.tone==='ok'?null:syncChip} cycles={cycles||[]} cycleValue={cycleValue} onCycle={onCycle||(()=>{})} onNewEvent={()=>setStartSheet('blank')}
     alliances={alliances} alliance={chosen} onAlliance={tag=>selectPlannerContext(tag,1)} legion={legion} onLegion={number=>selectPlannerContext(chosen,number)}
     presence={organisers} views={[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[]),['attendance','Attendance']]} view={view}
     onView={id=>{setView(id);onAttendanceView?.(id==='attendance');}} menu={plannerMenuItems}/>
@@ -450,7 +463,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
      {[['join','Combatants',joined.length],['sub','Substitutes',subs.length]].map(([role,label,count])=><button key={role} type="button" aria-pressed={roleFilter===role} onClick={()=>{setRoleFilter(roleFilter===role?'all':role)}} style={{...btn,textAlign:'left',minHeight:60,background:'transparent',borderColor:roleFilter===role?'#a3cbef':'transparent',padding:'4px'}}>
        <strong style={{display:'block',fontSize:19,color:role==='join'?'#9ce0c3':'#b4d8f7'}}>{count}/{limits[role]}</strong><small>{label}</small><div role="progressbar" aria-label={label+' registration'} aria-valuemin={0} aria-valuemax={limits[role]} aria-valuenow={count} style={{height:4,background:'#30465c',borderRadius:4,marginTop:8}}><div style={{height:4,width:Math.min(100,count/limits[role]*100)+'%',background:role==='join'?'#9ce0c3':'#b4d8f7',borderRadius:4}}/></div>
      </button>)}
-     <div style={{fontSize:12,color:'#adc2d6',padding:4,minWidth:0}}><strong data-testid="combatant-power" style={{display:'block',fontSize:19,color:'#eef5fc',overflowWrap:'anywhere'}}>{joined.length>0&&joined.length===missingPower.length?'—':format(total(joined))}</strong>Troop power{missingPower.length>0&&<span> · {missingPower.length} not recorded</span>}</div>
+     <div style={{fontSize:12,color:'#adc2d6',padding:4,minWidth:0}}><strong data-testid="combatant-power" style={{display:'block',fontSize:19,color:'#eef5fc',overflowWrap:'anywhere'}}>{joined.length===missingPower.length?'—':format(total(joined))}</strong>Troop power{missingPower.length>0&&<span> · {missingPower.length} not recorded</span>}</div>
      {joined.length>0&&joined.length<limits.join&&<p style={{gridColumn:'1 / -1',margin:0,padding:'0 4px',fontSize:13,color:'#adc2d6'}}>{limits.join-joined.length} combatant {limits.join-joined.length===1?'place':'places'} available. You can prepare teams now.</p>}
    <PlannerSchedule plan={saved}
     onSchedule={(date,time)=>update({date,time},'Battle time saved')} onNewEvent={()=>{setUndo(null);onNewEvent();}} card={{gridColumn:"1 / -1",borderTop:"1px solid #30465c",padding:"12px 4px 4px",marginTop:4}} button={btn}/>
@@ -460,10 +473,12 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
    <div style={{margin:'9px 0'}}>
      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h2 style={{fontSize:16,margin:0}}>Players</h2><small>{joined.length+subs.length}</small></div>
      <div className="planner-registration-actions">
+       {!hasRoster&&<div style={{width:'100%',padding:'12px 0',textAlign:'center'}}><strong>Register your players</strong><p>Add players from your alliance or import registrations.</p></div>}
        {hasRoster||hasRegistrationDraft?<button type="button" style={{...btn,background:'#f5ad36',color:'#101b29'}} onClick={beginRegistration}>{hasRegistrationDraft?'Resume registration':'Edit players'}</button>:
-         <button type="button" aria-expanded={rosterAction==='add'} style={{...btn,background:'#f5ad36',color:'#101b29'}} onClick={()=>toggleRosterAction('add')}>Add players</button>}
-       {hasRoster&&<button type="button" aria-expanded={rosterAction==='add'} style={btn} onClick={()=>toggleRosterAction('add')}>Import players</button>}
-       <button type="button" aria-expanded={rosterAction==='power'} style={btn} onClick={()=>toggleRosterAction('power')}>Update troop power</button>
+         <button type="button" aria-expanded={rosterAction==='add'} style={{...btn,background:'#f5ad36',color:'#101b29'}} onClick={beginRegistration}>Add players</button>}
+       {<button type="button" aria-expanded={rosterAction==='add'} style={btn} onClick={()=>toggleRosterAction('add')}>Import players</button>}
+       {!hasRoster&&onLifecycle&&<button type="button" className="pc-link" onClick={()=>setStartSheet('copy')}>Reuse a previous battle plan</button>}
+       {hasRoster&&<button type="button" aria-expanded={rosterAction==='power'} style={btn} onClick={()=>toggleRosterAction('power')}>Update troop power</button>}
      </div>
    </div>
    <RosterScreenshotImport actionMode={powerOpen?'':rosterAction} key={chosen} kind={kind} title={title} alliance={chosen} activeLegion={legion} storage={screenshotStorage} players={entries.filter(p=>p.matched)} preferredIds={allianceEntries.filter(p=>p.matched).map(p=>p.id)}
@@ -562,7 +577,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
     <h3 style={{margin:'0 0 6px'}}>No combatants yet</h3><p style={{margin:'0 0 12px',color:'#adc2d6'}}>Add players to prepare your teams.</p>
     <button type="button" style={{...btn,background:'#f5ad36',color:'#101b29'}} onClick={()=>{setView('players');setRosterAction('add');}}>Add players</button>
    </section>}
-   {view==='teams'&&joined.length>0&&<TeamsWorkspace kind={kind} isFoundry={isFoundry} saved={saved} joined={joined} allEntries={allianceEntries} chosen={chosen} legion={legion}
+   {view==='teams'&&joined.length>0&&<TeamsWorkspace people={players} savePrefs={onSaveTeamworkPreferences} kind={kind} isFoundry={isFoundry} saved={saved} joined={joined} allEntries={allianceEntries} chosen={chosen} legion={legion}
      buildingsFor={buildingsFor} teamworkPreferences={teamworkPreferences} preferencesEnabled={preferencesEnabled} setPreferencesEnabled={setPreferencesEnabled}
      start={start} onSavePower={onSaveTroopPower} onOpenProfile={onOpenPlayerProfile} elsewhereFor={elsewhereFor} title={title+' battle plan'} notify={notifyTeams} onSaveState={setTeamSave}
      onOp={(teamOp,teamBuildings)=>onTeamOp(teamOp,teamBuildings)} onOpenBuildings={()=>{setView('buildings');}}/>}
@@ -573,7 +588,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
     {joined.some(p=>!validAssignments[p.id])&&<div style={style}><strong>Unassigned players</strong><div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:10}}>{joined.filter(p=>!validAssignments[p.id]).map(p=><button key={p.id} style={{...btn,padding:'8px',borderColor:selected===p.id?teamColour(focusTeam):'#40546a'}} onClick={()=>setSelected(p.id)}>{p.name}</button>)}</div></div>}
     <div style={style}><h2 style={{fontSize:18,margin:'0 0 8px'}}>Share assignments</h2><p style={{fontSize:12,color:'#a9bfd0'}}>Messages for alliance chat.</p>{shareMessages.map(([label,message],index)=>{const stats=messageStats(message);return <div key={label} style={{borderTop:'1px solid #30465a',padding:'12px 0'}}><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><strong>Message {index+1} · {label}</strong><button style={btn} onClick={()=>copyShare(message)}>Copy</button></div>{index===2&&<label style={{display:'block',fontSize:12,color:'#a9bfd0',marginTop:10}}>Edit instructions<textarea aria-label="Foundry instructions" value={instructions} onChange={e=>setInstructions(e.target.value)} onBlur={e=>saveInstructions(e.target.value)} rows={3} style={{...btn,width:'100%',boxSizing:'border-box',marginTop:5,resize:'vertical'}}/></label>}<pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontFamily:'inherit',fontSize:12,lineHeight:1.65,background:'#0d1b2c',padding:12,borderRadius:10}}>{message}</pre><div style={{fontSize:12,color:'#a9bfd0',textAlign:'right'}}>{stats.characters} characters · {stats.lines} lines</div></div>})}</div>
    </>}
-   {(isFoundry?view==='buildings':view==='teams'&&joined.length>0)&&<PlanReview plan={saved} kind={kind} start={start} conflicts={joined.filter(p=>elsewhereFor(p.id).length).length} title={EVENT_NAMES[kind]} alliance={chosen} legion={legion} teams={colours.map(c=>({name:teamTitle(c),players:joined.filter(p=>teams[p.id]===c).map(p=>p.name)})).filter(t=>t.players.length)} onGo={v=>setView(v)} style={style} btn={btn}/>}
+   {(isFoundry?view==='buildings':view==='teams'&&joined.length>0)&&<PlanReview plan={saved} kind={kind} start={start} conflicts={conflicts(saved,teamworkPreferences).length+joined.filter(p=>elsewhereFor(p.id).length).length} title={EVENT_NAMES[kind]} alliance={chosen} legion={legion} teams={colours.map(c=>({name:teamTitle(c),players:joined.filter(p=>teams[p.id]===c).map(p=>p.name)})).filter(t=>t.players.length)} onGo={v=>setView(v)} style={style} btn={btn}/>}
   </>}
  </section>;
 }

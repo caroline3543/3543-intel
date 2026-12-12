@@ -68,3 +68,11 @@
   box-shadow: inset 0 0 0 1px currentColor;
 }
 .legion-card-select:active { box-shadow: inset 0 0 0 2px #b6cee6; }
+.legion-player{background:#19232e;margin:0;padding:4px 8px;border:0;border-radius:0;min-height:48px}
+.legion-player+.legion-player{border-top:1px solid #2b3948}
+.legion-player-name{font-size:14px;font-weight:500}
+.legion-player-chips{margin-top:2px}
+.legion-player .legion-chip{font-size:11px;line-height:15px;padding:1px 5px;background:#253442;color:#b2c1d0}
+.legion-player .rel-open{display:none}
+.legion-player .legion-player-context{font-size:11px}
+.legion-player .legion-player-power{font-variant-numeric:tabular-nums}

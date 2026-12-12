@@ -243,7 +243,7 @@ export function SoftDarkProfile({player,onClose,adaptiveLayout=false,returnFocus
         <Movements history={player.allianceHistory}/>
         <ProfileIdentity player={player} onSave={onSave} softDark initiallyEditing={editIdentity}/>
         <details className="soft-profile-section">
-          <summary>Remembered OCR spellings ({Array.isArray(player.ocrAliases)?player.ocrAliases.length:0})</summary>
+          <summary>Data details</summary><details><summary>Remembered OCR spellings ({Array.isArray(player.ocrAliases)?player.ocrAliases.length:0})</summary>
           {onRememberOcrAlias && onSave && <>
             <form onSubmit={event=>{event.preventDefault();if(aliasDraft.trim())void saveSpelling(aliasDraft,editingAlias);}}>
               <label>{editingAlias?'Edit OCR spelling':'New OCR spelling'}<input value={aliasDraft} onChange={event=>setAliasDraft(event.target.value)} maxLength={128} disabled={aliasBusy}/></label>
@@ -261,7 +261,7 @@ export function SoftDarkProfile({player,onClose,adaptiveLayout=false,returnFocus
               else onSave({...player,ocrAliases:player.ocrAliases.filter(value=>value!==alias)});
             }}>Remove</button>
           </div>)}
-        </details>
+        </details></details>
         <ProfileJoiners player={player} onSave={onSave} softDark/>
         <ProfileTeamwork player={player} players={players} preferences={teamworkPreferences} onSavePreferences={onSaveTeamworkPreferences} softDark/>
         <ProfileEventReliability key={player.id} records={player.plannerAttendance}/>

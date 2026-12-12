@@ -19,6 +19,7 @@ const time=value=>{const t=Date.parse(value);return Number.isFinite(t)?t:null};
 
 function identity(foundry,kind,alliance,legion,plan){
   const cycle=planCycleKey(foundry,kind,plan);
+  if(plan.draftGroup)return 'draft:'+plan.draftGroup;
   if(cycle)return cycle;
   if(plan.occurrenceId===plannerKey(kind,alliance,legion))return 'legacy';
   return String(plan.occurrenceId);

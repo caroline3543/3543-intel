@@ -57,7 +57,8 @@ export function RegistrationWorkspace({kind,title,alliance,legion,draftKey,entri
   const total=role=>selected.filter(p=>roles[p.id]===role).reduce((sum,p)=>sum+BigInt(powerFor(p)??0),0n);
   const compactTotal=role=>{
     const exact=total(role);
-    return exact>=1000000n?formatPlannerPower(Number(exact),'canyon'):format(Number(exact));
+    if(!selected.some(p=>roles[p.id]===role&&powerFor(p)!==null))return '—'
+    return kind==='foundry'?exact.toLocaleString('en-NZ'):format(Number(exact));
   };
   const missing=selected.filter(p=>powerFor(p)===null).length;
   const changes=[...new Set([...Object.keys(original).filter(id=>isParticipant(original[id])),...Object.keys(roles)])]
