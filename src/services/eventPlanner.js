@@ -1,3 +1,4 @@
+import {applyBattlePatches} from './foundry/battleOps.js';
 import {conflicts} from './relationships.js'
 import {runTeamOp} from './teamPlanning.js';
 import {sharedPower,recordSharedPower,carryEventPower,teamSpread,MATERIAL_SPREAD_CHANGE} from './eventPower.js';
@@ -224,11 +225,19 @@ function applyImportOperation(workspace,action,now){
   return {...next,foundry:{...next.foundry,importOperations:receipts}};
 }
 
-export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,powers=[],attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations,confirmReview,operationId,teamOp,buildings},now=Date.now()) {
+export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,powers=[],attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations,confirmReview,operationId,teamOp,buildings,battleOp},now=Date.now()) {
   if(operationId!==undefined)return applyImportOperation(workspace,{kind,alliance,legion,plan,undo,powers,attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations,confirmReview,operationId},now);
   if(!Object.hasOwn(EVENT_NAMES,kind)||![1,2].includes(legion))return workspace;
   if(resetPlanner)return resetEventPlanner(workspace,{kind,alliance,slots:resetPlanner.slots},now);
   if(lifecycle)return applyLifecycleAction(workspace,{kind,alliance,legion,lifecycle},now);
+  if(battleOp){
+    // Foundry programme: guarded field patches to the shared battle plan (merge different fields, reject stale ones).
+    const current=plannerSlot(workspace.foundry,kind,alliance,legion);
+    if(expectedOccurrenceId&&current.occurrenceId!==expectedOccurrenceId)return workspace;
+    const result=applyBattlePatches(current.battle,battleOp.patches,{id:battleOp.id,at:new Date(now).toISOString(),by:battleOp.by});
+    if(result.status!=='applied')return workspace;
+    return {...workspace,foundry:{...workspace.foundry,eventPlans:{...workspace.foundry?.eventPlans,[plannerKey(kind,alliance,legion)]:{...current,battle:result.battle}}}};
+  }
   if(teamOp)return runTeamOp(workspace,{kind,alliance,legion,expectedOccurrenceId,teamOp,buildings},now).workspace;
   if(confirmReview){
     const current=plannerSlot(workspace.foundry,kind,alliance,legion);

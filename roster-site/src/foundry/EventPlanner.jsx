@@ -94,6 +94,8 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
     }}
     onUndo={undo=>update({undo,expectedOccurrenceId:undo.expected.occurrenceId})}
     syncState={syncState} onTeamOp={(teamOp,buildings)=>update({teamOp,buildings})}
+    onBattleOp={battleOp=>update({battleOp})}
+    archives={Object.entries(storage?.eventArchives||{}).filter(([,a])=>a.kind===kind&&a.alliance===alliance&&a.plan?.battle).map(([id,a])=>({id,name:'Legion '+a.legion+' · '+(a.plan.date||a.archivedAt.slice(0,10)),battle:a.plan.battle}))}
     sharedFoundry={plan} onSaveFoundry={(next,powers)=>update({plan:next,powers})}
     onSaveTroopPower={(id,value)=>update({powers:[{id,value}]})}
     onAttendance={action=>onAttendanceUpdate({...action,kind,alliance,legion})}

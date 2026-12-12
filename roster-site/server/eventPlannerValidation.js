@@ -1,3 +1,4 @@
+import {validateBattle} from '../../src/services/foundry/battleOps.js';
 import {validateEventCycles} from '../../src/services/eventCycles.js';
 import {ATTENDANCE_RESULTS,EVENT_LIMITS,EVENT_NAMES,attendanceOpen,eventStart,plannerKey,TEAM_NAMES} from '../../src/services/eventPlanner.js';
 const plain=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
@@ -54,6 +55,7 @@ export function validateEventPlannerData(data,now=Date.now()) {
     if(plan.teamLeaders!=null&&(!plain(plan.teamLeaders)||Object.entries(plan.teamLeaders).some(([team,id])=>!Object.hasOwn(plan.teams,id)||plan.teams[id]!==team)))throw Error('Invalid team leader.');
     // An archived event instance is history: an older snapshot must not be able to reopen it.
     if(f.eventArchives!=null&&plain(f.eventArchives)&&Object.hasOwn(f.eventArchives,plan.occurrenceId))throw Error('An archived event cannot be reopened.');
+    {const battleError=validateBattle(plan.battle);if(battleError)throw Error(battleError);}
     if(plan.lifecycle!=null&&plan.lifecycle!=='draft')throw Error('Invalid event lifecycle.');
     if(plan.cycleId!=null&&typeof plan.cycleId!=='string')throw Error('Invalid event cycle.');
     if(plan.review!=null&&(!plain(plan.review)||Object.entries(plan.review).some(([id,reasons])=>!Object.hasOwn(plan.registrations,id)||

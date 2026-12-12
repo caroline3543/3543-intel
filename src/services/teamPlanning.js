@@ -1,4 +1,15 @@
-import {components,participants,conflicts,solve} from './relationships.js'
+import {components,participants,conflicts} from './relationships.js'
+import {constraintContext} from './foundry/constraints.js'
+import {allocate} from './foundry/solver.js'
+function solveConstrained({players,prefs,ids,fixed,leaderIds,caps,shares}){
+  const ctx=constraintContext(prefs,players.map(p=>String(p.id)))
+  const leaders={};for(const id of leaderIds)if(fixed[id])leaders[fixed[id]]=id
+  for(const id of leaderIds)if(!fixed[id]){const t=ids.find(x=>!leaders[x]);if(t)leaders[t]=id}
+  const r=allocate({players:players.map(p=>({id:String(p.id),power:p.hasPower===false||!Number.isFinite(Number(p.power))?null:Number(p.power),languages:p.languages||[]})),
+    teamIds:ids,ctx,sizes:caps||{},weights:shares,locks:fixed,leaders,timeLimitMs:1500})
+  if(r.status==='ok')return {teams:r.teams,leaders:r.leaders,explanation:r.explanation}
+  return {error:r.status==='timeout'?'Couldn’t find a valid allocation in time. Your current teams are unchanged.':'No valid allocation found. '+r.issues.map(i=>i.message).join(' ')}
+}
 // Reusable Event Planners V3.3: team identity and safe allocation operations.
 //
 // Team ids are the existing slot-scoped keys (Blue, Yellow, ...). They are opaque: names and colours are metadata in
@@ -365,7 +376,9 @@ export function balancePreview(slot,players,settings,{buildings}={}){
   if(infeasible.length)return {mode,baseRevision:base,infeasible,changed:[],before:totals(slot,players,ids,slot.teams),after:null,unassigned:unassigned(slot,combatants),missingPower:combatants.filter(p=>power(p)===null).length,result:null};
   const teams={...fixed},leaders={};
   if(settings.prefs){
-    const solution=solve({players:combatants,prefs:settings.prefs,ids,fixed,leaderIds,caps,shares})
+    // Foundry programme: constraint-first allocator (benchmarked against relationships.solve on identical fixtures;
+    // see docs/foundry-programme/benchmark-results.json). Caps are exact sizes; shares become relative weights.
+    const solution=solveConstrained({players:combatants,prefs:settings.prefs,ids,fixed,leaderIds,caps,shares})
     if(solution.error)return {mode,baseRevision:base,infeasible:[solution.error],changed:[],before:totals(slot,players,ids,slot.teams),after:null,result:null,unassigned:[],missingPower:0}
     Object.assign(teams,solution.teams);Object.assign(leaders,solution.leaders)
   }else{

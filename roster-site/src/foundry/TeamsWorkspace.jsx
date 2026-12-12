@@ -91,7 +91,7 @@ function LanguageChips({members,limit=4,counts=false}){
 }
 
 export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,allEntries,chosen,legion,buildingsFor,teamworkPreferences,preferencesEnabled,setPreferencesEnabled,
-  start,onOp,onSavePower,onOpenBuildings,onOpenProfile,elsewhereFor=()=>[],title='Battle plan',notify=()=>{},onSaveState=()=>{}}){
+  start,onOp,onSavePower,onOpenBuildings,onOpenProfile,elsewhereFor=()=>[],title='Battle plan',notify=()=>{},onSaveState=()=>{},battleWeights={}}){
   const format=value=>formatTroopPower(value,kind);
   const issues=conflicts(saved,teamworkPreferences)
   const groups=components(participants(saved),teamworkPreferences).group
@@ -173,6 +173,8 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
     if(useMode==='manual')return;
     const base={mode:useMode,count:useCount,onlyUnassigned:onlyNew,leaderIds:[...new Set([...Object.values(leaders),...leaderPick])]};
     if(useMode==='custom')base.weights=Object.fromEntries(ids.concat(TEAM_NAMES).slice(0,useCount).map(t=>[t,Number(weights[t]??1)]));
+    // Foundry programme: relative strength from Strategy (standard building team = 1) shapes even balancing too.
+    else if(Object.values(battleWeights).some(Boolean))base.weights=Object.fromEntries(TEAM_NAMES.slice(0,useCount).map(t=>[t,Number(battleWeights[t]||1)]));
     if(useSizes){
       const list=TEAM_NAMES.slice(0,useCount),remaining=list.filter(t=>!sizes[t])
       let spare=joined.length-list.reduce((sum,t)=>sum+Number(sizes[t]||0),0)
@@ -182,7 +184,7 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
     let result;
     if(useMode==='even'&&!useSizes&&!onlyNew&&!Object.keys(teamworkPreferences?.rules||{}).length){
       const pool=joined.filter(p=>!elsewhereFor(p.id).length);
-      const raw=balanceEventSquads({players:pool,count:useCount,leaderIds:base.leaderIds.filter(id=>pool.some(p=>p.id===id)),plan:saved,preferences:teamworkPreferences||{},preserveAll:false,preferencesEnabled});
+      const raw=balanceEventSquads({players:pool,count:useCount,leaderIds:base.leaderIds.filter(id=>pool.some(p=>p.id===id)),plan:saved,preferences:teamworkPreferences||{},preserveAll:false,preferencesEnabled,weights:base.weights||{}});
       if(raw.error)result={mode:useMode,baseRevision:rev,infeasible:[raw.error],changed:[],before:totals,after:null,unassigned:[],missingPower:missing.length,result:null};
       else{
         const alloc={...saved.assignments};
@@ -195,7 +197,7 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
           }
         }
         result=previewFromResult(saved,joined,{count:useCount,teams:raw.teams,leaders:raw.leaders,assignments:alloc,mode:useMode});
-        result.keepLocks=raw.locks;
+        result.keepLocks=raw.locks;result.explanation=raw.explanation;
       }
      }else result=balancePreview(saved,eligible,{...base,prefs:{...teamworkPreferences,pairs:preferencesEnabled?teamworkPreferences.pairs:[]}},{buildings:map});
     const appearance=chosenSetup||preset;
@@ -449,6 +451,7 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
           {preview.changed.length>0&&<ul className="tw-list tw-sub" data-tw-moves>{preview.changed.slice(0,6).map(c=><li key={c.id}>{nameOf(c.id)}: {c.from?def[c.from]?.name||c.from:'No team'} → {def[c.to]?.name||c.to}</li>)}{preview.changed.length>6&&<li>and {preview.changed.length-6} more</li>}</ul>}
           {impact&&(impact.protectedPlayers>0||impact.protectedLeaders>0)&&<p className="tw-sub" data-tw-protected>Staying put: {[impact.protectedPlayers&&plural(impact.protectedPlayers,'locked player'),impact.protectedLeaders&&plural(impact.protectedLeaders,'team leader')].filter(Boolean).join(' · ')}.</p>}
           {impact?.countChanges.length>0&&<p className="tw-sub">Team sizes: {impact.countChanges.map(c=>def[c.team]?.name+' '+c.from+' → '+c.to).join(' · ')}.</p>}
+          {preview.explanation?.filter(e=>e.text).map(e=><p className="tw-sub" key={e.kind} data-tw-explain={e.kind}>{e.text}</p>)}
           {preview.weights&&<p className="tw-sub">Aiming for custom targets: {TEAM_NAMES.slice(0,preview.result?.teamCount||count).map(t=>def[t]?.name+' '+preview.weights[t]).join(' : ')}.</p>}
           {isFoundry&&impact?.buildingChanges>0&&<p className="tw-sub tw-warn" data-tw-building-impact>{plural(impact.buildingChanges,'player')} would need a new building.</p>}
         </>}

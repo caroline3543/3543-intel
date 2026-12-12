@@ -1,6 +1,46 @@
 import {TEAM_NAMES} from '../../../src/services/eventPlanner.js';
+import {constraintContext} from '../../../src/services/foundry/constraints.js';
+import {allocate} from '../../../src/services/foundry/solver.js';
 
-export function balanceEventSquads({players, count, leaderIds, plan, preferences, preserveAll = false, preferencesEnabled = true}) {
+// Foundry programme: constraint-first allocation (must stay together, keep apart, locks, capacity, explicit sizes are
+// hard; power targets, languages and preferred pairs are soft). Same input and output shape as the earlier balancer,
+// which remains below as `legacyBalanceEventSquads` for benchmarks on identical fixtures.
+export function balanceEventSquads({players, count, leaderIds, plan, preferences, preserveAll = false, preferencesEnabled = true,
+  sizes = {}, weights = {}, objective = 'balanced', seed = 1, timeLimitMs = 1500, capacity = {}}) {
+  const colours = TEAM_NAMES.slice(0, count);
+  const roster = new Map(players.map(player => [player.id, player]));
+  if (![2,3,4,5,6].includes(count) || leaderIds.length > count || new Set(leaderIds).size !== leaderIds.length || leaderIds.some(id => !roster.has(id)))
+    return {error:'Choose eligible combatant leaders and a valid team count.'};
+  const locks = {}, manual = {}, fixed = {};
+  for (const [id, colour] of Object.entries(plan.teams ?? {})) {
+    if (!roster.has(id)) continue;
+    const locked = plan.teamLocks?.[id], moved = plan.manualTeams?.[id];
+    if (!locked && !moved && !preserveAll) continue;
+    if (!colours.includes(colour)) return {error:'Move players off removed teams and unlock any locked assignments before reducing team count.'};
+    if (locked) locks[id] = true;
+    if (moved) manual[id] = true;
+    fixed[id] = colour;
+  }
+  const leaders = {};
+  for (const id of leaderIds) if (fixed[id]) {
+    if (leaders[fixed[id]]) return {error:'Two selected leaders already have protected assignments on the same team.'};
+    leaders[fixed[id]] = id;
+  }
+  for (const id of leaderIds) if (!fixed[id]) { const colour = colours.find(c => !leaders[c]); leaders[colour] = id; }
+  // Hard rules always apply; switching preferences off only removes the soft objectives.
+  const ctx = constraintContext(preferences || {}, [...roster.keys()]);
+  if (!preferencesEnabled) ctx.preferred = [];
+  const result = allocate({players: [...roster.values()].map(p => ({id: p.id, power: p.hasPower === false ? null : (Number.isFinite(p.power) ? p.power : null), languages: preferencesEnabled ? p.languages || [] : []})),
+    teamIds: colours, ctx, sizes, weights, capacity, locks: fixed, leaders, objective, seed, timeLimitMs,
+    previous: preserveAll ? plan.teams : null});
+  if (result.status !== 'ok') return {error: result.status === 'timeout' ? 'Couldn’t find a valid allocation in time. Your current teams are unchanged.'
+    : 'No valid allocation found. ' + result.issues.map(i => i.message).join(' '), status: result.status, issues: result.issues};
+  const members = Object.fromEntries(colours.map(c => [c, []]));
+  for (const [id, colour] of Object.entries(result.teams)) members[colour].push(roster.get(id));
+  return {teams: result.teams, members, leaders, locks, manual, explanation: result.explanation, metrics: result.metrics, runtimeMs: result.runtimeMs};
+}
+
+export function legacyBalanceEventSquads({players, count, leaderIds, plan, preferences, preserveAll = false, preferencesEnabled = true}) {
   const colours = TEAM_NAMES.slice(0, count);
   const roster = new Map(players.map(player => [player.id, player]));
   const teams = {}, leaders = {}, members = Object.fromEntries(colours.map(colour => [colour, []]));

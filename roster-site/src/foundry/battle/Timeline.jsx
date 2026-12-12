@@ -1,0 +1,67 @@
+// Foundry programme R13: battle timeline A2. Horizontal proportional 0–60 axis, independent parallel blocks,
+// uninterrupted continuing assignments, translucent team colour with a solid leading edge, sticky time axis and lane
+// labels, by team / building / phase over the same data, direct tap to edit, optional drag with an accessible
+// alternative, visual handover links and explicit deferred / intentional / unassigned states. Mobile scrolls
+// horizontally instead of shrinking labels.
+import {useState} from 'react';
+import {BUILDING, BUILDINGS, PHASES, BATTLE_END} from '../../../../src/services/foundry/battlefield.js';
+import {blocksForTeam, blocksForBuilding} from '../../../../src/services/foundry/plan.js';
+
+const STATE_LABEL = {defend: '', gather: 'Gather', looting: 'Loot', floater: 'Floater', gathering: 'Gather', unassigned: 'Needs review', undefended: 'Leave undefended', decide: 'Decide in battle'};
+const pct = m => (m / BATTLE_END * 100) + '%';
+
+export function Timeline({tl, defs, view, onView, selected, onSelect, readOnly = false, onDrop, filter = 'all', onFilter, memberCounts = {}}) {
+  const [drag, setDrag] = useState(null);
+  const colour = Object.fromEntries(defs.map(d => [d.id, d.colour]));
+  const name = Object.fromEntries(defs.map(d => [d.id, d.name]));
+  const teams = defs.filter(d => filter === 'all' || filter === d.id);
+  const blockLabel = (b, laneKind) => {
+    if (b.kind === 'defend') return laneKind === 'building' ? name[b.team] : BUILDING[b.building].short;
+    if (b.kind === 'gather') return 'Gather · Workshops' + (b.players ? ' (' + b.players.length + ')' : '');
+    return (laneKind === 'team' && b.building ? BUILDING[b.building].short + ' · ' : '') + STATE_LABEL[b.kind];
+  };
+  const Block = ({b, laneKind}) => {
+    const c = b.team ? colour[b.team] : '#8C9AA8';
+    const text = blockLabel(b, laneKind);
+    const aria = (b.building ? BUILDING[b.building].name : '') + (b.team ? ', ' + name[b.team] + ' team' : '') + ', ' + b.start + ' to ' + b.end + ' minutes' + (b.kind !== 'defend' ? ', ' + STATE_LABEL[b.kind] : '');
+    return <button type="button" className="fb-event" data-kind={b.kind} data-active={selected === b.building || undefined}
+      style={{'--c': c, left: pct(b.start), width: `calc(${pct(b.end - b.start)} - 2px)`}} aria-label={aria}
+      draggable={!readOnly && b.kind === 'defend' && !!onDrop} onDragStart={e => { setDrag(b); e.dataTransfer.setData('text/plain', b.id); }} onDragEnd={() => setDrag(null)}
+      onClick={() => onSelect?.(b.building, b)}>{text}</button>;
+  };
+  const Lane = ({label, sub, blocks, laneKind, team, ariaLabel}) => <div className="fb-line" data-drop={drag && team && drag.team !== team ? 'ok' : undefined}
+    onDragOver={e => { if (drag && team && drag.team !== team) e.preventDefault(); }} onDrop={e => { e.preventDefault(); if (drag && team) onDrop?.(drag, team); setDrag(null); }}>
+    <div className="fb-label" aria-label={ariaLabel}>{label}{sub && <small>{sub}</small>}</div>
+    <div className="fb-track">{blocks.map(b => <Block key={b.id} b={b} laneKind={laneKind}/>)}</div>
+  </div>;
+  // Lanes stack only when blocks overlap in time, so parallel duties never obscure each other.
+  const pack = blocks => { const lanes = []; for (const b of blocks) { const lane = lanes.find(l => l.every(x => x.end <= b.start || x.start >= b.end)); if (lane) lane.push(b); else lanes.push([b]); } return lanes; };
+  const handovers = tl.links.map(l => ({...l, text: BUILDING[l.building].short + ': ' + name[l.from] + ' → ' + name[l.to] + ' at ' + l.at + ' min'}))
+    .concat(tl.markers.map(m => ({...m, text: BUILDING[m.building].short + ' at ' + m.at + ' min: ' + (m.needsHandover ? 'handover needed' : STATE_LABEL[m.state].toLowerCase())})));
+  return <section className="fb-timeline" aria-label="Battle timeline">
+    <div className="fb-toolbar">
+      <div className="fb-seg" role="radiogroup" aria-label="Timeline view">{[['team', 'By team'], ['building', 'By building'], ['phase', 'By phase']].map(([id, l]) =>
+        <button key={id} type="button" role="radio" aria-checked={view === id} onClick={() => onView(id)}>{l}</button>)}</div>
+      {onFilter && <select className="fb-select" aria-label="Show teams" value={filter} onChange={e => onFilter(e.target.value)}><option value="all">All teams</option>{defs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select>}
+    </div>
+    <div className="fb-scroll" tabIndex={0} aria-label="Timeline, scroll horizontally">
+      <div className="fb-calendar">
+        <div className="fb-axis"><div className="fb-label">Minutes</div><div className="fb-ticks">{[0, 15, 30, 45, 60].map(n => <span key={n} style={{left: pct(n)}}>{n}</span>)}</div></div>
+        {view === 'team' && teams.map(d => {
+          const lanes = pack(blocksForTeam(tl, d.id));
+          return <div className="fb-group" key={d.id}>{(lanes.length ? lanes : [[]]).map((blocks, i) =>
+            <Lane key={i} team={d.id} laneKind="team" blocks={blocks} ariaLabel={d.name + ' team'} label={i ? '' : <b style={{color: d.colour}}>{d.name}</b>} sub={i ? '' : (memberCounts[d.id] ?? 0) + ' players'}/>)}</div>;
+        })}
+        {view === 'building' && BUILDINGS.filter(b => filter === 'all' || tl.blocks.some(x => x.building === b.id && x.team === filter)).map(b =>
+          <div className="fb-group" key={b.id}><Lane laneKind="building" blocks={blocksForBuilding(tl, b.id).filter(x => filter === 'all' || x.team === filter || !x.team)} label={b.short} sub={b.perMinute + '/min'} ariaLabel={b.name}/></div>)}
+        {view === 'phase' && PHASES.map(p => {
+          const starting = tl.blocks.filter(b => b.start === p.start && (filter === 'all' || b.team === filter));
+          return <div className="fb-group" key={p.id}><h4 className="fb-phase">{p.start}–{p.end} min · {p.label}{p.id !== 'opening' && <small> · changes starting now; continuing duties shown in By team</small>}</h4>
+            {starting.length ? starting.map(b => <Lane key={b.id} laneKind="team" blocks={[b]} label={b.team ? <b style={{color: colour[b.team]}}>{name[b.team]}</b> : 'Unassigned'} ariaLabel={b.team ? name[b.team] : 'No team'}/>) : <p className="fb-muted fb-pad">No changes start in this phase.</p>}</div>;
+        })}
+      </div>
+    </div>
+    {handovers.length > 0 && <ul className="fb-handovers" aria-label="Handovers">{handovers.map(h => <li key={h.building + h.at} data-needs={h.needsHandover || undefined}><span aria-hidden="true">↳</span> {h.text}</li>)}</ul>}
+    {!readOnly && onDrop && <p className="fb-muted">Tap a block to change it. On larger screens you can also drag a block to another team.</p>}
+  </section>;
+}
