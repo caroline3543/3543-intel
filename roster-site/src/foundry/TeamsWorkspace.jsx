@@ -123,8 +123,8 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
   const [feedback,setFeedback]=useState(''),[pending,setPending]=useState([]);
   const runRef=useRef(null);
   const [chosenSetup,chooseSetup]=useState(null);
-  const [settingsOpen,setSettingsOpen]=useState(false),[mode,setMode]=useState('even'),[count,setCount]=useState(!Object.keys(teams).length&&preset?preset.items.length:saved.teamCount||4);
-  const [weights,setWeights]=useState({}),[useSizes,setUseSizes]=useState(!!Object.keys(saved.teamCaps||{}).length),[sizes,setSizes]=useState(saved.teamCaps||{}),[onlyNew,setOnlyNew]=useState(false);
+  const [settingsOpen,setSettingsOpen]=useState(false),[mode,setMode]=useState(saved.strategy?.weights&&Object.keys(saved.strategy.weights).length?'custom':'even'),[count,setCount]=useState(!Object.keys(teams).length&&preset?preset.items.length:saved.teamCount||4);
+  const [weights,setWeights]=useState(saved.strategy?.weights||{}),[useSizes,setUseSizes]=useState(!!Object.keys(saved.strategy?.sizes||saved.teamCaps||{}).length),[sizes,setSizes]=useState(saved.strategy?.sizes||saved.teamCaps||{}),[onlyNew,setOnlyNew]=useState(false);
   const [preview,setPreview]=useState(null),[leaderPick,setLeaderPick]=useState([]),[swapPair,setSwapPair]=useState(['','']);
   const [menu,setMenu]=useState(null),[panel,setPanel]=useState(null),[editingPower,setEditingPower]=useState(null);
   const [select,setSelect]=useState(false),[picked,setPicked]=useState([]),[bulkTo,setBulkTo]=useState('');
@@ -172,7 +172,7 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
     const useMode=overrides.mode??mode,useCount=overrides.count??count;
     if(useMode==='manual')return;
     const base={mode:useMode,count:useCount,onlyUnassigned:onlyNew,leaderIds:[...new Set([...Object.values(leaders),...leaderPick])]};
-    if(useMode==='custom')base.weights=Object.fromEntries(ids.concat(TEAM_NAMES).slice(0,useCount).map(t=>[t,Number(weights[t]??1)]));
+    if(useMode==='custom')base.weights=Object.fromEntries(TEAM_NAMES.slice(0,useCount).map(t=>[t,Number(weights[t]??1)]));
     if(useSizes){
       const list=TEAM_NAMES.slice(0,useCount),remaining=list.filter(t=>!sizes[t])
       let spare=joined.length-list.reduce((sum,t)=>sum+Number(sizes[t]||0),0)
