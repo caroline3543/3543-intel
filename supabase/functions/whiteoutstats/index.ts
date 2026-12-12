@@ -71,6 +71,18 @@ Deno.serve(async req => {
   }
   if (!path) return respond({ error: "Invalid action parameters" }, 400, origin);
 
+  // Account usage is an officer diagnostic. Game data refreshes are public.
+  if (action === "usage") {
+    const officerIds = (Deno.env.get("MIGHTPULSE_ALLOWED_USER_IDS") || "")
+      .split(",").map(x => x.trim()).filter(Boolean);
+    const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+    if (!token) return respond({ error: "Sign-in required" }, 401, origin);
+    const supabase = createClient(url, anonKey);
+    const { data: { user }, error: userError } = await supabase.auth.getUser(token);
+    if (userError || !user) return respond({ error: "Invalid user session" }, 401, origin);
+    if (!officerIds.includes(user.id)) return respond({ error: "Officer access required" }, 403, origin);
+  }
+
   // Fail closed unless database-backed limits are available. Do not trust Origin as authentication.
   // Each request consumes one per-client allowance and one global daily allowance.
   const limiter = createClient(url, serviceKey, { auth: { persistSession: false } });
