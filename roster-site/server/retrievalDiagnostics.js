@@ -71,7 +71,22 @@ const FIELD_TYPES = {
   status: 'number', providerStatus: 'number', durationMs: 'number', attempts: 'number',
   received: 'number', accepted: 'number', retryAfterMs: 'number', succeeded: 'number',
   unavailable: 'number', requested: 'number',
+  freshFlag: 'string', okFlag: 'string', completeFlag: 'string', cachedAgeMin: 'number',
 };
+
+const flag = value => value === true ? 'true' : value === false ? 'false' : 'missing';
+
+/**
+ * Why a provider roster failed verification, as fixed codes only (never provider
+ * text or player data): the three gate flags and the age of the provider cache.
+ */
+export function rejectionDetail(payload, now = Date.now()) {
+  const cached = Date.parse(payload?.cached_at);
+  return {
+    freshFlag: flag(payload?.fresh), okFlag: flag(payload?.ok), completeFlag: flag(payload?.complete),
+    ...(Number.isFinite(cached) ? {cachedAgeMin: Math.max(0, (now - cached) / 60000)} : {}),
+  };
+}
 
 /** Build a log-safe event from the allowlist only. Unknown keys are dropped. */
 export function diagnosticEvent(fields) {

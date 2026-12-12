@@ -252,3 +252,12 @@ test('20. diagnostics and responses never expose secrets; signed-out and cross-o
   assert.equal((await outsider.invoke({}, {host: 'example.test', origin: 'https://evil.test', cookie: '__Host-caroline_access=' + sessionToken()})).status, 403);
   assert.equal(outsider.calls.length, before, 'no provider or storage call before authorisation');
 });
+
+test('rejectionDetail reports only fixed flags and cache age, never provider text', async () => {
+  const {rejectionDetail,diagnosticEvent}=await import('../roster-site/server/retrievalDiagnostics.js');
+  const now=Date.parse('2026-12-12T00:00:00Z');
+  const detail=rejectionDetail({ok:true,fresh:false,cached_at:'2026-12-11T00:00:00Z',members:[{name:'Secret'}]},now);
+  assert.deepEqual(detail,{freshFlag:'false',okFlag:'true',completeFlag:'missing',cachedAgeMin:1440});
+  assert.equal(JSON.stringify(diagnosticEvent({...detail,members:[{name:'Secret'}]})).includes('Secret'),false);
+  assert.deepEqual(rejectionDetail(null,now),{freshFlag:'missing',okFlag:'missing',completeFlag:'missing'});
+});

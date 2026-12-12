@@ -7,7 +7,7 @@ import {preparePriorityRefresh, commitPriorityRefresh} from '../server/priorityR
 import {WORKSPACE_ID} from '../shared/workspace.js';
 import {setTimeout as delay} from 'node:timers/promises';
 import {PRIORITY_ALLIANCES} from '../../src/services/state3573Alliances.js';
-import {RETRYABLE,MAX_RETRY_AFTER_MS,dominantCategory,statusForCategory,categoryMessage,logDiagnostic} from '../server/retrievalDiagnostics.js';
+import {rejectionDetail,RETRYABLE,MAX_RETRY_AFTER_MS,dominantCategory,statusForCategory,categoryMessage,logDiagnostic} from '../server/retrievalDiagnostics.js';
 
 // One bounded retry for transient provider failures. Every attempt passes the
 // shared credit guard again, so a retry can never bypass the allowance.
@@ -145,7 +145,7 @@ async function refresh({req,res,access,tags,direct,config,correlationId}) {
     const {result}=outcome;
     const record={tag,status:result.status,category:null,providerStatus:result.data?.providerStatus??null,
       retryAfterMs:result.data?.retryAfterMs??null,attempts:outcome.attempts,retry:outcome.retry,
-      durationMs:outcome.durationMs,received:null,accepted:0};
+      durationMs:outcome.durationMs,received:null,accepted:0,detail:null};
     if(result.status!==200){record.category=direct?result.data?.category??'unknown':bridgeCategory(result);return record;}
     const payload=result.data?.data??result.data;
     record.received=Array.isArray(payload?.members)?payload.members.length:null;
@@ -153,6 +153,7 @@ async function refresh({req,res,access,tags,direct,config,correlationId}) {
     const verified=preparePriorityRefresh({players:[]},new Map([[tag,result.data]]));
     if(verified.succeeded.includes(tag)){record.accepted=record.received;return record;}
     record.category=payload?.fresh===true?'unverified':'stale';
+    record.detail=rejectionDetail(payload);
     return record;
   }
   const leaseId=randomUUID();
@@ -186,7 +187,7 @@ async function refresh({req,res,access,tags,direct,config,correlationId}) {
       }
       logDiagnostic({event:'player_refresh_alliance',correlationId,mode,alliance:tag,stage:'roster',status:record.status,
         providerStatus:record.providerStatus,category:record.category,durationMs:record.durationMs,attempts:record.attempts,
-        retry:record.retry,received:record.received,accepted:record.accepted,retryAfterMs:record.retryAfterMs});
+        retry:record.retry,received:record.received,accepted:record.accepted,retryAfterMs:record.retryAfterMs,...record.detail});
       if(streaming)send({type:'alliance',tag,verified:!record.category,category:record.category});
       return record;
     }));
