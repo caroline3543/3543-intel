@@ -1,3 +1,4 @@
+import {Battle} from './Battle.jsx'
 import {Relationships} from '../../../src/components/players/Relationships.jsx'
 import {components,conflicts,participants} from '../../../src/services/relationships.js'
 import {PlannerChoice,PlannerHeading,PlannerSelectionCount} from '../planner/PlannerControls.jsx';
@@ -398,6 +399,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  };
  const stageNow=eventLifecycle(saved,{now:Date.now()}),canArchive=stageNow==='completed'&&attendanceOpen(eventStart(saved.date,saved.time),Date.now());
  const plannerMenuItems=[
+  ...(isFoundry?[{id:'attendance',label:'Attendance',onSelect:()=>{setView('attendance');onAttendanceView?.(true)}}]:[]),
   {id:'new',label:'Plan next battle',onSelect:()=>setStartSheet('blank')},
   {id:'reuse',label:'Reuse a battle plan',onSelect:()=>setStartSheet('copy')},
   {id:'reset',label:'Start over',danger:true,disabled:!onResetPlanner,onSelect:()=>setResetOpen(true)},
@@ -419,7 +421,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  return <section className="pc-page" style={{padding:'10px 16px 110px',background:'var(--pc-page,#101720)',color:'var(--pc-page-text,#eef5fc)'}}>
   <PlannerContextBar title={title} kind={kind} status={prep} battle={battleLabel} sync={status.tone==='ok'?null:syncChip} cycles={cycles||[]} cycleValue={cycleValue} onCycle={onCycle||(()=>{})} onNewEvent={()=>setStartSheet('blank')}
     alliances={alliances} alliance={chosen} onAlliance={tag=>selectPlannerContext(tag,1)} legion={legion} onLegion={number=>selectPlannerContext(chosen,number)}
-    presence={organisers} views={[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[]),['attendance','Attendance']]} view={view}
+    presence={organisers} views={isFoundry?[['players','Players'],['strategy','Strategy'],['teams','Teams'],['plan','Plan'],['review','Review']]:[['players','Players'],['teams','Teams'],...(isFoundry?[['buildings','Buildings']]:[]),['attendance','Attendance']]} view={view}
     onView={id=>{setView(id);onAttendanceView?.(id==='attendance');}} menu={plannerMenuItems}/>
   {status.detail&&status.tone!=='ok'&&<p className="pc-syncnote" role="status" data-sync-note>{status.detail}{status.retry&&onRetrySync&&<button type="button" className="pc-link" onClick={onRetrySync}>Retry</button>}</p>}
   {impact&&<section role="status" aria-label="Registration changed" style={style}>
@@ -437,6 +439,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
     onStart={onLifecycle} onOpen={(tag,number)=>{setUndo(null);endSelection();setConfirmMove(null);setManaging(null);selectPlannerContext(tag,number);setNotice('Battle planned');}} onClose={()=>setStartSheet(null)}/>}
   {view==='attendance'&&<PlannerAttendance key={saved.occurrenceId} kind={kind} alliance={chosen} legion={legion}
     plan={saved} players={attendancePlayers} attendanceRevision={attendanceRevision} operations={screenshotStorage?.attendanceOperations} onAttendance={onAttendance} onOpenPlayerProfile={onOpenPlayerProfile}/>}
+  <Battle {...{isFoundry,saved,view,setView,joined,subs,chosen,legion,update,teamworkPreferences,onSaveTeamworkPreferences}}>
   {view==='players'&&<>
    {confirmMove&&<div className="legion-move-overlay"><div role="dialog" aria-modal="true" aria-label="Move players" className="legion-bulk-dialog legion-move-dialog"
      onKeyDown={event=>{if(event.key==='Escape')setConfirmMove(null)}}>
@@ -580,7 +583,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
    {view==='teams'&&joined.length>0&&<TeamsWorkspace people={players} savePrefs={onSaveTeamworkPreferences} kind={kind} isFoundry={isFoundry} saved={saved} joined={joined} allEntries={allianceEntries} chosen={chosen} legion={legion}
      buildingsFor={buildingsFor} teamworkPreferences={teamworkPreferences} preferencesEnabled={preferencesEnabled} setPreferencesEnabled={setPreferencesEnabled}
      start={start} onSavePower={onSaveTroopPower} onOpenProfile={onOpenPlayerProfile} elsewhereFor={elsewhereFor} title={title+' battle plan'} notify={notifyTeams} onSaveState={setTeamSave}
-     onOp={(teamOp,teamBuildings)=>onTeamOp(teamOp,teamBuildings)} onOpenBuildings={()=>{setView('buildings');}}/>}
+     onOp={(teamOp,teamBuildings)=>onTeamOp(teamOp,teamBuildings)} onOpenBuildings={()=>{setView(isFoundry?'plan':'buildings');}}/>}
    {view==='buildings'&&isFoundry&&<>
     <p style={{fontSize:12,color:'#9ab1c3',margin:'0 0 12px'}}>Drag a player into a building, or select their name and choose a destination.</p>
     <h2 style={{fontSize:19,color:teamColour(focusTeam),margin:'0 0 12px'}}>{teamTitle(focusTeam)} · opening assignments</h2>
@@ -590,5 +593,6 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
    </>}
    {(isFoundry?view==='buildings':view==='teams'&&joined.length>0)&&<PlanReview plan={saved} kind={kind} start={start} conflicts={conflicts(saved,teamworkPreferences).length+joined.filter(p=>elsewhereFor(p.id).length).length} title={EVENT_NAMES[kind]} alliance={chosen} legion={legion} teams={colours.map(c=>({name:teamTitle(c),players:joined.filter(p=>teams[p.id]===c).map(p=>p.name)})).filter(t=>t.players.length)} onGo={v=>setView(v)} style={style} btn={btn}/>}
   </>}
+ </Battle>
  </section>;
 }
