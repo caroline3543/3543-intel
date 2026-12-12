@@ -48,35 +48,43 @@ export function BattleMap({resolved, defs = [], phase = 'opening', mode: initial
     finally {URL.revokeObjectURL(url);}
   }
   return <figure className="fb-map" data-map-mode={mode} data-map-phase={phase}>
-    <label className="fb-row">Map view<select className="fb-select" value={mode} onChange={e=>setMode(e.target.value)}>
-      <option value="combined">Combined</option><option value="coverage">Coverage</option><option value="points">Points</option>
-    </select></label>
-    <svg ref={svg} viewBox={`0 0 ${MAP_VIEWBOX.width} ${MAP_VIEWBOX.height}`} role="group" aria-label={'Battlefield, ' + (PHASES.find(p => p.id === phase)?.label || '') + ' phase. Approximate reference positions.'}>
+    <div className="fb-seg fv-modes" role="group" aria-label="Map view">
+      {['points','coverage','combined'].map(id=><button type="button" key={id} aria-pressed={mode===id} onClick={()=>setMode(id)}>{id[0].toUpperCase()+id.slice(1)}</button>)}
+    </div>
+    <svg fontFamily="system-ui,sans-serif" ref={svg} viewBox={`0 0 ${MAP_VIEWBOX.width} ${MAP_VIEWBOX.height}`} role="group" aria-label={'Battlefield, ' + (PHASES.find(p => p.id === phase)?.label || '') + ' phase. Approximate reference positions.'}>
       <rect x="4" y="4" width={MAP_VIEWBOX.width - 8} height={MAP_VIEWBOX.height - 8} rx="14" fill="#141E28" stroke="#2B3948"/>
       {lines.map(([team, a, b]) => <line key={team + a.id + b.id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={colour[team]} strokeOpacity=".55" strokeWidth="1.5" strokeDasharray="4 4"/>)}
       {BUILDINGS.map(b => {
         const r = rows[b.id] || {state: 'closed'};
         const c = r.state === 'assigned' ? colour[r.team] : NEUTRAL;
         const s = suggested?.[b.id];
+        const above=['proto1','repair2'].includes(b.id);
+        const x=b.id==='repair1'?43:b.id==='repair2'?314:b.x;
+        const top=b.y+(above? -1:1)*((mode==='coverage'?13:radius(b))+14)-(above&&mode!=='coverage'?10:0);
         const closed = r.state === 'closed';
         return <g key={b.id} className="fb-node" tabIndex={onSelect ? 0 : -1} role={onSelect ? 'button' : 'img'} aria-pressed={onSelect ? selected === b.id : undefined}
           aria-label={b.name + ', ' + b.perMinute + ' points per minute, ' + label(b)}
           onClick={() => onSelect?.(b.id)} onKeyDown={e => { if (onSelect && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelect(b.id); } }}>
+          <circle cx={b.x} cy={b.y} r="23" fill="transparent"/>
           <circle cx={b.x} cy={b.y} r={mode === 'coverage' ? 13 : radius(b)} fill={c} fillOpacity={closed ? 0.06 : r.state === 'assigned' ? 0.22 : 0.1}
             stroke={selected === b.id ? '#D8B66D' : c} strokeWidth={selected === b.id ? 2.5 : 1.4}
-            strokeDasharray={closed || r.state === 'decide' || s ? '3 3' : r.state === 'undefended' ? '1 3' : undefined}/>
+            strokeDasharray={closed?'2 5':s?'6 3':r.state==='decide'?'4 2' : r.state === 'undefended' ? '1 3' : undefined}/>
           {mode !== 'points' && r.state === 'assigned' && <text x={b.x} y={b.y + 4} textAnchor="middle" fontSize="11" fontWeight="600" fill={c}>{symbol(r.team)}</text>}
           {r.state === 'unassigned' && mode !== 'points' && <text x={b.x} y={b.y + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill="#D8B66D">!</text>}
-          {!compact && <text x={b.x} y={b.y + (mode === 'coverage' ? 13 : radius(b)) + 11} textAnchor="middle" fontSize="9.5" fill={closed ? '#6F7E8D' : '#C9D3DD'}>{b.short}</text>}
-          {!compact && mode !== 'coverage' && <text x={b.x} y={b.y + (mode === 'coverage' ? 13 : radius(b)) + 21} textAnchor="middle" fontSize="8.5" fill="#8C9AA8">{b.perMinute}/min</text>}
+          {['closed','undefended','decide'].includes(r.state)&&<text x={b.x} y={b.y+4} textAnchor="middle" fontSize="12" fill="#B2C1D0">{{closed:'·',undefended:'−',decide:'?'}[r.state]}</text>}
+          {!compact&&<text x={x} y={top} textAnchor="middle" fontSize="13" fontWeight="600" fill={closed?'#A8B5C3':'#F0F3F7'}>{b.short}</text>}
+          {!compact&&mode!=='coverage'&&<text x={x} y={top+13} textAnchor="middle" fontSize="11" fill="#B2C1D0">{b.perMinute}/min</text>}
         </g>;
       })}
     </svg>
     <figcaption className="fb-legend">
       {defs.filter(d => held[d.id]).map(d => <span key={d.id}><i style={{background: d.colour}}/>{symbol(d.id)} · {d.name}</span>)}
-      <span><i className="fb-dashed"/>Decide in battle / not open</span>
-      <span><i className="fb-dotted"/>Leave undefended</span>
-      <span className="fb-muted">{caption || 'Approximate reference positions. Lines show which buildings share a team, not routes.'}</span>
+      {suggested&&<span>Dashed · Suggested</span>}
+      <details className="fv-key"><summary>Map key and scoring</summary>
+        <p>! Needs a team · ? Decide in battle · − Leave undefended · Dotted ring with a dot inside · Opens later</p>
+        <p>{caption} Positions are approximate. Lines connect buildings assigned to the same team. Travel routes are unknown.</p>
+        <p>Circle area shows points per minute in Points and Combined.</p>
+      </details>
       {exportTitle && <button type="button" className="fb-btn" onClick={download}>Save phase map</button>}
       {error && <span role="alert">{error}</span>}
     </figcaption>

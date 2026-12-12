@@ -1,3 +1,7 @@
+import {timeline as battleTimeline} from '../../../src/services/foundry/plan.js';
+import {BUILDING} from '../../../src/services/foundry/battlefield.js';
+import {teamIntelligence} from '../../../src/services/foundry/intelligence.js';
+import {powerTargets} from '../../../src/services/foundry/solver.js';
 import {Relationships} from '../../../src/components/players/Relationships.jsx'
 import {components,conflicts,participants} from '../../../src/services/relationships.js'
 import {Library} from './TeamLibrary.jsx'
@@ -90,7 +94,7 @@ function LanguageChips({members,limit=4,counts=false}){
   </span>;
 }
 
-export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,allEntries,chosen,legion,buildingsFor,teamworkPreferences,preferencesEnabled,setPreferencesEnabled,
+export function TeamsWorkspace({suggestLeaders,launch,consumeLaunch,people,savePrefs,kind,isFoundry,saved,joined,allEntries,chosen,legion,buildingsFor,teamworkPreferences,preferencesEnabled,setPreferencesEnabled,
   start,onOp,onSavePower,onOpenBuildings,onOpenProfile,elsewhereFor=()=>[],title='Battle plan',notify=()=>{},onSaveState=()=>{},battleWeights={}}){
   const format=value=>formatTroopPower(value,kind);
   const issues=conflicts(saved,teamworkPreferences)
@@ -111,7 +115,7 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
   const totals=useMemo(()=>teamTotals(saved,joined),[saved,joined]);
   const slotKey=kind+':'+chosen+':'+legion;
   const storeKey='3573:teams-open:'+slotKey;
-  const targetKey='3573:teams-targets:'+slotKey;
+  const targetKey='3573:teams-targets:'+slotKey+(isFoundry?':'+saved.occurrenceId:'');
   const readStore=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}};
   const writeStore=(key,value)=>{try{value==null?localStorage.removeItem(key):localStorage.setItem(key,JSON.stringify(value))}catch{}};
   const [open,setOpen]=useState(()=>readStore(storeKey,{}));
@@ -200,7 +204,7 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
         result.keepLocks=raw.locks;result.explanation=raw.explanation;
       }
      }else result=balancePreview(saved,eligible,{...base,prefs:{...teamworkPreferences,pairs:preferencesEnabled?teamworkPreferences.pairs:[]}},{buildings:map});
-    const appearance=chosenSetup||preset;
+    const appearance=chosenSetup||(isFoundry&&Object.keys(saved.teamMeta||{}).length?null:preset);
     if(result.result&&appearance&&!assigned.length&&appearance.items.length===useCount)result.result.appearance=Object.fromEntries(appearance.items.map(({id,...meta})=>[id,meta]));
     if(result.result&&!useSizes)result.result.caps={}
     if(result.result)result.unmet=unmetPairs(result.result.teams,teamworkPreferences);
@@ -209,6 +213,12 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
     setPreview(result);
     requestAnimationFrame(()=>document.querySelector('[data-tw-preview]')?.scrollIntoView?.({block:'nearest'}));
   };
+  useEffect(()=>{
+    if(!launch)return;
+    consumeLaunch();
+    if(launch==='generate')buildPreview({count:saved.teamCount});
+    else {setSettingsOpen(true);setUseSizes(true);requestAnimationFrame(()=>document.querySelector('[data-tw-settings]')?.scrollIntoView({block:'start'}))}
+  },[launch]);
   const stalePreview=!!preview&&(preview.baseRevision!==rev||preview.joinedKey!==combatantFingerprint(saved));
   const impact=useMemo(()=>preview?.result?previewImpact(saved,preview):null,[preview,saved]);
   const applyPreview=()=>{
@@ -238,6 +248,11 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
   const teamsToReview=new Set([...changes.withdrawals.map(w=>w.team),...Object.values(saved.teamVacancies||{}).map(v=>v.team)].filter(Boolean)).size;
   const reviewCount=changes.total>0||Object.keys(saved.teamVacancies||{}).length>0?Math.max(teamsToReview,changes.newcomers.length?1:0,1):0;
   const unplacedBuildings=isFoundry?joined.filter(p=>teams[p.id]&&!saved.assignments?.[p.id]).length:0;
+  const duties=useMemo(()=>isFoundry?battleTimeline(saved).blocks:[],[isFoundry,saved]);
+  const intel=useMemo(()=>isFoundry?teamIntelligence(saved,joined,teamworkPreferences?.players):{},[isFoundry,saved,joined,teamworkPreferences]);
+  const activeWeights=Object.keys(battleWeights).length?battleWeights:targets||{};
+  const goal=powerTargets(joined.map(p=>({power:p.hasPower?p.power:null})),ids,activeWeights);
+  const dutyLabel=id=>duties.filter(d=>d.team===id).map(d=>(d.kind==='defend'?BUILDING[d.building].short:d.kind==='looting'?'Loot':'Gather')+(d.start||d.end!==60?' '+d.start+'–'+d.end:'')).join(' · ')||'No duties assigned';
   const stage=planStage({hasTeams,previewReady:!!preview?.result&&!stalePreview,changes:reviewCount,foundry:isFoundry,unplacedBuildings,reviewed:reviewed&&readiness.ready});
 
   const toggleAll=openAll=>setExpansion(Object.fromEntries(ids.map(id=>[id,openAll])));
@@ -360,10 +375,10 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
     {(feedback)&&<p className="tw-alert" role="alert" data-tw-alert>{feedback}</p>}
 
     <section className="tw-next" aria-label="Next step" data-tw-next data-stage={stage.key}>
-      <div className="tw-next-text"><span className="tw-next-status" data-tw-stage>{stage.status}</span>
-        {missing.length>0&&<span className="tw-sub" data-tw-missing>{missing.length===1?'1 player has':missing.length+' players have'} unrecorded troop power. You can still prepare teams.</span>}
+      <div className="tw-next-text"><span className="tw-next-status" data-tw-stage>{isFoundry&&hasTeams&&stage.key==='buildings'?'Teams assigned':stage.status}</span>
+        {!isFoundry&&missing.length>0&&<span className="tw-sub" data-tw-missing>{missing.length===1?'1 player has':missing.length+' players have'} unrecorded troop power. You can still prepare teams.</span>}
       </div>
-      {stage.key!=='apply'&&<button type="button" className="tw-btn tw-primary" data-tw-primary disabled={stage.key==='create'&&eligible.length<count} onClick={primary}>{stage.label}</button>}
+      {stage.key!=='apply'&&<button type="button" className="tw-btn tw-primary" data-tw-primary disabled={stage.key==='create'&&eligible.length<count} onClick={suggestLeaders||primary}>{suggestLeaders?'Use suggested leaders':isFoundry&&stage.key==='buildings'?'Review battle plan':stage.label}</button>}
     </section>
 
     {saved.powerReview&&hasTeams&&<section className="tw-section" aria-label="Troop power changed" data-tw-power-review>
@@ -400,12 +415,16 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
             <span className="tw-bar-name"><i className="tw-dot" style={{background:row.colour}}/>{row.name}</span>
             <div className="tw-bar" role="img" aria-label={row.name+' '+format(row.power)}><i style={{width:row.power===null||!compare.max?'0%':(row.power/compare.max*100)+'%',background:row.colour}}/></div>
             <span className="tw-bar-val tw-num" data-power-value>{row.power===null?<span className="tw-sub" aria-label="Power not recorded">—</span>:format(row.power)}</span>
-            {share&&<span className="tw-sub tw-target" data-tw-target>Target {Math.round(share.share*100)}%{share.actual!==null?' · now '+Math.round(share.actual*100)+'%':''}</span>}
+            {isFoundry&&<div className="fv-duty">
+              <span>{dutyLabel(row.id)}</span>
+              <span>Target {goal.total||!goal.provisional?format(Math.round(goal.targets[row.id])):'—'} · {Math.round(100*(activeWeights[row.id]||1))}% strength</span>
+            </div>}
+            {!isFoundry&&share&&<span className="tw-sub tw-target" data-tw-target>Target {Math.round(share.share*100)}%{share.actual!==null?' · now '+Math.round(share.actual*100)+'%':''}</span>}
           </div>})}
         <p className="tw-diff" data-tw-difference>{compare.comparable
           ?<><span className="tw-num">Power difference {formatPowerDifference(compare.difference,kind)}</span>{compare.fraction!==null&&<span className="tw-sub" title="Difference ÷ strongest team"> · {formatPercentage(compare.fraction)} of strongest</span>}{compare.target&&<span className="tw-sub"> · custom targets</span>}</>
           :<span className="tw-sub">Record troop power for at least two teams to compare them.</span>}</p>
-        {compare.missing>0&&<p className="tw-sub" data-tw-incomplete>{plural(compare.missing,'player')} unrecorded. Totals use recorded power only.</p>}
+        {compare.missing>0&&<p className="tw-sub" data-tw-incomplete>{plural(compare.missing,'player')} missing power. Recorded totals and targets are provisional.</p>}
       </div>}
       {(!hasTeams||settingsOpen)&&<div className="tw-settings" data-tw-settings>
         <div className="tw-fields">
@@ -484,7 +503,7 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
         const members=assigned.filter(p=>teams[p.id]===d.id).sort((a,b)=>Number(b.hasPower)-Number(a.hasPower)||(b.power||0)-(a.power||0)||a.name.localeCompare(b.name));
         const t=totals[d.id]||{count:0,power:0,missing:0};const leader=leaders[d.id];const isOpen=!!open[d.id];
         const known=t.count-t.missing>0;
-        return <div className="tw-panel" key={d.id} data-team={d.id} data-open={isOpen}>
+        return <div className="tw-panel" style={{'--team':d.colour}} key={d.id} data-team={d.id} data-open={isOpen}>
           <div className="tw-teamhead">
             <button type="button" className="tw-teambtn" aria-expanded={isOpen} aria-controls={'tw-body-'+d.id} onClick={()=>toggle(d.id)}>
               <span className="tw-teamline"><i className="tw-dot" style={{background:d.colour}}/><span className="tw-teamtitle">{d.name}{saved.teamMeta?.[d.id]?.role==='gather'?' · Gathering':saved.teamMeta?.[d.id]?.role==='loot'?' · Looting':''}</span>
@@ -494,7 +513,12 @@ export function TeamsWorkspace({people,savePrefs,kind,isFoundry,saved,joined,all
             </button>
             <button type="button" className="tw-icon" aria-label={'Edit team '+d.name} title="Edit team" onClick={()=>setEditing({id:d.id,name:d.name,colour:d.colour})}><PencilIcon/></button>
           </div>
-          {isOpen&&<ul className="tw-players" id={'tw-body-'+d.id}>{members.length?members.map(p=>renderPlayer(p,d.id)):<li className="tw-sub tw-empty">No players on this team yet.</li>}</ul>}
+          {isOpen&&intel[d.id]&&<details className="fv-intel"><summary>Leadership and communication</summary>
+            <p>{({gap:'Some players need a translator.',bridge:'A teammate can translate.',direct:'Leader matches all recorded languages.',unknown:'Language coverage unknown.',none:'Choose a leader.'})[intel[d.id].language.kind]}</p>
+            <p>Backup leader · {nameOf(intel[d.id].backups[0]?.id)||'None recorded'}</p>
+            <p>Strongest player · {intel[d.id].dependency.share==null?'Unknown':Math.round(100*intel[d.id].dependency.share)+'% of recorded power'}</p>
+          </details>}
+          {isOpen&&<ul className="tw-players"  id={'tw-body-'+d.id}>{members.length?members.map(p=>renderPlayer(p,d.id)):<li className="tw-sub tw-empty">No players on this team yet.</li>}</ul>}
         </div>;
       })}
     </section>}

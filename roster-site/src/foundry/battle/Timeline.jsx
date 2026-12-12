@@ -3,14 +3,16 @@
 // labels, by team / building / phase over the same data, direct tap to edit, optional drag with an accessible
 // alternative, visual handover links and explicit deferred / intentional / unassigned states. Mobile scrolls
 // horizontally instead of shrinking labels.
-import {useState} from 'react';
+import {useState,useRef} from 'react';
 import {BUILDING, BUILDINGS, PHASES, BATTLE_END} from '../../../../src/services/foundry/battlefield.js';
 import {blocksForTeam, blocksForBuilding} from '../../../../src/services/foundry/plan.js';
 
 const STATE_LABEL = {defend: '', gather: 'Gather', looting: 'Loot', floater: 'Floater', gathering: 'Gather', unassigned: 'Needs review', undefended: 'Leave undefended', decide: 'Decide in battle'};
 const pct = m => (m / BATTLE_END * 100) + '%';
 
-export function Timeline({tl, defs, view, onView, selected, onSelect, readOnly = false, onDrop, filter = 'all', onFilter, memberCounts = {}}) {
+export function Timeline({expanded=false,tl, defs, view, onView, selected, onSelect, readOnly = false, onDrop, filter = 'all', onFilter, memberCounts = {}}) {
+  const dialog=useRef(null);
+  const [large,setLarge]=useState(false);
   const [drag, setDrag] = useState(null);
   const colour = Object.fromEntries(defs.map(d => [d.id, d.colour]));
   const name = Object.fromEntries(defs.map(d => [d.id, d.name]));
@@ -25,10 +27,10 @@ export function Timeline({tl, defs, view, onView, selected, onSelect, readOnly =
     const handover = tl.links.find(l=>l.building===b.building && l.at===b.start && l.to===b.team);
     const text = (handover?'↳ ':'')+blockLabel(b, laneKind);
     const aria = (b.building ? BUILDING[b.building].name : '') + (b.team ? ', ' + name[b.team] + ' team' : '') + ', ' + b.start + ' to ' + b.end + ' minutes' + (b.kind !== 'defend' ? ', ' + STATE_LABEL[b.kind] : '');
-    return <button type="button" className="fb-event" disabled={readOnly} title={handover?name[handover.from]+" → "+name[handover.to]:aria} data-kind={b.kind} data-active={selected === b.building || undefined}
+    return <button type="button" className="fb-event" disabled={readOnly} title={handover?name[handover.from]+" → "+name[handover.to]:aria} data-kind={b.kind} data-active={!!selected && selected === b.building || undefined}
       style={{'--c': c, left: pct(b.start), width: `calc(${pct(b.end - b.start)} - 2px)`}} aria-label={aria}
       draggable={!readOnly && b.kind === 'defend' && !!onDrop} onDragStart={e => { setDrag(b); e.dataTransfer.setData('text/plain', b.id); }} onDragEnd={() => setDrag(null)}
-      onClick={() => onSelect?.(b.building, b)}>{text}</button>;
+      onClick={() => onSelect?.(b.building, b)}><span style={{marginLeft:'clamp(0px, calc(var(--pan, 0px) - '+(b.start/(b.end-b.start)*100)+'%), calc(100% - 112px))'}}>{text}</span></button>;
   };
   const Lane = ({label, sub, blocks, laneKind, team, ariaLabel}) => <div className="fb-line" data-drop={drag && team && drag.team !== team ? 'ok' : undefined}
     onDragOver={e => { if (drag && team && drag.team !== team) e.preventDefault(); }} onDrop={e => { e.preventDefault(); if (drag && team) onDrop?.(drag, team); setDrag(null); }}>
@@ -40,14 +42,22 @@ export function Timeline({tl, defs, view, onView, selected, onSelect, readOnly =
   const handovers = tl.links.map(l => ({...l, text: BUILDING[l.building].short + ': ' + name[l.from] + ' → ' + name[l.to] + ' at ' + l.at + ' min'}))
     .concat(tl.markers.map(m => ({...m, text: BUILDING[m.building].short + ' at ' + m.at + ' min: ' + (m.needsHandover ? 'handover needed' : STATE_LABEL[m.state].toLowerCase())})));
   return <section className="fb-timeline" aria-label="Battle timeline">
+    <div className="fb-row"><h3 className="fb-h3">Battle timeline</h3>
+      {!expanded&&<button className="fb-link" type="button" onClick={()=>{setLarge(true);dialog.current.showModal()}}>Full screen</button>}
+    </div>
+    {!expanded&&<dialog className="fv-large" ref={dialog} onClose={()=>setLarge(false)} aria-label="Full-screen battle timeline">
+      <button type="button" className="fb-btn" onClick={()=>dialog.current.close()}>Close</button>
+      {large&&<Timeline expanded {...{tl,defs,view,onView,selected,readOnly,onDrop,filter,onFilter,memberCounts}} onSelect={(id,b)=>{dialog.current.close();onSelect?.(id,b)}}/>}
+    </dialog>}
     <div className="fb-toolbar">
       <div className="fb-seg" role="radiogroup" aria-label="Timeline view">{[['team', 'By team'], ['building', 'By building'], ['phase', 'By phase']].map(([id, l]) =>
         <button key={id} type="button" role="radio" aria-checked={view === id} onClick={() => onView(id)}>{l}</button>)}</div>
       {onFilter && <select className="fb-select" aria-label="Show teams" value={filter} onChange={e => onFilter(e.target.value)}><option value="all">All teams</option>{defs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select>}
     </div>
-    <div className="fb-scroll" tabIndex={0} aria-label="Timeline, scroll horizontally">
+    <small className="fv-swipe">Swipe across to see all 60 minutes →</small>
+    <div className="fb-scroll" onScroll={e=>e.currentTarget.style.setProperty('--pan',e.currentTarget.scrollLeft+'px')} tabIndex={0} aria-label="Timeline, scroll horizontally">
       <div className="fb-calendar">
-        <div className="fb-axis"><div className="fb-label">Minutes</div><div className="fb-ticks">{[0, 15, 30, 45, 60].map(n => <span key={n} style={{left: pct(n)}}>{n}</span>)}</div></div>
+        <div className="fb-axis"><div className="fb-label">Minutes</div><div className="fb-ticks"><div className="fv-phasebar"><b>Opening</b><b>Expansion</b><b>Final</b></div>{[0, 15, 30, 45, 60].map(n => <span key={n} style={{left: pct(n)}}>{n}</span>)}</div></div>
         {view === 'team' && teams.map(d => {
           const lanes = pack(blocksForTeam(tl, d.id));
           return <div className="fb-group" key={d.id}>{(lanes.length ? lanes : [[]]).map((blocks, i) =>
@@ -63,7 +73,7 @@ export function Timeline({tl, defs, view, onView, selected, onSelect, readOnly =
         })}
       </div>
     </div>
-    {handovers.length > 0 && <ul className="fb-handovers" aria-label="Handovers">{handovers.map(h => <li key={h.building + h.at} data-needs={h.needsHandover || undefined}><span aria-hidden="true">↳</span> {h.text}</li>)}</ul>}
-    {!readOnly && onDrop && <p className="fb-muted">Tap a block to change it. On larger screens you can also drag a block to another team.</p>}
+    {handovers.length > 0 && <ul className="fb-handovers" aria-label="Handovers">{handovers.map(h => <li key={h.building + h.at} data-needs={h.needsHandover || undefined}><span aria-hidden="true" style={{color:colour[h.from]}}>↳</span> {h.text}</li>)}</ul>}
+    {!readOnly && onDrop && <p className="fb-muted">Select a building to edit its assignment.</p>}
   </section>;
 }

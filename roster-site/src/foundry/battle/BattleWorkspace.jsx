@@ -16,10 +16,11 @@ import {constraintContext} from '../../../../src/services/foundry/constraints.js
 import {BattleMap} from './BattleMap.jsx';
 import {Timeline} from './Timeline.jsx';
 import './battle.css';
+import './experience.css';
 
 const opId = () => 'b-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const undoStacks = new Map();
-const STRENGTH = [[1.3, 'Stronger'], [1, 'Similar'], [0.6, 'Lighter']];
+const STRENGTH = [[1.3, 'Stronger'], [1, 'Standard'], [0.6, 'Lighter']];
 
 // One commit path for every battle edit.
 export function useBattleEdits({slot, onBattleOp, notify}) {
@@ -82,7 +83,7 @@ export function NextAction({readiness, onGo, assist = 'guided', view, onSuggestL
 export function StrategyView({slot, defs, teamIds, edits, onTeamOp, library, onStrategy, notify, archives = [], onOpenTeams}) {
   const {battle, commit} = edits;
   const [phase, setPhase] = useState('opening'), [calc, setCalc] = useState({building: 'imperial', start: 0, end: 30, first: false});
-  const [reuse, setReuse] = useState(false), [name, setName] = useState(''), [selected, setSelected] = useState(null);
+  const [name, setName] = useState(''), [selected, setSelected] = useState(null);
   const resolved = useMemo(() => resolve(battle, teamIds), [battle, teamIds]);
   const advanced = battle.mode === 'advanced';
   const groups = battle.priorities?.length ? battle.priorities : [BUILDINGS.map(b => b.id)];
@@ -93,30 +94,68 @@ export function StrategyView({slot, defs, teamIds, edits, onTeamOp, library, onS
   };
   // Roles are stored once, on the team identity (teamMeta.role), through the deployed setup operation.
   const setRole = (team, role) => onTeamOp({type: 'setup', items: defs.map(d => ({id: d.id, name: d.name, colour: d.colour, role: META_ROLE[d.id === team ? role : battle.roles?.[d.id] || 'building']}))});
+  const building=teamIds.filter(id=>!battle.roles[id]);
+  const dedicated=teamIds.length-building.length;
+  const registered=Object.values(slot.registrations||{}).filter(r=>r==='join').length;
+  const initial=()=>Object.keys(battle.responsibilities).length?battle:applyPreset(battle,battle.preset||'balanced',teamIds);
+  const boiler=resolve(initial(),teamIds).expansion.boiler?.team;
+  const incompatible=Object.values(resolved).some(rows=>Object.values(rows).some(row=>row.orphaned || row.team && battle.roles[row.team]));
   const points = theoreticalPoints(calc.building, {start: Number(calc.start), end: Number(calc.end), includeFirst: calc.first});
   return <Layout label="Strategy" aside={<>
     <div className="fb-row"><h3 className="fb-h3">Battlefield</h3><PhasePicker value={phase} onChange={setPhase}/></div>
-    <BattleMap resolved={resolved} defs={defs} phase={phase} mode="points" selected={selected} onSelect={setSelected}/>
+    <BattleMap resolved={resolved} defs={defs} phase={phase} mode="combined" selected={selected} onSelect={setSelected}/>
     {selected && <p className="fb-muted" role="status"><b>{BUILDING[selected].name}</b> · {BUILDING[selected].perMinute} points/min · first occupation {BUILDING[selected].first} · opens at {BUILDING[selected].open} min · priority group {priorityRank(battle, selected) + 1}</p>}
-    <p className="fb-muted">Open buildings earn {openRate(0).toLocaleString('en-NZ')} points/min at the start and {openRate(15).toLocaleString('en-NZ')} from 15 minutes. Weapon Workshops open at 30 minutes; their locations and scoring are not verified.</p>
+    <details><summary>Scoring and workshops</summary><p className="fb-muted">Open buildings earn {openRate(0).toLocaleString('en-NZ')} points/min at the start and {openRate(15).toLocaleString('en-NZ')} from 15 minutes. Weapon Workshops open at 30 minutes; their locations and scoring are not verified.</p></details>
   </>}>
-    <header><h2 className="fb-h2">Strategy</h2><p className="fb-muted">Decide what your teams should focus on.</p></header>
-    <section className="fb-card">
-      <h3 className="fb-h3">Planning style</h3>
-      <Seg label="Planning style" value={battle.mode} onChange={mode => commit({...battle, mode}, mode === 'advanced' ? 'Advanced planning' : 'Simple planning')} options={[['simple', 'Simple · recommended'], ['advanced', 'Advanced']]}/>
-      <p className="fb-muted">{advanced ? 'Plan building coverage and responsibilities throughout the battle.' : 'Prepare teams and essential battle instructions.'} You can change your planning style later without losing your work.</p>
-      <div className="fb-row"><span className="fb-muted">Assistance</span><Seg small label="Assistance" value={battle.assist} onChange={assist => commit({...battle, assist}, assist === 'guided' ? 'Guidance on' : 'Compact view')} options={[['guided', 'Guided'], ['compact', 'Compact']]}/></div>
+    <header><h2 className="fb-h2">Strategy</h2></header>
+    <section className="fb-card fv-setup">
+      <details><summary><span>{PRESETS[battle.preset||'balanced']?.label}</span> <small className="fb-muted">{!battle.preset||battle.preset==='balanced'?'Recommended':'Change strategy'}</small></summary>
+        <div role="radiogroup" aria-label="Strategy">{Object.entries(PRESETS).map(([id,p])=>
+          <button type="button" className="fb-option" key={id} role="radio" aria-checked={(battle.preset||'balanced')===id} onClick={()=>{
+            if(Object.keys(battle.responsibilities).length&&!confirm('Replace building assignments with '+p.label+'? Intentional omissions will stay.'))return;
+            commit(applyPreset(battle,id,teamIds),p.label+' applied');
+          }}><b>{p.label}</b><small>{p.description}</small></button>)}</div>
+      </details>
+      {battle.assist==='guided'&&<p className="fb-muted">{PRESETS[battle.preset||'balanced']?.description}</p>}
+      <label className="fb-row">Building teams<select className="fb-select" value={building.length} onChange={e=>{
+        const n=Number(e.target.value)+dedicated;
+        if(teamIds.slice(n).some(id=>battle.roles[id]||Object.values(slot.teams||{}).includes(id)))return notify('This would remove an active team. Use Balance settings to review changes.');
+        onTeamOp({type:'resize',count:n});
+      }}>{[1,2,3,4,5,6].filter(n=>n+dedicated>=2&&n+dedicated<=6).map(n=><option key={n}>{n}</option>)}</select></label>
+      <label className="fb-row">Boiler team gathers at 30 min<input type="checkbox" role="switch" checked={!!battle.gather && battle.gather.team===boiler} disabled={!boiler} onChange={e=>{
+        const base=initial();
+        commit({...base,gather:e.target.checked?{team:boiler,players:[],scope:'team',handover:{}}:null},'Gathering updated');
+      }}/></label>
+      {['gathering','looting'].map(role=>{
+        const existing=teamIds.find(id=>battle.roles[id]===role);
+        const candidate=building.filter(id=>id!==battle.gather?.team).at(-1);
+        return <label key={role} className="fb-row">Dedicated {role} team<input type="checkbox" role="switch" checked={!!existing} disabled={!existing&&(!candidate||building.length<2)}
+          onChange={()=>setRole(existing||candidate,existing?'building':role)}/></label>
+      })}
+      <small className="fb-muted">{teamIds.length} teams in total · {registered} combatants. Dedicated teams use one of these teams. Unspecified sizes are automatic.</small>
+      <button className="fb-btn fb-primary" type="button" disabled={registered<teamIds.length||!building.length} onClick={()=>{
+        if(incompatible){
+          if(!window.confirm('Some buildings belong to removed or dedicated teams. Suggest new assignments for those buildings? Other assignments stay in place.'))return;
+          const suggested=resolve({...battle,responsibilities:suggestResponsibilities(battle,teamIds)},teamIds);
+          const responsibilities=structuredClone(battle.responsibilities);
+          for(const [phase,rows] of Object.entries(responsibilities))for(const [id,row] of Object.entries(rows)){
+            if(row.team && (!teamIds.includes(row.team)||battle.roles[row.team])){
+              const team=suggested[phase][id].team;
+              rows[id]=team?{state:'assigned',team}:{state:'unassigned'};
+            }
+          }
+          commit({...battle,responsibilities},'Building assignments updated');
+        }else if(!Object.keys(battle.responsibilities).length)commit(initial(),'Starting strategy applied');
+        onOpenTeams('generate');
+      }}>Generate teams</button>
+      {!building.length&&<small>Choose a building team in Team roles.</small>}
+      {registered<teamIds.length&&<small>Add at least one combatant per team in Players.</small>}
     </section>
     <section className="fb-card">
-      <h3 className="fb-h3">Starting point <small className="fb-muted">optional · editable</small></h3>
-      <div className="fb-list" role="radiogroup" aria-label="Starting point">{Object.entries(PRESETS).map(([id, p]) =>
-        <button key={id} type="button" role="radio" aria-checked={battle.preset === id} className="fb-option" onClick={() => commit(applyPreset(battle, id, teamIds), p.label + ' applied')}>
-          <b>{p.label}</b><small>{p.description}</small></button>)}</div>
+      <div className="fb-row">Planning mode<Seg small label="Planning mode" value={battle.mode} onChange={mode=>commit({...battle,mode},'Planning mode updated')} options={[[ 'simple','Simple'],['advanced','Advanced']]}/></div>
+      <div className="fb-row">Guidance<Seg small label="Guidance" value={battle.assist} onChange={assist=>commit({...battle,assist},'Guidance updated')} options={[[ 'guided','Guided'],['compact','Compact']]}/></div>
     </section>
-    <section className="fb-card">
-      <h3 className="fb-h3">Team setup</h3>
-      <div className="fb-row"><label className="fb-muted" htmlFor="fb-count">Teams</label>
-        <select id="fb-count" className="fb-select" value={teamIds.length} onChange={e => onTeamOp({type: 'resize', count: Number(e.target.value)})}>{[2, 3, 4, 5, 6].map(n => <option key={n}>{n}</option>)}</select></div>
+    <details className="fb-card"><summary className="fb-h3">Team roles, strength and sizes</summary>
       <ul className="fb-rows">{defs.map(d => <li key={d.id} className="fb-teamrow">
         <span className="fb-team"><i style={{background: d.colour}}/>{d.name}</span>
         {advanced || battle.roles?.[d.id] ? <select className="fb-select" aria-label={'Role for ' + d.name} value={battle.roles?.[d.id] || 'building'} onChange={e => setRole(d.id, e.target.value)}>
@@ -124,19 +163,16 @@ export function StrategyView({slot, defs, teamIds, edits, onTeamOp, library, onS
         <Seg small label={'Strength for ' + d.name} value={STRENGTH.find(([v]) => v === (battle.strength?.[d.id] ?? 1))?.[0] ?? 'custom'} onChange={v => commit({...battle, strength: {...battle.strength, [d.id]: v === 1 ? undefined : v}}, d.name + ' strength updated')} options={STRENGTH.map(([v, l]) => [v, l])}/>
         {advanced && <label className="fb-inline-field">% <input className="fb-input fb-num" type="number" min="20" max="300" step="5" aria-label={'Relative strength percentage for ' + d.name} value={Math.round((battle.strength?.[d.id] ?? 1) * 100)} onChange={e => commit({...battle, strength: {...battle.strength, [d.id]: Math.max(0.2, Number(e.target.value) / 100)}}, d.name + ' strength updated', {undoable: false})}/></label>}
       </li>)}</ul>
-      {!advanced && !teamIds.some(t => battle.roles?.[t]) && <div className="fb-inline"><button type="button" className="fb-link" onClick={() => setRole(teamIds.at(-1), 'gathering')}>Add a gathering team</button>
-        <button type="button" className="fb-link" onClick={() => setRole(teamIds.at(-1), 'looting')}>Add a looting team</button></div>}
-      <p className="fb-muted">Strength is relative to a standard building team (Similar = 100%). Gathering and looting teams are optional; team names never decide roles.</p>
-      <p className="fb-muted">Exact player counts for selected teams, team names, colours and saved team setups are in <button type="button" className="fb-link" onClick={onOpenTeams}>Teams · Balance settings</button>. Teams you leave blank are filled automatically.</p>
-    </section>
-    <section className="fb-card">
-      <h3 className="fb-h3">Building priorities</h3>
+      <p className="fb-muted">Standard strength is 100%. Choose Advanced to enter a percentage.</p>
+      <button type="button" className="fb-link" disabled={!registered} onClick={()=>onOpenTeams('sizes')}>Set exact player counts</button>
+    </details>
+    <details className="fb-card"><summary className="fb-h3">Building priorities</summary>
       <p className="fb-muted">Buildings in the same group have equal priority. Points and benefits are considered separately from geography.</p>
       <ol className="fb-groups">{groups.map((g, i) => <li key={i}><span className="fb-muted">Group {i + 1}{g.length > 1 ? ' · equal priority' : ''}</span>
         <ul className="fb-rows">{g.map(id => <li key={id} className="fb-buildrow"><span>{BUILDING[id].name}</span><small className="fb-muted">{BUILDING[id].perMinute}/min{BUILDING[id].open ? ' · opens ' + BUILDING[id].open + ' min' : ''}</small>
           <select className="fb-select" aria-label={'Priority group for ' + BUILDING[id].name} value={i} onChange={e => setGroupOf(id, Number(e.target.value))}>
             {groups.map((_, j) => <option key={j} value={j}>Group {j + 1}</option>)}<option value={groups.length}>New group</option></select></li>)}</ul></li>)}</ol>
-    </section>
+    </details>
     {advanced && <details className="fb-card"><summary className="fb-h3">Theoretical points calculator</summary>
       <p className="fb-muted">Uninterrupted control only. It does not predict gathering, looting or opponents.</p>
       <div className="fb-inline">
@@ -147,13 +183,12 @@ export function StrategyView({slot, defs, teamIds, edits, onTeamOp, library, onS
       </div>
       {points && <p className="fb-num" role="status">{points.minutes} min × {points.perMinute}/min{calc.first && points.minutes ? ' + ' + points.first : ''} = <b>{points.points.toLocaleString('en-NZ')}</b> points{points.minutes < Number(calc.end) - Number(calc.start) ? ' (clamped to when the building is open)' : ''}</p>}
     </details>}
-    <section className="fb-card">
-      <div className="fb-row"><h3 className="fb-h3">Reuse strategy</h3><button type="button" className="fb-btn" aria-expanded={reuse} onClick={() => setReuse(v => !v)}>{reuse ? 'Close' : 'Saved strategies and previous battles'}</button></div>
-      {reuse && <ReuseSheet battle={battle} teamIds={teamIds} library={library} archives={archives} commit={commit} onStrategy={onStrategy}/>}
+    <details className="fb-card"><summary className="fb-h3">Reuse strategy</summary>
+      <ReuseSheet battle={battle} teamIds={teamIds} library={library} archives={archives} commit={commit} onStrategy={onStrategy}/>
       <div className="fb-inline"><input className="fb-input" aria-label="Strategy name" placeholder="Strategy name" value={name} onChange={e => setName(e.target.value)}/>
         <button type="button" className="fb-btn" disabled={!name.trim() || !slot.battle} onClick={() => { if (onStrategy({type: 'save', itemId: opId(), item: {...strategyForLibrary(battle, name), at: new Date().toISOString()}})) setName(''); }}>Save strategy</button></div>
-      <p className="fb-muted">Saved strategies keep priorities, roles, phases and intentional omissions. They never include registrations, troop power or locks.</p>
-    </section>
+      <p className="fb-muted">Reuses priorities and assignments. Player registrations and power stay with this event.</p>
+    </details>
   </Layout>;
 }
 
@@ -231,7 +266,7 @@ export function PlanView({slot, defs, teamIds, edits, names, memberCounts, notif
     {editor}
   </>}>
     <header className="fb-row"><div><h2 className="fb-h2">Plan</h2><p className="fb-muted">Confirm what each team should do during battle.</p></div>
-      <button type="button" className="fb-btn" onClick={() => setProposal({source:JSON.stringify([battle,teamIds]), next:{...battle,responsibilities:preserveIntentional(battle.responsibilities,suggestResponsibilities(battle,teamIds))}})}>Suggest responsibilities</button></header>
+      <button type="button" className="fb-btn" onClick={() => setProposal({source:JSON.stringify([battle,teamIds]), next:{...battle,responsibilities:preserveIntentional(battle.responsibilities,suggestResponsibilities(battle,teamIds))}})}>Suggest building assignments</button></header>
     {preview && <section className="fb-card" aria-label="Suggested changes"><h3 className="fb-h3">Suggested changes</h3>
       <p className="fb-muted">Dashed circles show the suggestion. Your timeline stays unchanged until you apply it.</p>
       {PHASES.map(p=>{const changed=BUILDINGS.filter(b=>value(resolved[p.id][b.id])!==value(draftMap[p.id][b.id]));
@@ -263,7 +298,7 @@ export function PlanView({slot, defs, teamIds, edits, names, memberCounts, notif
     </section>
     <section className="fb-card" aria-label="Gathering after 30 minutes">
       <h3 className="fb-h3">After 30 minutes</h3>
-      <div className="fb-row"><label className="fb-muted" htmlFor="fb-gather">Team that gathers</label>
+      <div className="fb-row"><label className="fb-muted" htmlFor="fb-gather">Gathering team</label>
         <select id="fb-gather" className="fb-select" value={gather?.team || ''} onChange={e => commit({...battle, gather: e.target.value ? {team: e.target.value, scope: gather?.scope || 'team', players: [], handover: {}} : null}, e.target.value ? name[e.target.value] + ' gathers after 30 minutes' : 'No gathering team')}>
           <option value="">No team gathers</option>{defs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
       {gather && <>
@@ -277,12 +312,12 @@ export function PlanView({slot, defs, teamIds, edits, names, memberCounts, notif
             }}/>{names[id]||id}</label>)}
           {!memberCounts[gather.team] && <p>Add players to this team first.</p>}
           {!!gather.players?.length && <button type="button" className="fb-link" onClick={()=>commit({...battle,gather:{...gather,players:[]}},'Selection cleared')}>Clear selection</button>}
-        </fieldset>}}
+        </fieldset>}
         {gather.scope !== 'players' && holdsAt30.map(b => <label key={b.id} className="fb-buildrow"><span>{b.name} handover</span>
           <select className="fb-select" value={gather.handover?.[b.id] || ''} onChange={e => commit({...battle, gather: {...gather, handover: {...gather.handover, [b.id]: e.target.value || undefined}}}, b.short + ' handover updated')}>
             <option value="">Needs review</option>{defs.filter(d => d.id !== gather.team).map(d => <option key={d.id} value={'team:' + d.id}>Hand over to {d.name}</option>)}
             <option value="undefended">Leave undefended</option><option value="decide">Decide in battle</option></select></label>)}
-        <p className="fb-muted">Decide in battle is not a confirmed handover or a required wait. Nothing asks players to confirm unless you write it in the instructions.</p>
+        <p className="fb-muted">Choose Decide in battle to leave the handover open.</p>
       </>}
     </section>
   </Layout>;
@@ -300,9 +335,9 @@ function CompareTeams({slot,entries,prefs,teamIds,names,defs}) {
       locks,leaders:slot.teamLeaders||{},previous:slot.teams,timeLimitMs:350});
     setResults(options.filter(o=>o.result && !o.result.metrics.hardViolations));
   }
-  return <details><summary className="fb-h4">Compare possible teams</summary>
+  return <details><summary className="fb-h4">Compare allocations</summary>
     <p className="fb-muted">Try up to three different allocations with the same players, leaders and locks. Your plan stays unchanged.</p>
-    <button type="button" className="fb-btn" onClick={compare}>Compare teams</button>
+    <button type="button" className="fb-btn" onClick={compare}>Compare allocations</button>
     {results?.length===0 && <p role="status">No comparison available. Check registrations and team rules.</p>}
     {results?.map(({label,result,facts})=><details key={label}><summary>{label} · {facts.moved} moves</summary>
       <p>Power gap {facts.spread?.toLocaleString('en-NZ')} {result.metrics.provisional?'(provisional)':''} · {facts.languageIsolated} without a recorded language match · {facts.splitPreferred} preferred pairs split</p>
@@ -326,17 +361,53 @@ export function ReviewView({slot, defs, teamIds, edits, names, readiness, entrie
   const replacement = leaving ? replacementOptions(slot, leaving, entries, prefs, {traits}) : null;
   const combatants = Object.keys(slot.teams || {}).filter(id => slot.registrations?.[id] === 'join');
   const cov = coverage(battle, teamIds);
-  return <Layout label="Review" asideLabel="Readiness and map" aside={<>
-    <h3 className="fb-h3">Readiness</h3>
-    <ul className="fb-checklist">{readiness.items.map(i => <li key={i.id} data-blocking={i.blocking || undefined}><span>{i.text}</span><button type="button" className="fb-link" onClick={() => onGo(i.stage, i)}>{i.action}</button></li>)}
-      {!readiness.items.length && <li><span>No outstanding decisions.</span></li>}</ul>
-    {readiness.incomplete && <p className="fb-warn">Roster incomplete: {readiness.combatants} of 30 combatants. The plan is not marked ready.</p>}
+  const pending=readiness.items.filter(i=>i.stage!=='review');
+  const omitted=tl.blocks.filter(b=>['undefended','decide'].includes(b.state));
+  const observations=strategyWarnings(battle,teamIds).filter(w=>w.severity==='advisory'&&!w.acknowledged);
+  return <div className="fb-layout fv-review">
+    <section className="fb-card fv-ready">
+      <div className="fb-row"><h2 className="fb-h2">Battle readiness</h2><strong className={readiness.ready?'fv-ok':'fb-warn'}>{readiness.ready?'Ready':readiness.incomplete?'Incomplete':'Needs review'}</strong></div>
+      <span className="fb-muted">{combatants.length} of {readiness.combatants} assigned · {readiness.substitutes} substitutes</span>
+      {readiness.outdated&&<p className="fb-warn">The plan has changed since you last shared it.</p>}
+      <ul className="fb-checklist">{pending.map(i=><li key={i.id} data-blocking={i.blocking||undefined}>
+        <span className={i.severity==='conflict'?'fv-conflict':''}>{i.severity==='conflict'?'Conflict · ':i.blocking?'Decision · ':''}{i.text}</span>
+        <button type="button" className="fb-link" onClick={()=>onGo(i.stage,i)}>{i.action}</button>
+      </li>)}</ul>
+      {!!observations.length&&<details><summary>Strategic observations · {observations.length}</summary>{observations.map(o=><p className="fb-muted" key={o.key}>{o.text}</p>)}</details>}
+      {!!omitted.length&&<div className="fv-omit"><h3 className="fb-h4">Intentional decisions</h3>{omitted.map(o=><p key={o.id}>{o.start}–{o.end} min · {BUILDING[o.building].short} · {o.state==='decide'?'Decide in battle':'Leave undefended'}</p>)}</div>}
+    </section>
+    <details className="fb-aside fv-reviewmap" open={typeof window!=='undefined'&&window.innerWidth>=768}><summary className="fb-aside-sum">Battlefield</summary>
     <PhasePicker value={mapPhase} onChange={setMapPhase}/>
     <BattleMap resolved={resolved} defs={defs} phase={mapPhase} gathering={battle.gather} mode="combined" exportTitle={[alliance,title,"Legion "+legion,slot.date,slot.time&&slot.time+" UTC"].filter(Boolean).join(" · ")}/>
     <p className="fb-muted fb-num">Theoretical uninterrupted coverage: {cov.map(c => c.coveredRate.toLocaleString('en-NZ') + ' of ' + c.openRate.toLocaleString('en-NZ') + '/min').join(' · ')}</p>
-  </>}>
-    <header><h2 className="fb-h2">Review</h2><p className="fb-muted">Check outstanding decisions and prepare instructions.</p></header>
+    </details>
+    <div className="fb-main">
     <Timeline tl={tl} defs={defs} view={view} onView={setView} readOnly memberCounts={memberCounts}/>
+    <details className="fb-card" aria-label="Command overview">
+      <summary className="fb-h3">Command intelligence</summary>
+      <CompareTeams key={JSON.stringify([slot.teamRevision,slot.registrations,slot.battle?.strength,prefs.rules,prefs.pairs,entries.map(p=>[p.id,p.power,p.languages])])} {...{slot,entries,prefs,teamIds,names,defs}}/>
+      <ul className="fb-rows">{defs.filter(d => intel[d.id]).map(d => { const x = intel[d.id]; return <li key={d.id} className="fb-teamrow fb-wrap">
+        <span className="fb-team"><i style={{background: d.colour}}/>{d.name}</span>
+        <small>{x.dependency.share == null ? 'Strength: unknown' : 'Strongest player holds ' + Math.round(x.dependency.share * 100) + '% of recorded power' + (x.dependency.provisional ? ' (provisional)' : '')}</small>
+        <small>{({direct: 'Leader shares a language with everyone', bridge: 'Leader reaches some players through a multilingual teammate', gap: 'Leader shares no recorded language with some players', unknown: 'Leader languages unknown', none: 'No leader chosen'})[x.language.kind]}</small>
+        {x.backups[0] && <small>Backup leader: {names[x.backups[0].id]}{x.backups[0].reasons.length ? ' · ' + x.backups[0].reasons.join(', ') : ''}</small>}</li>; })}</ul>
+      <p className="fb-muted">These assessments stay out of battle instructions.</p>
+    </details>
+    <section className="fb-card" aria-label="Replace a player">
+      <h3 className="fb-h3">Replace a player</h3>
+      <label className="fb-buildrow"><span>Player who can’t attend</span><select className="fb-select" value={leaving} onChange={e => setLeaving(e.target.value)}><option value="">Choose a player</option>
+        {combatants.map(id => <option key={id} value={id}>{names[id] || id}</option>)}</select></label>
+      {replacement && <><p className="fb-muted">Only {defs.find(d => d.id === replacement.team)?.name || 'their'} team changes. Other teams stay as they are.{replacement.wasLeader ? ' This player leads the team, so choose a new leader after replacing.' : ''}</p>
+        {replacement.options.length ? <ul className="fb-rows">{replacement.options.map(o => <li key={o.id} className="fb-teamrow fb-wrap"><b>{names[o.id] || o.id}</b><small>{o.reasons.join(' · ')}</small>
+          <button type="button" className="fb-btn fb-primary" disabled={!o.ok} title={o.reason || undefined} onClick={() => { onReplace(leaving, o, replacement); setLeaving(''); }}>{o.ok ? 'Replace' : o.reason}</button></li>)}</ul> : <p className="fb-muted">No registered substitutes available.</p>}
+        {replacement.leaderSuggestions.length > 0 && <p className="fb-muted">Suggested new leaders: {replacement.leaderSuggestions.map(s => names[s.id] + (s.reasons[0] ? ' (' + s.reasons[0] + ')' : '')).join(', ')}.</p>}</>}
+    </section>
+    <section className="fb-card" aria-label="Handover notes">
+      <h3 className="fb-h3">Handover notes</h3>
+      {(battle.notes || []).length ? <ul className="fb-rows">{battle.notes.map((n, i) => <li key={i}><small className="fb-muted">{new Date(n.at).toLocaleString('en-NZ')}{n.by ? ' · ' + n.by : ''}</small><p>{n.text}</p></li>)}</ul> : <p className="fb-muted">No handover notes.</p>}
+      <div className="fb-inline"><input className="fb-input" aria-label="New handover note" placeholder="Note for the next organiser" value={note} onChange={e => setNote(e.target.value)}/>
+        <button type="button" className="fb-btn" disabled={!note.trim()} onClick={() => { commit({...battle, notes: [...(battle.notes || []), {at: new Date().toISOString(), text: note.trim().slice(0, 500)}].slice(-30)}, 'Note added'); setNote(''); }}>Add note</button></div>
+    </section>
     <section className="fb-card" aria-label="Battle instructions">
       <div className="fb-row"><h3 className="fb-h3">Battle instructions {readiness.outdated && <span className="fb-badge">Outdated</span>}</h3>
         <Seg small label="Format" value={markdown} onChange={setMarkdown} options={[[true, 'Discord'], [false, 'Plain']]}/></div>
@@ -355,36 +426,12 @@ export function ReviewView({slot, defs, teamIds, edits, names, readiness, entrie
         {open[d.id] && <pre className="fb-pre">{text}</pre>}</li>; })}</ul>
       {delta && <details open><summary className="fb-h4">Changes since last shared</summary><pre className="fb-pre">{delta}</pre><button type="button" className="fb-btn" onClick={() => copy(delta)}>Copy changes only</button></details>}
       <details><summary className="fb-muted">Preview entire plan · {messageStats(full).characters} characters</summary><pre className="fb-pre">{full}</pre></details>
-      <div className="fb-inline"><button type="button" className="fb-btn fb-primary" onClick={() => copy(full)}>Copy entire plan</button>
+      <div className="fb-inline"><button type="button" className="fb-btn fb-primary" onClick={() => copy(full)}>Copy battle instructions</button>
         <button type="button" className="fb-btn" onClick={() => commit({...battle, shared: {fingerprint: readiness.fingerprint, at: new Date().toISOString(), snapshot: planSnapshot(slot)}}, 'Marked as shared')}>Mark as shared</button></div>
-      <p className="fb-muted">Copying does not send anything. Mark as shared after you post the instructions, so later changes can be listed.{battle.shared ? ' Last marked as shared ' + new Date(battle.shared.at).toLocaleString('en-NZ') + (battle.shared.by ? ' by ' + battle.shared.by : '') + '.' : ''}</p>
-    </section>
-    <section className="fb-card" aria-label="Command overview">
-      <h3 className="fb-h3">Command overview</h3>
-      <CompareTeams key={JSON.stringify([slot.teamRevision,slot.registrations,slot.battle?.strength,prefs.rules,prefs.pairs,entries.map(p=>[p.id,p.power,p.languages])])} {...{slot,entries,prefs,teamIds,names,defs}}/>
-      <ul className="fb-rows">{defs.filter(d => intel[d.id]).map(d => { const x = intel[d.id]; return <li key={d.id} className="fb-teamrow fb-wrap">
-        <span className="fb-team"><i style={{background: d.colour}}/>{d.name}</span>
-        <small>{x.dependency.share == null ? 'Strength: unknown' : 'Strongest player holds ' + Math.round(x.dependency.share * 100) + '% of recorded power' + (x.dependency.provisional ? ' (provisional)' : '')}</small>
-        <small>{({direct: 'Leader shares a language with everyone', bridge: 'Leader reaches some players through a multilingual teammate', gap: 'Leader shares no recorded language with some players', unknown: 'Leader languages unknown', none: 'No leader chosen'})[x.language.kind]}</small>
-        {x.backups[0] && <small>Backup leader: {names[x.backups[0].id]}{x.backups[0].reasons.length ? ' · ' + x.backups[0].reasons.join(', ') : ''}</small>}</li>; })}</ul>
-      <p className="fb-muted">Facts from recorded data only. Private organiser information is never exported.</p>
-    </section>
-    <section className="fb-card" aria-label="Last-minute change">
-      <h3 className="fb-h3">Last-minute change</h3>
-      <label className="fb-buildrow"><span>Player who can’t attend</span><select className="fb-select" value={leaving} onChange={e => setLeaving(e.target.value)}><option value="">Choose a player</option>
-        {combatants.map(id => <option key={id} value={id}>{names[id] || id}</option>)}</select></label>
-      {replacement && <><p className="fb-muted">Only {defs.find(d => d.id === replacement.team)?.name || 'their'} team changes. Other teams stay as they are.{replacement.wasLeader ? ' This player leads the team, so choose a new leader after replacing.' : ''}</p>
-        {replacement.options.length ? <ul className="fb-rows">{replacement.options.map(o => <li key={o.id} className="fb-teamrow fb-wrap"><b>{names[o.id] || o.id}</b><small>{o.reasons.join(' · ')}</small>
-          <button type="button" className="fb-btn fb-primary" disabled={!o.ok} title={o.reason || undefined} onClick={() => { onReplace(leaving, o, replacement); setLeaving(''); }}>{o.ok ? 'Replace' : o.reason}</button></li>)}</ul> : <p className="fb-muted">No registered substitutes available.</p>}
-        {replacement.leaderSuggestions.length > 0 && <p className="fb-muted">Suggested new leaders: {replacement.leaderSuggestions.map(s => names[s.id] + (s.reasons[0] ? ' (' + s.reasons[0] + ')' : '')).join(', ')}.</p>}</>}
-    </section>
-    <section className="fb-card" aria-label="Handover notes">
-      <h3 className="fb-h3">Handover notes</h3>
-      {(battle.notes || []).length ? <ul className="fb-rows">{battle.notes.map((n, i) => <li key={i}><small className="fb-muted">{new Date(n.at).toLocaleString('en-NZ')}{n.by ? ' · ' + n.by : ''}</small><p>{n.text}</p></li>)}</ul> : <p className="fb-muted">No handover notes.</p>}
-      <div className="fb-inline"><input className="fb-input" aria-label="New handover note" placeholder="Note for the next organiser" value={note} onChange={e => setNote(e.target.value)}/>
-        <button type="button" className="fb-btn" disabled={!note.trim()} onClick={() => { commit({...battle, notes: [...(battle.notes || []), {at: new Date().toISOString(), text: note.trim().slice(0, 500)}].slice(-30)}, 'Note added'); setNote(''); }}>Add note</button></div>
+      <p className="fb-muted">Copying does not send instructions. Mark as shared after posting.{battle.shared ? ' Last marked as shared ' + new Date(battle.shared.at).toLocaleString('en-NZ') + (battle.shared.by ? ' by ' + battle.shared.by : '') + '.' : ''}</p>
     </section>
     {legacy}
-  </Layout>;
+    </div>
+  </div>;
 }
 export {emptyBattle, formatTroopPower};

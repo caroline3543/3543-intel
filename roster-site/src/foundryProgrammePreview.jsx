@@ -76,10 +76,10 @@ function Preview() {
   return <main>
     <header className="pv-head">
       {storageError && <p role="alert">Changes are in memory only. Reloading may lose them.</p>}
-      <p><b>Foundry programme preview</b> · synthetic players · changes stay in this browser tab · not connected to the live site</p>
+      <details><summary>Preview · Sample players</summary><small>Changes stay in this tab.</small>
       <nav aria-label="Preview scenario">{[['fresh', 'First-time'], ['planned', 'Planned'], ['conflict', 'Rule conflict'], ['incomplete', '23 combatants']].map(([id, l]) =>
         <a key={id} href={'?scenario=' + id} aria-current={scenario === id ? 'page' : undefined}>{l}</a>)}
-        <button type="button" onClick={() => { save(fixture()); }}>Reset scenario</button></nav>
+        <button type="button" onClick={() => { save(fixture()); }}>Reset scenario</button></nav></details>
     </header>
     <EventPlanner sharedStore="sandbox" kind="foundry" players={workspace.players} storage={workspace.foundry} syncState="synced"
       onUpdate={action => save(prev => updateEventPlanner(prev, action))}
