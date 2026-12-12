@@ -16,8 +16,9 @@ export const TEAM_NAMES = ['Blue','Yellow','Green','Pink','Purple','Teal'];
 const HOUR = 3_600_000;
 const priority = ['ARC','HOT','BAD','WAR'];
 
-export function plannerAlliances(tags) {
+export function plannerAlliances(tags,includeDefaults=true) {
   const unique = [...new Set(tags)].filter(tag=>tag && tag!=='Unassigned');
+  if(!includeDefaults)return unique.sort();
   return [...priority,...unique.filter(tag=>!priority.includes(tag)).sort((a,b)=>a.localeCompare(b))];
 }
 export const plannerKey = (kind, alliance, legion) => JSON.stringify([kind,alliance,legion]);

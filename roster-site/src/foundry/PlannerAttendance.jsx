@@ -1,3 +1,4 @@
+import {useLocalScope} from '../localStateScope.js';
 import {PlannerChoice} from '../planner/PlannerControls.jsx';
 import {useEffect,useRef,useState} from 'react';
 import {AttendanceIcon} from '../../../src/components/players/AttendanceIcon.jsx';
@@ -80,7 +81,8 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
   const queuedEdits=useRef(new Map());
   const bulkInFlight=useRef(false);
   const [bulkPreview,setBulkPreview]=useState(null);
-  const [bulkIds,setBulkIds]=useState(()=>{try{return JSON.parse(sessionStorage.getItem('3573-attendance-undo'))||{};}catch{return {};}});
+  const localScope=useLocalScope();
+  const [bulkIds,setBulkIds]=useState(()=>{try{return JSON.parse(sessionStorage.getItem(localScope+'3573-attendance-undo'))||{};}catch{return {};}});
   useEffect(()=>{
     const interval=setInterval(()=>setClock(Date.now()),1000);
     return ()=>clearInterval(interval);
@@ -152,7 +154,7 @@ export function PlannerAttendance({kind,alliance,legion,plan,players,operations,
         if(action.type==='undo') delete next[action.occurrenceId];
         else next[action.occurrenceId]=action.operationId;
         setBulkIds(next);
-        try{sessionStorage.setItem('3573-attendance-undo',JSON.stringify(next));}catch{}
+        try{sessionStorage.setItem(localScope+'3573-attendance-undo',JSON.stringify(next));}catch{}
       }
       setFeedback({text:action.type==='bulk'?result.changed+' marked attended.':action.type==='undo'?result.changed+' restored to pending.':'Attendance saved'});
     }catch(error){

@@ -1,3 +1,4 @@
+import {useLocalScope} from '../localStateScope.js';
 import {startEventAction} from '../../../src/services/eventLifecycle.js'
 import {lazy, Suspense, useEffect, useMemo, useState} from 'react';
 import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
@@ -82,7 +83,8 @@ function Calendar({events,onPlanner,onFrostdragon,onCastle,hasCastle}) {
 function Reliability({events,alliance,alliances,now,onProfile,onReport,onAnalytics}) {
   const historical = events.filter(event => Number.isFinite(event.start) && event.start <= now);
   const totals = new Map(groupLeadershipEvents(historical,event => event.alliance).map(group => [group.label,group.metrics]));
-  const threshold = Number(localStorage.getItem('caroline3573-repeat-no-show')) || 2;
+  const localScope=useLocalScope();
+  const threshold = Number(localStorage.getItem(localScope+'caroline3573-repeat-no-show')) || 2;
   const players = leadershipWatchlist(historical,'all',now)
     .filter(row => row.metrics.noShows >= threshold)
     .sort((a,b) => b.metrics.noShows-a.metrics.noShows || a.metrics.rate-b.metrics.rate || playerName(a).localeCompare(playerName(b)));
@@ -135,6 +137,7 @@ export function EventCommandCentre({workspace, players = workspace.players || []
   const {view,attention,expanded} = context;
   const [pickKind,pick]=useState(null)
   function register(kind,tag){
+    if(!tag&&!available.length&&workspace.localState){document.getElementById('event-alliance')?.focus();return}
     if(!tag){pick(kind);return}
     pick(null)
     const slots=[1,2].map(legion=>startEventAction(workspace.foundry||{},{kind,alliance:tag,legion}).lifecycle)

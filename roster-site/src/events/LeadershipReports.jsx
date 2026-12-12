@@ -1,3 +1,4 @@
+import {useLocalScope} from '../localStateScope.js';
 import {useMemo, useState} from 'react';
 import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
 import {AttendanceIcon} from '../../../src/components/players/AttendanceIcon.jsx';
@@ -171,7 +172,8 @@ const sortOptions = [
 function Watchlist({events, now, onProfile, onSelect}) {
   const [window,setWindow] = useState('8');
   const [sort,setSort] = useState('rate');
-  const [threshold,setThreshold] = useState(() => Number(localStorage.getItem('caroline3573-repeat-no-show')) || 2);
+  const localScope=useLocalScope();
+  const [threshold,setThreshold] = useState(() => Number(localStorage.getItem(localScope+'caroline3573-repeat-no-show')) || 2);
   const [alerts,setAlerts] = useState(false);
   const [limit,setLimit] = useState(20);
   const rows = useMemo(() => leadershipWatchlist(events,window,now).filter(row =>
@@ -195,7 +197,7 @@ function Watchlist({events, now, onProfile, onSelect}) {
         {sortOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}
       </select></label>
       <label>Repeat no-show threshold<select aria-label="Repeat no-show threshold" value={threshold} onChange={e=>{
-        setThreshold(Number(e.target.value)); localStorage.setItem('caroline3573-repeat-no-show',e.target.value);
+        setThreshold(Number(e.target.value)); localStorage.setItem(localScope+'caroline3573-repeat-no-show',e.target.value);
       }}>{Array.from({length:7},(_,i)=>i+2).map(n=><option key={n}>{n}</option>)}</select></label>
       <label className="command-check"><input type="checkbox" checked={alerts} onChange={e=>{setAlerts(e.target.checked);setLimit(20);}}/> Show repeat alerts only</label>
     </div>

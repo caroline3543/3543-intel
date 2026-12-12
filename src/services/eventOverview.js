@@ -74,7 +74,7 @@ export const needsAttention = slot => slot.issues.length > 0 && (slot.state === 
 // Alliances in view: the configured state alliances plus any with a planner.
 export function overviewAlliances(workspace) {
   const planned = Object.keys(workspace.foundry?.eventPlans || {}).flatMap(key => { try { return [JSON.parse(key)[1]]; } catch { return []; } });
-  const tags = state3573AllianceTags(workspace.players || []);
+  const tags = workspace.localState ? [...new Set([workspace.eventAlliance,...workspace.players.map(p=>p.allianceTag)].filter(Boolean))].sort() : state3573AllianceTags(workspace.players || []);
   return [...tags, ...[...new Set(planned)].filter(tag => tag && !tags.includes(tag))];
 }
 

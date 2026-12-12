@@ -1,3 +1,4 @@
+import {useLocalScope} from '../localStateScope.js';
 import {Relationships} from '../../../src/components/players/Relationships.jsx'
 import {components,conflicts,participants} from '../../../src/services/relationships.js'
 import {PlannerChoice,PlannerHeading,PlannerSelectionCount} from '../planner/PlannerControls.jsx';
@@ -154,7 +155,8 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   for(const p of saved.imports||[]){const current=map.get(p.id);map.set(p.id,current?{...current,power:saved.powerByPlayer?.[p.id]??p.power??current.power,hasPower:(saved.powerByPlayer?.[p.id]??p.power)!=null||current.hasPower}:{...p,hasPower:p.power!=null,alliance:p.alliance||'Unassigned',matched:false});}
   return [...map.values()].sort((a,b)=>b.power-a.power||a.name.localeCompare(b.name));
  },[players,kind,saved.imports,saved.powerByPlayer,saved.date,saved.time]);
- const alliances=plannerAlliances([...entries.map(p=>p.alliance),...storedAlliances,chosen]);
+ const localScope=useLocalScope();
+  const alliances=plannerAlliances([...entries.map(p=>p.alliance),...storedAlliances,chosen],!localScope);
  const registrations=saved.registrations||{},teams=saved.teams||{},assignments=saved.assignments||{},registeredUnder=saved.registeredUnder||{};
  const allianceEntries=entries.filter(p=>{const locations=eventRegistrations.get(p.id)||[];return locations.length?locations.some(item=>item.alliance===chosen):p.alliance===chosen;});
  const joined=allianceEntries.filter(p=>registrations[p.id]==='join'&&registeredUnder[p.id]===chosen),subs=allianceEntries.filter(p=>registrations[p.id]==='sub'&&registeredUnder[p.id]===chosen);
@@ -227,7 +229,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   if(powerOpen&&!window.confirm('Leave without saving troop power?'))return;
   setPowerOpen(false);setRosterAction(current=>current===action?'':action);
  };
- const draftKey=registrationDraftKey(kind,chosen,legion,saved.occurrenceId);
+ const draftKey=localScope+registrationDraftKey(kind,chosen,legion,saved.occurrenceId);
  const beginRegistration=()=>{setPowerOpen(false);setRosterAction('');setRegistrationOpen(true);};
  const hasRoster=joined.length+subs.length>0;
  const hasRegistrationDraft=!!readRegistrationDraft(draftKey);

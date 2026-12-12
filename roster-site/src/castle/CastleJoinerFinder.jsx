@@ -1,3 +1,4 @@
+import {useLocalScope} from '../localStateScope.js';
 import {PlannerChoice,PlannerCopyText,PlannerSelectionCount} from '../planner/PlannerControls.jsx';
 import {copyPlannerText} from '../planner/copyPlannerText.js';
 import {guardedUndoChanges} from '../guardedUndo.js';
@@ -28,8 +29,8 @@ function Icon({type,size=18}) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[type]}/></svg>;
 }
 
-function readSettings() {
-  try {return JSON.parse(localStorage.getItem(settingsKey)) || {};} catch {return {};}
+function readSettings(prefix='') {
+  try {return JSON.parse(localStorage.getItem(prefix+settingsKey)) || {};} catch {return {};}
 }
 
 
@@ -124,10 +125,11 @@ const JoinerRow = memo(function JoinerRow({entry,record,canEdit,selecting,select
 });
 
 export function CastleJoinerFinder({players,sync,initialAlliance,canEdit,haptic,workspace}) {
-  const alliances = useMemo(()=>state3573AllianceTags(players.filter(castleMember)),[players]);
+  const alliances = useMemo(()=>workspace?.localState?[...new Set(players.filter(castleMember).map(p=>p.allianceTag).filter(Boolean))]:state3573AllianceTags(players.filter(castleMember)),[players,workspace?.localState]);
   const [view,setView] = useState('Joiners');
   const attendance=useMemo(()=>view==='Rally teams'?indexLeadershipEvents(workspace).filter(event=>event.start<=Date.now()):[],[view,workspace]);
-  const [settings,setSettings] = useState(readSettings);
+  const localScope=useLocalScope();
+  const [settings,setSettings] = useState(()=>readSettings(localScope));
   const fallback = alliances.includes(initialAlliance) ? initialAlliance : alliances.find(tag=>players.some(p=>p.allianceTag===tag&&castleMember(p))) || alliances[0];
   const savedAlliances = Array.isArray(settings.alliances) ? settings.alliances.filter(tag=>alliances.includes(tag)) : [];
   const scope = settings.alliance === '' ? alliances : savedAlliances.length ? savedAlliances : [alliances.includes(settings.alliance)?settings.alliance:fallback];
@@ -164,7 +166,7 @@ export function CastleJoinerFinder({players,sync,initialAlliance,canEdit,haptic,
   const editable = canEdit && !sync.starting;
 
   useEffect(()=>{
-    try {localStorage.setItem(settingsKey,JSON.stringify(settings));} catch {/* Filter preferences are optional. */}
+    try {localStorage.setItem(localScope+settingsKey,JSON.stringify(settings));} catch {/* Filter preferences are optional. */}
   },[settings]);
   useEffect(()=>{setOrder({});setSelection(null);setUndo(null);setPanel(null);setMessage('');},[battle]);
 

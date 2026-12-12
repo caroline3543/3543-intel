@@ -25,7 +25,7 @@ export function readEventPrefs(storage, scope = DEVICE_SCOPE) {
     const raw = store.getItem(scopeKey(scope));
     if (raw) {
       const value = JSON.parse(raw);
-      return {alliance:typeof value.alliance === 'string' ? currentAllianceTag(value.alliance) : '', hintDismissed:value.hintDismissed === true};
+      return {alliance:typeof value.alliance === 'string' ? (/^(device|demo)_[0-9]+_$/.test(scope)?value.alliance:currentAllianceTag(value.alliance)) : '', hintDismissed:value.hintDismissed === true};
     }
     // The pre-V3 device-wide filter is adopted by the device scope only, never by a named organiser.
     const legacy = scope === DEVICE_SCOPE ? store.getItem(LEGACY_ALLIANCE) : null;
@@ -43,7 +43,7 @@ export function saveEventPrefs(storage, scope, patch) {
 // and the reason is returned so the screen can say so instead of silently changing.
 export function resolveAlliance(remembered, available) {
   if (!remembered) return {alliance:'', notice:''};
-  const tag = currentAllianceTag(remembered);
+  const tag = available.includes(remembered)?remembered:currentAllianceTag(remembered);
   if (available.includes(tag)) return {alliance:tag, notice:''};
   return {alliance:'', notice:remembered + ' is no longer available, so all alliances are shown.'};
 }

@@ -10,7 +10,7 @@ function Chevron() {
 export function AllianceSelector({alliances, value, onChange, legions = [1, 2], hint = false, onDismissHint, notice = ''}) {
   const id = useId();
   const caption = value ? (legions.length > 1 ? 'Both legions' : legions.length === 1 ? 'Legion ' + legions[0] : 'No legions planned')
-    : 'State-wide overview · ' + alliances.length + ' alliances';
+    : 'State-wide overview · ' + alliances.length + (alliances.length===1?' alliance':' alliances');
   return <div className="ev3-scope">
     <div className="ev3-scope-heading">
       <label id={id + '-label'} htmlFor={id}>Viewing events for</label>

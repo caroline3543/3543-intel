@@ -1,3 +1,4 @@
+import {useLocalScope} from '../localStateScope.js';
 import {timeline as battleTimeline} from '../../../src/services/foundry/plan.js';
 import {BUILDING} from '../../../src/services/foundry/battlefield.js';
 import {teamIntelligence} from '../../../src/services/foundry/intelligence.js';
@@ -113,7 +114,8 @@ export function TeamsWorkspace({suggestLeaders,launch,consumeLaunch,people,saveP
   const unassigned=joined.filter(p=>!teams[p.id]);
   const missing=joined.filter(p=>!p.hasPower);
   const totals=useMemo(()=>teamTotals(saved,joined),[saved,joined]);
-  const slotKey=kind+':'+chosen+':'+legion;
+  const localScope=useLocalScope();
+  const slotKey=localScope+kind+':'+chosen+':'+legion;
   const storeKey='3573:teams-open:'+slotKey;
   const targetKey='3573:teams-targets:'+slotKey+(isFoundry?':'+saved.occurrenceId:'');
   const readStore=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}};

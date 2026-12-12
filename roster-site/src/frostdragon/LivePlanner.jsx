@@ -1,3 +1,4 @@
+import {useLocalScope} from '../localStateScope.js';
 import { lazy, Suspense, useMemo } from 'react'
 import { buildApplicantFile } from './liveApplicants.js'
 import './guided/guided.css'
@@ -12,8 +13,9 @@ const isoDay = ms => new Date(ms).toISOString().slice(0, 10)
 // (enriched from the roster). Nothing is invented: anything the roster does not hold shows as "not shared".
 // If the draft holds no battle date, the overview opens with tomorrow's date marked "Not confirmed" so the organiser sets it.
 export function LivePlanner({ onBack, players = [] }) {
+  const localScope=useLocalScope();
   const file = useMemo(() => {
-    const draft = readDraft(), s = draft?.settings ?? {}
+    const draft = localScope ? null : readDraft(), s = draft?.settings ?? {}
     const known = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s.start ?? '')
     const alliances = [...new Set([s.primary, ...(s.support ?? [])].filter(Boolean))]
     return buildApplicantFile({
@@ -22,10 +24,10 @@ export function LivePlanner({ onBack, players = [] }) {
         : { date: isoDay(Date.now() + 86400000), start: '12:00', end: '18:00' },
       unconfirmed: !known,
       registrationDeadline: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s.dispatch ?? '') ? s.dispatch : '',
-      alliances: alliances.length ? alliances : ['ARC', 'HOT', 'BAD'], candidates: draft?.candidates ?? [], players,
+      alliances: localScope ? [...new Set(players.map(p=>p.allianceTag).filter(Boolean))] : alliances.length ? alliances : ['ARC', 'HOT', 'BAD'], candidates: draft?.candidates ?? [], players,
     })
   }, [players])
   return <Suspense fallback={<div className="f27"><p role="status">Opening Frostdragon Tyrant…</p></div>}>
-    <GuidedApp dataset="live" initialFile={file} onBack={onBack} backLabel="Events" allowDatasetSwitch={false}/>
+    <GuidedApp dataset="live" storagePrefix={localScope} initialFile={file} onBack={onBack} backLabel="Events" allowDatasetSwitch={false}/>
   </Suspense>
 }

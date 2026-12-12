@@ -22,7 +22,7 @@ const DATASETS = {
   'applicants-56': { label: '56 players', load: () => import('./fixtures/applicants-56.json') },
   'applicants-180': { label: '180 applicants', load: () => import('./fixtures/applicants-180.json') },
 }
-const KEY = 'frostdragon-v27'
+
 const read = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) ?? fallback } catch { return fallback } }
 
 function freshPlan(file, key) {
@@ -42,7 +42,8 @@ function NextFix({ analysis, view, open }) {
     <button type="button" className="f27-btn f27-quiet" onClick={() => open(first.stage)}>Open {STAGE_WORD[first.stage] ?? first.stage}</button></div>
 }
 
-export function GuidedApp({ dataset: initialDataset = 'applicants-56', onBack, backLabel = 'Back', allowDatasetSwitch = true, initialFile }) {
+export function GuidedApp({ storagePrefix='', dataset: initialDataset = 'applicants-56', onBack, backLabel = 'Back', allowDatasetSwitch = true, initialFile }) {
+  const KEY=storagePrefix+'frostdragon-v27';
   const [dataset, setDataset] = useState(initialDataset)
   const [history, setHistory] = useState(null)
   const [loadError, setLoadError] = useState('')

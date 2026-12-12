@@ -1,3 +1,4 @@
+import {useLocalScope} from '../localStateScope.js';
 import {useMemo,useRef,useState} from 'react';
 import {createSandboxSaver} from '../importSave/sandboxHost.js';
 import {currentAllianceTag} from '../../../src/services/formerAllianceNames.js';
@@ -13,8 +14,9 @@ import {EVENT_NAMES,plannerAlliances} from '../../../src/services/eventPlanner.j
 import './plannerContext.css';
 
 export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,onAttendanceUpdate,attendanceTarget,renderOrganisers,importSaver,sharedStore='none',syncState,...props}) {
-  const storageKey='caroline3573_'+kind+'_alliance';
-  const [alliance,setAlliance]=useState(()=>currentAllianceTag(attendanceTarget?.alliance||localStorage.getItem(storageKey)||'ARC'));
+  const localScope=useLocalScope();
+  const storageKey=localScope+'caroline3573_'+kind+'_alliance';
+  const [alliance,setAlliance]=useState(()=>localScope?attendanceTarget?.alliance||localStorage.getItem(storageKey)||players.find(p=>p.allianceTag)?.allianceTag:currentAllianceTag(attendanceTarget?.alliance||localStorage.getItem(storageKey)||'ARC'));
   const [attendanceView,setAttendanceView]=useState(Boolean(attendanceTarget)&&(!attendanceTarget.view||attendanceTarget.view==='attendance'));
   const [legion,setLegion]=useState(attendanceTarget?.legion||1);
   const plan=useMemo(()=>plannerSlotWithPower(storage,kind,alliance,legion,players),[storage,kind,alliance,legion,players]);
@@ -57,7 +59,7 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
       ...(changes.length?{roleChanges:changes}:{})};
     const after=!verifyOnly&&changes.length?prepareEventRoles(storage,context,changes).slots?.at(-1)?.plan:undefined;
     if(onScreenshotUpdate){const result=await onScreenshotUpdate(action,{verifyOnly,purpose:'registration'});return result?.error?result:{...result,after};}
-    if(!verifyOnly)onUpdate(action);
+    if(!verifyOnly){const result=await onUpdate(action);if(result?.error)return result;}
     return {after};
   }
   const storedAlliances=Object.keys(storage?.eventPlans||{}).flatMap(key=>{
@@ -65,7 +67,7 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
   });
   if(resolved&&!resolved.current)return <section className="pc-historical-view" style={{padding:'10px 16px 110px',background:'#0c1625',color:'#eef5fc'}}>
     <PlannerContextBar title={EVENT_NAMES[kind]} kind={kind} status={resolved.label} historical cycles={options} cycleValue={cycle} onCycle={setPickedCycle} onNewEvent={()=>setPickedCycle(null)}
-      alliances={plannerAlliances([...storedAlliances,alliance])} alliance={alliance} onAlliance={tag=>selectSlot(tag,1)} legion={legion} onLegion={n=>selectSlot(alliance,n)}
+      alliances={plannerAlliances([...storedAlliances,alliance],!localScope)} alliance={alliance} onAlliance={tag=>selectSlot(tag,1)} legion={legion} onLegion={n=>selectSlot(alliance,n)}
       presence={null} views={[['attendance','Attendance']]} view="attendance" onView={()=>{}}
       menu={[{id:'back',label:'Back to current planner',onSelect:()=>setPickedCycle(null)},{id:'reset',label:'Reset current draft',danger:true,disabled:true,note:'Not available for historical events',onSelect:()=>{}},{id:'archive',label:'Archive completed event',disabled:true,note:'Not available for historical events',onSelect:()=>{}}]}/>
     {resolved.retained?<PlannerAttendance key={resolved.occurrenceId} historicalView kind={kind} alliance={alliance} legion={legion} plan={resolved.plan} players={players} operations={storage?.attendanceOperations} onAttendance={action=>onAttendanceUpdate({...action,kind,alliance,legion})} onOpenPlayerProfile={props.onOpenPlayerProfile}/>
@@ -81,6 +83,7 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
         const matches=slot.occurrenceId===action.expectedOccurrenceId&&(action.powers??[]).every(row=>slot.powerByPlayer?.[row.id]===row.value)&&(action.roleChanges??[]).every(row=>(slot.registrations[row.id]||'')===row.role&&(!row.moveFrom||!plannerSlot(storage,action.kind,row.moveFrom.alliance,row.moveFrom.legion).registrations[row.id]));
         return matches?{message:'Preview save verified.'}:{error:'Preview save not confirmed.',pending:true};
       }
+      if(localScope)return onUpdate(action);
       onUpdate(action);
       return { message: 'Changes applied to this preview session.' };
     })}

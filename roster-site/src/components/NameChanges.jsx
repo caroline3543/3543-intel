@@ -47,7 +47,7 @@ export function NameChanges({players,plan,onOpen,defaultChangeType='name'}){
    {[['all','All'],['alliance','Alliance'],['name','Names'],['furnace','Furnace']].map(([id,label])=><button key={id} type="button" aria-pressed={changeType===id} onClick={()=>{setChangeType(id);setLimit(40);}} style={{...control,fontSize:12,fontWeight:600,padding:'8px 3px',background:changeType===id?C.gold:C.section,color:changeType===id?C.bg:C.white}}>{label}</button>)}
   </div>
   <PlayerSearch label="Search changes by player name or ID" players={players} value={query} onChange={value=>{setQuery(value);setLimit(40);}}/>
-  <label style={{display:'flex',alignItems:'center',gap:9,minHeight:44,color:C.icy,fontSize:13}}><input type="checkbox" checked={assignedOnly} onChange={e=>{setAssignedOnly(e.target.checked);setLimit(40);}} style={{width:19,height:19}}/>TAL players only</label>
+  {plan&&<label style={{display:'flex',alignItems:'center',gap:9,minHeight:44,color:C.icy,fontSize:13}}><input type="checkbox" checked={assignedOnly} onChange={e=>{setAssignedOnly(e.target.checked);setLimit(40);}} style={{width:19,height:19}}/>TAL players only</label>}
   <p role="status" style={{fontSize:12,color:C.icy,margin:'4px 0 14px'}}>{rows.length} {rows.length===1?'change':'changes'}</p>
   {['Today','Yesterday','Earlier'].map(group=>{
    const items=shown.filter(row=>dayGroup(row.at,now)===group);

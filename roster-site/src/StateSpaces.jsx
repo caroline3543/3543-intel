@@ -1,3 +1,7 @@
+import {LocalStateScope} from './localStateScope.js';
+import {LocalEvents} from './LocalEvents.jsx';
+import {NameChanges} from './components/NameChanges.jsx';
+import {recordPlayerObservation,PROFILE_HISTORY_FIELDS} from '../../src/services/playerObservationService.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {RosterTab} from '../../src/components/players/RosterTab.jsx';
 import {newPlayer} from '../../src/data/playerSchema.js';
@@ -65,6 +69,12 @@ export function StateSpaces({children,onLogout,preview=false}){
 
 function LocalRoster({record,setRecord,store,picker,onLogout,preview}){
   const {id,players}=record;
+  const [tab,setTab]=useState('Members');
+  const [profile,setProfile]=useState(null);
+  function navigate(next){
+    setTab(next);setPanel('');setRows(null);notify('');window.scrollTo(0,0);
+  }
+  function openProfile(key){setProfile(key);navigate('Members')}
   const [message,notify]=useState(''),[busy,setBusy]=useState(false),[notes,setNotes]=useState(record.notes);
   const [panel,setPanel]=useState(''),[rows,setRows]=useState(null);
   const alliances=new Set(players.map(p=>p.allianceTag).filter(Boolean)).size;
@@ -81,7 +91,16 @@ function LocalRoster({record,setRecord,store,picker,onLogout,preview}){
   }
   function update(list){
     const changes=new Map(list.map(p=>[p.id,p]));
-    return save({players:players.map(p=>changes.get(p.id)||p)});
+    const observedAt=new Date().toISOString();
+    return save({players:players.map(p=>{
+      const next=changes.get(p.id);
+      if(!next||!PROFILE_HISTORY_FIELDS.some(k=>next[k]!==p[k]))return next||p;
+      const values=player=>Object.fromEntries(PROFILE_HISTORY_FIELDS.map(k=>[k,player[k]]));
+      const observation={stateId:id,stream:'profile',observedAt};
+      const prior=p.observationHistory?.some(e=>e.stream==='profile')?p:
+        recordPlayerObservation(p,p,{...observation,observedAt:new Date(Date.parse(observedAt)-1).toISOString(),values:values(p)});
+      return recordPlayerObservation(prior,next,{...observation,values:values(next)});
+    })});
   }
   async function add(event){
     event.preventDefault();
@@ -112,10 +131,15 @@ function LocalRoster({record,setRecord,store,picker,onLogout,preview}){
       if(await save({players:result.players},'Roster updated.')){setRows(null);setPanel('')}
     }catch(e){notify(e.message)}
   }
-  return <main className="state-local">
+  return <LocalStateScope.Provider value={(preview?'demo:':'device:')+id+':'}>
+    <main className="state-local" data-caroline-app="">
     <section className="state-ui">
       <div className="state-line">{picker(busy||dirty)}{!preview&&<button disabled={dirty||busy} onClick={onLogout}>Sign out</button>}</div>
       <small>{preview?'Preview · ':''}This browser only · {players.length} {players.length===1?'player':'players'} · {alliances} {alliances===1?'alliance':'alliances'}</small>
+      <nav aria-label="State workspace" className="local-tabs">{['Members','Events','Changes'].map(name=>
+        <button key={name} disabled={busy||dirty} aria-pressed={tab===name} onClick={()=>navigate(name)}>{name}</button>)}</nav>
+      <p role="status">{message}</p>
+      {tab==='Members'&&<>
       <div className="state-line">{['Add player',...preview?[]:['Load alliance'],'State notes'].map(label=><button key={label} disabled={busy||(dirty&&label!=='State notes')} aria-pressed={label===panel} onClick={()=>{if(dirty)return;setPanel(panel===label?'':label);notify('');setRows(null)}}>{label}</button>)}</div>
       {panel==='Add player'&&<form onSubmit={add}>
         <input required name="username" aria-label="Player name" placeholder="Player name" maxLength={80}/>
@@ -130,12 +154,14 @@ function LocalRoster({record,setRecord,store,picker,onLogout,preview}){
         <textarea aria-label="State notes" rows={5} value={notes} onChange={e=>{setNotes(e.target.value);notify('')}} placeholder="Alliance contacts, event times or plans"/>
         <div className="state-line"><button type="button" disabled={busy} onClick={()=>{setNotes(record.notes);setPanel('')}}>Cancel</button><button className="gold" disabled={busy||!dirty}>Save notes</button></div>
       </form>}
-      <p role="status">{message}</p>
       {!players.length&&!panel&&<><h2>Start your roster</h2><small>Add a player{preview?'':' or load an alliance'} for state {id}. Switching states keeps each roster separate.</small></>}
+      </>}
     </section>
-    {!!players.length&&<div inert={busy?'':undefined}><RosterTab rosterState={id} adaptiveLayout players={players} events={[]} roles={withBuiltinRole(record.roles)} onSaveCustomRoles={roles=>save({roles})}
+    {tab==='Events'&&<div inert={busy?'':undefined}><LocalEvents {...{record,save,notify}} onProfile={openProfile}/></div>}
+    {tab==='Changes'&&<NameChanges players={players} defaultChangeType="all" onOpen={openProfile}/>}
+    {tab==='Members'&&!!players.length&&<div inert={busy?'':undefined}><RosterTab initialPlayerId={profile} onInitialPlayerOpened={()=>setProfile(null)} rosterState={id} adaptiveLayout players={players} events={[]} roles={withBuiltinRole(record.roles)} onSaveCustomRoles={roles=>save({roles})}
       onSavePlayer={player=>update([player])} onUpdatePlayers={update} onDeletePlayer={key=>{if(confirm('Remove this player from state '+id+'?'))save({players:players.filter(p=>p.id!==key)})}}
       teamworkPreferences={record.teamwork||{players:{},pairs:[]}} onSaveTeamworkPreferences={teamwork=>save({teamwork})}
       onLoadAlliance={preview?undefined:()=>{setPanel('Load alliance');window.scrollTo(0,0)}} showToast={notify}/></div>}
-  </main>
+  </main></LocalStateScope.Provider>
 }
