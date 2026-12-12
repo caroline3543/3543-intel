@@ -4,41 +4,29 @@
   "width": 1024,
   "marks": [
    [
-    0.56,
+    0.6,
     "opened Players"
    ],
    [
-    0.66,
+    0.74,
     "Strategy"
    ],
    [
-    0.89,
-    "Teams"
+    1.1,
+    "teams, leaders and plan built; Plan open"
    ],
    [
-    1.62,
-    "first allocation applied"
-   ],
-   [
-    1.66,
-    "leaders"
-   ],
-   [
-    1.73,
-    "Plan"
-   ],
-   [
-    1.81,
+    1.19,
     "Review"
    ],
    [
-    1.86,
+    1.24,
     "instructions copied"
    ]
   ],
   "errors": [],
   "readiness": "Ready",
-  "copiedLines": 33,
+  "copiedLines": 34,
   "copiedStartsWith": "**ARC · Foundry · Legion 1**"
  },
  {
@@ -46,23 +34,23 @@
   "width": 390,
   "marks": [
    [
-    0.55,
+    0.57,
     "opened"
    ],
    [
-    0.69,
+    0.73,
     "Boiler gathers on"
    ],
    [
-    0.78,
+    0.89,
     "gathering team added"
    ],
    [
-    3.89,
-    "first allocation applied"
+    3.33,
+    "teams, leaders and plan built"
    ],
    [
-    5.47,
+    3.45,
     "copied"
    ]
   ],
@@ -80,11 +68,11 @@
   "width": 1440,
   "marks": [
    [
-    0.55,
+    0.57,
     "opened"
    ],
    [
-    0.74,
+    0.78,
     "conflict identified in Review"
    ]
   ],
@@ -98,19 +86,19 @@
   "width": 768,
   "marks": [
    [
-    0.65,
+    0.67,
     "Plan"
    ],
    [
-    0.68,
+    0.7,
     "handover changed"
    ],
    [
-    0.75,
+    0.77,
     "undone"
    ],
    [
-    0.78,
+    0.8,
     "keyboard opened editor"
    ]
   ],
@@ -129,15 +117,15 @@
   "width": 430,
   "marks": [
    [
-    0.67,
+    0.68,
     "Review"
    ],
    [
-    0.7,
+    0.74,
     "chosen"
    ],
    [
-    0.78,
+    0.81,
     "replaced"
    ]
   ],
@@ -149,41 +137,29 @@
   "width": 390,
   "marks": [
    [
-    0.55,
+    0.56,
     "opened Players"
    ],
    [
-    0.65,
+    0.67,
     "Strategy"
    ],
    [
-    0.89,
-    "Teams"
+    1.09,
+    "teams, leaders and plan built; Plan open"
    ],
    [
-    1.59,
-    "first allocation applied"
-   ],
-   [
-    1.64,
-    "leaders"
-   ],
-   [
-    1.68,
-    "Plan"
-   ],
-   [
-    1.94,
+    1.37,
     "Review"
    ],
    [
-    1.99,
+    1.42,
     "instructions copied"
    ]
   ],
   "errors": [],
   "readiness": "Ready",
-  "copiedLines": 33,
+  "copiedLines": 34,
   "copiedStartsWith": "**ARC · Foundry · Legion 1**"
  }
 ]

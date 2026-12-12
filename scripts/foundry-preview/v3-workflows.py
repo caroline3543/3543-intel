@@ -1,4 +1,4 @@
-# Foundry Experience V3 — simulated organiser workflows (automation in headless Chrome, NOT human usability results).
+# Foundry Experience V3 (+ usual four-team plan, one-click build) — simulated organiser workflows (automation in headless Chrome, NOT human usability results).
 import sys, json, time, asyncio
 from playwright.async_api import async_playwright
 BASE = sys.argv[1]; OUT = sys.argv[2] if len(sys.argv) > 2 else '/tmp'
@@ -24,12 +24,8 @@ async def run(b, label, width, fn):
 async def first_time(page, mark):
     await page.goto(BASE + '?scenario=fresh', wait_until='networkidle'); mark('opened Players')
     await page.get_by_role('button', name='Continue to strategy').click(); mark('Strategy')
-    await page.get_by_role('button', name='Generate teams').click(); mark('Teams')
-    for n in ['Create teams', 'Preview teams', 'Generate teams']:
-        if await maybe(page, 'button', n, 400): break
-    await page.get_by_role('button', name='Apply teams').first.click(); mark('first allocation applied')
-    await maybe(page, 'button', 'Use suggested leaders', 800); mark('leaders')
-    await page.get_by_role('button', name='Continue to battle plan').first.click(); mark('Plan')
+    await page.get_by_role('button', name='Build teams and plan').click()
+    await page.get_by_role('button', name='Review plan').wait_for(); mark('teams, leaders and plan built; Plan open')
     await page.get_by_role('button', name='Review plan').click(); mark('Review')
     await page.get_by_role('button', name='Copy battle instructions').click(); mark('instructions copied')
     clip = await page.evaluate('navigator.clipboard.readText()')
@@ -44,12 +40,8 @@ async def gathering_phone(page, mark):
     await page.get_by_role('switch', name='Dedicated gathering team').check(); mark('gathering team added')
     await page.wait_for_timeout(150)
     summary = await page.locator('.fv-summary').text_content()
-    await page.get_by_role('button', name='Generate teams').click()
-    for n in ['Create teams', 'Preview teams']:
-        if await maybe(page, 'button', n, 400): break
-    await page.get_by_role('button', name='Apply teams').first.click(); mark('first allocation applied')
-    await maybe(page, 'button', 'Use suggested leaders', 800)
-    await page.get_by_role('button', name='Continue to battle plan').first.click()
+    await page.get_by_role('button', name='Build teams and plan').click()
+    await page.get_by_role('button', name='Review plan').wait_for(); mark('teams, leaders and plan built')
     lanes = await page.locator('.fb-timeline .fb-group').count()
     await page.get_by_role('button', name='Review plan').click()
     await page.get_by_role('button', name='Copy battle instructions').click(); mark('copied')
