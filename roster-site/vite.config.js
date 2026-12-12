@@ -7,6 +7,7 @@ const comparePreview = process.env.BUILD_COMPARE_PREVIEW === '1';
 const lifecyclePreview = process.env.BUILD_EVENT_LIFECYCLE_PREVIEW === '1';
 const realtimePreview = process.env.BUILD_REALTIME_PREVIEW === '1';
 const plannersV3Preview = process.env.BUILD_PLANNERS_V3_PREVIEW === '1';
+const foundryProgrammePreview = process.env.BUILD_FOUNDRY_PROGRAMME_PREVIEW === '1';
 const includeProfilePreview = process.env.VERCEL_ENV === 'preview' || process.env.BUILD_PROFILE_FIXTURE === '1';
 
 export default defineConfig({
@@ -16,7 +17,9 @@ export default defineConfig({
     'import.meta.env.VITE_FD_MAX_STAGE':JSON.stringify(process.env.VITE_FD_MAX_STAGE ?? (process.env.BUILD_FROSTDRAGON_PREVIEW === '1' ? '' : '2'))},
   build:{
     outDir:'dist',
-    ...(plannersV3Preview ? {
+    ...(foundryProgrammePreview ? {
+      rollupOptions:{input:resolve('foundry-preview.html')},
+    } : plannersV3Preview ? {
       rollupOptions:{input:resolve('event-planners-v3-preview.html')},
     } : realtimePreview ? {
       rollupOptions:{input:resolve('realtime-preview.html')},
