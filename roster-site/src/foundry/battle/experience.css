@@ -142,3 +142,7 @@ body:has(.fv-large[open]){overflow:hidden}
 @media(min-width:768px){.fv-footer{position:static;background:transparent;backdrop-filter:none;padding:4px 0}}
 .fv-teams-map{border-top:1px solid #2b3948;margin-top:8px}
 .fv-teams-map>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:13px;color:#b2c1d0}
+.fv-setup .fb-row{flex-wrap:wrap}
+.fv-setup .fb-row>span{flex:1 1 170px}
+.fv-setup .fb-row>.fb-select{flex:1 1 170px;max-width:320px}
+@media(max-width:430px){.fv-setup .fb-row>.fb-select{max-width:none}}

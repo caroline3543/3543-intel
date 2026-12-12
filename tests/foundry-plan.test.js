@@ -136,7 +136,7 @@ test('instructions: action-first wording, combined phases, handover wording, cop
   const names = {a: 'Alex', b: 'Robin', s: 'Sam'};
   const text = teamInstructions(slot, team, {names});
   assert.match(text, /0–30 min: Capture and defend /);
-  assert.match(text, /At 30 min: Move to Weapon Workshops and gather\./);
+  assert.match(text, /At 30 min: Move to Weapon Workshops and gather, following commander handover instructions\./);
   assert.match(text, /Boiler Room handover: decide during battle\./);
   assert.doesNotMatch(text, /confirm/i, 'no invented confirmation gate');
   const full = fullPlan(slot, {names, alliance: 'ARC', legion: 1});

@@ -45,7 +45,8 @@ export function teamInstructions(slot, team, {names = {}, markdown = false, incl
   const role = battle.roles?.[team];
   for (const seg of segments(battle, team, ids)) {
     const span = seg.start === 30 && seg.gathering ? 'At 30 min' : range(seg.start, seg.end);
-    if (seg.gathering && seg.scope !== 'players') { lines.push(span + ': Move to ' + WORKSHOPS.name + ' and gather.'); continue; }
+    // Approved wording (COPY.md): when a handover is left to the commander, say so without inventing a confirmation step.
+    if (seg.gathering && seg.scope !== 'players') { const open = Object.values(battle.gather?.handover || {}).includes('decide'); lines.push(span + ': Move to ' + WORKSHOPS.name + ' and gather' + (open ? ', following commander handover instructions.' : '.')); continue; }
     if (seg.buildings.length) lines.push(span + ': Capture and defend ' + listNames(seg.buildings.map(x => BUILDING[x].name)) + '.');
     else if (role === 'looting') lines.push(span + ': Loot as the organiser instructs.');
     else if (role === 'floater') lines.push(span + ': Respond where needed.');

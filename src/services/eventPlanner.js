@@ -253,7 +253,10 @@ export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,pow
     if(moved.status!=='applied')return workspace;
     const next=plannerSlot(moved.workspace.foundry,kind,alliance,legion);
     if(Object.entries(current.teams).some(([key,t])=>key!==leaving&&next.teams[key]!==t))return workspace;
-    return moved.workspace;
+    // V3: the targeted replacement resolves the vacancy it was made for, so it is not left as a separate decision.
+    if(!next.teamVacancies?.[leaving])return moved.workspace;
+    const teamVacancies={...next.teamVacancies};delete teamVacancies[leaving];
+    return {...moved.workspace,foundry:{...moved.workspace.foundry,eventPlans:{...moved.workspace.foundry.eventPlans,[plannerKey(kind,alliance,legion)]:{...next,teamVacancies}}}};
   }
   if(teamOp)return runTeamOp(workspace,{kind,alliance,legion,expectedOccurrenceId,teamOp,buildings},now).workspace;
   if(confirmReview){

@@ -76,7 +76,7 @@ function PhasePicker({value, onChange}) {
 // V3: one primary action per workspace, in a footer that stays reachable (sticky, above the safe area on phones).
 // A blocking decision elsewhere appears beside it as plain text with a secondary link; advisory notes never do.
 export function WorkspaceFooter({primary, attention, onGo, view}) {
-  const show = attention && attention.blocking && attention.stage !== view;
+  const show = attention && attention.blocking && attention.stage !== view && attention.action !== primary?.label;
   if (!primary && !show) return null;
   return <div className="fv-footer" role="region" aria-label="Next step">
     {show && <p className="fv-attention"><span>{attention.text}</span> <button type="button" className="fb-link" onClick={() => onGo(attention.stage, attention)}>{attention.action}</button></p>}
@@ -168,7 +168,7 @@ export function StrategyView({slot, defs, teamIds, edits, onTeamOp, library, onS
   };
   const points = theoreticalPoints(calc.building, {start: Number(calc.start), end: Number(calc.end), includeFirst: calc.first});
   return <Layout label="Strategy" aside={<>
-    <div className="fb-row"><h3 className="fb-h3">Battlefield</h3><PhasePicker value={phase} onChange={setPhase}/></div>
+    <div className="fb-row"><h3 className="fb-h3">Building points</h3><PhasePicker value={phase} onChange={setPhase}/></div>
     <BattleMap resolved={resolved} defs={defs} phase={phase} mode="points" selected={selected} onSelect={setSelected} caption={<>Open buildings earn {openRate(0).toLocaleString('en-NZ')} points/min at the start and {openRate(15).toLocaleString('en-NZ')} from 15 minutes. Weapon Workshops open at 30 minutes; their locations and scoring are not verified.</>}/>
     {selected && <p className="fb-muted" role="status"><b>{BUILDING[selected].name}</b> · {BUILDING[selected].perMinute} points/min · first occupation {BUILDING[selected].first} · opens at {BUILDING[selected].open} min · priority group {priorityRank(battle, selected) + 1}</p>}
 

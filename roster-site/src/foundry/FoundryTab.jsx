@@ -420,9 +420,19 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const goStage=(stage,item)=>{if(item?.id==='power'){setParticipantsOnly(true);setRosterAction('power');setPowerOpen(true)}setView(stage==='players'?'players':stage);if(stage==='players'&&!joined.length)setRosterAction('add');requestAnimationFrame(()=>document.querySelector('.pc-bar')?.scrollIntoView({block:'start'}));};
  const runTeamOp=(partial,offset=0)=>onTeamOp({id:newOperationId(),...(['identity','reset-identity','undo','setup'].includes(partial.type)?{}:{expectedRevision:(saved.teamRevision||0)+offset}),...partial},buildingsFor(partial.count||colours.length));
  // Commit the registration and allocation together against the latest roster.
+ // Truthful status: confirm the replacement only once the shared plan actually shows it.
+ const [pendingReplace,setPendingReplace]=useState(null);
  const replacePlayer=(leavingId,option,info)=>{
+  setPendingReplace({leaving:leavingId,id:option.id,team:info.team,leader:info.wasLeader,at:Date.now()});
   runTeamOp({type:'replace',leaving:leavingId,playerId:option.id,to:info.team});
  };
+ useEffect(()=>{
+  if(!pendingReplace)return;
+  const done=registrations[pendingReplace.id]==='join'&&teams[pendingReplace.id]===pendingReplace.team&&registrations[pendingReplace.leaving]!=='join';
+  if(done){say((nameMap[pendingReplace.id]||'Player')+' replaces '+(nameMap[pendingReplace.leaving]||'player')+' on '+teamTitle(pendingReplace.team)+'. Other teams are unchanged.'+(pendingReplace.leader?' Choose a new leader.':''));setPendingReplace(null);return}
+  const timer=setTimeout(()=>{say('Couldn’t replace that player. The plan changed or a team rule blocks it. Nothing was changed.');setPendingReplace(null)},2500);
+  return ()=>clearTimeout(timer);
+ },[pendingReplace,registrations,teams]);
  // Leader suggestions use role factors (voice, strategy, reliability, language reach), not simply the strongest player.
  const suggestTeamLeaders=()=>{const named=[];for(const c of colours){if(saved.teamLeaders?.[c])continue;const members=joined.filter(p=>teams[p.id]===c);const pick=suggestLeaders(members,teamworkPreferences.players||{})[0];if(pick){runTeamOp({type:'leader',team:c,playerId:pick.id},named.length);named.push(teamTitle(c)+': '+(nameMap[pick.id]||pick.id))}}say(named.length?'Suggested leaders chosen. '+named.join(' · ')+'. Change them in Teams.':'Choose leaders in Teams.');};
  const [launch,setLaunch]=useState(null);
@@ -518,7 +528,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><h2 style={{fontSize:16,margin:0}}>Players</h2><small>{joined.length+subs.length}</small></div>
      <div className="planner-registration-actions">
        {!hasRoster&&<div style={{width:'100%',padding:'12px 0',textAlign:'center'}}><strong>Register your players</strong><p>Add players from your alliance or import registrations.</p></div>}
-       {hasRoster||hasRegistrationDraft?<button type="button" style={{...btn,background:'#f5ad36',color:'#101b29'}} onClick={beginRegistration}>{hasRegistrationDraft?'Resume registration':'Edit players'}</button>:
+       {hasRoster||hasRegistrationDraft?<button type="button" style={isFoundry&&!hasRegistrationDraft?btn:{...btn,background:'#f5ad36',color:'#101b29'}} onClick={beginRegistration}>{hasRegistrationDraft?'Resume registration':'Edit players'}</button>:
          <button type="button" aria-expanded={rosterAction==='add'} style={{...btn,background:'#f5ad36',color:'#101b29'}} onClick={beginRegistration}>Add players</button>}
        {<button type="button" aria-expanded={rosterAction==='add'} style={btn} onClick={()=>toggleRosterAction('add')}>Import players</button>}
        {!hasRoster&&onLifecycle&&<button type="button" className="pc-link" onClick={()=>setStartSheet('copy')}>Reuse a previous battle plan</button>}
