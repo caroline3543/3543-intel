@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Save and sync · Caroline 3573</title>
+<link rel="stylesheet" href="../../roster-site/src/saveFeedback.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09111e;color:#eef3fb;color-scheme:dark;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;accent-color:#f5ae37}
+main{max-width:490px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(26px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#a5b5c9}header b{color:#eabd76;letter-spacing:.1em;font-size:12px}
+.sf-demo{text-align:center;position:relative;padding:21px 0 10px;height:262px;display:grid;grid-template-rows:135px auto;align-items:center}
+.sf-demo .sf-art{width:162px;height:99px;margin:auto}
+.sf-demo .sf-tick{width:86px}
+.sf-demo strong{font-size:21px;letter-spacing:-.02em}
+.sf-demo small{font-size:14px;margin:8px auto 0;max-width:350px;min-height:40px}
+button,select,input{font:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffe3a4;outline-offset:3px}
+#go,.sf-demo button{width:100%;height:52px;background:#f6ae36;border-radius:14px;border:0;font-weight:650;color:#09111e}
+#go[data-sf-label]:after{font-size:16px}
+.sf-demo button{position:absolute;top:100%;left:0;z-index:1}
+section{margin-top:28px;padding-top:20px;border-top:1px solid #243245}h2{font-size:16px;margin:0 0 13px}
+select{background:#152236;border:1px solid #2e3c50;border-radius:12px;padding:11px;color:inherit;width:100%}
+label{display:flex;justify-content:space-between;align-items:center;font-size:14px;min-height:44px;gap:10px}
+input[type=range]{width:44%;min-height:35px}output{min-width:48px;text-align:right;font-variant-numeric:tabular-nums;color:#eabd76}
+input[type=checkbox]{height:21px;width:21px}
+p,footer{font-size:13px;color:#9dafc6}#motion{border-top:1px solid #243245;margin-top:4px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+details{margin-top:20px;font-size:14px}summary{cursor:pointer;padding:12px 0}details button,details input{padding:12px;background:#152236;border-radius:12px;color:inherit;border:1px solid #40516b;width:100%}details button{color:#f6bc60}
+</style></head><body><main>
+<header><b>CAROLINE · 3573</b><span>Interaction preview</span></header>
+<div class="sf-demo" id="stage"></div>
+<button id="go">Save attendance</button>
+<section><h2>Save and sync</h2>
+<fieldset id="settings"><select id="scenario" aria-label="Preview scenario">
+<option>Near-instant save</option><option>Normal save</option><option selected>Slow save · Flying letter</option><option>Saved locally · Delayed sync</option><option>Shared save confirmed</option><option>Device save fails</option><option>Shared sync fails</option></select>
+<label>Device save<input type="range" min="0" max="8" step=".05" id="device"><output id="dt"></output></label>
+<label>Shared sync<input type="range" min="0" max="8" step=".05" id="cloud"><output id="ct"></output></label>
+</fieldset>
+<label id="motion">Reduce motion<input type="checkbox" id="reduce"></label>
+<footer>Simulated saves only. No organiser data is used. Retry demonstrates recovery.</footer>
+<details><summary>Historical attendance · Transferred out</summary>
+<label>Player name<input id="name" value="Snow Finch"></label>
+<p id="note" role="status">No player found</p><button id="former">Transferred out</button></details>
+</section></main>
+<script type="module">
+import {startSave,letter} from './../../roster-site/src/saveFeedback.js';
+const $=id=>document.getElementById(id);
+const stage=$('stage'),go=$('go'),scenario=$('scenario'),device=$('device'),cloud=$('cloud');
+const values=[[.05,.05],[.65,.55],[3,1.2],[.45,5.5],[.35,2.3],[1,0],[.5,2.6]];
+function times(){ $('dt').textContent=+device.value+' s';$('ct').textContent=+cloud.value+' s'; }
+function ready(){
+ stage.innerHTML='<div class="sf-art">'+letter+'</div><div role="status"><strong>Ready to save</strong><small>Tap below to preview the animation.</small></div>';
+ go.style.visibility='';go.disabled=false;$('settings').disabled=false;
+}
+function preset(){[device.value,cloud.value]=values[scenario.selectedIndex];cloud.disabled=scenario.selectedIndex===5;times();ready()}
+scenario.onchange=preset;device.oninput=cloud.oninput=times;preset();
+$('reduce').checked=matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('reduce').onchange=()=>document.body.classList.toggle('reduce',$('reduce').checked);
+const wait=t=>new Promise(resolve=>setTimeout(resolve,t*1000));
+async function play(retry=false,syncOnly=false){
+ const mode=scenario.selectedIndex;
+ go.disabled=true;$('settings').disabled=true;
+ const ui=startSave('attendance',{host:stage,button:go,finish:ready});
+ function fail(local){
+   ui.change(local?'offline':'failed',()=>play(true,local));
+   go.style.visibility='hidden';$('settings').disabled=false;
+ }
+ if(!syncOnly)await wait(retry?.5:device.value);
+ if(!retry&&mode===5)return fail(false);
+ ui.change('local');
+ if(+cloud.value>=2&&!retry)await wait(.45);
+ ui.change('syncing');await wait(retry?1:Math.max(0,cloud.value-(+cloud.value>=2?.45:0)));
+ if(!retry&&mode===6)return fail(true);
+ ui.change('synced');
+}
+go.onclick=()=>play();
+$('former').onclick=()=>{const n=$('name').value.trim();if(n){$('note').textContent=n+' · Transferred out · Attended. Included in this event only. No profile created.';$('former').hidden=true;}};
+$('name').oninput=()=>{$('former').hidden=false;$('note').textContent='No player found'};
+</script></body></html>

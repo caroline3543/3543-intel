@@ -1,3 +1,4 @@
+import {startSave} from '../saveFeedback.js';
 import {useEffect,useMemo,useState} from 'react';
 
 const empty = [];
@@ -54,6 +55,15 @@ export function useCastleReadiness({board,revision,canEdit,draftScope}) {
   useEffect(()=>{
     if (!job || !draftScope || !canEdit || !online || failure) return;
     const controller = new AbortController();
+    const ui=startSave(job.operation.type==='rally'?'rally teams':'readiness');
+    let local=false,settled=false;
+    try{local=JSON.parse(sessionStorage.getItem(key)||'[]').some(item=>item.operation.operation===job.operation.operation);}catch{}
+    if(local){ui.change('local');ui.change('syncing');}
+    function failed(){
+      settled=true;
+      ui.change(local?'offline':'failed',()=>setFailure(null));
+      setFailure('retry');
+    }
     async function save() {
       try {
         const res = await fetch('/api/castle-availability',{
@@ -72,16 +82,18 @@ export function useCastleReadiness({board,revision,canEdit,draftScope}) {
           return;
         }
         if (res.status >= 500 || res.status === 429 || res.status === 402) {
-          setFailure('retry');
+          failed();
           return;
         }
         if (res.ok && (!Number.isSafeInteger(result.revision) || !result.board)) throw Error('Missing save confirmation');
         if (Number.isSafeInteger(result.revision) && result.board)
           setReceipt(old=>!old || result.revision>old.revision ? result : old);
+        settled=true;
+        if(res.ok)ui.change('synced');else ui.close();
         if (!res.ok) setNotice(result.error || 'Readiness change was rejected. Check the latest list.');
         setQueue(values=>values.filter(item=>item!==job));
       } catch {
-        if (!controller.signal.aborted || timedOut) setFailure('retry');
+        if (!controller.signal.aborted || timedOut) failed();
       } finally {clearTimeout(timeout);}
     }
     let timedOut = false;
@@ -90,7 +102,7 @@ export function useCastleReadiness({board,revision,canEdit,draftScope}) {
       controller.abort();
     },22000);
     void save();
-    return ()=>{clearTimeout(timeout);controller.abort();};
+    return ()=>{if(!settled)ui.close();clearTimeout(timeout);controller.abort();};
   },[job,canEdit,online,failure,draftScope]);
 
   useEffect(()=>{

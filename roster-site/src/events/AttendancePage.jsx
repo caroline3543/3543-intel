@@ -249,8 +249,9 @@ export function AttendancePage({ record, index, actor, onSave, close, initialToa
                       <Avatar p={p} size={30} />
                       <span className="ar-nm">
                         {p.name}
-                        {(r.note || sameName(index, p) || k === 'un') && (
-                          <small>{[k === 'un' && STATUS_LABEL[r.status], sameName(index, p) && 'ID ' + (p.fid ?? p.id), r.note].filter(Boolean).join(' · ')}</small>
+                        {r.transferredOut && <small>Transferred out</small>}
+                          {(r.note || sameName(index, p) || k === 'un') && (
+                          <small>{[k === 'un' && STATUS_LABEL[r.status], !r.transferredOut && sameName(index, p) && 'ID ' + (p.fid ?? p.id), r.note].filter(Boolean).join(' · ')}</small>
                         )}
                       </span>
                     </div>
@@ -354,8 +355,9 @@ export function AttendancePage({ record, index, actor, onSave, close, initialToa
                         <Avatar p={p} size={30} />
                         <span className="ar-nm">
                           {p.name}
+                          {r.transferredOut && <small>Transferred out</small>}
                           {(r.note || sameName(index, p) || k === 'un') && (
-                            <small>{[k === 'un' && STATUS_LABEL[r.status], sameName(index, p) && 'ID ' + (p.fid ?? p.id), r.note].filter(Boolean).join(' · ')}</small>
+                            <small>{[k === 'un' && STATUS_LABEL[r.status], !r.transferredOut && sameName(index, p) && 'ID ' + (p.fid ?? p.id), r.note].filter(Boolean).join(' · ')}</small>
                           )}
                         </span>
                         {!sel && (
@@ -590,7 +592,7 @@ export function AttendancePage({ record, index, actor, onSave, close, initialToa
         .filter((p) => !recorded.has(p.id) && (!ed.cur.alliance || p.allianceTag === ed.cur.alliance))
         .sort((x, y) => x.name.localeCompare(y.name));
       return (
-        <PlayerSearchSheet
+        <PlayerSearchSheet allowTransfer
           index={index}
           alliance={ed.cur.alliance}
           suggestions={suggestions}
@@ -598,8 +600,11 @@ export function AttendancePage({ record, index, actor, onSave, close, initialToa
           title={'Add to ' + groupName(ed.cur, sheet.k).toLowerCase()}
           onClose={() => setSheet(null)}
           onPick={(p) => {
-            const role = sheet.k === 'ce' ? defRole : defRole;
-            mutate((x) => x.rows.push({ id: p.id, name: p.name, role, status }), `${p.name} added to ${groupName(ed.cur, sheet.k).toLowerCase()}`);
+            if (p.transferredOut && ed.cur.rows.some(r=>r.transferredOut && r.name.normalize().toLowerCase()===p.name.normalize().toLowerCase())) {
+              setSheet(null); setError('This name is already in the record.'); return;
+            }
+            const role = defRole;
+            mutate((x) => x.rows.push({ id: p.id, name: p.name, role, status, ...(p.transferredOut ? {transferredOut:true} : {}) }), `${p.name} added to ${groupName(ed.cur, sheet.k).toLowerCase()}`);
           }}
         />
       );

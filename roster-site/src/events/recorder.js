@@ -108,13 +108,19 @@ export function prefer(list, d, k, roster) {
   return list;
 }
 
+// An event-only identity never enters the roster, aliases or player search.
+export const transferLabel = p => p.name + ' · Transferred out';
+export function transferredRow(name) {
+  return { id: 'past:' + crypto.randomUUID(), name: name.trim(), transferredOut: true };
+}
 export function entries(d, k, index, roster) {
   const out = [],
     seen = new Set();
   (d.text[k] || '').split('\n').forEach((raw, i) => {
     const { text, fid } = parseLine(raw);
     if (!text && !fid) return;
-    const found = candidates(index, text, fid, CATEGORY[k].role),
+    const former = d.transferred?.find(p => transferLabel(p) === raw.trim());
+    const found = former ? [former] : candidates(index, text, fid, CATEGORY[k].role),
       list = prefer(found, d, k, roster);
     let state = 'matched',
       p = list[0] || null;
@@ -304,6 +310,7 @@ export function toRecord(d, index, roster) {
     for (const e of analyse(d, k, index, roster).ok) {
       const role = k === 'ce' ? d.roles?.[e.p.id] || roster?.roles[e.p.id] || 'join' : c.role;
       const row = { id: e.p.id, name: e.p.name, role, status: c.status };
+      if (e.p.transferredOut) row.transferredOut = true;
       if (d.notes?.[e.p.id]) row.note = d.notes[e.p.id];
       if (c.status === 'no-show') row.confirmed = true;
       rows.push(row);
@@ -351,7 +358,7 @@ export function fromRecord(e, index) {
                 : null;
     if (!k) return null;
     const p = index.byId.get(String(r.id)) || { id: String(r.id), name: r.name };
-    text[k] += (text[k] ? '\n' : '') + (index.byId.has(String(r.id)) ? label(index, p) : r.name);
+    text[k] += (text[k] ? '\n' : '') + (r.transferredOut ? transferLabel(r) : index.byId.has(String(r.id)) ? label(index, p) : r.name);
     if (r.note) notes[r.id] = r.note;
     if (k === 'ce') roles[r.id] = r.role;
   }
@@ -363,6 +370,7 @@ export function fromRecord(e, index) {
   return {
     v2: true,
     state: e.state,
+    transferred: e.rows.filter(r => r.transferredOut).map(({id,name}) => ({ id,name,transferredOut:true })),
     id: e.id,
     kind: e.kind,
     date: e.date,

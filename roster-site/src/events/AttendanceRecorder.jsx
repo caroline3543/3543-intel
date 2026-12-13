@@ -28,6 +28,7 @@ import {
 } from './recorder.js';
 import { fold } from '../foundry/registrationLines.js';
 import { PlayerSearchSheet, Avatar } from './PlayerSearchSheet.jsx';
+import { transferredRow, transferLabel } from './recorder.js';
 import './recorder.css';
 
 const uid = () => crypto.randomUUID();
@@ -282,6 +283,8 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
     return (text || '')
       .split('\n')
       .filter((raw) => {
+        const former = d.transferred?.find(p => transferLabel(p) === raw.trim());
+        if (former) return former.id !== id;
         const { text: t, fid } = parseLine(raw);
         const list = prefer(candidates(index, t, fid, CATEGORY[k].role), d, k, roster);
         return !(list.length === 1 && list[0].id === id);
@@ -638,6 +641,18 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
       pendingCaret.current = ls.slice(0, i + 1).join('\n').length + 1;
     }
 
+    function transferAction(e) {
+      return <button type="button" className="ar-mini ar-plain"
+        aria-label={'Transferred out · Save ' + e.text + ' without a profile'}
+        onMouseDown={ev=>ev.preventDefault()} onClick={()=>{
+          const name = e.text.trim();
+          const p = d.transferred?.find(x => x.name.normalize().toLowerCase() === name.normalize().toLowerCase()) || transferredRow(name);
+          const next = lines(k);
+          next[e.i] = transferLabel(p);
+          patch({ transferred: [...(d.transferred || []).filter(x => x.id !== p.id), p], text: {...d.text,[k]:next.join('\n')} });
+          setToast('Added to this event only');
+        }}>Transferred out</button>;
+    }
     const issues = [];
     for (const e of a.unresolved) {
       if (e.i === caretLine) continue;
@@ -645,7 +660,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
         const guess = search(index, e.text, 1)[0];
         issues.push([
           e.i,
-          <div className="ar-iss" key={'u' + e.i}>
+          <div className="ar-iss" style={{flexWrap:"wrap"}} key={'u' + e.i}>
             <span className="ar-st">{Icon.warn}</span>
             <span className="ar-nm">
               {e.text}
@@ -659,12 +674,13 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
             <button type="button" className="ar-mini ar-plain" onClick={() => setSheet({ type: 'search', q: e.text, line: e.i })}>
               Search
             </button>
+            {transferAction(e)}
           </div>,
         ]);
       } else
         issues.push([
           e.i,
-          <div className="ar-iss" key={'a' + e.i}>
+          <div className="ar-iss" style={{flexWrap:"wrap"}} key={'a' + e.i}>
             <span className="ar-st ar-amb">{Icon.unknown}</span>
             <span className="ar-nm">
               {e.text}
@@ -673,6 +689,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
             <button type="button" className="ar-mini" onClick={() => setSheet({ type: 'choose', line: e.i })}>
               Choose
             </button>
+            {transferAction(e)}
           </div>,
         ]);
     }
@@ -691,7 +708,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
         </div>,
       ]);
     for (const c of a.conf) {
-      const p = index.byId.get(c.id);
+      const p = index.byId.get(c.id) || d.transferred?.find(x=>x.id===c.id);
       issues.push([
         1e6,
         <div className="ar-iss" key={'c' + c.id}>
@@ -865,6 +882,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
               <span className="ar-dot" />
               Matching “{typing.text}”
             </p>
+            {transferAction(typing)}
             {(typing.list.length > 1 ? typing.list : search(index, typing.text, 3)).map((p) => (
               <button type="button" className="ar-prow" key={p.id} onMouseDown={(e) => e.preventDefault()} onClick={() => pickLine(typing.i, p, true)}>
                 <Avatar p={p} />
@@ -912,12 +930,12 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
               <button type="button" className="ar-prow" key={e.p.id} onClick={() => setSheet({ type: 'player', id: e.p.id, note: d.notes[e.p.id] || '' })}>
                 <Avatar p={e.p} />
                 <span className="ar-nm">
-                  {e.p.name}
+                  {e.p.name}{e.p.transferredOut && <small>Transferred out</small>}
                   {(e.how === 'alias' || e.how === 'loose' || sameName(index, e.p) || d.notes[e.p.id]) && (
                     <small>
                       {[
                         e.how === 'alias' ? `Remembered match for “${e.text}”` : e.how === 'loose' ? `Matched from “${e.text}”` : '',
-                        sameName(index, e.p) && 'ID ' + (e.p.fid ?? e.p.id),
+                        !e.p.transferredOut && sameName(index, e.p) && 'ID ' + (e.p.fid ?? e.p.id),
                         d.notes[e.p.id],
                       ]
                         .filter(Boolean)
@@ -1171,7 +1189,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
       );
     }
     if (sheet.type === 'player') {
-      const p = index.byId.get(sheet.id);
+      const p = index.byId.get(sheet.id) || d.transferred?.find(x=>x.id===sheet.id);
       if (!p) return null;
       const saveNote = () =>
         patch((cur) => {
@@ -1214,7 +1232,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
                           const from = removePlayer(k, p.id, cur.text[k]);
                           const to = (cur.text[c] || '').replace(/\s+$/, '');
                           const totals = cur.totals[c] === 0 ? { ...cur.totals, [c]: null } : cur.totals;
-                          return { ...cur, totals, text: { ...cur.text, [k]: from, [c]: (to ? to + '\n' : '') + label(index, p) } };
+                          return { ...cur, totals, text: { ...cur.text, [k]: from, [c]: (to ? to + '\n' : '') + (p.transferredOut ? transferLabel(p) : label(index, p)) } };
                         });
                         setSheet(null);
                       }}

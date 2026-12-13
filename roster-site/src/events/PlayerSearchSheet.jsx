@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PlayerAvatar } from '../../../src/components/players/PlayerAvatar.jsx';
-import { search, sameName } from './recorder.js';
+import { search, sameName, transferredRow } from './recorder.js';
 
 export const Avatar = ({ p, size = 34 }) => (
   <span className="ar-av" aria-hidden="true">
@@ -10,7 +10,7 @@ export const Avatar = ({ p, size = 34 }) => (
 
 // The same three scopes as Search players in Foundry registration: suggestions for this list,
 // the alliance, then everyone. Choosing a player hands it back and closes the sheet.
-export function PlayerSearchSheet({ index, suggestions = [], alliance, recorded = new Set(), initialQuery = '', title = 'Search players', onPick, onClose }) {
+export function PlayerSearchSheet({ index, suggestions = [], alliance, recorded = new Set(), initialQuery = '', title = 'Search players', onPick, onClose, allowTransfer = false }) {
   const [q, setQ] = useState(initialQuery);
   const [scope, setScope] = useState(initialQuery ? 'all' : suggestions.length ? 'special' : 'all');
   const input = useRef();
@@ -57,6 +57,9 @@ export function PlayerSearchSheet({ index, suggestions = [], alliance, recorded 
           ))}
         </div>
         <div className="ar-list">
+          {allowTransfer && q.trim() && <button type="button" className="ar-prow" onClick={()=>onPick(transferredRow(q))}>
+            <span className="ar-nm">Transferred out<small>Add “{q.trim()}” to this event without a profile</small></span>
+          </button>}
           {list.map((p) => {
             const has = recorded.has(p.id);
             return (

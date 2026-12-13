@@ -35,7 +35,22 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
  let cachedLocal=null;
  let lastIdleCheck=null,latestSeen=0,bellTimer=null,quietChecks=0;
  let transferRunning=false, transferSettled=Promise.resolve(), normalSync=false;
- let saves=0;
+ let saves=0, pendingFeedback=null;
+ // Only the operation included in the verified snapshot can receive its acknowledgement.
+ function finishFeedback(ticket,phase){
+  if(!ticket || ticket!==pendingFeedback)return;
+  pendingFeedback=null;
+  const again=async()=>{
+   if(disposed || state.conflicts.length || pendingFeedback)return;
+   const next=pendingFeedback={begin:ticket.begin,ui:ticket.begin()};
+   if(phase==='failed'){
+    try{await flush();}catch{finishFeedback(next,'failed');return;}
+   }
+   next.ui?.change('syncing');
+   await sync();
+  };
+  ticket.ui?.change(phase,phase==='synced'||state.conflicts.length?undefined:again);
+ }
  let running=false,disposed=false,timer=null,persisting=Promise.resolve(),retryTimer=null,retryDelay=2000,retryAt=0;
  function emit(){if(!disposed){onChange(state.local);onStatus({...state,dirty:!equal(state.local,state.base),savedOnDevice:state.local===cachedLocal});}}
  function persist(){const local=state.local,value=structuredClone(state);persisting=persisting.catch(()=>{}).then(async()=>{await cache.write(value,value.transfers?.generation);cachedLocal=local;});return persisting;}
@@ -65,6 +80,7 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
   state.base=shareStructure(state.base,structuredClone(remote.data));state.revision=remote.revision;state.updatedAt=remote.updatedAt;state.mode='active';
   if(state.conflicts.length||equal(state.local,state.base))state.issue=null;
   state.status=state.conflicts.length?'Conflicting edits · review below':equal(state.local,state.base)?'Shared · all changes saved':'Syncing changes…';
+  if(staleEdits){pendingFeedback?.ui?.close();pendingFeedback=null;}
   if(staleEdits&&!state.conflicts.length)state.status+=' · edits to an event that was reset or archived on another device were not applied';
  }
  async function initialize(){
@@ -102,6 +118,7 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
    emit();
    if(!state.joined||state.conflicts.length||equal(state.local,state.base))return;
    validateWorkspace(state.local);state.status='Syncing changes…';emit();
+   const submitted=pendingFeedback;
    const snapshot=structuredClone(state.local),revision=state.revision;
    await persist();
    await transferSettled;
@@ -109,13 +126,19 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
    await transferSettled;
    if(result.conflict){integrate(result);await persist();emit();if(!state.conflicts.length)schedule();return;}
    if(!Number.isSafeInteger(result.revision)||result.revision<=revision||!sameSavedContent(result.data,snapshot))throw Error('Save could not be verified. Your edits are waiting on this device.');
+   finishFeedback(submitted,'synced');
    const merged=mergeEventWorkspace(snapshot,state.local,result.data);
    state.base=shareStructure(state.base,structuredClone(result.data));state.local=shareStructure(state.local,merged.data);state.revision=result.revision;state.updatedAt=result.updatedAt;state.conflicts=merged.conflicts;state.issue=null;
    state.status=state.conflicts.length?'Conflicting edits · review below':equal(state.local,state.base)?'Shared · all changes saved':'Syncing changes…';await persist();emit();
    if(!equal(state.local,state.base)&&!state.conflicts.length)schedule();
    state.checkedAt=new Date().toISOString();recovered();
   }catch(e){await transferSettled;error(e);}
-  finally{await transferSettled;normalSync=false;running=false;state.syncing=false;if(!state.issue){state.checkedAt=new Date().toISOString();recovered();}emit();
+  finally{await transferSettled;normalSync=false;running=false;state.syncing=false;
+   if(pendingFeedback&&!state.saving){
+    if(state.conflicts.length||state.issue||!state.joined)finishFeedback(pendingFeedback,'offline');
+    else if(state.base&&equal(state.local,state.base))finishFeedback(pendingFeedback,'synced');
+   }
+   if(!state.issue){state.checkedAt=new Date().toISOString();recovered();}emit();
    // A change announced while this sync was running must not be lost.
    if(!disposed&&!state.issue&&!state.conflicts.length&&latestSeen>state.revision)announceSoon();}
  }
@@ -153,12 +176,14 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
   if(state.conflicts.length===0&&!equal(state.local,state.base))schedule();
   return true;
  }
- function update(value){
+ function update(value,begin){
   if(transferRunning)return Promise.resolve({changed:false,error:"A leadership transfer is saving. Try again shortly."});
   const next=typeof value==='function'?value(state.local):value;
   if(next===state.local)return Promise.resolve({changed:false});
   state.local=sharedData(next);
   const snapshot=state.local;
+  const ticket=typeof begin==='function' ? {begin,ui:begin()} : null;
+  if(ticket)pendingFeedback=ticket;
   state.status='Saving on this device…';
   saves++;state.saving=true;
   emit();
@@ -167,12 +192,18 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
    if(!disposed){
     if(state.local===snapshot&&!state.issue&&(!state.joined||!equal(state.local,state.base)))state.status=state.joined?'Saved on this device · waiting to sync':'Saved on this device · not shared yet';
     emit();
+    if(ticket&&pendingFeedback===ticket){
+     ticket.ui?.change('local');
+     if(!state.joined||state.conflicts.length||state.issue)finishFeedback(ticket,'offline');
+     else ticket.ui?.change('syncing');
+    }
     if(state.joined)schedule();
    }
    return {changed:true};
   }).catch(()=>{
    saves--;state.saving=saves>0;
    const failure=Error('Device storage is full. Download a backup before closing.');
+   finishFeedback(ticket,'failed');
    error(failure,'unsaved');
    return {changed:true,error:systemMessage('unsaved').description};
   });
@@ -184,7 +215,8 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
    validateWorkspace(state.local);await persist();
    const snapshot=structuredClone(state.local),result=await request('POST',{revision:0,data:snapshot});
    if(result.conflict){state.joined=false;state.mode='join';state.remote=result;state.status='Another leader started sharing first. Open the shared roster below.';}
-   else{if(!Number.isSafeInteger(result.revision)||result.revision<1||!sameSavedContent(result.data,snapshot))throw Error('Shared save could not be verified. Your device copy is kept.');const merged=mergeEventWorkspace(snapshot,state.local,result.data);state.base=result.data;state.local=merged.data;state.revision=result.revision;state.updatedAt=result.updatedAt;state.issue=null;state.status='Shared · all changes saved';}
+   else{if(!Number.isSafeInteger(result.revision)||result.revision<1||!sameSavedContent(result.data,snapshot))throw Error('Shared save could not be verified. Your device copy is kept.');
+   const merged=mergeEventWorkspace(snapshot,state.local,result.data);state.base=result.data;state.local=merged.data;state.revision=result.revision;state.updatedAt=result.updatedAt;state.issue=null;state.status='Shared · all changes saved';}
    await persist();emit();
   }catch(e){state.mode='active';error(e);await persist();}
   finally{running=false;}
@@ -266,7 +298,7 @@ export function createSharedWorkspace({initial,cache,request,onChange=()=>{},onS
  const inspect=read=>read(state);
  // Re-writes the device copy and resolves only when that write has been confirmed (rejects otherwise).
  async function flush(){await persisting.catch(()=>{});await persist();}
- return {initialize,sync,syncAndWait,inspect,flush,update,saveTransfer,receiveAttendance,publish,join,resolve,recoverDraft,noteRevision,setLive,wake,getState:()=>structuredClone(state),dispose(){disposed=true;clearTimeout(timer);clearTimeout(retryTimer);clearTimeout(bellTimer);}};
+ return {initialize,sync,syncAndWait,inspect,flush,update,saveTransfer,receiveAttendance,publish,join,resolve,recoverDraft,noteRevision,setLive,wake,getState:()=>structuredClone(state),dispose(){pendingFeedback?.ui?.close();pendingFeedback=null;disposed=true;clearTimeout(timer);clearTimeout(retryTimer);clearTimeout(bellTimer);}};
 }
 export function workspaceCache(){
  const db=new Promise((resolve,reject)=>{const request=indexedDB.open('caroline-shared-workspace',1);request.onupgradeneeded=()=>request.result.createObjectStore('workspace');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});

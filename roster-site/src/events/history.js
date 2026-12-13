@@ -158,6 +158,7 @@ export function summaries(events, kind = '', complete = false) {
     if (seen.has(e.id) || (kind && e.kind !== kind) || (complete && partial(e))) continue;
     seen.add(e.id);
     for (const r of e.rows) {
+      if (r.transferredOut) continue;
       const v = out.get(r.id) || {
         id: r.id,
         name: r.name,
