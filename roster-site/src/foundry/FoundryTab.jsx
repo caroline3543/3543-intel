@@ -78,7 +78,7 @@ function InlinePower({player,onSave,metric,onClose}){
   {error&&<span role="alert" style={{fontSize:10,color:'#f1a9a9'}}>Whole number only</span>}
  </div>;
 }
-export function FoundryTab({players=[],attendancePlayers=players,attendanceRevision,kind='foundry',chosen,legion,changeSelection,storedAlliances=[],organisers,cycles,cycleValue,onCycle,sharedFoundry={},
+export function FoundryTab({openRegistration=false,players=[],attendancePlayers=players,attendanceRevision,kind='foundry',chosen,legion,changeSelection,storedAlliances=[],organisers,cycles,cycleValue,onCycle,sharedFoundry={},
   otherPlan,otherLegion,eventRegistrations,onChangeRoles,onValidateRegistration,onSaveRegistration,onRoleFeedback,onSaveScreenshotPowers,importSaver,onRememberOcrAlias,screenshotStorage,onSaveFoundry,onUndo,onSaveTroopPower,onAttendance,attendanceView,initialView,onAttendanceView,onNewEvent,onLifecycle,onResetPlanner,teamworkPreferences={},onSaveTeamworkPreferences,onUpdatePlayerLanguage,onOpenPlayerProfile,extractionInstructions,onSaveExtractionInstructions,onTeamOp=()=>{},syncState,saveState,onRetrySync}){
  const title=EVENT_NAMES[kind],isFoundry=kind==='foundry',metric=isFoundry?'Troop power':'Canyon Clash power';
  const limits=EVENT_LIMITS[kind];
@@ -128,7 +128,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
  const [resetScope,setResetScope]=useState('');
  const [participantsOnly,setParticipantsOnly]=useState(true),[rosterSearch,setRosterSearch]=useState('');
  const [powerOpen,setPowerOpen]=useState(false),[powerFilter,setPowerFilter]=useState('all'),[powerSearch,setPowerSearch]=useState(''),[powerDraft,setPowerDraft]=useState({});
- const [registrationOpen,setRegistrationOpen]=useState(false);
+ const [registrationOpen,setRegistrationOpen]=useState(openRegistration);
  const [rosterSort,setRosterSort]=useState('rank'),[editingPower,setEditingPower]=useState(null),[confirmMove,setConfirmMove]=useState(null);
  const [roleFilter,setRoleFilter]=useState('all'),[bulkMode,setBulkMode]=useState(false),[bulkSelected,setBulkSelected]=useState([]),[rankExpanded,setRankExpanded]=useState({R5:true,R4:true,R3:true,R2:true,R1:true});
  const [editIds,setEditIds]=useState(null);
@@ -216,7 +216,7 @@ export function FoundryTab({players=[],attendancePlayers=players,attendanceRevis
   }
   return commitRoles(changes);
  };
- useEffect(()=>{setRegistrationOpen(false);setPowerOpen(false);setPowerDraft({});setRosterAction('');},[chosen,legion,kind,saved.occurrenceId]);
+ useEffect(()=>{setRegistrationOpen(openRegistration);setPowerOpen(false);setPowerDraft({});setRosterAction('');},[chosen,legion,kind,saved.occurrenceId]);
  const selectPlannerContext=(tag,number)=>{if(tag===chosen&&number===legion)return;if(powerOpen&&!window.confirm('Leave without saving troop power?'))return;changeSelection(tag,number);};
  const toggleRosterAction=action=>{
   if(powerOpen&&!window.confirm('Leave without saving troop power?'))return;

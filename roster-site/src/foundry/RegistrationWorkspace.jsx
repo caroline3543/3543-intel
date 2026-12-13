@@ -1,3 +1,4 @@
+import {FoundryRegistration} from './FoundryRegistration.jsx';
 import {useEffect,useRef,useState} from 'react';
 import {PlayerIdentityAvatar,PlayerIdentityName} from '../../../src/components/players/PlayerIdentity.jsx';
 import {isParticipant,formatPlannerPower} from '../../../src/services/eventPlanner.js';
@@ -26,7 +27,13 @@ export function readRegistrationDraft(key) {
   } catch {return null;}
 }
 
-export function RegistrationWorkspace({kind,title,alliance,legion,draftKey,entries,localIds,registrations,limits,
+export function RegistrationWorkspace(props) {
+  return props.kind==='foundry'
+    ? <FoundryRegistration key={props.draftKey} {...props} restored={readRegistrationDraft(props.draftKey)}/>
+    : <LegacyRegistration {...props}/>;
+}
+
+function LegacyRegistration({kind,title,alliance,legion,draftKey,entries,localIds,registrations,limits,
   elsewhereFor,assignmentLabel,avatarFor,renderNoShow,onFeedback,onValidate,onSave,onClose,started}) {
   const [draft,setDraft]=useState(()=>readRegistrationDraft(draftKey)||{
     original:{...registrations},roles:Object.fromEntries(Object.entries(registrations).filter(([,role])=>isParticipant(role))),

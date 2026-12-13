@@ -161,3 +161,22 @@ test('consecutive attendance receipts reconcile locally without downloading a ro
   assert.equal(requests,1);
  }finally{publisher.c.dispose();b.c.dispose();}
 });
+
+test('Foundry registration and exact event power reach a second organiser through shared sync',async t=>{
+ const {plannerSlot,updateEventPlanner}=await import('../src/services/eventPlanner.js');
+ const {sharedPower}=await import('../src/services/eventPower.js');
+ const {inspectImportOperation}=await import('../src/services/importOperations.js');
+ const s=server(),a=client(s);
+ await a.c.initialize();await a.c.publish();
+ const b=client(s,initial(),{...a.cache});
+ t.after(()=>{a.c.dispose();b.c.dispose()});
+ await b.c.initialize();
+ const action={kind:'foundry',alliance:'ARC',legion:1,expectedOccurrenceId:plannerSlot(null,'foundry','ARC',1).occurrenceId,
+   expectedRegistrations:{},protectStartedRoster:true,roleChanges:[{id:'a',role:'join',expectedRole:''}],powers:[{id:'a',value:3456}]};
+ await a.c.update(data=>updateEventPlanner(data,action));
+ await a.c.sync();await b.c.sync();
+ const data=b.c.getState().local;
+ assert.equal(inspectImportOperation(data,action).state,'applied');
+ assert.equal(sharedPower(data.foundry,'foundry','ARC',1,data.players).values.a,3456);
+ assert.equal(plannerSlot(data.foundry,'foundry','ARC',1).registrations.a,'join');
+});

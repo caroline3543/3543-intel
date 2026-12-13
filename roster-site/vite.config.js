@@ -17,6 +17,7 @@ export default defineConfig({
     'import.meta.env.VITE_FD_MAX_STAGE':JSON.stringify(process.env.VITE_FD_MAX_STAGE ?? (process.env.BUILD_FROSTDRAGON_PREVIEW === '1' ? '' : '2'))},
   build:{
     outDir:'dist',
+    assetsInlineLimit:file=>file.includes('/registrationAvatars/')?false:undefined,
     ...(foundryProgrammePreview ? {
       rollupOptions:{input:resolve('foundry-preview.html')},
     } : plannersV3Preview ? {
@@ -32,7 +33,7 @@ export default defineConfig({
     } : process.env.BUILD_FROSTDRAGON_PREVIEW === '1' ? {
       rollupOptions:{input:resolve('frostdragon-preview.html')},
     } : includeProfilePreview ? {
-      rollupOptions:{input:{index:resolve('index.html'),statePreview:resolve('state-preview.html'),profilePreview:resolve('profile-preview.html'),eventPreview:resolve('event-preview.html')}},
+      rollupOptions:{input:{index:resolve('index.html'),registrationPreview:resolve('registration-preview.html'),statePreview:resolve('state-preview.html'),profilePreview:resolve('profile-preview.html'),eventPreview:resolve('event-preview.html')}},
     } : {}),
   },
 });

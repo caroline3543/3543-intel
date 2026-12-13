@@ -1,3 +1,4 @@
+import {newPlayer} from '../data/playerSchema.js';
 import {applyBattlePatches} from './foundry/battleOps.js';
 import {conflicts} from './relationships.js'
 import {runTeamOp} from './teamPlanning.js';
@@ -226,7 +227,23 @@ function applyImportOperation(workspace,action,now){
   return {...next,foundry:{...next.foundry,importOperations:receipts}};
 }
 
-export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,powers=[],attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations,confirmReview,operationId,teamOp,buildings,battleOp},now=Date.now()) {
+export function updateEventPlanner(workspace,{kind,alliance,legion,plan,undo,powers=[],attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations,confirmReview,operationId,teamOp,buildings,battleOp,newPlayers},now=Date.now()) {
+  // Create explicitly confirmed roster entries in the same guarded registration write.
+  // A stale or rejected registration must not leave orphan players behind.
+  if(newPlayers?.length){
+    if(kind!=='foundry'||!expectedRegistrations||!protectStartedRoster||!Array.isArray(newPlayers)||!Array.isArray(roleChanges))return workspace;
+    const players=[...workspace.players];
+    const normal=name=>String(name||'').normalize('NFKC').trim().toLowerCase();
+    for(const {id,username} of newPlayers){
+      if(typeof username!=='string'||!username.trim()||username.length>80||!/^reg-[a-z0-9-]+$/.test(id)||
+        players.some(p=>String(p.id)===id||normal(p.username)===normal(username))||
+        !roleChanges.some(c=>c.id===id&&isParticipant(c.role)))return workspace;
+      players.push(newPlayer({id,username:username.trim(),allianceTag:alliance}));
+    }
+    const staged={...workspace,players};
+    const next=updateEventPlanner(staged,{kind,alliance,legion,expectedRegistrations,expectedOccurrenceId,protectStartedRoster,roleChanges,powers},now);
+    return next===staged?workspace:next;
+  }
   if(operationId!==undefined)return applyImportOperation(workspace,{kind,alliance,legion,plan,undo,powers,attendance,expectedOccurrenceId,move,roleChanges,screenshotImport,resetPlanner,lifecycle,protectStartedRoster,expectedRegistrations,confirmReview,operationId},now);
   if(!Object.hasOwn(EVENT_NAMES,kind)||![1,2].includes(legion))return workspace;
   if(resetPlanner)return resetEventPlanner(workspace,{kind,alliance,slots:resetPlanner.slots},now);

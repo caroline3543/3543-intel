@@ -50,12 +50,12 @@ export function EventPlanner({kind,players,storage,onUpdate,onScreenshotUpdate,o
     if(!sameRegistrationRoles(plan.registrations,original))return 'The roster changed while this draft was open. Cancel and start a fresh draft.';
     return changes.length?prepareEventRoles(storage,{...context,protectStartedRoster:true},changes).error:undefined;
   };
-  async function saveRegistration({changes,powers,original},verifyOnly){
+  async function saveRegistration({changes,powers,original,newPlayers},verifyOnly){
     if(!verifyOnly){
       const error=validateRegistration(changes,original);
       if(error)return {error};
     }
-    const action={...context,protectStartedRoster:true,expectedRegistrations:original,powers,
+    const action={...context,protectStartedRoster:true,expectedRegistrations:original,powers,...(newPlayers?.length?{newPlayers}:{}),
       ...(changes.length?{roleChanges:changes}:{})};
     const after=!verifyOnly&&changes.length?prepareEventRoles(storage,context,changes).slots?.at(-1)?.plan:undefined;
     if(onScreenshotUpdate){const result=await onScreenshotUpdate(action,{verifyOnly,purpose:'registration'});return result?.error?result:{...result,after};}
