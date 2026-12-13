@@ -412,6 +412,12 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
   const membership=useMembershipRefresh(sync.ready&&sync.joined);
   const [membershipReview,setMembershipReview]=useState(0);
   const [importing,setImporting]=useState(false),[deleting,setDeleting]=useState(null),[message,setMessage]=useState('');
+  // Successful confirmations: compact, dismiss themselves, never move the page and never follow you to another tab.
+  // Errors and messages that need action stay in the message banner.
+  const [confirmation,setConfirmation]=useState(''),confirmTimer=useRef(null);
+  const confirmSaved=text=>{clearTimeout(confirmTimer.current);setConfirmation(text);confirmTimer.current=setTimeout(()=>setConfirmation(''),2600);};
+  useEffect(()=>{clearTimeout(confirmTimer.current);setConfirmation('');},[tab]);
+  useEffect(()=>()=>clearTimeout(confirmTimer.current),[]);
   // Verified roster snapshots go through the same pipeline as every other organiser
   // edit: merged into this device's workspace (preparePriorityRefresh never deletes
   // players, never marks anyone transferred and never overwrites manual notes), saved
@@ -450,7 +456,7 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
     setMessage(systemMessage(sync.savedOnDevice?'pending':'unsaved').description);
    }else if(p.sawDirty&&!sync.dirty&&!sync.syncing&&sync.joined&&sync.mode==='active'){
     p.active=false;
-    setMessage('TAL changes synced to the shared workspace.');
+    confirmSaved('TAL changes synced');
    }
   },[sync.dirty,sync.syncing,sync.issue,sync.conflicts?.length,sync.joined,sync.mode]);
   function saveTalPlan(talPlan){
@@ -584,7 +590,7 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
         const exported=scope==='filtered'?filteredRoster.current||[]:scope==='alliance'?players.filter(p=>p.allianceTag===alliance):players;
         exportWorkbook({...data,players:exported},{includeEvents:false,includePlans:false});
       }
-      setMessage('Excel file ready. Check your downloads.');
+      confirmSaved('Excel file ready. Check your downloads.');
       setWorkspaceOpen(false);
     }catch{setMessage('Couldn’t download the roster. Try again.');}
     finally{setExporting(false);}
@@ -611,6 +617,7 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
       </div>
       {error&&<p role="alert" style={{fontSize:12,color:C.gold,margin:'8px 0 0'}}>{error}</p>}
     </header>
+    {confirmation&&<div role="status" style={{position:'fixed',left:'50%',bottom:'max(16px, env(safe-area-inset-bottom))',transform:'translateX(-50%)',zIndex:400,maxWidth:'calc(100vw - 32px)',padding:'8px 14px',borderRadius:12,background:'#263344',color:'#e4edf7',font:'500 13px system-ui, sans-serif',boxShadow:'0 6px 18px #0007',pointerEvents:'none'}}>{confirmation}</div>}
     {message&&<div role="status" style={{margin:'12px 20px 0',padding:10,color:C.icy,background:C.section,borderRadius:10,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>{message}<button style={button} onClick={()=>setMessage('')} aria-label="Dismiss message">✕</button></div>}
     {tab==='members'&&(rosterRefreshing||refreshNotice)&&!workspaceOpen&&<p className="ws-members-receipt" role="status">
       {rosterRefreshing?'Checking player data · '+Object.values(refreshProgress).filter(state=>state!=='Checking').length+' of '+Object.keys(refreshProgress).length+' alliances responded':refreshNotice}</p>}
@@ -641,7 +648,7 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
     {!pendingRoster&&!temporaryPlan&&!sheet.fallback&&sync.mode!=='join'&&!sync.conflicts?.length&&<div>
     {tab==='members'&&!DEFAULT_ALLIANCES.every(tag=>players.some(p=>p.allianceTag===tag))&&<AllianceSetup players={players} onLoad={importRoster}/>}
     {returnToPlanner&&tab==='members'&&<div style={{position:'sticky',top:0,zIndex:10,padding:'10px 16px',background:'#142438',borderBottom:'1px solid #40546a'}}><button type="button" style={button} onClick={backToPlanner}>← Back to {EVENT_NAMES[returnToPlanner]||'Events'}</button></div>}
-    {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking adaptiveLayout viewsKey={viewsKey} castleRecords={rosterCastleRecords} membershipReviewRequest={membershipReview} browseState={memberBrowsing} onVisiblePlayers={receiveVisiblePlayers} transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));setMessage('Teamwork updated.');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onApplyTroopPoll={applyTroopPoll} onVerifyTroopPoll={verifyTroopPoll} troopPollSync={{joined:Boolean(sync.joined),conflicts:sync.conflicts?.length||0}} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
+    {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking adaptiveLayout viewsKey={viewsKey} castleRecords={rosterCastleRecords} membershipReviewRequest={membershipReview} browseState={memberBrowsing} onVisiblePlayers={receiveVisiblePlayers} transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));confirmSaved('Teamwork saved');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onApplyTroopPoll={applyTroopPoll} onVerifyTroopPoll={verifyTroopPoll} troopPollSync={{joined:Boolean(sync.joined),conflicts:sync.conflicts?.length||0}} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
     {(tab==='events'||returnToPlanner==='events')&&<div hidden={tab!=='events'}><EventCommandCentre
       historyTarget={attendanceTarget} workspace={data} pastActor={organiserProfile.current?.name} onPastSave={savePast} prefsScope={castleScope} syncPending={Boolean(sync.dirty)} onLifecycle={action=>setData(prev=>updateEventPlanner(prev,action))}
       players={players} eventCards={eventCards} onPlanner={navigate} onProfile={id=>openPlannerProfile('events',id)}/>
@@ -675,7 +682,7 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
         }}
         onOpenPlayerProfile={id=>openPlannerProfile(kind,id)}/>
     </div>)}
-    {tab==='battle'&&<BattlePlanner onOpenMemberProfile={id=>{setInitialPlayerId(id);navigate('members');}} events={data.events||[]} players={activePlayers} plan={data.talPlan||newPlan()} sharedTeamPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));setMessage('Reusable Teamwork updated.');}} onMessage={setMessage} onUpdate={action=>{try{setData(prev=>({...prev,events:applyBattleAction(prev.events||[],action)}));return {ok:true};}catch(e){setMessage(e.message);return {ok:false,error:e.message};}}}/>}
+    {tab==='battle'&&<BattlePlanner onOpenMemberProfile={id=>{setInitialPlayerId(id);navigate('members');}} events={data.events||[]} players={activePlayers} plan={data.talPlan||newPlan()} sharedTeamPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));confirmSaved('Reusable Teamwork saved');}} onMessage={setMessage} onUpdate={action=>{try{setData(prev=>({...prev,events:applyBattleAction(prev.events||[],action)}));return {ok:true};}catch(e){setMessage(e.message);return {ok:false,error:e.message};}}}/>}
     {tab==='changes'&&<NameChanges players={players} plan={data.talPlan||newPlan()} onOpen={id=>{setInitialPlayerId(id);navigate('members');}}/>}
     {tab==='tal'&&<section aria-label="Tundra Arms League under development" style={{minHeight:'60vh',display:'flex',alignItems:'center',justifyContent:'center',padding:'32px 20px',textAlign:'center'}}><div style={{maxWidth:320}}><div style={{width:64,height:64,display:'grid',placeItems:'center',borderRadius:20,background:'#203449',margin:'0 auto 18px',color:C.icy}}><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h2 style={{fontSize:22,margin:'0 0 8px'}}>Tundra Arms League</h2><p style={{color:C.icy,fontSize:14,margin:'0 0 8px'}}>Under development</p><p style={{color:'#B8C8D5',fontSize:14,lineHeight:1.5,margin:0}}>TAL planning is temporarily unavailable while improvements are being made.</p></div></section>}
     </div>}

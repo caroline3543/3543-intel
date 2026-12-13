@@ -1,4 +1,4 @@
-import { EventHistory } from './EventHistory.jsx';
+import { EventHistory, UnfinishedRecord } from './EventHistory.jsx';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { PlayerAvatar } from '../../../src/components/players/PlayerAvatar.jsx';
 import { fields, fold } from '../foundry/registrationLines.js';
@@ -754,6 +754,12 @@ export function PastAttendance({
   const [date, setDate] = useState(day(now - 86400000)),
     [draft, start] = useState(null),
     [message, notice] = useState('');
+  // A save confirmation dismisses itself.
+  useEffect(() => {
+    if (!message) return;
+    const t = setTimeout(() => notice(''), 2600);
+    return () => clearTimeout(t);
+  }, [message]);
   const index = useMemo(() => {
     const people = new Map((workspace.players || []).map((p) => [String(p.id), p]));
     for (const e of saved(workspace))
@@ -818,9 +824,13 @@ export function PastAttendance({
     if (resume && !confirm('Replace the unfinished draft?')) return;
     start(blank(state, alliance || tags[0] || '', cal ? date : '', previousKind || 'foundry', historyLegion || 1));
   }
+  // The unfinished record follows the page's event type, alliance and legion filter.
+  const draftFits = resume && (!previousKind || (resume.kind === previousKind &&
+    (!historyLegion || !resume.legion || resume.legion === historyLegion) && (!alliance || !resume.alliance || resume.alliance === alliance)));
   const feedback = <>
-    {message && <p role="status">{message}</p>}
-    {resume && !draft && <button onClick={() => start(resume)}>Resume draft · {title(resume)}</button>}
+    {message && <p role="status" className="pa-confirmation">{message}</p>}
+    {draftFits && !draft && (previousKind ? <UnfinishedRecord draft={resume} onResume={() => start(resume)}/>
+      : <button onClick={() => start(resume)}>Unfinished record · {title(resume)}</button>)}
   </>;
   return (
     <div className="past">

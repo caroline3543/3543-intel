@@ -70,7 +70,7 @@ const players = names.map((username, i) => ({
   ...(i === 0 ? { alias: 'My Little' } : {}),
 }));
 const portraits = players.map((_, i) => new URL(pictures[i % pictures.length], location.href).href);
-const key = 'attendance-sandbox-v1';
+const key = 'attendance-sandbox-v2';
 // Demo fixtures only. Production reads the selected workspace.
 function sampleHistory(){
   const samples = [
@@ -88,12 +88,26 @@ function sampleHistory(){
     return [id,{id,version:id,state:'3573',date,time,legion,kind:'foundry',alliance:'ARC',method,rows}];
   }));
 }
+// Two finished planner battles (archived), so planner rows show their attendance rate.
+function plannerBattles(){
+  const battles = [['2026-12-13','02:00',2,24,4],['2026-11-29','19:00',1,30,3]];
+  const archives = {}, attendance = {};
+  battles.forEach(([date,time,legion,size,absent],b)=>{
+    const occurrenceId = JSON.stringify(['foundry','ARC',legion])+':demo-'+b, startAt = date+'T'+time+':00.000Z';
+    const ids = players.slice(0,size).map(p=>p.id);
+    archives[occurrenceId] = {kind:'foundry',alliance:'ARC',legion,archivedAt:startAt,plan:{occurrenceId,date,time,teamCount:4,
+      registrations:Object.fromEntries(ids.map(id=>[id,'join'])),registeredUnder:Object.fromEntries(ids.map(id=>[id,'ARC'])),teams:{},assignments:{}}};
+    ids.forEach((id,i)=>{(attendance[id] ??= {})[occurrenceId] = {kind:'foundry',alliance:'ARC',legion,role:'join',startAt,
+      result:i<absent?'no-show':'attended',markedAt:startAt};});
+  });
+  return {archives, attendance};
+}
 const load = () =>
   JSON.parse(localStorage.getItem(key) || 'null') || {
     id: '3573',
     revision: 0,
-    players: players.map((p, i) => ({ ...p, avatarUrl: portraits[i] })),
-    foundry: {pastEvents:sampleHistory()},
+    players: players.map((p, i) => ({ ...p, avatarUrl: portraits[i], plannerAttendance: plannerBattles().attendance[p.id] })),
+    foundry: {pastEvents:sampleHistory(), eventArchives: plannerBattles().archives},
   };
 function Preview() {
   const [record, change] = useState(load),

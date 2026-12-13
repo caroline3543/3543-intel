@@ -199,3 +199,25 @@ export function matchList(text, index, legion, role) {
     };
   });
 }
+
+// Attendance for one ledger row, from the values already calculated for it. Planner battles carry their own rate;
+// recorded events only have a rate when the full roster is known and reviewed. Unknown is never shown as 0%.
+export function ledgerAttendance(event) {
+  const counts = new Map();
+  for (const row of event.rows || []) counts.set(row.status, (counts.get(row.status)||0)+1);
+  const attended = (counts.get('attended')||0)+(counts.get('participated')||0);
+  const absent = event.planner ? (event.noShows ?? counts.get('no-show') ?? 0) : (counts.get('no-show')||0);
+  const pending = counts.get('pending')||0;
+  let rate = null, label = 'Attendance';
+  if (event.planner) {
+    rate = event.rate ?? null;
+    if (pending) label = 'Partial';
+  } else if (event.method === 'full' && !pending && !counts.get('unknown') && attended + absent > 0) {
+    rate = Math.round(100*attended/(attended+absent));
+  } else if (event.method === 'absent') label = 'Absences only';
+  else if (event.rows?.length) label = pending ? 'To review' : 'Partial';
+  else label = 'No records';
+  const tone = rate == null ? 'unknown' : rate >= 90 ? 'good' : rate >= 75 ? 'warn' : 'low';
+  return {rate, label, tone, absent: event.rows?.length || event.planner ? absent : null};
+}
+
