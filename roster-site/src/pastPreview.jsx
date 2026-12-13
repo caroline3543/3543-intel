@@ -71,12 +71,29 @@ const players = names.map((username, i) => ({
 }));
 const portraits = players.map((_, i) => new URL(pictures[i % pictures.length], location.href).href);
 const key = 'attendance-sandbox-v1';
+// Demo fixtures only. Production reads the selected workspace.
+function sampleHistory(){
+  const samples = [
+    ['2026-12-06',1,'14:00','full',26,3,1,8],
+    ['2026-12-06',2,'19:00','full',21,2,0,4,3],
+    ['2026-11-22',1,'','absent',0,3,1,0],
+    ['2026-11-22',2,'19:00','known',7,1,0,0],
+    ['2026-11-08',1,'14:00','full',28,1,1,6],
+    ['2026-10-25',2,'','full',25,2,2,7,0,1]
+  ];
+  return Object.fromEntries(samples.map(([date,legion,time,method,...counts],i)=>{
+    const id='demo-'+i;
+    const rows=counts.flatMap((n,k)=>Array(n).fill(['attended','no-show','excused','not-called','pending','unknown'][k]))
+      .map((status,j)=>({id:players[j].id,name:players[j].username,status,role:status==='not-called'?'sub':'join',confirmed:status==='no-show'}));
+    return [id,{id,version:id,state:'3573',date,time,legion,kind:'foundry',alliance:'ARC',method,rows}];
+  }));
+}
 const load = () =>
   JSON.parse(localStorage.getItem(key) || 'null') || {
     id: '3573',
     revision: 0,
     players: players.map((p, i) => ({ ...p, avatarUrl: portraits[i] })),
-    foundry: {},
+    foundry: {pastEvents:sampleHistory()},
   };
 function Preview() {
   const [record, change] = useState(load),
@@ -116,7 +133,7 @@ function Preview() {
             <PastProfile workspace={record} id={profile} />
           </>
         ) : (
-          <LocalEvents {...{ record, save, notify }} onProfile={select} />
+          <LocalEvents initialHistory={{historyKind:'foundry',alliance:'ARC'}} {...{ record, save, notify }} onProfile={select} />
         )}
       </main>
     </LocalStateScope.Provider>

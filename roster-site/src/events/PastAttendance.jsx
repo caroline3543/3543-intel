@@ -1,3 +1,4 @@
+import { EventHistory } from './EventHistory.jsx';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { PlayerAvatar } from '../../../src/components/players/PlayerAvatar.jsx';
 import { fields, fold } from '../foundry/registrationLines.js';
@@ -705,8 +706,10 @@ export function PastAttendance({
   viewPlan,
   available,
   previousKind,
-  historyLegion,
+  historyLegion: initialLegion,
+  back,
 }) {
+  const [historyLegion,setLegion]=useState(initialLegion||0);
   const state = scopeOf(workspace),
     store = 'past-v1:' + state + ':' + scope;
   useEffect(() => {
@@ -732,7 +735,7 @@ export function PastAttendance({
   const all = useMemo(
     () =>
       [...saved(workspace), ...plannerHistory(events, state, now)].sort((a, b) =>
-        b.date.localeCompare(a.date),
+        b.date.localeCompare(a.date) || (b.time||'').localeCompare(a.time||''),
       ),
     [workspace, events, state, now],
   );
@@ -775,25 +778,24 @@ export function PastAttendance({
   }
   const recent = visible.filter((e) => e.date >= day(now - 30 * 86400000)),
     older = visible.filter((e) => !recent.includes(e));
+  function record() {
+    if (resume && !confirm('Replace the unfinished draft?')) return;
+    start(blank(state, alliance || tags[0] || '', cal ? date : '', previousKind || 'foundry', historyLegion || 1));
+  }
+  const feedback = <>
+    {message && <p role="status">{message}</p>}
+    {resume && !draft && <button onClick={() => start(resume)}>Resume draft · {title(resume)}</button>}
+  </>;
   return (
     <div className="past">
-      {message && <p role="status">{message}</p>}
-      {resume && !draft && <button onClick={() => start(resume)}>Resume draft · {title(resume)}</button>}
-      <button
-        className={previousKind ? "primary pa-new" : "pa-new"}
-        onClick={() => {
-          if (!resume || confirm('Replace the unfinished draft?'))
-            start(blank(state, alliance || tags[0] || '', cal ? date : '', previousKind || 'foundry', historyLegion || 1));
-        }}
-      >
-        Record a past event
-      </button>
       {previousKind ? (
-        <section className="pa-panel">
-          {!visible.length && <p>No past events recorded.</p>}
-          {list(visible)}
-        </section>
-      ) : view === 'Reliability' ? (
+        <EventHistory kind={previousKind} alliance={alliance} legion={historyLegion}
+          events={visible} {...{setLegion,open,back,record}}>{feedback}</EventHistory>
+      ) : <>
+        {feedback}
+        <button className="pa-new" onClick={record}>Record a past event</button>
+      </>}
+      {!previousKind && (view === 'Reliability' ? (
         <ReliabilityList all={visible} index={index} open={open} />
       ) : cal ? (
         <section className="pa-panel pa-calendar">
@@ -831,7 +833,7 @@ export function PastAttendance({
             )}
           </section>
         )
-      )}
+      ))}
       {draft && (
         <Wizard
           initial={draft}

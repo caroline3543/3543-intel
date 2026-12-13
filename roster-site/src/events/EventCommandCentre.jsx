@@ -215,7 +215,7 @@ export function EventCommandCentre({workspace, historyTarget, onPastSave, pastAc
   </Suspense>;
 
   return <section className="command-centre" aria-label="Events">
-    {!selected && <><header className="command-heading"><h2>Events</h2></header>
+    {!selected && !(previousKind && onPastSave) && <><header className="command-heading"><h2>Events</h2></header>
     <AllianceSelector alliances={available} value={alliance} onChange={choose} legions={legionsInView.length ? legionsInView : [1,2]}
       hint={showHint} onDismissHint={dismissHint} notice={resolved.notice}/>
     <nav className="command-segments" aria-label="Events views">{['Events','Calendar','Reliability'].map(tab =>
@@ -237,11 +237,8 @@ export function EventCommandCentre({workspace, historyTarget, onPastSave, pastAc
         }}
         onProfile={onProfile} onPlanner={onPlanner} returnLabel={details === 'event' ? view : undefined}/>
     </Suspense> : <>
-      {view === 'Events' && <div className="events-stack">
-        {previousKind && onPastSave ? <>
-          <button type="button" className="events-secondary" onClick={()=>{updateContext({view:'Events'});changeHistory(null)}}>‹ Back to Events</button>
-          <h3>{EVENT_NAMES[previousKind]} · Event history{historySlot?' · Legion '+historySlot.legion:''}</h3>
-        </> : previousKind ? <PreviousEvents card={cardFor(previousKind)} events={filtered} now={now}
+      {view === 'Events' && !(previousKind && onPastSave) && <div className="events-stack">
+        {previousKind ? <PreviousEvents card={cardFor(previousKind)} events={filtered} now={now}
           onBack={() => setPreviousKind(null)} onReport={showReport}/> : <>
           <div className="ev3-toolbar"><h3>{attention ? 'Needs attention' : 'Event planners'}</h3>
             <button type="button" className="ev3-filter" aria-pressed={attention} onClick={() => updateContext({attention:!attention})}>
@@ -255,6 +252,7 @@ export function EventCommandCentre({workspace, historyTarget, onPastSave, pastAc
               </button>
               <Chevron/>
             </div>
+            {onPastSave&&<button className="ev3-previous" onClick={()=>changeHistory('frostdragon')}><span>Event history</span><Chevron/></button>}
           </article>}
           <div className="ev3-cards">{overview.map(row => <EventKindCard key={row.kind} row={row} alliance={alliance} attentionOnly={attention} now={now}
             expanded={expanded} onToggleAlliance={key => updateContext({expanded:{...expanded,[key]:!expanded[key]}})}
@@ -269,10 +267,14 @@ export function EventCommandCentre({workspace, historyTarget, onPastSave, pastAc
               </button>
               {card.id === 'castle' ? <Chevron/> : <Lock/>}
             </div>
+            {onPastSave&&['castle','tal'].includes(card.id)&&<button className="ev3-previous" onClick={()=>changeHistory(card.id)}><span>Event history</span><Chevron/></button>}
           </article>)}
         </>}
       </div>}
-      {onPastSave && <PastAttendance historyLegion={historySlot?.legion} key={scope+':'+previousKind} {...{workspace,events,now,alliance,scope,view,available,previousKind}} actor={pastActor||'Organiser'} onSave={onPastSave} viewPlan={showReport}/>}
+      {onPastSave && <PastAttendance back={()=>{
+        if(historySlot?.alliance && available.includes(historySlot.alliance))choose(historySlot.alliance);
+        updateContext({view:'Events'});changeHistory(null);
+      }} historyLegion={historySlot?.legion} key={scope+':'+previousKind} {...{workspace,events,now,alliance,scope,view,available,previousKind}} actor={pastActor||'Organiser'} onSave={onPastSave} viewPlan={showReport}/>}
       {view === 'Calendar' && <Calendar events={upcoming} onPlanner={onPlanner} onFrostdragon={() => setFdPlanner(true)} hasCastle={Boolean(cardFor('castle'))} onCastle={() => onPlanner('castle',null)}/>}
       {view === 'Reliability' && <><h3>Planner reports · Foundry and Canyon Clash</h3><Reliability events={filtered} alliance={alliance} alliances={available} now={now}
         onProfile={onProfile} onReport={showReport} onAnalytics={() => setDetails('analytics')}/></>}

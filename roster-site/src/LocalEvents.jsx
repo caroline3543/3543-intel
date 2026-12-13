@@ -12,9 +12,9 @@ import {useLocalScope} from './localStateScope.js';
 
 const cards=[{id:'castle',available:true,label:'Castle Battle',icon:'M4 21V9H2V4h3v3h3V4h3v5H9v3h6V9h-2V4h3v3h3V4h3v5h-2v12H4Z'}];
 
-export function LocalEvents({record,save,notify,onProfile}){
+export function LocalEvents({initialHistory=null,record,save,notify,onProfile}){
   const scope=useLocalScope();
-  const [history,setHistory]=useState(null);
+  const [history,setHistory]=useState(initialHistory);
   const [route,go]=useState(null);
   const {players,revision}=record;
   const workspace={...record,localState:true,settings:{...record.settings,stateId:record.id},talTeamPreferences:record.teamwork||{}};
