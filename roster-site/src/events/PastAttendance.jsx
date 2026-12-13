@@ -23,6 +23,7 @@ import {
   statuses,
   methods,
 } from './history.js';
+import {isPreviousEvent} from '../../../src/services/eventVisibility.js';
 import './past.css';
 
 const uid = () => crypto.randomUUID();
@@ -704,6 +705,7 @@ export function PastAttendance({
   viewPlan,
   available,
   previousKind,
+  historyLegion,
 }) {
   const state = scopeOf(workspace),
     store = 'past-v1:' + state + ':' + scope;
@@ -734,9 +736,10 @@ export function PastAttendance({
       ),
     [workspace, events, state, now],
   );
+  const finished = new Set(events.filter(e=>isPreviousEvent(e,now)).map(e=>e.key));
   const visible = all.filter(
     (e) =>
-      (!alliance || !e.alliance || e.alliance === alliance) && (!previousKind || previousKind === e.kind),
+      (!alliance || !e.alliance || e.alliance === alliance) && (!previousKind || (previousKind === e.kind && (!historyLegion || historyLegion===e.legion) && (!e.planner||finished.has(e.id)))),
   );
   const cal = view === 'Calendar',
     resume = read(store);
@@ -777,15 +780,20 @@ export function PastAttendance({
       {message && <p role="status">{message}</p>}
       {resume && !draft && <button onClick={() => start(resume)}>Resume draft · {title(resume)}</button>}
       <button
-        className="pa-new"
+        className={previousKind ? "primary pa-new" : "pa-new"}
         onClick={() => {
           if (!resume || confirm('Replace the unfinished draft?'))
-            start(blank(state, alliance || tags[0] || '', cal ? date : '', previousKind || 'foundry'));
+            start(blank(state, alliance || tags[0] || '', cal ? date : '', previousKind || 'foundry', historyLegion || 1));
         }}
       >
         Record a past event
       </button>
-      {view === 'Reliability' ? (
+      {previousKind ? (
+        <section className="pa-panel">
+          {!visible.length && <p>No past events recorded.</p>}
+          {list(visible)}
+        </section>
+      ) : view === 'Reliability' ? (
         <ReliabilityList all={visible} index={index} open={open} />
       ) : cal ? (
         <section className="pa-panel pa-calendar">

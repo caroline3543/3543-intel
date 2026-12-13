@@ -266,3 +266,4 @@ body:has(.pa-sheet[open]) {
 .past .pa-line {
   padding-block: 5px;
 }
+.command-centre .past button.pa-new.primary{background:var(--gold);color:#101720}

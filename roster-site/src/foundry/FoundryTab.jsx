@@ -78,7 +78,7 @@ function InlinePower({player,onSave,metric,onClose}){
   {error&&<span role="alert" style={{fontSize:10,color:'#f1a9a9'}}>Whole number only</span>}
  </div>;
 }
-export function FoundryTab({openRegistration=false,players=[],attendancePlayers=players,attendanceRevision,kind='foundry',chosen,legion,changeSelection,storedAlliances=[],organisers,cycles,cycleValue,onCycle,sharedFoundry={},
+export function FoundryTab({onHistory,openRegistration=false,players=[],attendancePlayers=players,attendanceRevision,kind='foundry',chosen,legion,changeSelection,storedAlliances=[],organisers,cycles,cycleValue,onCycle,sharedFoundry={},
   otherPlan,otherLegion,eventRegistrations,onChangeRoles,onValidateRegistration,onSaveRegistration,onRoleFeedback,onSaveScreenshotPowers,importSaver,onRememberOcrAlias,screenshotStorage,onSaveFoundry,onUndo,onSaveTroopPower,onAttendance,attendanceView,initialView,onAttendanceView,onNewEvent,onLifecycle,onResetPlanner,teamworkPreferences={},onSaveTeamworkPreferences,onUpdatePlayerLanguage,onOpenPlayerProfile,extractionInstructions,onSaveExtractionInstructions,onTeamOp=()=>{},syncState,saveState,onRetrySync}){
  const title=EVENT_NAMES[kind],isFoundry=kind==='foundry',metric=isFoundry?'Troop power':'Canyon Clash power';
  const limits=EVENT_LIMITS[kind];
@@ -406,7 +406,7 @@ export function FoundryTab({openRegistration=false,players=[],attendancePlayers=
   {id:'archive',label:'Archive battle',disabled:!canArchive,note:canArchive?'':'Available an hour after the start',onSelect:()=>{
     if(!window.confirm('Archive this battle? Its attendance and reliability history is kept.'))return;
     onLifecycle?.(archiveEventAction(screenshotStorage,{kind,alliance:chosen,legion}));setNotice('Battle archived');}},
-  {id:'history',label:'Event history',onSelect:()=>{onCycle?.(cycles?.find(c=>c.key!==cycleValue)?.key||cycleValue);}}
+  {id:'history',label:'Event history',onSelect:()=>{if(onHistory)return onHistory({historyKind:kind,alliance:chosen,legion});onCycle?.(cycles?.find(c=>c.key!==cycleValue)?.key||cycleValue);}}
  ];
  const lifecycle=eventLifecycle(saved,{now:Date.now()});
  const changeSummary=registrationChanges(saved,allianceEntries);

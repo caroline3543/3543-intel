@@ -14,6 +14,7 @@ const cards=[{id:'castle',available:true,label:'Castle Battle',icon:'M4 21V9H2V4
 
 export function LocalEvents({record,save,notify,onProfile}){
   const scope=useLocalScope();
+  const [history,setHistory]=useState(null);
   const [route,go]=useState(null);
   const {players,revision}=record;
   const workspace={...record,localState:true,settings:{...record.settings,stateId:record.id},talTeamPreferences:record.teamwork||{}};
@@ -37,7 +38,7 @@ export function LocalEvents({record,save,notify,onProfile}){
       return save({settings:{...workspace.settings,castleAvailability:result.board}},'');
     }
   };
-  const navigate=(kind,target)=>{go(kind?{kind,target}:null);notify('');window.scrollTo(0,0)};
+  const navigate=(kind,target)=>{setHistory(null);go(kind?{kind,target}:null);notify('');window.scrollTo(0,0)};
   if(!route)return <>
     {!players.some(p=>p.allianceTag)&&!record.eventAlliance&&<form className="state-ui" onSubmit={e=>{
       e.preventDefault();
@@ -47,7 +48,7 @@ export function LocalEvents({record,save,notify,onProfile}){
       <label htmlFor="event-alliance">Choose an alliance for Foundry and Canyon Clash</label>
       <div className="state-line"><input id="event-alliance" name="alliance" maxLength={16} required placeholder="Alliance tag"/><button className="gold">Add alliance</button></div>
     </form>}
-    <EventCommandCentre workspace={workspace} prefsScope={scope.replaceAll(':','_')} players={players} eventCards={cards}
+    <EventCommandCentre historyTarget={history} workspace={workspace} prefsScope={scope.replaceAll(':','_')} players={players} eventCards={cards}
       onPastSave={async event=>{
         const next=applyPast(workspace,event);
         if(!await save({foundry:next.foundry},''))throw Error('Could not save. Check the latest event before retrying.');
@@ -58,7 +59,7 @@ export function LocalEvents({record,save,notify,onProfile}){
     <button className="local-back" onClick={()=>navigate(null)}>‹ Back to Events</button>
     {route.kind==='castle'?<CastleJoinerFinder players={players} workspace={workspace} sync={castle}
       initialAlliance={route.target?.alliance} canEdit haptic={()=>{}}/>:
-      <EventPlanner kind={route.kind} players={players} storage={record.foundry} attendanceRevision={revision}
+      <EventPlanner onHistory={target=>{setHistory(target);go(null);window.scrollTo(0,0)}} kind={route.kind} players={players} storage={record.foundry} attendanceRevision={revision}
         attendanceTarget={route.target} onAttendanceUpdate={attendance} onUpdate={change}
         onOpenPlayerProfile={onProfile} teamworkPreferences={workspace.talTeamPreferences}
         onSaveTeamworkPreferences={teamwork=>save({teamwork},'')}

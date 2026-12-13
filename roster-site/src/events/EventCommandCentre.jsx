@@ -1,3 +1,4 @@
+import {saved} from './history.js';
 import {PastAttendance} from './PastAttendance.jsx';
 import {useLocalScope} from '../localStateScope.js';
 import {startEventAction} from '../../../src/services/eventLifecycle.js'
@@ -129,13 +130,13 @@ function Reliability({events,alliance,alliances,now,onProfile,onReport,onAnalyti
 const browserStorage = () => { try { return window.localStorage; } catch { return null; } };
 const sessionStore = () => { try { return window.sessionStorage; } catch { return null; } };
 
-export function EventCommandCentre({workspace, onPastSave, pastActor, players = workspace.players || [], eventCards, onPlanner, onProfile, onLifecycle, syncPending = false, prefsScope = null, storage = browserStorage(), session = sessionStore()}) {
+export function EventCommandCentre({workspace, historyTarget, onPastSave, pastActor, players = workspace.players || [], eventCards, onPlanner, onProfile, onLifecycle, syncPending = false, prefsScope = null, storage = browserStorage(), session = sessionStore()}) {
   const scope = prefsScope || DEVICE_SCOPE;
   const [frostdragon,setFrostdragon] = useState(false);
   const [fdPlanner,setFdPlanner] = useState(false);
   const [prefs,setPrefs] = useState(() => readEventPrefs(storage,scope));
   const [context,setContext] = useState(() => readEventContext(session,scope));
-  const {view,attention,expanded} = context;
+  const {attention,expanded} = context;
   const [pickKind,pick]=useState(null)
   function register(kind,tag){
     if(!tag&&!available.length&&workspace.localState){document.getElementById('event-alliance')?.focus();return}
@@ -146,7 +147,14 @@ export function EventCommandCentre({workspace, onPastSave, pastActor, players = 
     onPlanner(kind,{alliance:tag,legion:1,view:'players'})
   }
   const [starting,setStarting] = useState(null);
-  const [previousKind,setPreviousKind] = useState(null);
+  const [previousKind,setPreviousKind] = useState(historyTarget?.historyKind||null);
+  const view=previousKind?'Events':context.view;
+  const [historySlot,setHistorySlot]=useState(historyTarget?.historyKind?historyTarget:null);
+  function changeHistory(kind){
+    setHistorySlot(null);
+    setPreviousKind(kind);
+    window.scrollTo(0,0);
+  }
   const [archiveError,setArchiveError] = useState('');
   const [details,setDetails] = useState(null);
   const [selected,setSelected] = useState(null);
@@ -168,12 +176,12 @@ export function EventCommandCentre({workspace, onPastSave, pastActor, players = 
   const updateContext = patch => setContext(previous => { const next = {...previous,...patch}; saveEventContext(session,scope,next); return next; });
   const available = useMemo(() => overviewAlliances(workspace),[workspace]);
   const resolved = useMemo(() => resolveAlliance(prefs.alliance,available),[prefs.alliance,available]);
-  const alliance = resolved.alliance;
+  const alliance = historySlot?.alliance || resolved.alliance;
   const showHint = shouldShowAllianceHint({...prefs,alliance});
   const choose = tag => {
     // Only this organiser's remembered scope changes; planners opened from here never touch it.
     setPrefs(saveEventPrefs(storage,scope,{alliance:tag,hintDismissed:true}).prefs);
-    setPreviousKind(null);
+    changeHistory(previousKind);
     closeDetails();
   };
   const dismissHint = () => setPrefs(saveEventPrefs(storage,scope,{hintDismissed:true}).prefs);
@@ -211,7 +219,7 @@ export function EventCommandCentre({workspace, onPastSave, pastActor, players = 
     <AllianceSelector alliances={available} value={alliance} onChange={choose} legions={legionsInView.length ? legionsInView : [1,2]}
       hint={showHint} onDismissHint={dismissHint} notice={resolved.notice}/>
     <nav className="command-segments" aria-label="Events views">{['Events','Calendar','Reliability'].map(tab =>
-      <button key={tab} type="button" aria-pressed={view === tab} onClick={() => {updateContext({view:tab});setPreviousKind(null);closeDetails();}}>{tab}</button>
+      <button key={tab} type="button" aria-pressed={view === tab} onClick={() => {updateContext({view:tab});changeHistory(null);closeDetails();}}>{tab}</button>
     )}</nav></>}
     {syncPending && !selected && <p className="events-sync" role="status">Saved on this device</p>}
     {archiveError && !selected && <p className="events-sync" role="alert">{archiveError}</p>}
@@ -230,7 +238,10 @@ export function EventCommandCentre({workspace, onPastSave, pastActor, players = 
         onProfile={onProfile} onPlanner={onPlanner} returnLabel={details === 'event' ? view : undefined}/>
     </Suspense> : <>
       {view === 'Events' && <div className="events-stack">
-        {previousKind ? <PreviousEvents card={cardFor(previousKind)} events={filtered} now={now}
+        {previousKind && onPastSave ? <>
+          <button type="button" className="events-secondary" onClick={()=>{updateContext({view:'Events'});changeHistory(null)}}>‹ Back to Events</button>
+          <h3>{EVENT_NAMES[previousKind]} · Event history{historySlot?' · Legion '+historySlot.legion:''}</h3>
+        </> : previousKind ? <PreviousEvents card={cardFor(previousKind)} events={filtered} now={now}
           onBack={() => setPreviousKind(null)} onReport={showReport}/> : <>
           <div className="ev3-toolbar"><h3>{attention ? 'Needs attention' : 'Event planners'}</h3>
             <button type="button" className="ev3-filter" aria-pressed={attention} onClick={() => updateContext({attention:!attention})}>
@@ -247,8 +258,8 @@ export function EventCommandCentre({workspace, onPastSave, pastActor, players = 
           </article>}
           <div className="ev3-cards">{overview.map(row => <EventKindCard key={row.kind} row={row} alliance={alliance} attentionOnly={attention} now={now}
             expanded={expanded} onToggleAlliance={key => updateContext({expanded:{...expanded,[key]:!expanded[key]}})}
-            onOpen={(slot,view) => openSlot(row.kind,slot,view)} onStartCycle={kind=>register(kind,alliance||(available.length===1?available[0]:null))} onPrevious={setPreviousKind}
-            previousCount={filtered.filter(event => event.kind === row.kind && isPreviousEvent(event,now)).length}
+            onOpen={(slot,view) => openSlot(row.kind,slot,view)} onStartCycle={kind=>register(kind,alliance||(available.length===1?available[0]:null))} onPrevious={changeHistory}
+            previousCount={filtered.filter(event => event.kind === row.kind && isPreviousEvent(event,now)).length + saved(workspace).filter(e=>e.kind===row.kind&&(!alliance||alliance===e.alliance)).length}
             onHistoricalTask={openHistorical}/>)}</div>
           {!attention && eventCards.filter(card => !EVENT_NAMES[card.id]).map(({available,...card}) => <article key={card.id} className="command-card events-card" aria-label={card.label}>
             <div className="events-card-heading events-playable">
@@ -261,7 +272,7 @@ export function EventCommandCentre({workspace, onPastSave, pastActor, players = 
           </article>)}
         </>}
       </div>}
-      {onPastSave && <PastAttendance key={scope} {...{workspace,events,now,alliance,scope,view,available,previousKind}} actor={pastActor||'Organiser'} onSave={onPastSave} viewPlan={showReport}/>}
+      {onPastSave && <PastAttendance historyLegion={historySlot?.legion} key={scope+':'+previousKind} {...{workspace,events,now,alliance,scope,view,available,previousKind}} actor={pastActor||'Organiser'} onSave={onPastSave} viewPlan={showReport}/>}
       {view === 'Calendar' && <Calendar events={upcoming} onPlanner={onPlanner} onFrostdragon={() => setFdPlanner(true)} hasCastle={Boolean(cardFor('castle'))} onCastle={() => onPlanner('castle',null)}/>}
       {view === 'Reliability' && <><h3>Planner reports · Foundry and Canyon Clash</h3><Reliability events={filtered} alliance={alliance} alliances={available} now={now}
         onProfile={onProfile} onReport={showReport} onAnalytics={() => setDetails('analytics')}/></>}
