@@ -103,7 +103,7 @@ function plannerBattles(){
   return {archives, attendance};
 }
 const load = () =>
-  JSON.parse(localStorage.getItem(key) || 'null') || {
+  (()=>{ try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } })() || {
     id: '3573',
     revision: 0,
     players: players.map((p, i) => ({ ...p, avatarUrl: portraits[i], plannerAttendance: plannerBattles().attendance[p.id] })),
@@ -128,7 +128,7 @@ function Preview() {
         return false;
       }
       const next = { ...latest, ...patch, revision: latest.revision + 1 };
-      localStorage.setItem(key, JSON.stringify(next));
+      try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* storage unavailable: keep the change in this tab */ }
       change(next);
       return true;
     };
