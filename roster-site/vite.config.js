@@ -18,7 +18,7 @@ export default defineConfig({
   build:{
     outDir:'dist',
     assetsInlineLimit:file=>file.includes('/registrationAvatars/')?false:undefined,
-    ...(foundryProgrammePreview ? {
+    ...(process.env.BUILD_PAST_PREVIEW==='1'?{rollupOptions:{input:resolve('past-preview.html')}}:foundryProgrammePreview ? {
       rollupOptions:{input:resolve('foundry-preview.html')},
     } : plannersV3Preview ? {
       rollupOptions:{input:resolve('event-planners-v3-preview.html')},
@@ -33,7 +33,7 @@ export default defineConfig({
     } : process.env.BUILD_FROSTDRAGON_PREVIEW === '1' ? {
       rollupOptions:{input:resolve('frostdragon-preview.html')},
     } : includeProfilePreview ? {
-      rollupOptions:{input:{index:resolve('index.html'),registrationPreview:resolve('registration-preview.html'),statePreview:resolve('state-preview.html'),profilePreview:resolve('profile-preview.html'),eventPreview:resolve('event-preview.html')}},
+      rollupOptions:{input:{pastPreview:resolve('past-preview.html'),index:resolve('index.html'),registrationPreview:resolve('registration-preview.html'),statePreview:resolve('state-preview.html'),profilePreview:resolve('profile-preview.html'),eventPreview:resolve('event-preview.html')}},
     } : {}),
   },
 });

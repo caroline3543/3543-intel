@@ -1,0 +1,268 @@
+.past {
+  color-scheme: dark;
+  --ink: #edf4fb;
+  --mute: #adc2d6;
+  --gold: var(--command-gold, #f5ad36);
+  color: var(--ink);
+  font:
+    14px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.past * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.past:not(dialog),
+.past fieldset,
+.past .pa-agenda {
+  display: grid;
+  gap: 10px;
+}
+.past fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.past.pa-sheet {
+  margin: auto;
+  width: min(540px, 96vw);
+  max-width: 100%;
+  max-height: 92dvh;
+  border: 0;
+  background: #142335;
+  border-radius: 22px;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+.pa-sheet::backdrop {
+  background: #030912bf;
+}
+body:has(.pa-sheet[open]) {
+  overflow: hidden;
+}
+.past .pa-row,
+.past .pa-line,
+.past .pa-totals,
+.past .pa-seg,
+.past .pa-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.past .pa-name,
+.past .pa-seg button,
+.past .pa-steps button {
+  flex: 1;
+}
+.past .pa-name {
+  text-align: left;
+  font-weight: 600;
+}
+.past :is(h2, h3, p) {
+  margin: 0;
+}
+.past h3 {
+  font-size: 16px;
+}
+.past small,
+.past label {
+  display: block;
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--mute);
+}
+.past :is(input, textarea, select, button) {
+  width: 100%;
+  min-height: 44px;
+  background: #203448;
+  color: var(--ink);
+  font: inherit;
+  border: none;
+  border-radius: 11px;
+  padding: 9px;
+}
+.past :is(input, textarea, select) {
+  font-size: 16px;
+}
+.past button,
+.past summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.past summary {
+  padding: 12px 0;
+  min-height: 44px;
+}
+.past :is(.pa-row, .pa-line) :is(select, button) {
+  width: auto;
+  max-width: 46%;
+}
+.past .pa-row button {
+  min-width: 40px;
+  font-size: 19px;
+}
+.past button.primary {
+  background: var(--gold);
+  color: #101720;
+}
+.past .pa-steps button,
+.past button.pa-new,
+.past .pa-line button {
+  background: transparent;
+  color: var(--gold);
+}
+.past .pa-steps button {
+  color: var(--mute);
+  border-radius: 0;
+  border-bottom: 2px solid #30465c;
+}
+.past .pa-steps [aria-current] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.past button[aria-pressed='true'] {
+  background: #30465c;
+  box-shadow: inset 0 0 0 1px var(--gold);
+  color: #ffcb77;
+}
+.past .pa-choice,
+.past .pa-event {
+  text-align: left;
+  padding: 11px 13px;
+}
+.past .pa-event {
+  border-left: 3px solid;
+  margin: 3px 0;
+}
+.past .pa-grid,
+.past .pa-calendar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.past .pa-panel,
+.past.pa-panel {
+  padding: 14px;
+  background: #142335;
+  border-radius: 16px;
+}
+.past .pa-footer {
+  position: sticky;
+  bottom: -1px;
+  background: #142335;
+  display: grid;
+  gap: 6px;
+  padding-block: 6px;
+}
+.past .pa-results {
+  max-height: 24dvh;
+  overflow: auto;
+}
+.past .pa-results button,
+.past .pa-line,
+.past .pa-player,
+.past details {
+  background: transparent;
+  border-radius: 0;
+  border-bottom: 1px solid #adc2d624;
+}
+.past .pa-player summary {
+  font-size: 12px;
+  color: var(--mute);
+}
+.past .pa-totals {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.past .pa-totals span {
+  padding: 6px;
+  background: #203448;
+  border-radius: 8px;
+}
+.past [data-result] {
+  color: var(--mute);
+}
+.past [data-result='attended'],
+.past [data-result='participated'],
+.past [role='status'] {
+  color: #9ce0c3;
+}
+.past [data-result='no-show'],
+.past [role='alert'] {
+  color: #ffaeae;
+}
+.past [data-result='pending'],
+.past .pa-warning {
+  color: #ffca74;
+}
+.past .pa-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+}
+.past .pa-days button {
+  padding: 0;
+  background: transparent;
+}
+.past .pa-agenda {
+  align-content: start;
+}
+.past .pa-line button {
+  text-align: left;
+  font-size: 12px;
+}
+@media (max-width: 690px) {
+  .past .pa-month {
+    display: none;
+  }
+  .past .pa-calendar {
+    grid-template-columns: 1fr;
+  }
+  .past .pa-row select {
+    font-size: 14px;
+  }
+}
+.past summary {
+  position: relative;
+  padding-right: 19px;
+}
+.command-centre .past summary::after {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  translate: 0 -50%;
+}
+.command-centre .past button {
+  font-weight: 600;
+}
+.past input::placeholder,
+.past textarea::placeholder {
+  color: #a9bdcf;
+}
+.past .pa-new:before {
+  content: '＋ ';
+  font-weight: 400;
+}
+.pa-sheet {
+  scroll-padding-block: 20px 100px;
+}
+.past .pa-results {
+  max-height: min(22dvh, 174px);
+}
+.past .pa-player input:focus {
+  scroll-margin-block: 50px 100px;
+}
+.past .pa-steps button:disabled {
+  opacity: 1;
+}
+.past .pa-steps button {
+  font-size: 13px;
+}
+.past .pa-line {
+  padding-block: 5px;
+}

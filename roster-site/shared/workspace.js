@@ -52,6 +52,35 @@ export function validateWorkspace(data){
  if(data.foundry!=null){
   const f=data.foundry;
   if(!plain(f)||!plain(f.registrations||{})||!plain(f.registeredUnder||{})||!plain(f.teams||{})||!plain(f.assignments||{})||!Array.isArray(f.imports||[]))throw Error('Invalid Foundry registration data.');
+  if(f.pastEvents!==undefined){
+   if(!plain(f.pastEvents))throw Error('Invalid attendance history.');
+   const dates=new Map();
+   for(const [key,e] of Object.entries(f.pastEvents)){
+    if(!plain(e)||key!==e.id||!e.version||e.state!=='3573'||!['foundry','canyon','tal','castle','frostdragon'].includes(e.kind)||
+      !['full','absent','known'].includes(e.method)||!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||!Number.isFinite(Date.parse(e.date))||
+      new Date(e.date).toISOString().slice(0,10)!==e.date||!/^$|^([01]\d|2[0-3]):[0-5]\d$/.test(e.time)||
+      (e.time?Date.parse(e.date+'T'+e.time+'Z')>=Date.now():e.date>=new Date().toISOString().slice(0,10))||
+      !Array.isArray(e.rows)||!e.rows.length||e.note?.length>500)throw Error('Invalid past event.');
+    const scoped=!['castle','frostdragon'].includes(e.kind);
+    if(scoped?(![1,2].includes(e.legion)||typeof e.alliance!=='string'||!e.alliance.trim()):e.legion!==null||e.alliance!=='')throw Error('Invalid historical event scope.');
+    const people=new Set();
+    let subs=0;
+    for(const r of e.rows){
+     const sub=r.role==='sub';
+     if(sub)subs++;
+     const allowed=e.method==='absent'?['no-show','excused']:sub?['participated','not-called','excused','unknown','no-show']:['attended','no-show','excused','pending','unknown'];
+     if(!r.id||people.has(r.id)||(!sub&&r.role!=='join')||!allowed.includes(r.status)||r.status==='no-show'&&r.confirmed!==true||r.note?.length>160)throw Error('Check the attendance list.');
+     people.add(r.id);
+    }
+    if(scoped&&(people.size-subs>30||subs>(e.kind==='tal'?20:10)))throw Error('Check the legion size.');
+    if(e.deleted)continue;
+    const group=JSON.stringify([e.kind,e.date,e.alliance,e.legion]);
+    const others=dates.get(group)||[];
+    if(others.some(o=>(!e.time||!o.time||e.time===o.time)&&!o.separate?.includes(e.id)&&!e.separate?.includes(o.id)))throw Error('Review duplicate past events.');
+    dates.set(group,[...others,e]);
+   }
+  }
+
  }
  if(data.talPlan!=null){
   if(!plain(data.talPlan)||!Array.isArray(data.talPlan.teams||[])||!plain(data.talPlan.records||{}))throw Error('Invalid TAL plan.');
@@ -81,6 +110,9 @@ export function mergeWorkspace(base,mine,shared){
  const conflicts=[];
  function merge(b,m,s,path){
   if(eq(m,b))return structuredClone(s);if(eq(s,b)||eq(m,s))return structuredClone(m);
+  if(path[0]==='foundry'&&path[1]==='pastEvents'&&path.length===3){
+   conflicts.push({path,base:b,mine:m,shared:s});return structuredClone(m);
+  }
   // Treat an assignment as one decision. A state and another organiser's team cannot be combined.
   if(path[0]==='foundry' && path[1]==='eventPlans' && path[3]==='battle'){
    const field=path[4];

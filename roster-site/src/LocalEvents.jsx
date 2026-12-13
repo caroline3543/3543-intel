@@ -1,3 +1,4 @@
+import {applyPast} from './events/history.js';
 import React,{useState} from 'react';
 import {EventCommandCentre} from './events/EventCommandCentre.jsx';
 import {EventPlanner} from './foundry/EventPlanner.jsx';
@@ -47,7 +48,11 @@ export function LocalEvents({record,save,notify,onProfile}){
       <div className="state-line"><input id="event-alliance" name="alliance" maxLength={16} required placeholder="Alliance tag"/><button className="gold">Add alliance</button></div>
     </form>}
     <EventCommandCentre workspace={workspace} prefsScope={scope.replaceAll(':','_')} players={players} eventCards={cards}
-      onLifecycle={change} onPlanner={navigate} onProfile={onProfile}/>
+      onPastSave={async event=>{
+        const next=applyPast(workspace,event);
+        if(!await save({foundry:next.foundry},''))throw Error('Could not save. Check the latest event before retrying.');
+        return 'Attendance saved on this device.';
+      }} pastActor="Local organiser" onLifecycle={change} onPlanner={navigate} onProfile={onProfile}/>
   </>;
   return <>
     <button className="local-back" onClick={()=>navigate(null)}>‹ Back to Events</button>

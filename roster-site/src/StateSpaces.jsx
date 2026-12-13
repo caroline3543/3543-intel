@@ -1,3 +1,5 @@
+import {AttendanceExtension} from '../../src/components/players/SoftDarkProfile.jsx';
+import {PastProfile} from './events/PastProfile.jsx';
 import {LocalStateScope} from './localStateScope.js';
 import {LocalEvents} from './LocalEvents.jsx';
 import {NameChanges} from './components/NameChanges.jsx';
@@ -131,7 +133,7 @@ function LocalRoster({record,setRecord,store,picker,onLogout,preview}){
       if(await save({players:result.players},'Roster updated.')){setRows(null);setPanel('')}
     }catch(e){notify(e.message)}
   }
-  return <LocalStateScope.Provider value={(preview?'demo:':'device:')+id+':'}>
+  return <AttendanceExtension.Provider value={id=><PastProfile id={id} workspace={{...record,settings:{...record.settings,stateId:record.id}}}/>}> <LocalStateScope.Provider value={(preview?'demo:':'device:')+id+':'}>
     <main className="state-local" data-caroline-app="">
     <section className="state-ui">
       <div className="state-line">{picker(busy||dirty)}{!preview&&<button disabled={dirty||busy} onClick={onLogout}>Sign out</button>}</div>
@@ -163,5 +165,5 @@ function LocalRoster({record,setRecord,store,picker,onLogout,preview}){
       onSavePlayer={player=>update([player])} onUpdatePlayers={update} onDeletePlayer={key=>{if(confirm('Remove this player from state '+id+'?'))save({players:players.filter(p=>p.id!==key)})}}
       teamworkPreferences={record.teamwork||{players:{},pairs:[]}} onSaveTeamworkPreferences={teamwork=>save({teamwork})}
       onLoadAlliance={preview?undefined:()=>{setPanel('Load alliance');window.scrollTo(0,0)}} showToast={notify}/></div>}
-  </main></LocalStateScope.Provider>
+  </main></LocalStateScope.Provider></AttendanceExtension.Provider>
 }

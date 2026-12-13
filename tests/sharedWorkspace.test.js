@@ -180,3 +180,20 @@ test('Foundry registration and exact event power reach a second organiser throug
  assert.equal(sharedPower(data.foundry,'foundry','ARC',1,data.players).values.a,3456);
  assert.equal(plannerSlot(data.foundry,'foundry','ARC',1).registrations.a,'join');
 });
+
+test('separate leaders receive historical attendance and conflicting corrections stay separate',async()=>{
+ const {applyPast,saved}=await import('../roster-site/src/events/history.js');
+ const remote=server(),a=client(remote);
+ await a.c.initialize();await a.c.publish();
+ const b=client(remote,initial(),{...a.cache});
+ try{
+  await b.c.initialize();
+  const e={id:'past',version:'a',state:'3573',kind:'foundry',legion:1,alliance:'ARC',method:'known',date:'2024-01-01',time:'',rows:[{id:'a',role:'join',status:'pending'}]};
+  await a.c.update(w=>applyPast(w,e));await a.c.sync();await b.c.sync();
+  assert.equal(saved(b.c.getState().local)[0].version,'a');
+  const edit=(c,status)=>c.update(w=>applyPast(w,{...e,baseVersion:'a',version:status,rows:[{...e.rows[0],status}]}));
+  await edit(a.c,'attended');await edit(b.c,'excused');await a.c.sync();await b.c.sync();
+  assert.ok(b.c.getState().conflicts.length);
+  assert.equal(saved(remote.data)[0].rows[0].status,'attended');
+ }finally{a.c.dispose();b.c.dispose()}
+});

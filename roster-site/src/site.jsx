@@ -8,6 +8,9 @@ import {GlobalSearchButton} from './components/GlobalSearchButton.jsx';
 import {prepareQuickRegistration} from './components/globalPlayerSearch.js';
 import {usePriorityPlayerRefresh} from './usePriorityPlayerRefresh.js';
 import {ProfileSettings, ProfileSettingsButton, UnlinkedProfileCard} from './components/OrganiserProfile.jsx';
+import {AttendanceExtension} from '../../src/components/players/SoftDarkProfile.jsx';
+import {PastProfile} from './events/PastProfile.jsx';
+import {applyPast} from './events/history.js';
 import {useOrganiserProfile} from './organiserProfile.js';
 import {useCastleReadiness} from './castle/useCastleReadiness.js';
 import {sameWorkspaceValue} from '../shared/workspace.js';
@@ -288,6 +291,15 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
   }
   const temporaryBlocked=()=>{setMessage('This action requires shared saving. Your saved records are unchanged.');return {error:'Shared saving is unavailable.'};};
   useEffect(()=>{if(!pendingRosterSnapshots||temporaryPlan)return;const timer=setTimeout(()=>{saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);},3600000);return ()=>clearTimeout(timer);},[pendingRosterSnapshots,temporaryPlan]);
+  async function savePast(event){
+    if(!sync.joined||sync.conflicts?.length)throw Error('Reconnect and resolve shared changes first. Your draft is kept.');
+    const result=await setSharedData(prev=>applyPast(prev,event));
+    if(result?.error)throw Error(result.error);
+    await syncAndWait();
+    const confirmed=inspect(s=>!s.conflicts?.length&&s.base?.foundry?.pastEvents?.[event.id]?.version===event.version);
+    if(!confirmed)throw Error('Shared save unconfirmed. Check workspace sync and reopen the event before retrying.');
+    return 'Attendance saved and shared.';
+  }
   async function saveAttendance(attendance){
     window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:tab,section:'attendance'}}));
     if(!sync.joined||sync.conflicts?.length)return {error:'Connect to the shared workspace before recording attendance.'};
@@ -578,7 +590,7 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
     finally{setExporting(false);}
   }
   if(!sync.ready)return <p role="status" style={{padding:24,color:C.icy}}>Opening shared workspace…</p>;
-  return <main data-caroline-app="" className={'caroline-shell '+(['foundry','canyon'].includes(tab)?'caroline-event-main':['events','castle'].includes(tab)?'caroline-command-main':'caroline-main')}>
+  return <AttendanceExtension.Provider value={id=><PastProfile workspace={data} id={id}/>}> <main data-caroline-app="" className={'caroline-shell '+(['foundry','canyon'].includes(tab)?'caroline-event-main':['events','castle'].includes(tab)?'caroline-command-main':'caroline-main')}>
     <div data-workspace-content="" inert={workspaceOpen?'':undefined} aria-hidden={workspaceOpen?'true':undefined}>
     {!pendingRoster&&!temporaryPlan&&!sheet.fallback&&<BottomNav tab={tab} onChange={navigate}/>}
     <div className="caroline-content">
@@ -631,7 +643,7 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
     {returnToPlanner&&tab==='members'&&<div style={{position:'sticky',top:0,zIndex:10,padding:'10px 16px',background:'#142438',borderBottom:'1px solid #40546a'}}><button type="button" style={button} onClick={backToPlanner}>← Back to {EVENT_NAMES[returnToPlanner]||'Events'}</button></div>}
     {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking adaptiveLayout viewsKey={viewsKey} castleRecords={rosterCastleRecords} membershipReviewRequest={membershipReview} browseState={memberBrowsing} onVisiblePlayers={receiveVisiblePlayers} transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{setData(prev=>({...prev,talTeamPreferences:prefs}));setMessage('Teamwork updated.');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onApplyTroopPoll={applyTroopPoll} onVerifyTroopPoll={verifyTroopPoll} troopPollSync={{joined:Boolean(sync.joined),conflicts:sync.conflicts?.length||0}} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
     {(tab==='events'||returnToPlanner==='events')&&<div hidden={tab!=='events'}><EventCommandCentre
-      workspace={data} prefsScope={castleScope} syncPending={Boolean(sync.dirty)} onLifecycle={action=>setData(prev=>updateEventPlanner(prev,action))}
+      workspace={data} pastActor={organiserProfile.current?.name} onPastSave={savePast} prefsScope={castleScope} syncPending={Boolean(sync.dirty)} onLifecycle={action=>setData(prev=>updateEventPlanner(prev,action))}
       players={players} eventCards={eventCards} onPlanner={navigate} onProfile={id=>openPlannerProfile('events',id)}/>
     </div>}
     {['foundry','castle','canyon','tal'].includes(tab)&&<button type="button" onClick={()=>navigate('events')} style={{...button,margin:'6px 16px 2px',minHeight:44,padding:'5px 10px',background:'transparent',border:0}}>‹ Back to Events</button>}
@@ -687,7 +699,7 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
     {tourOpen&&!workspaceOpen&&!profileOpen&&!playerSearchOpen&&!searchProfile&&!sheet.fallback&&!sync.issue&&<QuickTour haptics={preferences.haptics} onHapticsChange={haptics=>onPreferencesChange({haptics})} onClose={()=>{onPreferencesChange({tutorialSeen:true});setTourOpen(false);}}/>}
     {importing&&<AllianceImportPanel stateId="3573" players={players} onImport={(rows,assessment)=>importRoster(rows,{reconcileTag:assessment?.authoritative?rows[0]?.allianceTag:null,assessment})} onClose={()=>setImporting(false)}/>}
     {deleting&&<DeleteConfirmModal message="Remove this player from the roster? Their game account is unaffected." onCancel={()=>setDeleting(null)} onConfirm={()=>{setData(prev=>({...prev,players:prev.players.filter(p=>p.id!==deleting)}));setDeleting(null);}}/>}
-  </main>;
+  </main></AttendanceExtension.Provider>;
 }
 
 function FallbackRoster({players}){

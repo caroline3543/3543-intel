@@ -1,3 +1,4 @@
+import {PastAttendance} from './PastAttendance.jsx';
 import {useLocalScope} from '../localStateScope.js';
 import {startEventAction} from '../../../src/services/eventLifecycle.js'
 import {lazy, Suspense, useEffect, useMemo, useState} from 'react';
@@ -128,7 +129,7 @@ function Reliability({events,alliance,alliances,now,onProfile,onReport,onAnalyti
 const browserStorage = () => { try { return window.localStorage; } catch { return null; } };
 const sessionStore = () => { try { return window.sessionStorage; } catch { return null; } };
 
-export function EventCommandCentre({workspace, players = workspace.players || [], eventCards, onPlanner, onProfile, onLifecycle, syncPending = false, prefsScope = null, storage = browserStorage(), session = sessionStore()}) {
+export function EventCommandCentre({workspace, onPastSave, pastActor, players = workspace.players || [], eventCards, onPlanner, onProfile, onLifecycle, syncPending = false, prefsScope = null, storage = browserStorage(), session = sessionStore()}) {
   const scope = prefsScope || DEVICE_SCOPE;
   const [frostdragon,setFrostdragon] = useState(false);
   const [fdPlanner,setFdPlanner] = useState(false);
@@ -260,9 +261,10 @@ export function EventCommandCentre({workspace, players = workspace.players || []
           </article>)}
         </>}
       </div>}
+      {onPastSave && <PastAttendance key={scope} {...{workspace,events,now,alliance,scope,view,available,previousKind}} actor={pastActor||'Organiser'} onSave={onPastSave} viewPlan={showReport}/>}
       {view === 'Calendar' && <Calendar events={upcoming} onPlanner={onPlanner} onFrostdragon={() => setFdPlanner(true)} hasCastle={Boolean(cardFor('castle'))} onCastle={() => onPlanner('castle',null)}/>}
-      {view === 'Reliability' && <Reliability events={filtered} alliance={alliance} alliances={available} now={now}
-        onProfile={onProfile} onReport={showReport} onAnalytics={() => setDetails('analytics')}/>}
+      {view === 'Reliability' && <><h3>Planner reports · Foundry and Canyon Clash</h3><Reliability events={filtered} alliance={alliance} alliances={available} now={now}
+        onProfile={onProfile} onReport={showReport} onAnalytics={() => setDetails('analytics')}/></>}
     </>}
   </section>;
 }
