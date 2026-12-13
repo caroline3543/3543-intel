@@ -25,6 +25,8 @@ import {
   methods,
 } from './history.js';
 import {isPreviousEvent} from '../../../src/services/eventVisibility.js';
+import { AttendanceRecorder } from './AttendanceRecorder.jsx';
+import { blankDraft, fromRecord } from './recorder.js';
 import './past.css';
 
 const uid = () => crypto.randomUUID();
@@ -280,7 +282,7 @@ function Summary({ e, index }) {
     </>
   );
 }
-function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, viewPlan, notice }) {
+function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, viewPlan, notice, guided }) {
   const [d, set] = useState(initial),
     [error, warn] = useState(''),
     [busy, wait] = useState(false),
@@ -584,7 +586,15 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
             <>
               <button
                 className="primary"
-                onClick={() => patch({ view: false, step: 1, role: 'join', paste: '' })}
+                onClick={() => {
+                  // Records the guided flow can hold reopen there; anything else keeps the original editor.
+                  const next = fromRecord(d, index);
+                  if (next && guided) {
+                    if (read(store) && read(store).id !== d.id && !confirm('Replace your unfinished draft with this event?')) return;
+                    return guided(next);
+                  }
+                  patch({ view: false, step: 1, role: 'join', paste: '' });
+                }}
               >
                 Edit attendance
               </button>
@@ -822,7 +832,7 @@ export function PastAttendance({
     older = visible.filter((e) => !recent.includes(e));
   function record() {
     if (resume && !confirm('Replace the unfinished draft?')) return;
-    start(blank(state, alliance || tags[0] || '', cal ? date : '', previousKind || 'foundry', historyLegion || 1));
+    start(blankDraft(state, alliance || tags[0] || '', cal ? date : '', previousKind || 'foundry', historyLegion || 1, legionKind));
   }
   // The unfinished record follows the page's event type, alliance and legion filter.
   const draftFits = resume && (!previousKind || (resume.kind === previousKind &&
@@ -880,8 +890,21 @@ export function PastAttendance({
           </section>
         )
       ))}
-      {draft && (
+      {draft?.v2 && (
+        <AttendanceRecorder
+          key={draft.id}
+          initial={draft}
+          {...{ store, index, all, now, tags, actor, onSave, notice, workspace }}
+          close={() => start(null)}
+          openExisting={(e) => {
+            start(null);
+            setTimeout(() => open(e), 0);
+          }}
+        />
+      )}
+      {draft && !draft.v2 && (
         <Wizard
+          guided={start}
           initial={draft}
           {...{ store, index, all, now, tags, actor, onSave, viewPlan, notice }}
           close={() => start(null)}
