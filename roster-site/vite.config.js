@@ -18,7 +18,8 @@ export default defineConfig({
   build:{
     outDir:'dist',
     assetsInlineLimit:file=>file.includes('/registrationAvatars/')?false:undefined,
-    ...(process.env.BUILD_PAST_PREVIEW==='1'?{rollupOptions:{input:resolve('past-preview.html')}}:foundryProgrammePreview ? {
+    // Isolated profile preview: only the sample profile page, no live app.
+    ...(process.env.BUILD_PROFILE_PREVIEW==='1'?{rollupOptions:{input:resolve('profile-preview.html')}}:process.env.BUILD_PAST_PREVIEW==='1'?{rollupOptions:{input:resolve('past-preview.html')}}:foundryProgrammePreview ? {
       rollupOptions:{input:resolve('foundry-preview.html')},
     } : plannersV3Preview ? {
       rollupOptions:{input:resolve('event-planners-v3-preview.html')},

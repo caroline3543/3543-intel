@@ -1,0 +1,46 @@
+/* Teamwork chips and Player relationships. Reuses the profile tokens (--profile-*) and adds the approved
+   semantic colours that had no equivalent token. Dark only. */
+.soft-profile, .rel {
+  --tw-positive-fg: #a4cbbb; --tw-positive-bg: #22352f;
+  --tw-negative-fg: #d49aa2; --tw-negative-bg: #392a33;
+  --tw-neutral-fg: #a9bbcd;  --tw-neutral-bg: #25313f;
+  --tw-mandatory-fg: #9bb7d4; --tw-mandatory-bg: #233347;
+}
+.tw-row {display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-size: 14px; color: var(--profile-text, #d5e3f0);}
+.tw-row + .tw-row {border-top: 1px solid var(--profile-line, #293747);}
+.status-chip-wrap {position: relative; flex: none;}
+.status-chip {display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 92px; min-height: 36px; padding: 0 12px;
+  border: 0; border-radius: 10px; font: 500 13px system-ui, sans-serif; cursor: pointer; touch-action: manipulation;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; transition: background-color .12s, color .12s;}
+.status-chip::before {content: ''; position: absolute; inset: -4px 0;} /* 44px touch target */
+.status-chip:active {transform: scale(.97);}
+.status-chip:focus-visible, .status-chip-menu button:focus-visible, .tw-edit:focus-visible, .rel-person:focus-visible {outline: 2px solid var(--profile-accent, #91b9e5); outline-offset: 2px;}
+.status-chip:disabled {cursor: default; opacity: .75;}
+[data-tone="positive"].status-chip, .status-chip-menu [data-tone="positive"] {background: var(--tw-positive-bg); color: var(--tw-positive-fg);}
+[data-tone="negative"].status-chip, .status-chip-menu [data-tone="negative"] {background: var(--tw-negative-bg); color: var(--tw-negative-fg);}
+[data-tone="neutral"].status-chip, .status-chip-menu [data-tone="neutral"] {background: var(--tw-neutral-bg); color: var(--tw-neutral-fg);}
+.status-chip-menu {position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; display: grid; gap: 4px; min-width: 140px; padding: 6px;
+  border-radius: 12px; background: var(--profile-panel, #151e2c); box-shadow: 0 0 0 1px var(--profile-line, #293747), 0 10px 24px #0008;}
+.status-chip-menu button {display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; font: 500 13px system-ui, sans-serif; cursor: pointer; text-align: left;}
+.status-chip-menu button[aria-checked="true"] {box-shadow: inset 0 0 0 1px currentColor;}
+.tw-status {font-size: 11px; color: var(--profile-muted, #a9bbcd); min-height: 1em;}
+.tw-status[data-state="error"] {color: var(--tw-negative-fg);}
+.tw-edit {min-height: 44px; margin: -12px -8px -12px 0; padding: 0 8px; border: 0; background: none; color: var(--profile-accent, #91b9e5); font: 500 14px system-ui, sans-serif; cursor: pointer;}
+/* Player relationships, Contacts-style rows */
+.rel.rel-profile {font: 14px/1.35 system-ui, sans-serif; color: var(--profile-text, #d5e3f0);}
+.rel-row {display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px 0;}
+.rel-row + .rel-row {border-top: 1px solid var(--profile-line, #293747);}
+.rel-tile {display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px;}
+.rel-tile.preferred, .rel-person.preferred {background: var(--tw-positive-bg); color: var(--tw-positive-fg);}
+.rel-tile.together, .rel-person.together {background: var(--tw-mandatory-bg); color: var(--tw-mandatory-fg);}
+.rel-tile.apart, .rel-person.apart {background: var(--tw-negative-bg); color: var(--tw-negative-fg);}
+.rel-row-body {min-width: 0; padding-top: 1px;}
+.rel-row-title {margin: 0 0 5px; font-weight: 500;}
+.rel-none {margin: 0; color: var(--profile-muted, #a9bbcd);}
+.rel-people {display: flex; flex-wrap: wrap; gap: 6px;}
+.rel-person {display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 32px; padding: 3px 10px 3px 4px; border: 0; border-radius: 9px; font: 500 13px system-ui, sans-serif; cursor: pointer; position: relative;}
+.rel-person::before {content: ''; position: absolute; inset: -6px 0;}
+.rel-person-name {color: var(--profile-text, #d5e3f0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;}
+.rel-person small {font-size: 9px; letter-spacing: .12em; color: var(--profile-muted, #a9bbcd); align-self: flex-start; margin-top: 3px;}
+.rel-person img, .rel-person > :first-child {flex: none;}
+@media (prefers-reduced-motion: reduce) {.status-chip {transition: none;} .status-chip:active {transform: none;}}

@@ -1,5 +1,6 @@
 import {useLocalScope} from '../localStateScope.js';
 import {Relationships} from '../../../src/components/players/Relationships.jsx'
+import {RelationshipIcon} from '../../../src/components/players/RelationshipIcon.jsx'
 import {components,conflicts,participants} from '../../../src/services/relationships.js'
 import {PlannerChoice,PlannerHeading,PlannerSelectionCount} from '../planner/PlannerControls.jsx';
 import {copyPlannerText} from '../planner/copyPlannerText.js';
@@ -50,9 +51,7 @@ function PlayerChips({languages=[],teammates=[]}){
  return <div className="legion-player-chips">
    {languages.map(language=><span className="legion-chip" key={language}>{language}</span>)}
    {teammates.map((teammate,index)=><span className="legion-chip legion-friend-chip" key={index} aria-label={'Works well with '+teammate}>
-     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-       <circle cx="9" cy="7" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v2"/>
-     </svg>{teammate}</span>)}
+     <RelationshipIcon type="preferred"/>{teammate}</span>)}
  </div>;
 }
 
