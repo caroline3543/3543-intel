@@ -121,6 +121,8 @@ function EventReport({event, reliability, onProfile, onPlanner, onClose, previou
         role="img" aria-label={power.retained == null ? 'Power retention unavailable' : power.retained+'% power retained'}/>
       <ReportValues entries={[
         ['Registered power',powerTotal(power.registered)],
+        ['Lost to absences',power.noShows.total ? powerTotal(power.noShows) : 'None'],
+        ['Regained by substitutes',power.substitutes.total ? powerTotal(power.substitutes) : 'None'],
         ['Available power',powerTotal(power.available)],
       ]}/>
       <details className="report-breakdown">

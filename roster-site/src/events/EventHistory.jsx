@@ -4,9 +4,21 @@ import './eventHistory.css';
 
 const month = new Intl.DateTimeFormat('en-NZ',{month:'long',year:'numeric',timeZone:'UTC'});
 const weekday = new Intl.DateTimeFormat('en-NZ',{weekday:'short',timeZone:'UTC'});
+const compact = new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1});
+const known = v => v && v.total > 0 && v.known === v.total;
+// Power lost to no-shows and regained by participating substitutes (only when every reading is known).
+function powerLine(power) {
+  if (!power) return null;
+  const parts = [];
+  if (known(power.noShows)) parts.push(['eh-miss', '−'+compact.format(power.noShows.value)+' lost to absences']);
+  if (known(power.substitutes)) parts.push(['eh-good', '+'+compact.format(power.substitutes.value)+' regained by substitutes']);
+  if (power.retained != null) parts.push(['', power.retained+'% power retained']);
+  return parts.length ? parts : null;
+}
 
 function HistoryCard({event, showAlliance, open}) {
-  const {rows, date, time, legion, alliance, method} = event;
+  const {rows, date, time, legion, alliance, method, rate, power} = event;
+  const impact = powerLine(power);
   const counts = new Map();
   for (const row of rows) counts.set(row.status, (counts.get(row.status)||0)+1);
   const attended = (counts.get('attended')||0)+(counts.get('participated')||0);
@@ -26,8 +38,10 @@ function HistoryCard({event, showAlliance, open}) {
       <span className="eh-meta">{roster} · <span className={pending?'eh-wait':''}>{!rows.length?'No records':pending?pending+' to review':'Reviewed'}</span></span>
       {!!outcomes.length&&<span className="eh-counts">{outcomes.map(([n,label],i)=>
         <span key={label}>{i>0?'· ':''}<span className={label==='attended'?'eh-good':label.startsWith('no-show')?'eh-miss':''}>{n} {label}</span></span>)}</span>}
+      {impact&&<span className="eh-counts eh-power">{impact.map(([tone,text],i)=><span key={text}>{i>0?'· ':''}<span className={tone}>{text}</span></span>)}</span>}
       {method==='full'&&!pending&&attended+missed>0&&<span className="eh-bar" aria-hidden="true"><span style={{width:100*attended/(attended+missed)+'%'}}/></span>}
     </span>
+    {rate != null && <strong className="eh-rate" data-tone={rate >= 90 ? 'good' : 'caution'} aria-label={rate+'% attendance'}>{rate}%</strong>}
     <span className="eh-arrow" aria-hidden="true">›</span>
   </button>;
 }
