@@ -1,0 +1,49 @@
+<!doctype html><meta name="viewport" content="width=device-width"><title>Caroline preview checks</title>
+<style>body{color:white;background:#09111e;font:15px system-ui}iframe{border:0;vertical-align:top}</style>
+<h2>Preview checks</h2><div id="results"></div>
+<script type="module">
+
+const sizes=[320,375,390,430,768,1280,390];
+let frames=0,start=performance.now();
+function sample(t){if(t-start<4500){frames++;requestAnimationFrame(sample)}}
+requestAnimationFrame(sample);
+async function test(width,i){
+ const f=document.createElement('iframe');f.width=width;f.height=740;f.src='./index.html';f.title='Test '+width;
+ const loaded=new Promise(resolve=>f.onload=resolve);document.body.append(f);await loaded;
+ const doc=f.contentDocument,$=s=>doc.querySelector(s);
+ const assert=(v,msg)=>{if(!v)throw Error(msg)};
+ const check=()=>assert(doc.documentElement.scrollWidth<=width,'overflow');
+ check();
+ const select=$('select');select.selectedIndex=i;select.dispatchEvent(new Event('change'));
+ if(i===4)$('#reduce').click();
+ const run=$('#go'),y=run.getBoundingClientRect().top;
+ const until=condition=>new Promise((resolve,reject)=>{
+   if(condition())return resolve();
+   const timer=setTimeout(()=>{observer.disconnect();reject(Error('timeout · '+$('strong').textContent))},10000);
+   const observer=new MutationObserver(()=>{if(condition()){clearTimeout(timer);observer.disconnect();resolve()}});
+   observer.observe(doc.body,{childList:true,subtree:true,attributes:true,characterData:true});
+ });
+ const verify=()=>{check();assert(y===run.getBoundingClientRect().top,'shift')};
+ run.click();assert(run.disabled,'duplicate submit');
+ if(i){
+  await until(()=>run.dataset.sfSpinner==='true');verify();
+ }else{
+  await until(()=>$('.sf-tick'));assert(!$('.sf-letter')&&run.dataset.sfSpinner==='false','fast');
+ }
+ if([2,3,4,6].includes(i)){
+   await until(()=>$('.sf-letter'));verify();
+   if(i===4)assert(!doc.getAnimations().length,'reduced motion');
+   if(i===3)await until(()=>$('strong').textContent==='Still syncing…');
+ }
+ if(i>=5){
+  await until(()=>!$('#stage button').hidden);
+  assert(!$('.sf-tick')&&!$('.sf-letter'),'failure');
+  $('#stage button').click();
+ }
+ await until(()=>$('.sf-tick'));verify();
+ await until(()=>!run.disabled);
+ return width+' px · '+select.value+' passed';
+}
+const report=await Promise.all(sizes.map((width,i)=>test(width,i).catch(e=>width+' px · '+e.message)));
+document.getElementById('results').innerText=report.join('\n')+'\nAnimation frames in 4.5 seconds · '+frames;
+</script>

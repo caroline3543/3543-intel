@@ -305,21 +305,21 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
     const attempt=pastAttempt.current=repeated?prior:{event,local:false};
     const ui=startSave('attendance');
     try{
-    if(!sync.joined||sync.conflicts?.length)throw Error('Reconnect and resolve shared changes first. Your draft is kept.');
-    const result=await setSharedData(prev=>applyPast(prev,event));
-    if(result?.error)throw Error(result.error);
-    if(!result?.changed && !attempt.local)await flush();
-    attempt.local=true;
-    ui.change('local');
-    ui.change('syncing');
-    await syncAndWait();
-    const confirmed=inspect(s=>!s.conflicts?.length&&s.base?.foundry?.pastEvents?.[event.id]?.version===event.version);
-    if(!confirmed)throw Error('Shared save unconfirmed. Check workspace sync and reopen the event before retrying.');
-    pastAttempt.current=null;
-    ui.change('synced');
-    return 'Attendance saved and shared.';
+      if(!sync.joined||sync.conflicts?.length)throw Error('Reconnect and resolve shared changes first. Your draft is kept.');
+      const result=await setSharedData(prev=>applyPast(prev,event));
+      if(result?.error)throw Error(result.error);
+      if(!result?.changed && !attempt.local)await flush();
+      attempt.local=true;
+      ui.change('local');
+      ui.change('syncing');
+      await syncAndWait();
+      const confirmed=inspect(s=>!s.conflicts?.length&&s.base?.foundry?.pastEvents?.[event.id]?.version===event.version);
+      if(!confirmed)throw Error('Changes haven’t synced with other organisers yet.');
+      pastAttempt.current=null;
+      ui.change('synced');
+      return 'Attendance saved and shared.';
     }catch(error){
-      if(inspect(s=>s.conflicts.length)||!sync.joined){ui.close();throw error;}
+      if(inspect(s=>s.conflicts.length)||!sync.joined||/Another organiser|similar event/.test(error.message)){ui.close();throw error;}
       ui.change(attempt.local?'offline':'failed',ui.resubmit);
       throw error;
     }
@@ -492,7 +492,6 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
   function saveTalPlan(talPlan){
     window.dispatchEvent(new CustomEvent('3573:planner-edit',{detail:{kind:'tal',section:'teams'}}));
    const recordedAt = new Date().toISOString();
-   pendingTalSync.current={active:true,sawDirty:false};
    setData(prev=>{
     const previous=new Map((prev.talPlan?.teams||[]).flatMap(t=>(t.members||[]).map(m=>[t.id+':'+String(m.id),m])));
     const teams=(talPlan.teams||[]).map(t=>({...t,members:(t.members||[]).map(m=>{

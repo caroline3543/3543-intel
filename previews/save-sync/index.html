@@ -32,7 +32,7 @@ details{margin-top:20px;font-size:14px}summary{cursor:pointer;padding:12px 0}det
 <label>Device save<input type="range" min="0" max="8" step=".05" id="device"><output id="dt"></output></label>
 <label>Shared sync<input type="range" min="0" max="8" step=".05" id="cloud"><output id="ct"></output></label>
 </fieldset>
-<label id="motion">Reduce motion<input type="checkbox" id="reduce"></label>
+<label>Compact app view<input type="checkbox" id="compact"></label><label id="motion">Reduce motion<input type="checkbox" id="reduce"></label>
 <footer>Simulated saves only. No organiser data is used. Retry demonstrates recovery.</footer>
 <details><summary>Historical attendance · Transferred out</summary>
 <label>Player name<input id="name" value="Snow Finch"></label>
@@ -44,11 +44,15 @@ const $=id=>document.getElementById(id);
 const stage=$('stage'),go=$('go'),scenario=$('scenario'),device=$('device'),cloud=$('cloud');
 const values=[[.05,.05],[.65,.55],[3,1.2],[.45,5.5],[.35,2.3],[1,0],[.5,2.6]];
 function times(){ $('dt').textContent=+device.value+' s';$('ct').textContent=+cloud.value+' s'; }
+let current;
 function ready(){
  stage.innerHTML='<div class="sf-art">'+letter+'</div><div role="status"><strong>Ready to save</strong><small>Tap below to preview the animation.</small></div>';
+ if($('compact').checked)stage.innerHTML='<div style="width:100%;align-self:end;text-align:left;font-size:14px;color:#a6b7cb">Foundry · Legion 1<br><strong style="color:white">Review attendance</strong></div><div style="display:flex;justify-content:space-between;font-size:15px"><span>Attended 28</span><span>Absent 2</span><span>Subs 2</span></div>';
+ $('compact').disabled=false;
  go.style.visibility='';go.disabled=false;$('settings').disabled=false;
 }
-function preset(){[device.value,cloud.value]=values[scenario.selectedIndex];cloud.disabled=scenario.selectedIndex===5;times();ready()}
+$('compact').onchange=()=>{current?.close();ready()};
+function preset(){current?.close();[device.value,cloud.value]=values[scenario.selectedIndex];cloud.disabled=scenario.selectedIndex===5;times();ready()}
 scenario.onchange=preset;device.oninput=cloud.oninput=times;preset();
 $('reduce').checked=matchMedia('(prefers-reduced-motion: reduce)').matches;
 $('reduce').onchange=()=>document.body.classList.toggle('reduce',$('reduce').checked);
@@ -56,16 +60,19 @@ const wait=t=>new Promise(resolve=>setTimeout(resolve,t*1000));
 async function play(retry=false,syncOnly=false){
  const mode=scenario.selectedIndex;
  go.disabled=true;$('settings').disabled=true;
- const ui=startSave('attendance',{host:stage,button:go,finish:ready});
+ $('compact').disabled=true;
+ const compact=$('compact').checked;
+ const ui=current=startSave('attendance',{host:compact?undefined:stage,button:go,finish:ready});
  function fail(local){
    ui.change(local?'offline':'failed',()=>play(true,local));
-   go.style.visibility='hidden';$('settings').disabled=false;
+   if(!compact)go.style.visibility='hidden';
+   $('settings').disabled=false;$('compact').disabled=false;
  }
- if(!syncOnly)await wait(retry?.5:device.value);
+ if(!syncOnly)await wait(retry ? .5 : device.value);
  if(!retry&&mode===5)return fail(false);
  ui.change('local');
  if(+cloud.value>=2&&!retry)await wait(.45);
- ui.change('syncing');await wait(retry?1:Math.max(0,cloud.value-(+cloud.value>=2?.45:0)));
+ ui.change('syncing');await wait(retry?1:Math.max(0,cloud.value-(+cloud.value>=2 ? .45 : 0)));
  if(!retry&&mode===6)return fail(true);
  ui.change('synced');
 }

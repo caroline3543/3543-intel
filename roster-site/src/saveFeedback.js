@@ -22,7 +22,7 @@ if(typeof document!=='undefined'){
   const b=e.target.closest?.('button');
   if(b?.hasAttribute('data-sf-label')){e.preventDefault();e.stopImmediatePropagation();return;}
   if(b && /^(save|create|confirm|apply|finalise|update|retry)\b/i.test(b.textContent.trim())){
-   trigger=b;queueMicrotask(()=>{if(trigger===b)trigger=null;});
+   trigger=b;setTimeout(()=>{if(trigger===b)trigger=null;},0);
   }
  },true);
 }
@@ -55,6 +55,8 @@ export function startSave(label='changes',{host,button=trigger,finish}={}){
   (document.querySelector('dialog[open]')||document.body).append(host);
  }
  const render=mountStatus(host), timers=[];
+ const accessibleName=button?.getAttribute('aria-label');
+ const compact=button && button.getBoundingClientRect().width<168;
  let phase='saving',spinner=false,slow=false,late=false,closed=false,done=false;
  const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
  const clear=()=>timers.splice(0).forEach(clearTimeout);
@@ -62,6 +64,8 @@ export function startSave(label='changes',{host,button=trigger,finish}={}){
   if(!button)return;
   delete button.dataset.sfLabel;delete button.dataset.sfSpinner;delete button.dataset.sfComplete;
   button.removeAttribute('aria-busy');
+  if(accessibleName==null)button.removeAttribute('aria-label');
+  else button.setAttribute('aria-label',accessibleName);
  }
  function close(){
   if(closed)return;
@@ -74,10 +78,12 @@ export function startSave(label='changes',{host,button=trigger,finish}={}){
   render({phase,label,slow,late,retry});
   if(!demo){
    if(!host.isConnected)document.body.append(host);
-   if(host.showPopover&&!host.matches(':popover-open'))host.showPopover();
+   if(host.showPopover&&!host.matches(':popover-open')){try{host.showPopover();}catch{host.removeAttribute('popover');}}
   }
   if(button){
    button.dataset.sfLabel=phase==='synced'?'✓ Complete':late?(phase==='syncing'?'Still syncing…':'Still saving…'):phase==='syncing'?'Syncing…':phase==='local'?'Saved on this device':'Saving '+label+'…';
+   button.setAttribute('aria-label',button.dataset.sfLabel);
+   if(compact)button.dataset.sfLabel=phase==='synced'?'✓':phase==='syncing'?'Syncing…':'Saving…';
    button.dataset.sfSpinner=String(spinner&&!done);
    button.dataset.sfComplete=String(phase==='synced');
    button.setAttribute('aria-busy',String(!done));
@@ -95,7 +101,7 @@ export function startSave(label='changes',{host,button=trigger,finish}={}){
    try{tapFeedback(readPreferences().haptics);}catch{}
   }else if(done){
    unlock();
-   if(!demo&&!retry)later(close,5000);
+   if(!demo&&!finish)later(close,retry?15000:5000);
   }
  }
  const api={change,close,resubmit:button?()=>button.isConnected&&button.click():undefined};
