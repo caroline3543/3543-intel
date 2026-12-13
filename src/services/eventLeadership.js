@@ -58,7 +58,10 @@ export function indexLeadershipEvents(workspace, now = Date.now()) {
   return [...events.values()].map(event => {
     const rows = [...event.rows.values()].map(row => ({
       ...row, status: attendanceStatus(row.record),
-      power: historicalPower(row.player, {...event, occurrenceId: row.occurrenceId || event.occurrenceId}),
+      // A reading saved on the player by the start is preferred; otherwise use the power recorded for this event
+      // (the event's shared record, archived with the plan), so power entered for the battle is never reported as missing.
+      power: historicalPower(row.player, {...event, occurrenceId: row.occurrenceId || event.occurrenceId}) ??
+        (validPower(event.plan?.powerByPlayer?.[row.id]) ? event.plan.powerByPlayer[row.id] : null),
       team: event.current ? null : event.plan?.teams?.[row.id],
     }));
     return {...event, rows, metrics: combatantAttendance(rows.map(row => row.record)),

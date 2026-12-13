@@ -35,7 +35,8 @@ test('snapshot power follows occurrence, date and event type, and archived teams
   const reset = updateEventPlanner(workspace,{kind:'foundry',alliance:'HOT',legion:1,resetPlanner:{slots:[{legion:1,expectedOccurrenceId:id,occurrenceId:key+':next'}]}},now);
   const [event] = indexLeadershipEvents(reset);
   const power = leadershipPower(event);
-  assert.equal(event.rows.find(row=>row.id==='d').power,null);
+  // Power recorded on the event itself counts when the player has no reading of their own.
+  assert.equal(event.rows.find(row=>row.id==='d').power,200);
   assert.equal(power.registered.value,200);
   assert.equal(power.available.value,140);
   assert.equal(power.net,-60);
@@ -97,4 +98,16 @@ test('post-event power corrections preserve the occurrence reading used by analy
   assert.equal(next.players[0].lastFoundryTroopPower,300);
   assert.equal(indexLeadershipEvents(next)[0].rows.find(row=>row.id==='a').power,100);
   assert.equal(workspace.players[0].plannerPowerReadings[id].value,100);
+});
+
+test('power entered for the battle after it started still appears in the troop power impact', () => {
+  const workspace = fixture();
+  for (const p of workspace.players) p.plannerPowerReadings = {};
+  workspace.foundry.eventPlans[key].powerByPlayer = {a:100,b:80,c:20,e:40};
+  const power = leadershipPower(indexLeadershipEvents(workspace)[0]);
+  assert.equal(power.registered.known,3);
+  assert.equal(power.noShows.value,80);
+  assert.equal(power.substitutes.value,40);
+  assert.equal(power.net,-60);
+  assert.equal(power.retained,70);
 });

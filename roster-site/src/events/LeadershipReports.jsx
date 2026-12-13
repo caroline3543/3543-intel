@@ -125,7 +125,7 @@ function EventReport({event, reliability, onProfile, onPlanner, onClose, previou
       ]}/>
       <details className="report-breakdown">
         <summary>View breakdown</summary>
-        <p className="command-muted">{EVENT_NAMES[event.kind]} registration estimates. Coverage shows readings saved by event start.</p>
+        <p className="command-muted">{EVENT_NAMES[event.kind]} registration estimates. Coverage shows how many players have power recorded for this battle.</p>
         <ReportValues entries={[
           ['Registered combatant power',coverage(power.registered)],['Attended combatant power',coverage(power.attended)],
           ['No-show combatant power',coverage(power.noShows)],['Excused combatant power',coverage(power.excused)],
