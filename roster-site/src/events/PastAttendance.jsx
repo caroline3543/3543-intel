@@ -297,25 +297,41 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
     if (d.step !== 1 || !window.visualViewport) return;
     const viewport = window.visualViewport;
     const sheet = ref.current;
+    const scroller = body.current;
     let frame;
+    let height = viewport.height;
+    let reveal = false;
     function fit() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        sheet.style.setProperty('--pa-height', viewport.height + 'px');
-        sheet.style.setProperty('--pa-top', viewport.offsetTop + 'px');
+        // Follow Safari's viewport, but never pull a manual scroll back to the input.
+        const shrinking = viewport.height < height;
         const field = document.activeElement;
-        if (!body.current?.contains(field) || !field.matches('input,textarea,select')) return;
-        const bounds = body.current.getBoundingClientRect();
+        const editing = scroller.contains(field) && field.matches('input,textarea,select');
+        const wasVisible = editing && field.getBoundingClientRect().top >= scroller.getBoundingClientRect().top;
+        height = viewport.height;
+        sheet.style.setProperty('--pa-height', height + 'px');
+        sheet.style.setProperty('--pa-top', viewport.offsetTop + 'px');
+        const shouldReveal = editing && (reveal || (shrinking && wasVisible));
+        reveal = false;
+        if (!shouldReveal) return;
+        const bounds = scroller.getBoundingClientRect();
         const rect = field.getBoundingClientRect();
-        if (rect.bottom > bounds.bottom - 8) body.current.scrollTop += rect.bottom - bounds.bottom + 8;
-        else if (rect.top < bounds.top + 8) body.current.scrollTop += rect.top - bounds.top - 8;
+        if (rect.bottom > bounds.bottom - 8) scroller.scrollTop += rect.bottom - bounds.bottom + 8;
+        else if (rect.top < bounds.top + 8) scroller.scrollTop += rect.top - bounds.top - 8;
       });
     }
+    function focusField() {
+      reveal = true;
+      fit();
+    }
     fit();
+    scroller.addEventListener('focusin', focusField);
     viewport.addEventListener('resize', fit);
     viewport.addEventListener('scroll', fit);
     return () => {
       cancelAnimationFrame(frame);
+      scroller.removeEventListener('focusin', focusField);
       viewport.removeEventListener('resize', fit);
       viewport.removeEventListener('scroll', fit);
       sheet.style.removeProperty('--pa-height');
