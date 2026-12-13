@@ -62,7 +62,8 @@ export function indexLeadershipEvents(workspace, now = Date.now()) {
       // (the event's shared record, archived with the plan), so power entered for the battle is never reported as missing.
       power: historicalPower(row.player, {...event, occurrenceId: row.occurrenceId || event.occurrenceId}) ??
         (validPower(event.plan?.powerByPlayer?.[row.id]) ? event.plan.powerByPlayer[row.id] : null),
-      team: event.current ? null : event.plan?.teams?.[row.id],
+      // Teams are what the battle was fought with once it has started (archived or still the current plan).
+      team: event.current && !(Number.isFinite(event.start) && event.start <= now) ? null : event.plan?.teams?.[row.id],
     }));
     return {...event, rows, metrics: combatantAttendance(rows.map(row => row.record)),
       lifecycle: eventLifecycle(event.plan, {now, archived: !event.current})};
@@ -125,6 +126,8 @@ export function leadershipTeams(event) {
     id:name, name: event.plan?.teamNames?.[name] || name,
     metrics: combatantAttendance(rows.map(row => row.record)),
     power: leadershipPower({...event, rows}).noShows,
+    registered: leadershipPower({...event, rows}).registered,
+    absent: rows.filter(row => row.status === 'no-show'),
   })).sort((a, b) => b.metrics.noShows - a.metrics.noShows);
 }
 

@@ -111,3 +111,15 @@ test('power entered for the battle after it started still appears in the troop p
   assert.equal(power.net,-60);
   assert.equal(power.retained,70);
 });
+
+test('a finished battle that is still the current plan reports its saved teams and how absences hit each team', () => {
+  const [event] = indexLeadershipEvents(fixture(), now);
+  assert.equal(event.current, true);
+  const blue = leadershipTeams(event).find(team => team.id === 'Blue');
+  assert.equal(blue.metrics.noShows, 1);
+  assert.deepEqual(blue.absent.map(row => row.id), ['b']);
+  assert.equal(blue.power.value, 80);
+  assert.equal(blue.registered.value, 180);
+  const upcoming = indexLeadershipEvents(fixture(), Date.parse('2026-10-31T00:00:00Z'))[0];
+  assert.equal(leadershipTeams(upcoming).length, 0, 'teams of a battle that has not started can still change');
+});

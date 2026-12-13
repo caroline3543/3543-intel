@@ -52,6 +52,10 @@ function ReportPlayers({players,reliability,onProfile,absent=false}) {
   })}</ul>;
 }
 
+// Marks the power figure as tappable: it swaps between power lost and power retained.
+const SwapIcon = () => <svg className="report-swap" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>;
+
 function EventReport({event, reliability, onProfile, onPlanner, onClose, previousView}) {
   const {metrics:m,rows,plan} = event;
   const power = leadershipPower(event);
@@ -122,8 +126,8 @@ function EventReport({event, reliability, onProfile, onPlanner, onClose, previou
         <button type="button" className="report-power-toggle" aria-pressed={showRetained} onClick={() => setShowRetained(v => !v)}
           aria-label={showRetained ? 'Power retained '+percent(power.retained)+'. Show power lost' : (power.net > 0 ? 'Power gained ' : 'Power lost ')+percent(share)+'. Show power retained'}>
           {showRetained
-            ? <><strong data-tone={power.retained == null ? undefined : 'good'}>{percent(power.retained)}</strong><p>Power retained</p></>
-            : <><strong data-tone={share == null || share === 0 ? undefined : power.net < 0 ? 'absence' : 'good'}>{percent(share)}</strong><p>{power.net > 0 ? 'Power gained' : 'Power lost'}</p></>}
+            ? <><strong data-tone={power.retained == null ? undefined : 'good'}>{percent(power.retained)}</strong><p>Power retained <SwapIcon/></p></>
+            : <><strong data-tone={share == null || share === 0 ? undefined : power.net < 0 ? 'absence' : 'good'}>{percent(share)}</strong><p>{power.net > 0 ? 'Power gained' : 'Power lost'} <SwapIcon/></p></>}
         </button>
       </div>
       <div className="report-power-bar" data-empty={power.retained == null} style={{'--power-fill':Math.min(100,power.retained ?? 0)+'%'}}
@@ -157,10 +161,12 @@ function EventReport({event, reliability, onProfile, onPlanner, onClose, previou
       </details>)}
       <details>
         <summary>Team attendance{teams.length > 0 && <span>{teams.length}</span>}</summary>
-        {teams.length ? <><p className="command-muted">Team assignments from the archived roster. Ranked by no-shows.</p>
+        {teams.length ? <><p className="command-muted">Teams saved for this battle. Ranked by no-shows.</p>
           {teams.map(team => <div className="command-team" key={team.id}><strong>{team.name} · {rateText(team.metrics)}</strong>
             <small>{team.metrics.registered} assigned · {team.metrics.attended} attended · {team.metrics.noShows} no-shows · {team.metrics.excused} excused · {team.metrics.pending} not recorded</small>
-            <small>No-show power · {coverage(team.power)}</small></div>)}</> :
+            <small>No-show power · {coverage(team.power)}{team.power.known === team.power.total && team.registered.known === team.registered.total && team.registered.value > 0 && team.power.total > 0
+              ? ' · '+Math.round(100*team.power.value/team.registered.value)+'% of team power lost' : ''}</small>
+            {team.absent.length > 0 && <small>Absent · {team.absent.map(name).join(', ')}</small>}</div>)}</> :
           <p className="command-muted">Teams weren’t kept for this battle.</p>}
       </details>
     </div>

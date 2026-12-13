@@ -419,3 +419,4 @@ body:has(.caroline-command-main){background:#0c1625}
 .report-power-toggle{all:unset;display:block;cursor:pointer;border-radius:10px;min-height:44px;-webkit-tap-highlight-color:transparent}
 .report-power-toggle:focus-visible{outline:2px solid var(--report-blue,#6fb5ff);outline-offset:4px}
 .report-power-toggle strong{display:block}
+.report-swap{vertical-align:-2px;margin-inline-start:3px;opacity:.9}
