@@ -12,6 +12,9 @@ function when(start) {
   return d.getUTCDate()+' '+MONTHS[d.getUTCMonth()]+' '+d.getUTCFullYear()+' · '+d.toISOString().slice(11,16)+' UTC';
 }
 
+// Share of registered power lost (or gained) after substitutes, as a whole percentage; null until every reading is known.
+export const netShare = power => power.net == null || !(power.registered.value > 0) ? null : Math.round(100*Math.abs(power.net)/power.registered.value);
+
 // The absence report organisers paste into chat. Absent players are listed with their power; substitutes are counted only.
 export function absenceReport(event) {
   const power = leadershipPower(event);
@@ -22,8 +25,8 @@ export function absenceReport(event) {
   const summary = ['• Attendance rate: '+(event.metrics.rate == null ? 'Unavailable' : event.metrics.rate+'%')];
   if (absent.length) summary.push('• Absent troop power: '+total(power.noShows));
   if (subs.length) summary.push('• Substitutes: '+subs.length, '• Substitute power added: '+total(power.substitutes));
-  if (power.net != null && power.registered.value > 0) {
-    const share = Math.round(100*Math.abs(power.net)/power.registered.value);
+  if (netShare(power) != null) {
+    const share = netShare(power);
     summary.push('• Net troop power '+(power.net > 0 ? 'gained' : 'lost')+': '+share+'%');
   }
   const excused = event.rows.filter(row => row.record.role === 'join' && row.status === 'excused')

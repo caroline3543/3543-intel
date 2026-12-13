@@ -1,4 +1,4 @@
-import {absenceReport} from './absenceReport.js';
+import {absenceReport, netShare} from './absenceReport.js';
 import {useLocalScope} from '../localStateScope.js';
 import {useMemo, useState} from 'react';
 import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
@@ -55,6 +55,8 @@ function ReportPlayers({players,reliability,onProfile,absent=false}) {
 function EventReport({event, reliability, onProfile, onPlanner, onClose, previousView}) {
   const {metrics:m,rows,plan} = event;
   const power = leadershipPower(event);
+  const [showRetained,setShowRetained] = useState(false);
+  const share = netShare(power);
   const teams = leadershipTeams(event);
   const combatants = rows.filter(row => row.record.role === 'join');
   const substitutes = rows.filter(row => row.record.role === 'sub');
@@ -116,7 +118,13 @@ function EventReport({event, reliability, onProfile, onPlanner, onClose, previou
       <div className="report-power-hero">
         <div><strong data-tone={power.net < 0 ? 'absence' : power.net > 0 ? 'good' : undefined}>{signedPower}</strong>
           <p>{power.net == null ? 'Power change unavailable' : power.net === 0 ? 'Net power change' : power.net < 0 ? 'Power lost' : 'Power gained'}</p></div>
-        <div><strong data-tone={power.retained == null ? undefined : 'good'}>{percent(power.retained)}</strong><p>Power retained</p></div>
+        {/* Power lost by default; tapping the figure swaps it to power retained and back. */}
+        <button type="button" className="report-power-toggle" aria-pressed={showRetained} onClick={() => setShowRetained(v => !v)}
+          aria-label={showRetained ? 'Power retained '+percent(power.retained)+'. Show power lost' : (power.net > 0 ? 'Power gained ' : 'Power lost ')+percent(share)+'. Show power retained'}>
+          {showRetained
+            ? <><strong data-tone={power.retained == null ? undefined : 'good'}>{percent(power.retained)}</strong><p>Power retained</p></>
+            : <><strong data-tone={share == null || share === 0 ? undefined : power.net < 0 ? 'absence' : 'good'}>{percent(share)}</strong><p>{power.net > 0 ? 'Power gained' : 'Power lost'}</p></>}
+        </button>
       </div>
       <div className="report-power-bar" data-empty={power.retained == null} style={{'--power-fill':Math.min(100,power.retained ?? 0)+'%'}}
         role="img" aria-label={power.retained == null ? 'Power retention unavailable' : power.retained+'% power retained'}/>
