@@ -96,7 +96,9 @@ export function validate(e, now = Date.now()) {
 export function saved(w) {
   return Object.values(w.foundry?.pastEvents || {}).filter((e) => e.state === scopeOf(w) && !e.deleted);
 }
-export function applyPast(w, e) {
+export function applyPast(w, input) {
+  // Name corrections made while recording travel with the save and are kept for every organiser.
+  const { rememberedMatches, ...e } = input;
   const old = w.foundry?.pastEvents || {};
   if (e.state !== scopeOf(w) || !e.id || !e.version) throw Error('Check the selected state.');
   if (old[e.id]?.version === e.version) return w;
@@ -111,7 +113,18 @@ export function applyPast(w, e) {
     )
       throw Error('A similar event was added. Check the event details.');
   }
-  return { ...w, foundry: { ...w.foundry, pastEvents: { ...old, [e.id]: e } } };
+  const aliases = rememberedAliases(w.foundry?.attendanceAliases, rememberedMatches);
+  return { ...w, foundry: { ...w.foundry, pastEvents: { ...old, [e.id]: e }, ...(aliases ? { attendanceAliases: aliases } : {}) } };
+}
+// { "typed name|join": playerId }. Bounded so a long history can't grow the workspace without limit.
+export function rememberedAliases(current, added) {
+  if (!added || typeof added !== 'object' || !Object.keys(added).length) return null;
+  const out = { ...(current && typeof current === 'object' ? current : {}) };
+  for (const [key, id] of Object.entries(added))
+    if (typeof key === 'string' && key.length <= 120 && /\|(join|sub)$/.test(key) && typeof id === 'string' && id.length <= 80) out[key] = id;
+  const keys = Object.keys(out);
+  for (const key of keys.slice(0, Math.max(0, keys.length - 1000))) delete out[key];
+  return out;
 }
 export function plannerHistory(events, state, now) {
   return events

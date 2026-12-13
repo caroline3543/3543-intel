@@ -26,6 +26,7 @@ import {
 } from './history.js';
 import {isPreviousEvent} from '../../../src/services/eventVisibility.js';
 import { AttendanceRecorder } from './AttendanceRecorder.jsx';
+import { AttendancePage } from './AttendancePage.jsx';
 import { blankDraft, fromRecord } from './recorder.js';
 import './past.css';
 
@@ -763,6 +764,7 @@ export function PastAttendance({
   }, [view, alliance]);
   const [date, setDate] = useState(day(now - 86400000)),
     [draft, start] = useState(null),
+    [viewing, setViewing] = useState(null),
     [message, notice] = useState('');
   // A save confirmation dismisses itself.
   useEffect(() => {
@@ -779,7 +781,8 @@ export function PastAttendance({
         else if (r.name && r.name !== p.username)
           people.set(r.id, { ...p, pastUsernames: [...new Set([...(p.pastUsernames || []), r.name])] });
       }
-    return rosterIndex([...people.values()]);
+    // Remembered name corrections from earlier events, shared by every organiser.
+    return { ...rosterIndex([...people.values()]), aliases: workspace.foundry?.attendanceAliases || {} };
   }, [workspace]);
   const tags = [
     ...new Set([...available, ...[...index.byId.values()].map((p) => p.allianceTag).filter(Boolean)]),
@@ -800,7 +803,8 @@ export function PastAttendance({
     resume = read(store);
   function open(e) {
     if (e.planner) return viewPlan(e.id);
-    start({ ...e, baseVersion: e.version, step: 2, view: true });
+    // Viewing an event opens its page; editing is a separate step from there.
+    setViewing({ id: e.id, toast: '' });
   }
   function list(rows) {
     return rows.map((e) => (
@@ -890,12 +894,28 @@ export function PastAttendance({
           </section>
         )
       ))}
+      {viewing && saved(workspace).some((e) => e.id === viewing.id) && (
+        <AttendancePage
+          key={viewing.id}
+          record={saved(workspace).find((e) => e.id === viewing.id)}
+          initialToast={viewing.toast}
+          {...{ index, actor, onSave }}
+          close={(msg) => {
+            setViewing(null);
+            if (msg) notice(msg);
+          }}
+        />
+      )}
       {draft?.v2 && (
         <AttendanceRecorder
           key={draft.id}
           initial={draft}
           {...{ store, index, all, now, tags, actor, onSave, notice, workspace }}
           close={() => start(null)}
+          onSaved={(record, msg) => {
+            start(null);
+            setViewing({ id: record.id, toast: msg });
+          }}
           openExisting={(e) => {
             start(null);
             setTimeout(() => open(e), 0);

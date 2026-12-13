@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PlayerAvatar } from '../../../src/components/players/PlayerAvatar.jsx';
 import { plannerSlot } from '../../../src/services/eventPlanner.js';
-import { kinds, stateWide, legionKind, title, day, duplicate, ledgerAttendance, validate } from './history.js';
+import { kinds, stateWide, legionKind, title, day, duplicate, validate } from './history.js';
 import {
   CATEGORY,
   question,
@@ -24,125 +23,70 @@ import {
   classified,
   search,
   toRecord,
-  blankDraft,
   eventError,
+  aliasKey,
 } from './recorder.js';
+import { fold } from '../foundry/registrationLines.js';
+import { PlayerSearchSheet, Avatar } from './PlayerSearchSheet.jsx';
 import './recorder.css';
 
 const uid = () => crypto.randomUUID();
-const Icon = {
+export const Icon = {
+  back: (
+    <svg width="12" height="20" viewBox="0 0 13 22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M11 2 2 11l9 9" />
+    </svg>
+  ),
   ok: (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="m8 12 3 3 5-6" />
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="m7.8 12.2 2.9 2.9 5.5-6.2" />
     </svg>
   ),
   warn: (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v6M12 16.5v.5" />
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M12 7v6M12 16.5v.6" />
     </svg>
   ),
   unknown: (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17v.5" />
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .9-1 1.6v.4M12 17v.5" />
     </svg>
   ),
   search: (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="7" />
+      <path d="m20 20-4.4-4.4" />
+    </svg>
+  ),
+  chev: (
+    <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="m1 1 6 6-6 6" />
     </svg>
   ),
 };
-const Avatar = ({ p, size = 34 }) => (
-  <span className="ar-av" aria-hidden="true">
-    <PlayerAvatar player={{ ...p, username: p.username || p.name }} size={size} />
-  </span>
-);
-const shortDate = (date) =>
-  date ? new Date(date + 'T00:00:00Z').toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
+export const shortDate = (date) =>
+  date ? new Date(date + 'T00:00:00Z').toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
 
-export function AttendanceRecorder({ initial, store, index, all, now, tags, actor, onSave, close, notice, workspace, openExisting }) {
-  const [d, setD] = useState(initial);
-  const [sheet, setSheet] = useState(null);
-  const [showAll, setShowAll] = useState(false);
-  const [caret, setCaret] = useState(-1);
+// Keeps a full-screen page sized to the visible area above the iPhone keyboard, and reports whether
+// the keyboard is open while a given field has focus.
+export function useKeyboardFit(ref, field) {
   const [kb, setKb] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [done, setDone] = useState(null);
-  const [storageError, setStorageError] = useState(false);
-  const dialog = useRef(),
-    names = useRef(),
-    pendingCaret = useRef(null),
-    heading = useRef();
-  const original = all.find((e) => e.id === d.id && !e.planner);
-
-  // ---------- roster sources: the slot's registration and earlier rosters for the same event ----------
-  const sources = useMemo(() => {
-    const out = [];
-    if (legionKind(d.kind) && d.alliance && d.legion) {
-      const slot = plannerSlot(workspace?.foundry, d.kind, d.alliance, d.legion);
-      if (Object.values(slot.registrations || {}).some((r) => r === 'join' || r === 'sub'))
-        out.push({ key: 'current', name: 'Current registration', roles: slot.registrations });
-    }
-    for (const e of all) {
-      if (out.length >= 3) break;
-      if (e.id === d.id || e.kind !== d.kind || e.alliance !== (stateWide(d.kind) ? '' : d.alliance) || e.legion !== d.legion) continue;
-      if (e.method !== 'full' || !e.rows.length) continue;
-      if (out.filter((s) => s.key !== 'current').length >= 2) break;
-      out.push({
-        key: e.id,
-        name: 'Roster from ' + shortDate(e.date) + (e.time ? ' · ' + e.time + ' UTC' : ''),
-        roles: Object.fromEntries(e.rows.map((r) => [String(r.id), r.role])),
-      });
-    }
-    return out.map((s) => rosterFrom(s, index)).filter((s) => s.count.join + s.count.sub > 0);
-  }, [all, d.kind, d.alliance, d.legion, d.id, index, workspace]);
-  const roster = sources.find((s) => s.key === d.rosterKey) || null;
-
-  const st = steps(d);
-  const key = d.step === 'review' || st.includes(d.step) ? d.step : 'totals';
-  const similar = all.filter((e) => duplicate(e, d) && !d.separate?.includes(e.id) && !e.separate?.includes(d.id));
-
-  // ---------- persistence ----------
-  useEffect(() => {
-    if (done) return;
-    try {
-      localStorage.setItem(store, JSON.stringify(d));
-      setStorageError(false);
-    } catch {
-      setStorageError(true);
-    }
-  }, [d, store, done]);
-  useEffect(() => {
-    dialog.current.showModal();
-  }, []);
-  useEffect(() => {
-    setError('');
-    setShowAll(false);
-    const body = dialog.current.querySelector('.ar-bd');
-    if (body) body.scrollTop = 0;
-    heading.current?.focus({ preventScroll: true });
-  }, [key, done]);
-
-  // ---------- keyboard awareness (iOS shrinks the visual viewport, not the layout viewport) ----------
   useEffect(() => {
     const vv = window.visualViewport,
-      el = dialog.current;
+      el = ref.current;
     let frame;
     function fit() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        if (vv) {
+        if (vv && el) {
           el.style.setProperty('--ar-h', vv.height + 'px');
           el.style.setProperty('--ar-top', vv.offsetTop + 'px');
         }
-        const typing = document.activeElement === names.current;
-        const shrunk = vv ? window.innerHeight - vv.height > 120 : false;
-        setKb(typing && shrunk);
+        const typing = field ? document.activeElement === field.current : /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
+        setKb(Boolean(typing && vv && window.innerHeight - vv.height > 120));
       });
     }
     fit();
@@ -157,7 +101,104 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
       document.removeEventListener('focusin', fit);
       document.removeEventListener('focusout', fit);
     };
+  }, [ref, field]);
+  return kb;
+}
+
+export function ConfirmDialog({ dialog, onClose }) {
+  if (!dialog) return null;
+  return (
+    <div className="ar-dlg" role="alertdialog" aria-modal="true" aria-labelledby="ar-dlg-t">
+      <div>
+        <h3 id="ar-dlg-t">{dialog.title}</h3>
+        <p>{dialog.body}</p>
+        {dialog.buttons.map((b) => (
+          <button
+            type="button"
+            key={b.label}
+            className={b.danger ? 'ar-danger' : ''}
+            onClick={() => {
+              onClose();
+              b.run?.();
+            }}
+          >
+            {b.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function AttendanceRecorder({ initial, store, index: baseIndex, all, now, tags, actor, onSave, close, workspace, openExisting, onSaved }) {
+  const [d, setD] = useState(() => ({ remembered: {}, ...initial }));
+  const [sheet, setSheet] = useState(null);
+  const [dialog, setDialog] = useState(null);
+  const [toast, setToast] = useState('');
+  const [showAll, setShowAll] = useState(false);
+  const [caret, setCaret] = useState(-1);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [storageError, setStorageError] = useState(false);
+  const page = useRef(),
+    names = useRef(),
+    pendingCaret = useRef(null),
+    heading = useRef(),
+    body = useRef();
+  const kb = useKeyboardFit(page, names);
+  // Remembered corrections from the workspace, plus any made in this record (saved with it).
+  const index = useMemo(() => ({ ...baseIndex, aliases: { ...(baseIndex.aliases || {}), ...(d.remembered || {}) } }), [baseIndex, d.remembered]);
+  const original = all.find((e) => e.id === d.id && !e.planner);
+
+  // ---------- registration rosters: suggestions only ----------
+  const sources = useMemo(() => {
+    const out = [];
+    if (legionKind(d.kind) && d.alliance && d.legion) {
+      const slot = plannerSlot(workspace?.foundry, d.kind, d.alliance, d.legion);
+      if (Object.values(slot.registrations || {}).some((r) => r === 'join' || r === 'sub'))
+        out.push({ key: 'current', name: 'Current registration', roles: slot.registrations });
+    }
+    for (const e of all) {
+      if (out.filter((s) => s.key !== 'current').length >= 2) break;
+      if (e.id === d.id || e.kind !== d.kind || e.alliance !== (stateWide(d.kind) ? '' : d.alliance) || e.legion !== d.legion) continue;
+      if (e.method !== 'full' || !e.rows.length) continue;
+      out.push({
+        key: e.id,
+        name: 'Roster from ' + shortDate(e.date) + (e.time ? ' · ' + e.time + ' UTC' : ''),
+        roles: Object.fromEntries(e.rows.map((r) => [String(r.id), r.role])),
+      });
+    }
+    return out.map((s) => rosterFrom(s, index)).filter((s) => s.count.join + s.count.sub > 0);
+  }, [all, d.kind, d.alliance, d.legion, d.id, index, workspace]);
+  const roster = sources.find((s) => s.key === d.rosterKey) || null;
+
+  const st = steps(d);
+  const key = d.step === 'event' || d.step === 'review' || st.includes(d.step) ? d.step : 'totals';
+  const similar = all.filter((e) => duplicate(e, d) && !d.separate?.includes(e.id) && !e.separate?.includes(d.id));
+
+  // ---------- persistence ----------
+  useEffect(() => {
+    try {
+      localStorage.setItem(store, JSON.stringify(d));
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+  }, [d, store]);
+  useEffect(() => {
+    page.current.showModal();
   }, []);
+  useEffect(() => {
+    setError('');
+    setShowAll(false);
+    if (body.current) body.current.scrollTop = 0;
+    heading.current?.focus({ preventScroll: true });
+  }, [key]);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(''), 3000);
+    return () => clearTimeout(t);
+  }, [toast]);
   useLayoutEffect(() => {
     if (pendingCaret.current == null || !names.current) return;
     const pos = Math.min(pendingCaret.current, names.current.value.length);
@@ -165,6 +206,13 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
     names.current.focus();
     names.current.setSelectionRange(pos, pos);
     setCaret(names.current.value.slice(0, pos).split('\n').length - 1);
+  });
+  // With the keyboard open, show as many of the newest matches as fit above it.
+  useLayoutEffect(() => {
+    const rows = [...(body.current?.querySelectorAll('.ar-recent .ar-prow') || [])];
+    rows.forEach((r) => (r.hidden = false));
+    if (!kb || !body.current) return;
+    for (let i = rows.length - 1; i > 0 && body.current.scrollHeight > body.current.clientHeight + 1; i--) rows[i].hidden = true;
   });
 
   // ---------- state helpers ----------
@@ -175,6 +223,7 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
   };
   function next() {
     const k = key;
+    names.current?.blur();
     setD((cur) => {
       let partial = cur.partial;
       if (CATEGORY[k]) {
@@ -191,20 +240,38 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
     setSheet(null);
   }
   function back() {
+    if (key === 'event') return cancel();
+    if (key === 'totals') return go('event');
     const list = steps(d),
       i = key === 'review' ? list.length - 1 : list.indexOf(key);
     if (i > 0) go(list[i - 1]);
+  }
+  const forget = () => {
+    try {
+      if (JSON.parse(localStorage.getItem(store))?.id === d.id) localStorage.removeItem(store);
+    } catch {}
+  };
+  function cancel() {
+    const entered = Object.values(d.text || {}).some((t) => t.trim()) || Object.values(d.totals || {}).some((v) => v != null);
+    if (!entered) {
+      forget();
+      return close();
+    }
+    setDialog({
+      title: 'Discard this record?',
+      body: 'The totals and names you’ve entered will be lost. You can also keep it as a draft and finish later.',
+      buttons: [
+        { label: 'Discard', danger: true, run: () => (forget(), close()) },
+        { label: 'Keep as draft', run: close },
+        { label: 'Keep editing' },
+      ],
+    });
   }
   const setText = (k, value) => patch((cur) => ({ text: { ...cur.text, [k]: value } }));
   const lines = (k) => (d.text[k] || '').split('\n');
   function addNames(k, list) {
     const cur = (d.text[k] || '').replace(/\s+$/, '');
     setText(k, (cur ? cur + '\n' : '') + list.join('\n') + '\n');
-  }
-  function replaceLine(k, i, value) {
-    const l = lines(k);
-    l[i] = value;
-    setText(k, l.join('\n'));
   }
   function removeLine(k, i) {
     const l = lines(k);
@@ -216,10 +283,24 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
       .split('\n')
       .filter((raw) => {
         const { text: t, fid } = parseLine(raw);
-        const list = prefer(candidates(index, t, fid), d, k, roster);
+        const list = prefer(candidates(index, t, fid, CATEGORY[k].role), d, k, roster);
         return !(list.length === 1 && list[0].id === id);
       })
       .join('\n');
+  }
+  // Remember a correction when the typed text wasn't already this player's own unique name.
+  function remember(typed, p, k) {
+    const f = fold(typed);
+    if (!f) return;
+    const same = index.byName.get(f) || [];
+    if (same.length === 1 && same[0].id === p.id) return;
+    const role = CATEGORY[k].role;
+    patch((cur) => ({ remembered: { ...(cur.remembered || {}), [aliasKey(typed, role)]: p.id } }));
+    setToast(
+      f === fold(p.name)
+        ? `Next time, “${typed}” in ${role === 'sub' ? 'substitute' : 'combatant'} lists means this ${p.name}`
+        : `Next time, “${typed}” will match ${p.name}`,
+    );
   }
 
   // ---------- save ----------
@@ -243,11 +324,10 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
     }
     setBusy(true);
     try {
-      const message = await onSave(full);
-      try {
-        if (JSON.parse(localStorage.getItem(store))?.id === d.id) localStorage.removeItem(store);
-      } catch {}
-      setDone({ record: full, message });
+      const remembered = d.remembered && Object.keys(d.remembered).length ? d.remembered : undefined;
+      await onSave(remembered ? { ...full, rememberedMatches: remembered } : full);
+      forget();
+      onSaved(full, full.method === 'full' ? 'Attendance saved' : full.method === 'absent' ? 'Absences saved' : 'Saved as an incomplete record');
     } catch (e) {
       setError(e.message || 'Unable to save. Try again.');
     } finally {
@@ -255,32 +335,22 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
     }
   }
 
-  function finish() {
-    if (done?.message) notice(done.message);
-    close();
-  }
-
   // ---------- views ----------
-  const meta = [kinds[d.kind], d.alliance || (stateWide(d.kind) ? 'State-wide' : ''), d.legion && 'Legion ' + d.legion]
-    .filter(Boolean)
-    .join(' · ');
-  const ec = entryCategories(d);
-  const where = done
-    ? 'Attendance saved'
-    : key === 'event'
-      ? 'Event details'
-      : key === 'totals'
-        ? 'Attendance totals'
-        : key === 'review'
-          ? 'Review attendance'
-          : 'Player entry · ' + (ec.indexOf(key) + 1) + ' of ' + ec.length;
+  const meta = [kinds[d.kind], d.alliance || (stateWide(d.kind) ? 'State-wide' : ''), d.legion && 'Legion ' + d.legion].filter(Boolean).join(' · ');
+  const stepNo = key === 'totals' ? 1 : key === 'review' ? 3 : CATEGORY[key] ? 2 : 0;
+  const bars = (n) => (
+    <div className="ar-bars" aria-hidden="true">
+      {[1, 2, 3].map((i) => (
+        <i key={i} className={i <= n ? 'on' : ''} />
+      ))}
+    </div>
+  );
 
-  let body, footer;
-  if (done) [body, footer] = savedView();
-  else if (key === 'event') [body, footer] = eventView();
-  else if (key === 'totals') [body, footer] = totalsView();
-  else if (key === 'review') [body, footer] = reviewView();
-  else [body, footer] = entryView(key);
+  let content, footer;
+  if (key === 'event') [content, footer] = eventView();
+  else if (key === 'totals') [content, footer] = totalsView();
+  else if (key === 'review') [content, footer] = reviewView();
+  else [content, footer] = entryView(key);
 
   function eventView() {
     const wide = stateWide(d.kind);
@@ -292,10 +362,11 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
     }
     return [
       <>
-        <h2 className="ar-t" tabIndex={-1} ref={heading}>
-          {d.baseVersion ? 'Edit attendance' : 'Record attendance'}
-        </h2>
-        <p className="ar-sub">Which event are you recording?</p>
+        <h1 className="ar-t1" tabIndex={-1} ref={heading}>
+          Record attendance
+        </h1>
+        <p className="ar-meta">Which event are you recording?</p>
+        <div className="ar-gap" />
         <label className="ar-field">
           <span>Event</span>
           <select
@@ -303,12 +374,7 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
             value={d.kind}
             onChange={(e) => {
               const kind = e.target.value;
-              change({
-                kind,
-                legion: legionKind(kind) ? d.legion || 1 : null,
-                alliance: stateWide(kind) ? '' : d.alliance || tags[0] || '',
-                mode: d.mode,
-              });
+              change({ kind, legion: legionKind(kind) ? d.legion || 1 : null, alliance: stateWide(kind) ? '' : d.alliance || tags[0] || '' });
             }}
           >
             {Object.entries(kinds).map(([k, v]) => (
@@ -324,7 +390,7 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
             <input className="ar-inp" type="date" max={day(now)} value={d.date} onChange={(e) => change({ date: e.target.value })} />
           </label>
           <label className="ar-field">
-            <span>Battle time · UTC (optional)</span>
+            <span>Battle time · UTC</span>
             <input className="ar-inp" type="time" value={d.time} onChange={(e) => change({ time: e.target.value })} />
           </label>
         </div>
@@ -332,13 +398,7 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
           <div className="ar-two">
             <label className="ar-field">
               <span>Alliance</span>
-              <input
-                className="ar-inp"
-                list="ar-tags"
-                maxLength={16}
-                value={d.alliance}
-                onChange={(e) => change({ alliance: e.target.value.toUpperCase() })}
-              />
+              <input className="ar-inp" list="ar-tags" maxLength={16} value={d.alliance} onChange={(e) => change({ alliance: e.target.value.toUpperCase() })} />
               <datalist id="ar-tags">
                 {tags.map((t) => (
                   <option key={t}>{t}</option>
@@ -370,7 +430,7 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
             </button>
           </div>
         </div>
-        {sources.length > 0 ? (
+        {sources.length > 0 && (
           <div className="ar-field">
             <span>Registration roster · optional, used only for suggestions</span>
             {sources.map((s) => (
@@ -395,26 +455,25 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
               </label>
             ))}
           </div>
-        ) : (
-          <p className="ar-sub ar-small">No registration roster for this event. You don’t need one to record attendance.</p>
         )}
         <details className="ar-details">
           <summary>{d.note ? 'Edit event notes' : 'Add event notes'}</summary>
           <textarea className="ar-inp ar-notes" maxLength={500} value={d.note || ''} aria-label="Event notes" onChange={(e) => patch({ note: e.target.value })} />
         </details>
         {similar.length > 0 && (
-          <div className="ar-card ar-w" role="group" aria-label="Possible duplicate">
-            <span className="ar-tone-w">{Icon.warn}</span>
+          <div className="ar-card" role="group" aria-label="Possible duplicate">
+            <span className="ar-c-g">{Icon.warn}</span>
             <span>
               <b>This event may already be recorded</b>
+              <small>Open it to make corrections, or confirm it’s a separate event.</small>
               <span className="ar-acts">
                 {similar.map((e) => (
-                  <button key={e.id} type="button" className="ar-chip ar-gold" onClick={() => openExisting(e)}>
+                  <button key={e.id} type="button" className="ar-mini" onClick={() => openExisting(e)}>
                     Open {title(e)}
                   </button>
                 ))}
-                <button type="button" className="ar-chip" onClick={() => patch({ separate: similar.map((e) => e.id) })}>
-                  This is a separate event
+                <button type="button" className="ar-mini ar-plain" onClick={() => patch({ separate: similar.map((e) => e.id) })}>
+                  Separate event
                 </button>
               </span>
             </span>
@@ -428,7 +487,7 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
           const problem = eventError(d, now);
           if (problem) return setError(problem);
           if (similar.length) return setError('Check the possible duplicate first.');
-          next();
+          go('totals');
         }}
       >
         Continue
@@ -439,75 +498,88 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
   function totalsView() {
     const t = d.totals,
       cats = categories(d),
-      lim = limits(d);
+      lim = limits(d),
+      wide = stateWide(d.kind);
     const cap = (g) => (roster ? roster.count[g] : lim?.[g]);
-    const row = (k, text, tone) =>
+    const row = (k, text) =>
       cats.includes(k) && (
-        <div className="ar-trow" key={k}>
-          <label htmlFor={'ar-t-' + k} className={'ar-c-' + tone}>
+        <div className="ar-crow" key={k}>
+          <label htmlFor={'ar-t-' + k}>
             {text}
+            {d.calc[k] && <small>Calculated from roster</small>}
           </label>
-          <span>
-            <input
-              id={'ar-t-' + k}
-              className={'ar-num' + (d.calc[k] ? ' ar-calc' : '')}
-              inputMode="numeric"
-              pattern="[0-9]*"
-              placeholder="—"
-              aria-describedby={'ar-tc-' + k}
-              value={t[k] ?? ''}
-              onChange={(e) => {
-                const v = e.target.value.replace(/\D/g, '').slice(0, 3);
-                setD((cur) => {
-                  const calc = { ...cur.calc };
-                  delete calc[k];
-                  const next = { ...cur, calc, totals: { ...cur.totals, [k]: v === '' ? null : Number(v) } };
-                  return { ...next, ...recalc(next, roster) };
-                });
-              }}
-            />
-            <small id={'ar-tc-' + k}>{d.calc[k] ? 'Calculated' : ''}</small>
-          </span>
+          <input
+            id={'ar-t-' + k}
+            className={'ar-pill' + (d.calc[k] ? ' ar-calc' : '')}
+            inputMode="numeric"
+            pattern="[0-9]*"
+            placeholder="—"
+            aria-label={nameOf(d, k)}
+            value={t[k] ?? ''}
+            onChange={(e) => {
+              const v = e.target.value.replace(/\D/g, '').slice(0, 3);
+              setD((cur) => {
+                const calc = { ...cur.calc };
+                delete calc[k];
+                const next = { ...cur, calc, totals: { ...cur.totals, [k]: v === '' ? null : Number(v) } };
+                return { ...next, ...recalc(next, roster) };
+              });
+            }}
+          />
         </div>
       );
-    const known = (ks) => ks.filter((k) => cats.includes(k) && t[k] != null).reduce((a, k) => a + t[k], 0);
-    const allKnown = (ks) => ks.filter((k) => cats.includes(k)).every((k) => t[k] != null);
-    const fmt = (ks, g) => {
-      const c = cap(g),
-        v = known(ks),
-        whole = allKnown(ks);
-      const shown = whole ? String(v) : v ? v + '+' : '—';
-      return c != null ? shown + ' / ' + c : shown;
+    const group = (ks) => {
+      const inUse = ks.filter((k) => cats.includes(k)),
+        known = inUse.filter((k) => t[k] != null);
+      return { v: known.reduce((a, k) => a + t[k], 0), all: known.length === inUse.length, any: known.length > 0 };
     };
-    const join = ['ca', 'cb', 'ce'],
-      sub = ['sa', 'sn'];
-    const recs = cats.map((k) => t[k]);
-    const records = recs.every((v) => v != null) ? recs.reduce((a, b) => a + b, 0) : recs.some((v) => v != null) ? recs.reduce((a, b) => a + (b || 0), 0) + '+' : '—';
+    // Slots not accounted for are shown, never filled in: an event can run with fewer players.
+    const total = (ks, g, labelText) => {
+      const x = group(ks),
+        c = cap(g),
+        left = c != null && x.any ? c - x.v : 0;
+      return (
+        <div className="ar-ctot">
+          <span>
+            {labelText}
+            {left > 0 && <small className="ar-left">{left} not entered{x.all ? '' : ' yet'}</small>}
+          </span>
+          <b className={c != null && x.v > c ? 'ar-c-e' : ''}>
+            {x.any ? x.v + (x.all ? '' : '+') : '—'}
+            {c != null ? ' / ' + c : ''}
+          </b>
+        </div>
+      );
+    };
     const warnings = totalsWarnings(d, roster);
-    const wide = stateWide(d.kind);
     return [
       <>
-        <div className="ar-meta">{meta}</div>
-        <h2 className="ar-t" tabIndex={-1} ref={heading}>
-          Attendance totals
-        </h2>
-        <p className="ar-sub">How many players were in each category? Leave a total blank if you don’t know it. Enter 0 if there were none.</p>
-        <div className="ar-grp">{wide ? 'Players' : 'Combatants'}</div>
-        {row('ca', 'Attended', 'att')}
-        {row('cb', 'Absent', 'abs')}
-        {row('ce', 'Excused', 'exc')}
-        <div className="ar-tsum">
-          <span>Total {wide ? 'players' : 'combatants'}</span>
-          <b>{fmt(join, 'join')}</b>
+        <h1 className="ar-t1" tabIndex={-1} ref={heading}>
+          Record attendance
+        </h1>
+        <p className="ar-meta">
+          {meta} · {shortDate(d.date)}
+        </p>
+        {bars(1)}
+        <h2 className="ar-t2">How many players?</h2>
+        <p className="ar-sub">
+          {d.mode === 'absent' ? 'Enter the absences you know. Leave a total blank if you don’t know it.' : 'Enter the totals you know. You can add player names next.'}
+        </p>
+        <div className="ar-cgrp">
+          <p className="ar-cap">{wide ? 'Players' : 'Combatants'}</p>
+          {row('ca', 'Attended')}
+          {row('cb', 'Absent')}
+          {row('ce', 'Excused')}
+          {total(['ca', 'cb', 'ce'], 'join', wide ? 'Total players' : 'Total combatants')}
         </div>
         {cats.includes('sa') && (
           <>
-            <div className="ar-grp">Substitutes</div>
-            {row('sa', 'Attended', 'att')}
-            {row('sn', 'Not called up', 'not')}
-            <div className="ar-tsum">
-              <span>Total substitutes</span>
-              <b>{fmt(sub, 'sub')}</b>
+            <div className="ar-sep" />
+            <div className="ar-cgrp">
+              <p className="ar-cap">Substitutes</p>
+              {row('sa', 'Attended')}
+              {row('sn', 'Not called up')}
+              {total(['sa', 'sn'], 'sub', 'Total substitutes')}
             </div>
           </>
         )}
@@ -516,32 +588,27 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
             {warnings.join(' ')}
           </p>
         )}
-        <div className="ar-big">
-          {cats.includes('sa') && (
-            <div>
-              <span>Total participants</span>
-              <b>{t.ca != null && t.sa != null ? t.ca + t.sa : '—'}</b>
-            </div>
-          )}
-          <div>
-            <span>Expected player records</span>
-            <b>{records}</b>
-          </div>
-        </div>
       </>,
       <>
-        <button type="button" className="ar-btn ar-primary" onClick={next}>
-          Continue to player entry
+        <button
+          type="button"
+          className="ar-btn ar-primary"
+          onClick={() => {
+            if (warnings.length) return setError('Correct the totals that are over the limit.');
+            next();
+          }}
+        >
+          Continue to players
         </button>
         <button
           type="button"
-          className="ar-link ar-muted"
-          onClick={() => {
+          className="ar-link"
+          onClick={() =>
             setD((cur) => {
               const list = ['event', 'totals', ...categories(cur), 'review'];
               return { ...cur, totals: { ca: null, sa: null, cb: null, sn: null, ce: null }, calc: {}, step: list[2] };
-            });
-          }}
+            })
+          }
         >
           I don’t know the totals
         </button>
@@ -550,53 +617,22 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
   }
 
   function entryView(k) {
+    const caretLine = caret >= 0 && document.activeElement === names.current ? caret : -1;
     const a = analyse(d, k, index, roster),
       E = a.E,
       n = a.n;
     const l = lines(k);
-    let status, tone;
-    if (E == null) [status, tone] = [n ? n + ' recorded · Total unknown' : 'Total unknown', 'unk'];
-    else if (n < E) [status, tone] = [E - n + ' remaining', 'rem'];
-    else if (n === E) [status, tone] = ['Complete', 'ok'];
-    else [status, tone] = [n - E + ' extra player' + (n - E > 1 ? 's' : ''), 'ext'];
-
+    const tone = E == null ? 'unk' : n === E ? 'ok' : n > E ? 'over' : '';
     // Live feedback for the line being typed.
-    const current = caret >= 0 ? l[caret] || '' : '',
-      parsed = parseLine(current),
-      typing = caret >= 0 && (parsed.text || parsed.fid);
-    let feedback = (
-      <span className={n ? 'ar-m' : 'ar-q'}>
-        {n ? (
-          <>
-            {Icon.ok} {n} matched
-          </>
-        ) : (
-          'No players yet'
-        )}
-      </span>
-    );
-    let suggestions = [];
-    if (typing) {
-      const list = prefer(candidates(index, parsed.text, parsed.fid), d, k, roster);
-      if (list.length === 1)
-        feedback = (
-          <span className="ar-m">
-            {Icon.ok} {list[0].name}
-          </span>
-        );
-      else if (list.length > 1) {
-        feedback = <span className="ar-q">{list.length} players named {parsed.text} · choose one</span>;
-        suggestions = list.map((p) => ({ p, verb: 'Choose', id: true }));
-      } else {
-        const found = search(index, parsed.text || parsed.fid, 3);
-        feedback = <span className="ar-q">{found.length ? 'Keep typing or choose' : 'No player found'}</span>;
-        suggestions = found.map((p) => ({ p, verb: 'Use', id: sameName(index, p) }));
-      }
-    }
-    function pickLine(i, p, fromIssue) {
-      const ls = lines(k);
+    const parsed = parseLine(caretLine >= 0 ? l[caretLine] || '' : '');
+    const typedEntry = caretLine >= 0 && (parsed.text || parsed.fid) ? a.es.find((e) => e.i === caretLine) : null;
+    const typing = typedEntry && typedEntry.state !== 'matched' && typedEntry.state !== 'duplicate' ? typedEntry : null;
+    function pickLine(i, p, keepFocus) {
+      const ls = lines(k),
+        typed = parseLine(ls[i]).text;
       ls[i] = label(index, p);
-      if (fromIssue) return setText(k, ls.join('\n'));
+      remember(typed, p, k);
+      if (!keepFocus) return setText(k, ls.join('\n'));
       const atEnd = i === ls.length - 1;
       setText(k, ls.join('\n') + (atEnd ? '\n' : ''));
       pendingCaret.current = ls.slice(0, i + 1).join('\n').length + 1;
@@ -604,71 +640,73 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
 
     const issues = [];
     for (const e of a.unresolved) {
-      if (e.i === caret && document.activeElement === names.current) continue;
-      if (e.state === 'unmatched')
-        issues.push(
+      if (e.i === caretLine) continue;
+      if (e.state === 'unmatched') {
+        const guess = search(index, e.text, 1)[0];
+        issues.push([
+          e.i,
           <div className="ar-iss" key={'u' + e.i}>
-            <p>
-              <b>“{e.text}”</b> · No player found
-            </p>
-            <div className="ar-acts">
-              <button type="button" className="ar-chip ar-gold" onClick={() => setSheet({ type: 'search', q: e.text, line: e.i })}>
-                Search
+            <span className="ar-st">{Icon.warn}</span>
+            <span className="ar-nm">
+              {e.text}
+              <small className="ar-c-e">No player found{guess ? ' · ' + guess.name + '?' : ''}</small>
+            </span>
+            {guess && (
+              <button type="button" className="ar-mini" onClick={() => pickLine(e.i, guess)}>
+                Use
               </button>
-              <button type="button" className="ar-chip" onClick={() => removeLine(k, e.i)}>
-                Remove
-              </button>
-            </div>
+            )}
+            <button type="button" className="ar-mini ar-plain" onClick={() => setSheet({ type: 'search', q: e.text, line: e.i })}>
+              Search
+            </button>
           </div>,
-        );
-      else
-        issues.push(
+        ]);
+      } else
+        issues.push([
+          e.i,
           <div className="ar-iss" key={'a' + e.i}>
-            <p>
-              <b>“{e.text}”</b> · {e.list.length} players have this name
-            </p>
-            <div className="ar-acts">
-              {e.list.map((p) => (
-                <button type="button" key={p.id} className="ar-chip ar-gold" onClick={() => pickLine(e.i, p, true)}>
-                  {[p.allianceTag, 'ID ' + (p.fid ?? p.id)].filter(Boolean).join(' · ')}
-                </button>
-              ))}
-            </div>
+            <span className="ar-st ar-amb">{Icon.unknown}</span>
+            <span className="ar-nm">
+              {e.text}
+              <small className="ar-c-g">{e.list.length} players have this name</small>
+            </span>
+            <button type="button" className="ar-mini" onClick={() => setSheet({ type: 'choose', line: e.i })}>
+              Choose
+            </button>
           </div>,
-        );
+        ]);
     }
     for (const e of a.dup)
-      issues.push(
+      issues.push([
+        e.i,
         <div className="ar-iss" key={'d' + e.i}>
-          <p>
-            <b>{e.p.name}</b> is listed twice
-          </p>
-          <div className="ar-acts">
-            <button type="button" className="ar-chip ar-gold" onClick={() => removeLine(k, e.i)}>
-              Remove duplicate
-            </button>
-          </div>
+          <span className="ar-st">{Icon.warn}</span>
+          <span className="ar-nm">
+            {e.p.name}
+            <small className="ar-c-e">Listed twice</small>
+          </span>
+          <button type="button" className="ar-mini" onClick={() => removeLine(k, e.i)}>
+            Remove
+          </button>
         </div>,
-      );
+      ]);
     for (const c of a.conf) {
       const p = index.byId.get(c.id);
-      const there = nameOf(d, c.other).toLowerCase();
-      issues.push(
+      issues.push([
+        1e6,
         <div className="ar-iss" key={'c' + c.id}>
-          <p>
-            <b>{p.name}</b> is also in {there}
-          </p>
-          <div className="ar-acts">
-            <button type="button" className="ar-chip ar-gold" onClick={() => setText(c.other, removePlayer(c.other, c.id, d.text[c.other]))}>
-              Keep here
-            </button>
-            <button type="button" className="ar-chip" onClick={() => setText(k, removePlayer(k, c.id))}>
-              Keep in {there}
-            </button>
-          </div>
+          <span className="ar-st">{Icon.warn}</span>
+          <span className="ar-nm">
+            {p.name}
+            <small className="ar-c-e">Also in {nameOf(d, c.other).toLowerCase()}</small>
+          </span>
+          <button type="button" className="ar-mini" onClick={() => setText(c.other, removePlayer(c.other, c.id, d.text[c.other]))}>
+            Keep here
+          </button>
         </div>,
-      );
+      ]);
     }
+    issues.sort((x, y) => y[0] - x[0]);
 
     // Roster suggestions: the organiser confirms each one. Substitutes are never marked as participated.
     let rosterBox = null;
@@ -682,31 +720,18 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
             <p>
               {remaining.length} registered combatant{remaining.length > 1 ? 's aren’t' : ' isn’t'} recorded yet.
             </p>
-            <button type="button" className="ar-chip ar-gold" onClick={() => addNames(k, remaining.map((p) => label(index, p)))}>
+            <button type="button" className="ar-mini" onClick={() => addNames(k, remaining.map((p) => label(index, p)))}>
               Mark remaining combatants as attended ({remaining.length})
             </button>
           </div>
         );
-      if ((k === 'cb' || k === 'ce') && remaining.length)
+      if ((k === 'cb' || k === 'ce') && remaining.length > 1)
         rosterBox = (
           <div className="ar-sug">
-            <p>
-              Suggested from the roster · {remaining.length} registered combatant{remaining.length > 1 ? 's' : ''} not recorded as attended
-            </p>
-            {remaining.slice(0, 12).map((p) => (
-              <div className="ar-prow" key={p.id}>
-                <Avatar p={p} />
-                <span className="ar-nm">{p.name}</span>
-                <button type="button" className="ar-chip ar-gold" onClick={() => addNames(k, [label(index, p)])} aria-label={'Add ' + p.name}>
-                  Add
-                </button>
-              </div>
-            ))}
-            {remaining.length > 1 && (
-              <button type="button" className="ar-chip ar-gold ar-gap" onClick={() => addNames(k, remaining.map((p) => label(index, p)))}>
-                Add all {remaining.length} as {k === 'cb' ? 'absent' : 'excused'}
-              </button>
-            )}
+            <p>{remaining.length} registered combatants aren’t recorded as attended.</p>
+            <button type="button" className="ar-mini" onClick={() => addNames(k, remaining.map((p) => label(index, p)))}>
+              Add all {remaining.length} as {k === 'cb' ? 'absent' : 'excused'}
+            </button>
           </div>
         );
       if (k === 'sn') {
@@ -715,9 +740,9 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
           rosterBox = (
             <div className="ar-sug">
               <p>
-                Suggested from the roster · {subs.length} substitute{subs.length > 1 ? 's' : ''} not recorded as attended
+                {subs.length} registered substitute{subs.length > 1 ? 's aren’t' : ' isn’t'} recorded as attended.
               </p>
-              <button type="button" className="ar-chip ar-gold" onClick={() => addNames(k, subs.map((p) => label(index, p)))}>
+              <button type="button" className="ar-mini" onClick={() => addNames(k, subs.map((p) => label(index, p)))}>
                 Add all {subs.length} as not called up
               </button>
             </div>
@@ -727,105 +752,85 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
 
     const recent = a.ok.slice().sort((x, y) => y.i - x.i),
       shown = showAll ? recent : recent.slice(0, 4);
-    const adjust = (
-      <button type="button" className="ar-link ar-muted" onClick={() => setSheet({ type: 'adjust', value: E ?? '' })}>
-        {E == null ? 'Set expected total' : 'Adjust expected total'}
-      </button>
-    );
     let foot;
-    if (E == null && !n)
-      foot = (
-        <>
-          <div className="ar-two">
-            <button
-              type="button"
-              className="ar-btn ar-soft"
-              onClick={() => {
-                setD((cur) => {
-                  const partial = { ...cur.partial };
-                  delete partial[k];
-                  const nextCur = { ...cur, totals: { ...cur.totals, [k]: 0 }, text: { ...cur.text, [k]: '' }, partial };
-                  const order = categories(cur),
-                    after = order.slice(order.indexOf(k) + 1).find((x) => entryCategories(nextCur).includes(x));
-                  return { ...nextCur, step: after || 'review' };
-                });
-              }}
-            >
-              None
-            </button>
-            <button
-              type="button"
-              className="ar-btn ar-soft"
-              onClick={() => {
-                patch((cur) => ({ partial: { ...cur.partial, [k]: true } }));
-                next();
-              }}
-            >
-              I don’t know
-            </button>
-          </div>
-          {adjust}
-        </>
-      );
-    else if (E == null || n === E)
-      foot = (
-        <>
-          <button type="button" className="ar-btn ar-primary" onClick={next}>
-            Continue
-          </button>
-          {adjust}
-        </>
-      );
-    else if (n < E)
+    if (E == null && !n && !a.es.length)
       foot = (
         <>
           <button
             type="button"
-            className="ar-btn ar-soft"
+            className="ar-btn ar-primary"
+            onClick={() =>
+              setD((cur) => {
+                const partial = { ...cur.partial };
+                delete partial[k];
+                const nextCur = { ...cur, totals: { ...cur.totals, [k]: 0 }, text: { ...cur.text, [k]: '' }, partial };
+                const order = categories(cur),
+                  after = order.slice(order.indexOf(k) + 1).find((x) => entryCategories(nextCur).includes(x));
+                return { ...nextCur, step: after || 'review' };
+              })
+            }
+          >
+            None
+          </button>
+          <button
+            type="button"
+            className="ar-link"
             onClick={() => {
               patch((cur) => ({ partial: { ...cur.partial, [k]: true } }));
               next();
             }}
           >
-            Continue with {n} of {E}
+            I don’t know who
           </button>
-          {adjust}
         </>
+      );
+    else if (E != null && n < E && !issues.length)
+      foot = (
+        <button
+          type="button"
+          className="ar-btn ar-primary"
+          onClick={() => {
+            patch((cur) => ({ partial: { ...cur.partial, [k]: true } }));
+            next();
+          }}
+        >
+          Continue with {n} of {E}
+        </button>
+      );
+    else if (E != null && n > E)
+      foot = (
+        <button type="button" className="ar-btn ar-primary" onClick={next}>
+          Continue with {n - E} extra
+        </button>
       );
     else
       foot = (
-        <>
-          <button type="button" className="ar-btn ar-soft" onClick={next}>
-            Continue with {n - E} extra
-          </button>
-          {adjust}
-        </>
+        <button type="button" className="ar-btn ar-primary" onClick={next}>
+          Continue
+        </button>
       );
 
     const updateCaret = (e) => setCaret(e.target.value.slice(0, e.target.selectionStart).split('\n').length - 1);
     return [
       <>
-        <div className="ar-meta">{meta}</div>
-        <h2 className="ar-t" tabIndex={-1} ref={heading}>
-          {question(d, k)}
-        </h2>
-        <div className="ar-kbtitle" aria-hidden="true">
-          {nameOf(d, k)}
+        <div className="ar-ehead">
+          <h1 tabIndex={-1} ref={heading}>
+            {question(d, k)}
+          </h1>
+          <button
+            type="button"
+            className={'ar-ecount ' + tone}
+            aria-label={E == null ? `${n} matched, expected total unknown. Set expected total` : `${n} of ${E} matched. Adjust expected total`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setSheet({ type: 'adjust', value: E ?? '' })}
+          >
+            {E == null ? (n ? n + ' of ?' : 'Set total') : n + ' of ' + E}
+          </button>
         </div>
-        {k === 'cb' && <p className="ar-sub ar-hint">Players who committed to the event and missed it.</p>}
-        {k === 'sn' && <p className="ar-sub ar-hint">Substitutes who weren’t needed. This doesn’t affect their reliability.</p>}
-        <div className="ar-count" aria-live="polite" aria-label={E != null ? `${n} of ${E} recorded, ${status}` : `${n} recorded, total unknown`}>
-          <span className="ar-n">
-            {n}
-            {E != null && <small> / {E}</small>}
-          </span>
-          <span className={'ar-st ar-' + tone}>{status}</span>
+        <div className={'ar-ebar ' + tone} aria-hidden="true">
+          <i style={{ width: (E ? Math.min(100, (100 * n) / E) : n ? 100 : 0) + '%' }} />
         </div>
-        {E != null && E > 0 && (
-          <div className={'ar-bar' + (tone === 'ext' ? ' ar-ext' : '')} aria-hidden="true">
-            <i style={{ width: Math.min(100, (100 * n) / E) + '%' }} />
-          </div>
-        )}
+        {k === 'sn' && !kb && <p className="ar-sub ar-hint">Substitutes who weren’t needed. This doesn’t affect their reliability.</p>}
         <textarea
           ref={names}
           className="ar-names"
@@ -833,7 +838,7 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
           aria-label={question(d, k) + ' One name per line.'}
           autoComplete="off"
           autoCorrect="off"
-          autoCapitalize="off"
+          autoCapitalize="words"
           spellCheck={false}
           enterKeyHint="enter"
           placeholder="Type or paste names, one per line"
@@ -846,75 +851,89 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
           onFocus={updateCaret}
           onBlur={() => setTimeout(() => setCaret(-1), 150)}
         />
-        <div className="ar-fb">
-          {feedback}
-          <button type="button" className="ar-srch" onClick={() => setSheet({ type: 'search', q: '' })}>
+        <div className="ar-erow">
+          <button type="button" className="ar-srch" onClick={() => setSheet({ type: 'search' })}>
             {Icon.search} Search players
           </button>
+          <span className="ar-mcount" aria-live="polite">
+            {n} matched
+          </span>
         </div>
-        {suggestions.length > 0 && (
-          <div className="ar-sugg">
-            {suggestions.map(({ p, verb, id }) => (
-              <button
-                type="button"
-                className="ar-prow"
-                key={p.id}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => pickLine(caret, p)}
-              >
+        {typing && (
+          <div className="ar-sec">
+            <p className="ar-matching">
+              <span className="ar-dot" />
+              Matching “{typing.text}”
+            </p>
+            {(typing.list.length > 1 ? typing.list : search(index, typing.text, 3)).map((p) => (
+              <button type="button" className="ar-prow" key={p.id} onMouseDown={(e) => e.preventDefault()} onClick={() => pickLine(typing.i, p, true)}>
                 <Avatar p={p} />
                 <span className="ar-nm">
                   {p.name}
-                  {id && <small>{[p.allianceTag, 'ID ' + (p.fid ?? p.id)].filter(Boolean).join(' · ')}</small>}
+                  {sameName(index, p) && <small>{[p.allianceTag, 'ID ' + (p.fid ?? p.id)].filter(Boolean).join(' · ')}</small>}
                 </span>
-                <span className="ar-tag">{verb}</span>
+                <span className="ar-tag">{typing.list.length > 1 ? 'Choose' : 'Use'}</span>
               </button>
             ))}
           </div>
         )}
-        <div className="ar-stack">
-          {recent.length > 0 && (
-            <div className="ar-recent">
-              <div className="ar-recent-h">
-                <span>{showAll ? 'All matched players' : 'Recently matched'}</span>
-                {recent.length > 4 && (
-                  <button type="button" className="ar-link ar-small-link" onClick={() => setShowAll(!showAll)}>
-                    {showAll ? 'Show recent' : 'Show all ' + recent.length}
-                  </button>
-                )}
-              </div>
-              {shown.map((e) => (
-                <button type="button" className="ar-prow" key={e.p.id} onClick={() => setSheet({ type: 'player', id: e.p.id, note: d.notes[e.p.id] || '' })}>
-                  <Avatar p={e.p} />
-                  <span className="ar-nm">
-                    {e.p.name}
-                    {(sameName(index, e.p) || d.notes[e.p.id]) && (
-                      <small>{[sameName(index, e.p) && 'ID ' + (e.p.fid ?? e.p.id), d.notes[e.p.id]].filter(Boolean).join(' · ')}</small>
-                    )}
-                  </span>
-                  <span className="ar-okicon">{Icon.ok}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          {issues.length > 0 && (
-            <div className="ar-issues">
+        {issues.length > 0 && (
+          <div className="ar-sec ar-issues">
+            <p className="ar-cap">Needs attention</p>
+            {issues.map(([, el], j) => (j === 0 ? <div className="ar-first" key="first">{el}</div> : el))}
+            {issues.length > 1 && (
               <button
                 type="button"
-                className="ar-iss-sum"
+                className="ar-kbsum"
                 onClick={() => {
                   names.current?.blur();
-                  setTimeout(() => dialog.current.querySelector('.ar-iss')?.scrollIntoView({ block: 'center' }), 120);
+                  setTimeout(() => body.current?.querySelector('.ar-issues .ar-iss')?.scrollIntoView({ block: 'center' }), 120);
                 }}
               >
-                <span>{issues.length} to resolve</span>
-                <span aria-hidden="true">›</span>
+                <span>
+                  {issues.length - 1} more need{issues.length === 2 ? 's' : ''} attention
+                </span>
+                {Icon.chev}
               </button>
-              {issues}
-            </div>
-          )}
-          {rosterBox}
-        </div>
+            )}
+          </div>
+        )}
+        {recent.length > 0 && (
+          <div className="ar-sec ar-recent">
+            <p className="ar-cap">
+              <span>{showAll ? 'All matches' : 'Recent matches · Newest first'}</span>
+              {recent.length > 4 && (
+                <button type="button" onClick={() => setShowAll(!showAll)}>
+                  {showAll ? 'Show recent' : 'Show all ' + recent.length}
+                </button>
+              )}
+            </p>
+            {shown.map((e) => (
+              <button type="button" className="ar-prow" key={e.p.id} onClick={() => setSheet({ type: 'player', id: e.p.id, note: d.notes[e.p.id] || '' })}>
+                <Avatar p={e.p} />
+                <span className="ar-nm">
+                  {e.p.name}
+                  {(e.how === 'alias' || e.how === 'loose' || sameName(index, e.p) || d.notes[e.p.id]) && (
+                    <small>
+                      {[
+                        e.how === 'alias' ? `Remembered match for “${e.text}”` : e.how === 'loose' ? `Matched from “${e.text}”` : '',
+                        sameName(index, e.p) && 'ID ' + (e.p.fid ?? e.p.id),
+                        d.notes[e.p.id],
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
+                  )}
+                </span>
+                <span className="ar-okicon" aria-label="Matched">
+                  {Icon.ok}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        {!recent.length && !typing && !issues.length && <p className="ar-sub ar-gap">Type a name, then Return for the next one. You can paste a whole list.</p>}
+        {rosterBox}
       </>,
       foot,
     ];
@@ -928,86 +947,82 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
     const status = s.errors ? ['err', 'Needs attention'] : !s.complete || partialMarked ? ['part', 'Incomplete record'] : ['ok', 'Ready to save'];
     const icon = (r) =>
       r.state === 'ok' ? (
-        <span className="ar-tone-m">{Icon.ok}</span>
+        <span className="ar-c-m">{Icon.ok}</span>
       ) : r.state === 'unk' ? (
-        <span className="ar-tone-d">{Icon.unknown}</span>
+        <span className="ar-c-q">{Icon.unknown}</span>
       ) : (
-        <span className={r.state === 'miss' ? 'ar-tone-w' : 'ar-tone-e'}>{Icon.warn}</span>
+        <span className={r.state === 'miss' ? 'ar-c-g' : 'ar-c-e'}>{Icon.warn}</span>
       );
+    const goCat = (k) => go(entryCategories(d).includes(k) ? k : 'totals');
     const cards = [];
     for (const r of rows) {
       const name = nameOf(d, r.k).toLowerCase();
-      if (r.errors) {
-        const detail = [
-          r.a.unresolved.length && r.a.unresolved.length + ' unmatched or ambiguous',
-          r.a.dup.length && r.a.dup.length + ' duplicate',
-          r.a.conf.length && r.a.conf.length + ' in two categories',
-        ]
-          .filter(Boolean)
-          .join(' · ');
+      if (r.errors)
         cards.push(
-          <button type="button" key={r.k} className="ar-card ar-e" onClick={() => go(r.k)}>
-            <span className="ar-tone-e">{Icon.warn}</span>
+          <button type="button" key={r.k} className="ar-card" onClick={() => goCat(r.k)}>
+            <span className="ar-c-e">{Icon.warn}</span>
             <span>
-              <b>
-                {r.errors} unresolved in {name}
+              <b className="ar-c-e">
+                {r.errors} to resolve in {name}
               </b>
-              <small>{detail}</small>
+              <small>
+                {[r.a.unresolved.length && r.a.unresolved.length + ' not matched', r.a.dup.length && r.a.dup.length + ' listed twice', r.a.conf.length && r.a.conf.length + ' in two groups']
+                  .filter(Boolean)
+                  .join(' · ')}
+              </small>
             </span>
-            <span className="ar-chev">›</span>
+            <span className="ar-chev">{Icon.chev}</span>
           </button>,
         );
-      } else if (r.state === 'miss') {
+      else if (r.state === 'miss') {
         const m = r.a.E - r.a.n;
         cards.push(
-          <button type="button" key={r.k} className="ar-card ar-w" onClick={() => go(r.k)}>
-            <span className="ar-tone-w">{Icon.warn}</span>
+          <button type="button" key={r.k} className="ar-card" onClick={() => goCat(r.k)}>
+            <span className="ar-c-g">{Icon.warn}</span>
             <span>
-              <b>
+              <b className="ar-c-g">
                 {m === 1 ? 'One player is' : m + ' players are'} missing from {name}
               </b>
               <small>
-                {r.a.n} of {r.a.E} recorded{d.partial?.[r.k] ? ' · marked as incomplete' : ''}.
+                {r.a.n} of {r.a.E} recorded
               </small>
             </span>
-            <span className="ar-chev">›</span>
+            <span className="ar-chev">{Icon.chev}</span>
           </button>,
         );
       } else if (r.state === 'extra')
         cards.push(
-          <button type="button" key={r.k} className="ar-card ar-e" onClick={() => go(r.k)}>
-            <span className="ar-tone-e">{Icon.warn}</span>
+          <button type="button" key={r.k} className="ar-card" onClick={() => goCat(r.k)}>
+            <span className="ar-c-e">{Icon.warn}</span>
             <span>
-              <b>
+              <b className="ar-c-e">
                 {r.a.n - r.a.E} more than expected in {name}
               </b>
-              <small>Check the list or adjust the expected total.</small>
+              <small>Check the names or correct the total.</small>
             </span>
-            <span className="ar-chev">›</span>
+            <span className="ar-chev">{Icon.chev}</span>
           </button>,
         );
     }
-    const others = [];
-    for (const r of s.rows) for (const e of r.a.ok) if (d.alliance && e.p.allianceTag && e.p.allianceTag !== d.alliance && e.p.allianceTag !== 'Former') others.push(e.p);
     let primary;
     if (s.errors) {
       const first = rows.find((r) => r.errors);
       primary = (
         <>
-          <button type="button" className="ar-btn ar-primary" onClick={() => go(first.k)}>
+          <button type="button" className="ar-btn ar-primary" onClick={() => goCat(first.k)}>
             Resolve {s.errors === 1 ? 'issue' : s.errors + ' issues'}
           </button>
-          <p className="ar-sub ar-center">Resolve or remove these entries before saving.</p>
+          <p className="ar-sub ar-center">Resolve these before saving.</p>
         </>
       );
     } else if (s.missing || s.extra) {
       const first = rows.find((r) => r.state === 'miss' || r.state === 'extra');
       primary = (
         <>
-          <button type="button" className="ar-btn ar-primary" onClick={() => go(first.k)}>
-            Resolve {s.missing === 1 && !s.extra ? 'missing player' : s.missing && !s.extra ? s.missing + ' missing players' : 'differences'}
+          <button type="button" className="ar-btn ar-primary" onClick={() => goCat(first.k)}>
+            {s.missing === 1 && !s.extra ? 'Find missing player' : s.missing && !s.extra ? 'Find ' + s.missing + ' missing players' : 'Check differences'}
           </button>
-          <button type="button" className="ar-link ar-muted" onClick={save} disabled={busy}>
+          <button type="button" className="ar-link ar-gold" onClick={save} disabled={busy}>
             {busy ? 'Saving…' : 'Save as incomplete record'}
           </button>
         </>
@@ -1026,34 +1041,32 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
       );
     return [
       <>
-        <h2 className="ar-t" tabIndex={-1} ref={heading}>
+        <h1 className="ar-t1" tabIndex={-1} ref={heading}>
           Review attendance
-        </h2>
-        <div className="ar-meta">
+        </h1>
+        <p className="ar-meta">
           {meta} · {shortDate(d.date)}
           {d.time ? ' · ' + d.time + ' UTC' : ''}
-        </div>
+        </p>
+        {bars(3)}
         <span className={'ar-hl ar-hl-' + status[0]}>{status[1]}</span>
         <table className="ar-rv">
           <thead>
             <tr>
-              <th scope="col">Category</th>
+              <th scope="col">Group</th>
               <th scope="col">Recorded</th>
               <th scope="col">Expected</th>
+              <th aria-hidden="true" />
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.k}>
-                <td colSpan={3}>
-                  <button
-                    type="button"
-                    onClick={() => go(entryCategories(d).includes(r.k) ? r.k : 'totals')}
-                    aria-label={`${nameOf(d, r.k)}: ${r.a.n} recorded, ${r.a.E ?? 'unknown'} expected`}
-                  >
+                <td colSpan={4}>
+                  <button type="button" onClick={() => goCat(r.k)} aria-label={`${nameOf(d, r.k)}: ${r.a.n} recorded, ${r.a.E ?? 'unknown'} expected`}>
                     <span>{nameOf(d, r.k)}</span>
-                    <span className={r.state === 'miss' ? 'ar-tone-w' : r.state === 'err' || r.state === 'extra' ? 'ar-tone-e' : ''}>{r.a.n}</span>
-                    <span className="ar-tone-d">{r.a.E ?? '—'}</span>
+                    <span className={r.state === 'miss' ? 'ar-c-g' : r.state === 'err' || r.state === 'extra' ? 'ar-c-e' : ''}>{r.a.n}</span>
+                    <span className="ar-c-q">{r.a.E ?? '—'}</span>
                     {icon(r)}
                   </button>
                 </td>
@@ -1071,101 +1084,15 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
           </div>
           <div>
             <span>{s.extra && !s.missing ? 'Extra players' : 'Missing players'}</span>
-            <b className={s.missing || s.extra ? 'ar-tone-w' : ''}>{s.expected == null && !s.missing && !s.extra ? '—' : s.extra && !s.missing ? s.extra : s.missing}</b>
+            <b className={s.missing || s.extra ? 'ar-c-g' : ''}>{s.expected == null && !s.missing && !s.extra ? '—' : s.extra && !s.missing ? s.extra : s.missing}</b>
           </div>
         </div>
         {cards}
-        {others.length > 0 && (
-          <p className="ar-sub ar-small ar-gap">
-            {others.length === 1 ? others[0].name + ' is' : others.length + ' players are'} currently listed under another alliance. Historical membership
-            isn’t verified.
-          </p>
-        )}
-        {(s.unknown || partialMarked) && !s.errors && (
-          <p className="ar-sub ar-gap">
-            This will be saved as an incomplete record. Attendance isn’t calculated from missing information, and unrecorded players aren’t marked
-            absent or attended.
-          </p>
+        {!s.errors && (!s.complete || partialMarked) && (
+          <p className="ar-sub ar-gap">An incomplete record keeps what you know. Attendance isn’t calculated, and players who aren’t listed aren’t marked absent.</p>
         )}
       </>,
       primary,
-    ];
-  }
-
-  function savedView() {
-    const r = done.record,
-      rate = ledgerAttendance(r);
-    const count = (status, role) => r.rows.filter((x) => x.status === status && (!role || x.role === role)).length;
-    const tone = rate.rate == null ? 'ar-tone-d' : rate.rate >= 90 ? 'ar-tone-m' : rate.rate >= 75 ? 'ar-tone-w' : 'ar-tone-e';
-    return [
-      <>
-        <div className="ar-done-i">{Icon.ok}</div>
-        <h2 className="ar-t" tabIndex={-1} ref={heading}>
-          Attendance saved
-        </h2>
-        <p className="ar-sub">
-          {r.method === 'full'
-            ? 'Complete record for ' + meta + '.'
-            : r.method === 'absent'
-              ? 'Absences recorded for ' + meta + '.'
-              : 'Saved as an incomplete record. Missing information isn’t filled in or estimated.'}
-        </p>
-        <div className="ar-stats">
-          <div>
-            <span>Attendance</span>
-            <b className={tone}>{rate.rate != null ? rate.rate + '%' : r.method === 'absent' ? 'Absences only' : 'Not calculated'}</b>
-          </div>
-          <div>
-            <span>Absent</span>
-            <b>{count('no-show')}</b>
-          </div>
-          {r.method !== 'absent' && !stateWide(r.kind) && (
-            <>
-              <div>
-                <span>Substitutes participated</span>
-                <b>{count('participated')}</b>
-              </div>
-              <div>
-                <span>Not called up</span>
-                <b>{count('not-called')}</b>
-              </div>
-            </>
-          )}
-          <div>
-            <span>Excused</span>
-            <b>{count('excused')}</b>
-          </div>
-        </div>
-        {!stateWide(r.kind) && r.method !== 'absent' && <p className="ar-sub ar-small">Substitutes who weren’t called up don’t affect reliability.</p>}
-      </>,
-      <>
-        <button type="button" className="ar-btn ar-primary" onClick={finish}>
-          Done
-        </button>
-        <div className="ar-two">
-          <button
-            type="button"
-            className="ar-link"
-            onClick={() => {
-              if (done.message) notice(done.message);
-              setDone(null);
-              setD(blankDraft(d.state, d.alliance, '', d.kind, d.legion || 1, legionKind));
-            }}
-          >
-            Record another
-          </button>
-          <button
-            type="button"
-            className="ar-link"
-            onClick={() => {
-              setDone(null);
-              setD((cur) => ({ ...cur, baseVersion: r.version, audit: r.audit, step: 'review' }));
-            }}
-          >
-            Edit attendance
-          </button>
-        </div>
-      </>,
     ];
   }
 
@@ -1174,53 +1101,73 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
     if (!sheet) return null;
     const k = key;
     if (sheet.type === 'search') {
-      const mine = new Set(analyse(d, k, index, roster).ok.map((e) => e.p.id));
-      const elsewhere = {};
-      for (const c of categories(d)) if (c !== k) for (const e of analyse(d, c, index, roster).ok) elsewhere[e.p.id] = nameOf(d, c);
-      const list = search(index, sheet.q || '');
+      const recorded = new Set(categories(d).flatMap((c) => analyse(d, c, index, roster).ok.map((e) => e.p.id)));
+      const role = CATEGORY[k].group;
+      const suggestions = (roster ? roster.players.filter((p) => roster.roles[p.id] === role) : [...index.byId.values()].filter((p) => p.allianceTag === d.alliance))
+        .filter((p) => !recorded.has(p.id))
+        .sort((x, y) => x.name.localeCompare(y.name));
       return (
-        <Sheet label="Search players" onClose={() => setSheet(null)}>
-          <input
-            className="ar-inp"
-            type="search"
-            autoFocus
-            placeholder="Name, part of a name or player ID"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            aria-label="Search players"
-            value={sheet.q}
-            onChange={(e) => setSheet({ ...sheet, q: e.target.value })}
-          />
-          <div className="ar-list">
-            {list.map((p) => (
+        <PlayerSearchSheet
+          index={index}
+          alliance={d.alliance}
+          suggestions={suggestions}
+          recorded={recorded}
+          initialQuery={sheet.q || ''}
+          onClose={() => setSheet(null)}
+          onPick={(p) => {
+            setSheet(null);
+            if (sheet.line != null) {
+              const ls = lines(k),
+                typed = parseLine(ls[sheet.line]).text;
+              ls[sheet.line] = label(index, p);
+              setText(k, ls.join('\n'));
+              remember(typed, p, k);
+              return;
+            }
+            // A chosen player goes on a new line, ready for the next name.
+            const cur = (d.text[k] || '').replace(/\s+$/, ''),
+              value = (cur ? cur + '\n' : '') + label(index, p) + '\n';
+            setText(k, value);
+            pendingCaret.current = value.length;
+          }}
+        />
+      );
+    }
+    if (sheet.type === 'choose') {
+      const e = analyse(d, k, index, roster).es.find((x) => x.i === sheet.line);
+      if (!e) return null;
+      return (
+        <div className="ar-scrim" onClick={(ev) => ev.target === ev.currentTarget && setSheet(null)}>
+          <div className="ar-sheet" role="dialog" aria-modal="true" aria-label={'Which ' + e.text + '?'}>
+            <div className="ar-sh">
+              <b>Which {e.text}?</b>
+              <button type="button" className="ar-txt" onClick={() => setSheet(null)}>
+                Cancel
+              </button>
+            </div>
+            {e.list.map((p) => (
               <button
                 type="button"
                 className="ar-prow"
                 key={p.id}
-                aria-pressed={mine.has(p.id)}
                 onClick={() => {
-                  if (mine.has(p.id)) setText(k, removePlayer(k, p.id));
-                  else if (sheet.line != null) {
-                    replaceLine(k, sheet.line, label(index, p));
-                    setSheet({ ...sheet, line: null });
-                  } else addNames(k, [label(index, p)]);
+                  const ls = lines(k);
+                  ls[sheet.line] = label(index, p);
+                  setText(k, ls.join('\n'));
+                  remember(e.text, p, k);
+                  setSheet(null);
                 }}
               >
                 <Avatar p={p} />
                 <span className="ar-nm">
                   {p.name}
-                  <small>
-                    {[p.allianceTag, 'ID ' + (p.fid ?? p.id), elsewhere[p.id] && 'In ' + elsewhere[p.id].toLowerCase()].filter(Boolean).join(' · ')}
-                  </small>
+                  <small>{[p.allianceTag, roster?.roles[p.id] === 'sub' ? 'Substitute' : roster?.roles[p.id] === 'join' ? 'Combatant' : '', 'ID ' + (p.fid ?? p.id)].filter(Boolean).join(' · ')}</small>
                 </span>
-                {mine.has(p.id) ? <span className="ar-okicon">{Icon.ok}</span> : <span className="ar-tag">Add</span>}
+                <span className="ar-tag">Choose</span>
               </button>
             ))}
-            {sheet.q && !list.length && <p className="ar-sub">No players match. Try a former name or player ID.</p>}
-            {!sheet.q && <p className="ar-sub">Search by name, part of a name, a former name or player ID.</p>}
           </div>
-        </Sheet>
+        </div>
       );
     }
     if (sheet.type === 'player') {
@@ -1233,59 +1180,62 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
           else delete notes[p.id];
           return { notes };
         });
+      const done = () => {
+        saveNote();
+        setSheet(null);
+      };
       return (
-        <Sheet
-          label={p.name}
-          head={<Avatar p={p} />}
-          onClose={() => {
-            saveNote();
-            setSheet(null);
-          }}
-        >
-          <p className="ar-sub">
-            In {nameOf(d, k).toLowerCase()} · {[p.allianceTag, 'ID ' + (p.fid ?? p.id)].filter(Boolean).join(' · ')}
-          </p>
-          <div className="ar-field">
-            <span>Move to</span>
-            <div className="ar-acts">
-              {categories(d)
-                .filter((c) => c !== k)
-                .map((c) => (
-                  <button
-                    type="button"
-                    key={c}
-                    className="ar-chip"
-                    onClick={() => {
-                      saveNote();
-                      setD((cur) => {
-                        const from = removePlayer(k, p.id, cur.text[k]);
-                        const to = (cur.text[c] || '').replace(/\s+$/, '');
-                        const totals = cur.totals[c] === 0 ? { ...cur.totals, [c]: null } : cur.totals;
-                        return { ...cur, totals, text: { ...cur.text, [k]: from, [c]: (to ? to + '\n' : '') + label(index, p) } };
-                      });
-                      setSheet(null);
-                    }}
-                  >
-                    {nameOf(d, c)}
-                  </button>
-                ))}
+        <div className="ar-scrim" onClick={(ev) => ev.target === ev.currentTarget && done()}>
+          <div className="ar-sheet" role="dialog" aria-modal="true" aria-label={p.name}>
+            <div className="ar-sh">
+              <Avatar p={p} />
+              <b>{p.name}</b>
+              <button type="button" className="ar-txt" onClick={done}>
+                Done
+              </button>
             </div>
+            <label className="ar-field">
+              <span>Note (optional)</span>
+              <input className="ar-inp" maxLength={160} value={sheet.note} placeholder="Late, left early…" onChange={(e) => setSheet({ ...sheet, note: e.target.value })} />
+            </label>
+            <div className="ar-field">
+              <span>Move to</span>
+              <div className="ar-acts">
+                {categories(d)
+                  .filter((c) => c !== k)
+                  .map((c) => (
+                    <button
+                      type="button"
+                      key={c}
+                      className="ar-mini ar-plain"
+                      onClick={() => {
+                        saveNote();
+                        setD((cur) => {
+                          const from = removePlayer(k, p.id, cur.text[k]);
+                          const to = (cur.text[c] || '').replace(/\s+$/, '');
+                          const totals = cur.totals[c] === 0 ? { ...cur.totals, [c]: null } : cur.totals;
+                          return { ...cur, totals, text: { ...cur.text, [k]: from, [c]: (to ? to + '\n' : '') + label(index, p) } };
+                        });
+                        setSheet(null);
+                      }}
+                    >
+                      {nameOf(d, c)}
+                    </button>
+                  ))}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="ar-link ar-red"
+              onClick={() => {
+                setText(k, removePlayer(k, p.id));
+                setSheet(null);
+              }}
+            >
+              Remove from this list
+            </button>
           </div>
-          <label className="ar-field">
-            <span>Note (optional)</span>
-            <input className="ar-inp" maxLength={160} value={sheet.note} placeholder="Late, left early…" onChange={(e) => setSheet({ ...sheet, note: e.target.value })} />
-          </label>
-          <button
-            type="button"
-            className="ar-btn ar-soft ar-danger"
-            onClick={() => {
-              setText(k, removePlayer(k, p.id));
-              setSheet(null);
-            }}
-          >
-            Remove from this list
-          </button>
-        </Sheet>
+        </div>
       );
     }
     if (sheet.type === 'adjust') {
@@ -1299,25 +1249,33 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
         setSheet(null);
       };
       return (
-        <Sheet label="Expected total" onClose={apply} closeText="Done">
-          <p className="ar-sub">{nameOf(d, k)}. Entered names are kept. Leave blank if you don’t know.</p>
-          <input
-            className="ar-inp"
-            autoFocus
-            inputMode="numeric"
-            pattern="[0-9]*"
-            aria-label="Expected total"
-            placeholder="Unknown"
-            value={sheet.value}
-            onChange={(e) => setSheet({ ...sheet, value: e.target.value.replace(/\D/g, '').slice(0, 3) })}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                apply();
-              }
-            }}
-          />
-        </Sheet>
+        <div className="ar-scrim" onClick={(ev) => ev.target === ev.currentTarget && apply()}>
+          <div className="ar-sheet" role="dialog" aria-modal="true" aria-label="Expected total">
+            <div className="ar-sh">
+              <b>Expected {nameOf(d, k).toLowerCase()}</b>
+              <button type="button" className="ar-txt" onClick={apply}>
+                Done
+              </button>
+            </div>
+            <p className="ar-sub">Names you’ve entered are kept. Leave blank if you don’t know.</p>
+            <input
+              className="ar-inp"
+              autoFocus
+              inputMode="numeric"
+              pattern="[0-9]*"
+              aria-label="Expected total"
+              placeholder="Unknown"
+              value={sheet.value}
+              onChange={(e) => setSheet({ ...sheet, value: e.target.value.replace(/\D/g, '').slice(0, 3) })}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  apply();
+                }
+              }}
+            />
+          </div>
+        </div>
       );
     }
     return null;
@@ -1325,38 +1283,37 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
 
   return createPortal(
     <dialog
-      ref={dialog}
+      ref={page}
       className={'ar' + (kb ? ' ar-kb' : '')}
       aria-label="Record attendance"
       onCancel={(e) => {
         e.preventDefault();
         if (busy) return;
-        if (sheet) setSheet(null);
-        else close();
+        if (dialog) setDialog(null);
+        else if (sheet) setSheet(null);
+        else cancel();
       }}
     >
       <div className="ar-hd">
-        {key !== 'event' && !done ? (
-          <button type="button" className="ar-back" onClick={back}>
-            ‹ Back
-          </button>
-        ) : (
-          <span className="ar-back" aria-hidden="true" />
-        )}
-        <span className="ar-where" aria-live="polite">
-          {where}
-        </span>
-        <button type="button" className="ar-x" aria-label="Close" onClick={done ? finish : close} disabled={busy}>
-          ✕
+        <button type="button" className="ar-icon" aria-label={key === 'event' ? 'Close' : 'Back'} onClick={back}>
+          {Icon.back}
         </button>
+        <span className="ar-hd-r">
+          {stepNo > 0 && <span className="ar-step">Step {stepNo} of 3</span>}
+          {(key === 'event' || key === 'totals') && (
+            <button type="button" className="ar-txt" onClick={cancel}>
+              Cancel
+            </button>
+          )}
+        </span>
       </div>
-      <div className={'ar-bd' + (CATEGORY[key] && !done ? ' ar-entry' : '')}>
+      <div className={'ar-bd' + (CATEGORY[key] ? ' ar-entry' : '')} ref={body}>
         {storageError && (
           <p className="ar-warn" role="alert">
-            Draft unavailable on this device. Keep this window open.
+            Draft unavailable on this device. Keep this page open.
           </p>
         )}
-        {body}
+        {content}
         {error && (
           <p className="ar-warn" role="alert">
             {error}
@@ -1364,33 +1321,14 @@ export function AttendanceRecorder({ initial, store, index, all, now, tags, acto
         )}
       </div>
       <div className="ar-ft">{footer}</div>
+      {toast && (
+        <div className="ar-toast" role="status">
+          {toast}
+        </div>
+      )}
       {sheetView()}
+      <ConfirmDialog dialog={dialog} onClose={() => setDialog(null)} />
     </dialog>,
     document.body,
-  );
-}
-
-function Sheet({ label: name, head, onClose, closeText = 'Done', children }) {
-  return (
-    <div
-      className="ar-sheet"
-      role="dialog"
-      aria-modal="true"
-      aria-label={name}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div>
-        <div className="ar-sh">
-          {head}
-          <b>{name}</b>
-          <button type="button" className="ar-link" onClick={onClose}>
-            {closeText}
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
   );
 }

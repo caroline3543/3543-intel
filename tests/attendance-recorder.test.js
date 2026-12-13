@@ -73,8 +73,8 @@ test('complete record saves as a full roster with the existing statuses', () => 
       ['p2', 'join', 'attended'],
       ['p3', 'sub', 'participated'],
       ['p4', 'join', 'no-show'],
-      ['p5', 'sub', 'not-called'],
       ['p6', 'join', 'excused'],
+      ['p5', 'sub', 'not-called'],
     ],
   );
   assert.equal(e.rows.find((r) => r.id === 'p4').note, 'Work');
@@ -169,4 +169,32 @@ test('guided records pass the shared workspace validation used by the server', a
     const e = saved(save(d))[0];
     assert.doesNotThrow(() => validateWorkspace({ ...w, foundry: { ...w.foundry, registrations: {}, registeredUnder: {}, teams: {}, assignments: {}, imports: [], pastEvents: { [e.id]: e } } }));
   }
+});
+
+test('remembered corrections match by list role; exact unique names still win', () => {
+  const idx = { ...index, aliases: { 'echo|sub': 'e2', 'fang|join': 'p5' } };
+  const sub = draft({ text: { ...emptyText(), sn: 'Echo' } });
+  const a = analyse(sub, 'sn', idx, null);
+  assert.equal(a.ok[0].p.id, 'e2');
+  assert.equal(a.ok[0].how, 'alias');
+  // In a combatant list "Echo" is still ambiguous (alliance WAR, so no tie-break).
+  assert.equal(analyse(draft({ alliance: 'WAR', text: { ...emptyText(), ca: 'Echo' } }), 'ca', idx, null).unresolved.length, 1);
+  assert.equal(analyse(draft({ text: { ...emptyText(), ca: 'fang' } }), 'ca', idx, null).ok[0].p.id, 'p5');
+  // A unique exact name is never overridden by a remembered match.
+  const idx2 = { ...index, aliases: { 'aster|join': 'p1' } };
+  assert.equal(analyse(draft({ text: { ...emptyText(), ca: 'Aster' } }), 'ca', idx2, null).ok[0].p.id, 'p0');
+});
+
+test('names typed without special letters match a single player', () => {
+  const a = analyse(draft({ text: { ...emptyText(), ca: 'Lady Hazmat' } }), 'ca', index, null);
+  assert.equal(a.ok[0].p.id, 'l1');
+  assert.equal(a.ok[0].how, 'loose');
+});
+
+test('saving stores remembered corrections in the workspace and not on the record', () => {
+  const d = draft({ totals: { ...emptyTotals(), ca: 1 }, text: { ...emptyText(), ca: 'Aster' } });
+  const next = applyPast(w, { ...toRecord(d, index, null), version: 'v1', rememberedMatches: { 'echo|sub': 'e2', 'bad key': 'x' } });
+  assert.deepEqual(next.foundry.attendanceAliases, { 'echo|sub': 'e2' });
+  assert.equal('rememberedMatches' in saved(next)[0], false);
+  assert.equal(applyPast(w, { ...toRecord(d, index, null), version: 'v1' }).foundry.attendanceAliases, undefined);
 });

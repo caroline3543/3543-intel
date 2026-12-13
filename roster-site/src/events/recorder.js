@@ -10,8 +10,8 @@ const CATEGORY_LIST = [
   { k: 'ca', role: 'join', status: 'attended', group: 'join', tone: 'att' },
   { k: 'sa', role: 'sub', status: 'participated', group: 'sub', tone: 'att' },
   { k: 'cb', role: 'join', status: 'no-show', group: 'join', tone: 'abs' },
-  { k: 'sn', role: 'sub', status: 'not-called', group: 'sub', tone: 'not' },
   { k: 'ce', role: 'join', status: 'excused', group: 'join', tone: 'exc' },
+  { k: 'sn', role: 'sub', status: 'not-called', group: 'sub', tone: 'not' },
 ];
 export const CATEGORY = Object.fromEntries(CATEGORY_LIST.map((c) => [c.k, c]));
 const ORDER = CATEGORY_LIST.map((c) => c.k);
@@ -21,9 +21,9 @@ export function words(d, k) {
   return {
     ca: wide ? ['Who attended?', 'Attended'] : ['Which combatants attended?', 'Combatants attended'],
     sa: ['Which substitutes attended?', 'Substitutes attended'],
-    cb: wide ? ['Who was absent?', 'Absent'] : ['Which combatants were absent?', 'Combatants absent'],
-    sn: ['Which substitutes weren’t called up?', 'Not called up'],
+    cb: ['Who was absent?', 'Absent'],
     ce: ['Who was excused?', 'Excused'],
+    sn: ['Which substitutes were not called up?', 'Substitutes not called up'],
   }[k];
 }
 export const question = (d, k) => words(d, k)[0];
@@ -65,15 +65,32 @@ export function sameName(index, p) {
 }
 export const label = (index, p) => (sameName(index, p) ? p.name + ' · ' + idOf(p) : p.name);
 
-export function candidates(index, text, fid) {
-  let list = text ? index.byName.get(fold(text)) || [] : [];
+// Remembered corrections are keyed by the typed name and the list's role, so "Echo" can mean
+// one player in combatant lists and another in substitute lists.
+export const aliasKey = (text, role) => fold(text) + '|' + role;
+export function candidates(index, text, fid, role) {
+  const exact = text ? index.byName.get(fold(text)) || [] : [];
+  if (!fid && exact.length === 1) return exact;
+  const remembered = !fid && role && text ? index.byId.get(String(index.aliases?.[aliasKey(text, role)] || '')) : null;
+  if (remembered) return Object.assign([remembered], { how: 'alias' });
+  let list = exact;
   if (fid) {
     const byId = [...index.byId.values()].filter((p) => String(p.fid) === fid || p.id === fid);
     // An ID always wins: a renamed player is still found by their ID.
     list = list.length ? list.filter((p) => byId.includes(p)) : byId;
     if (!list.length) list = byId;
   }
-  return [...new Set(list)];
+  list = [...new Set(list)];
+  // A name typed without its special letters ("Lady Hazmat") matches when exactly one player fits.
+  if (!list.length && text) {
+    const lf = looseFold(text),
+      sf = spellFold(text);
+    if (lf.length >= 3) {
+      const found = [...index.byId.values()].filter((p) => fields(p).some((n) => looseFold(n) === lf || spellFold(n) === sf));
+      if (found.length) return Object.assign(found, { how: 'loose' });
+    }
+  }
+  return list;
 }
 
 // Several players share a name: prefer the one registered for this role, then this alliance.
@@ -97,7 +114,8 @@ export function entries(d, k, index, roster) {
   (d.text[k] || '').split('\n').forEach((raw, i) => {
     const { text, fid } = parseLine(raw);
     if (!text && !fid) return;
-    const list = prefer(candidates(index, text, fid), d, k, roster);
+    const found = candidates(index, text, fid, CATEGORY[k].role),
+      list = prefer(found, d, k, roster);
     let state = 'matched',
       p = list[0] || null;
     if (!list.length) state = 'unmatched';
@@ -106,7 +124,7 @@ export function entries(d, k, index, roster) {
       p = null;
     } else if (seen.has(p.id)) state = 'duplicate';
     if (state === 'matched') seen.add(p.id);
-    out.push({ i, raw, text: text || fid, state, p, list });
+    out.push({ i, raw, text: text || fid, state, p, list, how: found.how || (fid ? 'id' : '') });
   });
   return out;
 }
