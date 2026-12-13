@@ -1,29 +1,18 @@
+import {Sheet,PlayerSearch} from './PlayerSearch.jsx';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {flushSync} from 'react-dom';
 import {PlayerIdentityAvatar} from '../../../src/components/players/PlayerIdentity.jsx';
-import {groups,fold,difficult,fields,indexRoster,initialise,editBlock,registrationResult} from './registrationLines.js';
+import {groups,indexRoster,initialise,editBlock,registrationResult} from './registrationLines.js';
 import './foundryRegistration.css';
 
 const steps=[...Object.values(groups),'Review'];
 const fmt=n=>n==null?'—':n.toLocaleString('en-NZ');
-function Sheet({label,close,children}){
-  const ref=useRef();
-  useEffect(()=>{
-    const el=ref.current;
-    el.showModal();
-    return ()=>el.close();
-  },[]);
-  return <dialog ref={ref} className="fr-sheet" aria-label={label} onCancel={e=>{e.preventDefault();close()}}>
-    <header><h3>{label}</h3><button onClick={close}>Done</button></header>{children}
-  </dialog>;
-}
-
 export function FoundryRegistration({title,alliance,legion,draftKey,entries,localIds,registrations,limits,
   elsewhereFor,assignmentLabel,avatarFor,renderNoShow,onFeedback,onValidate,onSave,onClose,started,restored}){
   const [draft,setDraft]=useState(()=>initialise(restored,registrations,entries));
   const {blocks,step,original,pendingAction}=draft;
   const role=step===1?'join':'sub',block=blocks[role];
-  const [sheet,setSheet]=useState(''),[query,setQuery]=useState(''),[scope,setScope]=useState('special');
+  const [sheet,setSheet]=useState('');
   const [error,setError]=useState(''),[saving,setSaving]=useState(false),[draftIssue,setDraftIssue]=useState(false);
   const dialog=useRef(),content=useRef(),input=useRef(),flight=useRef(false);
   const [settled,settle]=useState(blocks);
@@ -185,9 +174,6 @@ export function FoundryRegistration({title,alliance,legion,draftKey,entries,loca
       <button aria-label={'Remove '+r.player.name} onClick={()=>replace(r,null)}>×</button>
     </div>
   }
-  const eligible=roster.filter(p=>p.matched&&!roles[p.id]&&(scope==='cross'||localIds.has(p.id)||p.alliance===alliance)
-    &&(query.trim()?fields(p).some(f=>f.includes(fold(query))):scope!=='special'||difficult(p.name)))
-    .sort((a,b)=>Number(difficult(b.name))-Number(difficult(a.name))||a.name.localeCompare(b.name));
   const review=step===3;
   const blocked=waiting||issues.length||warning;
   return <dialog className="registration-dialog fr" aria-label="Registration" ref={dialog} onCancel={e=>{e.preventDefault();close()}}>
@@ -211,7 +197,7 @@ export function FoundryRegistration({title,alliance,legion,draftKey,entries,loca
               const {value,selectionStart}=e.currentTarget;
               if(typingLine!==null&&value.slice(0,selectionStart).split('\n').length-1!==typingLine)setTypingLine(null);
             }}/>
-          <div className="fr-line"><small>One player per line</small><button onClick={()=>{settle(blocks);setQuery('');setScope('special');setSheet('Search players')}}>Search players</button></div>
+          <div className="fr-line"><small>One player per line</small><button onClick={()=>{settle(blocks);setSheet('Search players')}}>Search players</button></div>
           <div className="fr-line"><h3>Recently matched</h3><small aria-live="polite">{selected.length} matched</small></div>
           <div className="fr-list">{latest.map(summaryRow)}
             {!selected.length&&<p>Type a name or paste a list. Troop power is optional.</p>}</div>
@@ -235,12 +221,8 @@ export function FoundryRegistration({title,alliance,legion,draftKey,entries,loca
       </footer>
     </div>
     {sheet&&<Sheet label={sheet} close={()=>setSheet('')}>
-      {sheet==='Search players'&&<>
-        <input autoFocus type="search" aria-label="Search roster" placeholder="Name or player ID" value={query} onChange={e=>setQuery(e.target.value)}/>
-        <div className="fr-line">{[['special','Suggestions'],['all','Alliance'],['cross','All players']].map(([id,label])=><button key={id} aria-pressed={scope===id} onClick={()=>setScope(id)}>{label}</button>)}</div>
-        {eligible.map(p=><button key={p.id} className="fr-row" onClick={()=>insert(p)}>{identity(p,p.fid||p.id)}<span>+</span></button>)}
-        {!eligible.length&&<p>No suggestions. Search by name or choose All players.</p>}
-      </>}
+      {sheet==='Search players'&&<PlayerSearch roster={roster} excluded={p=>roles[p.id]}
+        local={p=>localIds.has(p.id)||p.alliance===alliance} insert={insert} identity={identity}/>}
       {sheet==='Needs review'&&<>
         {!issues.length&&<p>All entries resolved.</p>}
         {issues.map(r=><section key={r.role+r.i}>

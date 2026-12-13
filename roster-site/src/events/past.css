@@ -339,3 +339,10 @@ body:has(.pa-sheet[open]) {
 .past .pa-header small{font-size:11px}
 .past .pa-header h2{font-size:18px}
 @media(max-height:520px){.past.pa-sheet .pa-footer{grid-template-columns:1fr 1fr}.past.pa-sheet .pa-footer .pa-row{grid-column:1/-1}}
+.past .pa-find button{background:none;color:var(--gold);padding:0 2px}
+.past .pa-find{margin-block:-6px}
+.past .pa-totals button{width:auto;font-size:13px;font-weight:450;padding:8px}
+.past .pa-totals button span{padding:0;background:none}
+.past .pa-delete{color:#ffaeae}
+.fr-sheet .pa-name{flex:1;color:#edf4fb;text-align:left}
+.fr-sheet .pa-name small{display:block}

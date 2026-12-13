@@ -1,4 +1,5 @@
-import { flushSync } from 'react-dom';
+import { Sheet, PlayerSearch } from '../foundry/PlayerSearch.jsx';
+import { createPortal, flushSync } from 'react-dom';
 import { EventHistory } from './EventHistory.jsx';
 import { useImperativeHandle, useState, useMemo, useEffect, useRef } from 'react';
 import { PlayerAvatar } from '../../../src/components/players/PlayerAvatar.jsx';
@@ -92,8 +93,7 @@ const plain = { autoCorrect: 'off', autoCapitalize: 'none', spellCheck: false, a
 function Attendance({ d, patch, index, advance, actions }) {
   const k = d.question || pathFor(d)[0],
     role = k === 'participated' ? 'sub' : 'join';
-  const [q, query] = useState(''),
-    [limit, more] = useState(6);
+  const [search, showSearch] = useState(false);
   const input = useRef(),
     check = useRef();
   const block = useMemo(() => d.block || initialBlock(d, k), [d.block, d.rows, d.paste, k]);
@@ -102,13 +102,6 @@ function Attendance({ d, patch, index, advance, actions }) {
     const timer = setTimeout(() => setReady(block), 300);
     return () => clearTimeout(timer);
   }, [block]);
-  const candidates = useMemo(
-    () =>
-      [...index.byId.values()]
-        .map((p) => ({ p, terms: fields(p) }))
-        .sort((a, b) => Number(b.p.allianceTag === d.alliance) - Number(a.p.allianceTag === d.alliance)),
-    [index, d.alliance],
-  );
   const current = useMemo(() => new Map(d.rows.map((r) => [r.id, r])), [d.rows]);
   function resolve(b) {
     const matches = [],
@@ -155,13 +148,6 @@ function Attendance({ d, patch, index, advance, actions }) {
   }
   const result = useMemo(() => resolve(ready), [ready, current, index, k, d.alliance, d.legion]);
   const { matches, issues, seen } = result;
-  const term = fold(q);
-  const found = q.trim()
-    ? candidates.filter(
-        ({ p, terms }) =>
-          !seen.has(p.id) && ((term && terms.some((t) => t.includes(term))) || p.name.includes(q)),
-      )
-    : [];
   function update(next) {
     patch({ block: next });
   }
@@ -183,7 +169,7 @@ function Attendance({ d, patch, index, advance, actions }) {
     flushSync(() => {
       update(next);
       setReady(next);
-      query('');
+      showSearch(false);
     });
     input.current.focus();
     input.current.setSelectionRange(next.text.length, next.text.length);
@@ -211,9 +197,39 @@ function Attendance({ d, patch, index, advance, actions }) {
   return (
     <>
       <h3 className="pa-question">{prompts[k][0]}</h3>
-      <small>
-        {k === 'no-show' ? 'Only include players who agreed to attend.' : 'One username per line.'}
-      </small>
+      <div className="pa-row pa-find">
+        <small>{k === 'no-show' ? 'Only agreed commitments' : 'One username per line'}</small>
+        <button
+          aria-haspopup="dialog"
+          onClick={() => {
+            setReady(block);
+            showSearch(true);
+          }}
+        >
+          Search players
+        </button>
+      </div>
+      {search &&
+        createPortal(
+          <Sheet label="Search players" close={() => showSearch(false)}>
+            <PlayerSearch
+              roster={[...index.byId.values()]}
+              local={(p) => !d.alliance || p.allianceTag === d.alliance}
+              excluded={(p) => {
+                const r = current.get(p.id);
+                return (
+                  seen.has(p.id) ||
+                  (!!r &&
+                    ((!belongs(r, k) && !['pending', 'unknown', 'not-called'].includes(r.status)) ||
+                      (k !== 'excused' && r.role !== role)))
+                );
+              }}
+              identity={(p) => <Person p={p} />}
+              insert={(p) => choose(p)}
+            />
+          </Sheet>,
+          document.body,
+        )}
       <textarea
         {...plain}
         ref={input}
@@ -270,28 +286,6 @@ function Attendance({ d, patch, index, advance, actions }) {
             <span data-result="attended">✓</span>
           </div>
         ))}
-      <input
-        type="search"
-        {...plain}
-        aria-label="Search players"
-        placeholder="Search players"
-        value={q}
-        onChange={(e) => {
-          query(e.target.value);
-          more(6);
-        }}
-      />
-      {q.trim() && (
-        <div className="pa-results">
-          {found.slice(0, limit).map(({ p }) => (
-            <button key={p.id} className="pa-row" onClick={() => choose(p)}>
-              <Person p={p} />＋
-            </button>
-          ))}
-          {!found.length && <small>No other matches</small>}
-          {found.length > limit && <button onClick={() => more(limit + 25)}>Show more players</button>}
-        </div>
-      )}
       {!block.text.trim() && (
         <div className="pa-row pa-skip">
           {['None', 'I don’t know'].map((a) => (
@@ -404,19 +398,33 @@ function Review({ d, index, patch, open }) {
     </>
   );
 }
-function Summary({ e, index }) {
+function Summary({ e, index, remove }) {
+  const [filter, setFilter] = useState('');
+  const visible = e.rows.filter((r) => !filter || r.status === filter);
+
   return (
     <>
-      <h3>{partial(e) ? 'Partial record' : 'Complete roster'}</h3>
-      <div className="pa-totals">
-        {Object.entries(statuses).map(([key, label]) => {
-          const n = e.rows.filter((r) => r.status === key).length;
-          return n || (key === 'attended' && !partial(e)) ? (
-            <span key={key} data-result={key}>
-              {label} <strong>{n}</strong>
-            </span>
-          ) : null;
-        })}
+      <h3>
+        {e.method === 'full' ? 'Full roster' : e.method === 'absent' ? 'Absences only' : 'Partial roster'} ·{' '}
+        {pending(e) ? 'To review' : 'Reviewed'}
+      </h3>
+      <div className="pa-totals" role="group" aria-label="Filter attendance">
+        {['', 'no-show', 'excused', 'pending', 'unknown', 'attended', 'participated', 'not-called'].map(
+          (key) => {
+            const n = key ? e.rows.filter((r) => r.status === key).length : e.rows.length;
+            return n ? (
+              <button
+                key={key}
+                aria-pressed={filter === key}
+                onClick={() => setFilter(filter === key ? '' : key)}
+              >
+                <span data-result={key}>
+                  {key === 'no-show' ? 'No-shows' : statuses[key] || 'All'} <strong>{n}</strong>
+                </span>
+              </button>
+            ) : null;
+          },
+        )}
       </div>
       {partial(e) && (
         <small>
@@ -426,7 +434,7 @@ function Summary({ e, index }) {
         </small>
       )}
       {e.note && <p>{e.note}</p>}
-      {e.rows.map((r) => (
+      {visible.map((r) => (
         <div key={r.id}>
           <div className="pa-row">
             <Person p={index.byId.get(r.id)} r={r} />
@@ -440,6 +448,12 @@ function Summary({ e, index }) {
           )}
         </div>
       ))}
+      <details>
+        <summary>Event options</summary>
+        <button className="pa-delete" onClick={remove}>
+          Remove event
+        </button>
+      </details>
       {e.audit?.length > 0 && (
         <details>
           <summary>Changes</summary>
@@ -906,7 +920,7 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
             {d.step === 1 ? (
               <Attendance key={question} {...{ d, index, patch, actions, advance }} />
             ) : d.view ? (
-              <Summary e={d} index={index} />
+              <Summary e={d} index={index} remove={() => save(false, true)} />
             ) : (
               <Review
                 {...{ d, index, patch }}
@@ -930,7 +944,6 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
             >
               Edit attendance
             </button>
-            <button onClick={() => save(false, true)}>Remove event</button>
           </>
         ) : d.step === 2 ? (
           <>
