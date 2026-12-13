@@ -1,3 +1,4 @@
+import {absenceReport} from './absenceReport.js';
 import {useLocalScope} from '../localStateScope.js';
 import {useMemo, useState} from 'react';
 import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
@@ -107,7 +108,7 @@ function EventReport({event, reliability, onProfile, onPlanner, onClose, previou
       <summary><strong><AttendanceIcon status="no-show" size={17}/> Absent combatants <span>{absent.length}</span></strong></summary>
       <div className="report-absence-body">
         <ReportPlayers players={absent} reliability={reliability} onProfile={onProfile} absent/>
-        <ShareReport variant="outline" label="Copy absence report" text={heading+'\nAbsent: '+absentText+'\nExcused: '+names(excused)}/>
+        <ShareReport variant="outline" label="Copy absence report" text={absenceReport(event)}/>
       </div>
     </details>
     <section className="command-card report-card report-power" aria-label="Troop power impact">
