@@ -26,8 +26,13 @@ export function absenceReport(event) {
     const share = Math.round(100*Math.abs(power.net)/power.registered.value);
     summary.push('• Net troop power '+(power.net > 0 ? 'gained' : 'lost')+': '+share+'%');
   }
+  const excused = event.rows.filter(row => row.record.role === 'join' && row.status === 'excused')
+    .sort((a, b) => playerName(a).localeCompare(playerName(b)));
   const lines = [EVENT_NAMES[event.kind]+' | '+event.alliance+' · Legion '+event.legion, when(event.start), '',
-    'Attendance summary', ...summary, '', 'Absent ('+absent.length+')'];
-  lines.push(...(absent.length ? absent.map(row => '• '+playerName(row)+(row.power == null ? '' : ' ('+powerOf(row.power, event.kind)+')')) : ['• None']));
+    'Attendance summary', ...summary];
+  // Absent and Excused sections appear only when someone is in them.
+  if (absent.length) lines.push('', 'Absent ('+absent.length+')',
+    ...absent.map(row => '• '+playerName(row)+(row.power == null ? '' : ' ('+powerOf(row.power, event.kind)+')')));
+  if (excused.length) lines.push('', 'Excused ('+excused.length+')', ...excused.map(row => '• '+playerName(row)));
   return lines.join('\n');
 }

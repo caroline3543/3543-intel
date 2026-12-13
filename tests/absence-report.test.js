@@ -31,3 +31,12 @@ test('unknown power reads as Unknown, and a player without power is listed witho
   assert.match(text, /• Juniper$/m);
   assert.doesNotMatch(text, /Net troop power/);
 });
+
+test('Excused appears with names only when someone is excused; Absent is left out when nobody is absent', () => {
+  const none = absenceReport(event([row('c', 'Ace', 'join', 'attended', 100)]));
+  assert.doesNotMatch(none, /Absent|Excused/);
+  const text = absenceReport(event([row('c', 'Ace', 'join', 'attended', 100), row('x', 'Wren', 'join', 'excused', 50),
+    row('y', 'Aster', 'join', 'excused', 60)]));
+  assert.doesNotMatch(text, /Absent/);
+  assert.match(text, /\n\nExcused \(2\)\n• Aster\n• Wren$/);
+});
