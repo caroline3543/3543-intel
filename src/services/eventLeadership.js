@@ -123,7 +123,7 @@ export function leadershipTeams(event) {
     teams.get(row.team).push(row);
   }
   return [...teams].map(([name, rows]) => ({
-    id:name, name: event.plan?.teamNames?.[name] || name,
+    id:name, name: event.plan?.teamMeta?.[name]?.name || event.plan?.teamNames?.[name] || name,
     metrics: combatantAttendance(rows.map(row => row.record)),
     power: leadershipPower({...event, rows}).noShows,
     registered: leadershipPower({...event, rows}).registered,

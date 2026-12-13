@@ -1,3 +1,4 @@
+import {DEFAULT_TEAM_COLOURS, teamDefs} from '../../../src/services/teamPlanning.js';
 import {absenceReport, netShare} from './absenceReport.js';
 import {useLocalScope} from '../localStateScope.js';
 import {useMemo, useState} from 'react';
@@ -56,10 +57,9 @@ function ReportPlayers({players,reliability,onProfile,absent=false}) {
 const SwapIcon = () => <svg className="report-swap" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
   <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>;
 
-const TEAM_COLOURS = {Blue:'#4f86e8',Yellow:'#e2b13c',Green:'#3fae7c',Pink:'#f05a9d',Purple:'#b28dec',Teal:'#50b4bd'};
 // One team's attendance: rate bar in the team colour; teams with absences open to show the power they lost and who was missing.
 function TeamAttendance({team, kind, colour}) {
-  const m = team.metrics, colourOf = colour || TEAM_COLOURS[team.id] || 'var(--command-muted)';
+  const m = team.metrics, colourOf = colour || DEFAULT_TEAM_COLOURS[team.id] || 'var(--command-muted)';
   const share = team.power.total > 0 && team.power.known === team.power.total && team.registered.known === team.registered.total && team.registered.value > 0
     ? Math.round(100*team.power.value/team.registered.value) : null;
   const status = m.noShows ? <span className="team-att-status" data-tone="absence">{m.noShows} absent</span>
@@ -194,7 +194,7 @@ function EventReport({event, reliability, onProfile, onPlanner, onClose, previou
       <details>
         <summary className="report-teams-summary">Team attendance{teams.length > 0 && <span>{teams.length} {teams.length === 1 ? 'team' : 'teams'}</span>}</summary>
         {teams.length ? <><p className="command-muted">Teams with the most absences first</p>
-          {teams.map(team => <TeamAttendance key={team.id} team={team} kind={event.kind} colour={event.plan?.teamMeta?.[team.id]?.colour}/>)}</> :
+          {teams.map(team => <TeamAttendance key={team.id} team={team} kind={event.kind} colour={teamDefs(event.plan || {}).find(def => def.id === team.id)?.colour}/>)}</> :
           <p className="command-muted">Teams weren’t kept for this battle.</p>}
       </details>
     </div>
