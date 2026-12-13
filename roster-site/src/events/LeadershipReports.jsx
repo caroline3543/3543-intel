@@ -56,6 +56,38 @@ function ReportPlayers({players,reliability,onProfile,absent=false}) {
 const SwapIcon = () => <svg className="report-swap" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
   <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>;
 
+const TEAM_COLOURS = {Blue:'#4f86e8',Yellow:'#e2b13c',Green:'#3fae7c',Pink:'#f05a9d',Purple:'#b28dec',Teal:'#50b4bd'};
+// One team's attendance: rate bar in the team colour; teams with absences open to show the power they lost and who was missing.
+function TeamAttendance({team, kind, colour}) {
+  const m = team.metrics, colourOf = colour || TEAM_COLOURS[team.id] || 'var(--command-muted)';
+  const share = team.power.total > 0 && team.power.known === team.power.total && team.registered.known === team.registered.total && team.registered.value > 0
+    ? Math.round(100*team.power.value/team.registered.value) : null;
+  const status = m.noShows ? <span className="team-att-status" data-tone="absence">{m.noShows} absent</span>
+    : m.pending ? <span className="team-att-status">{m.pending} not recorded</span>
+    : <span className="team-att-status" data-tone="good">Full attendance</span>;
+  const chevron = <svg className="team-att-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>;
+  // The summary holds the name, rate, bar and attendance line, so they stay visible when a team is collapsed.
+  return <details className="team-att" open={m.noShows > 0}>
+    <summary className="team-att-summary">
+      <span className="team-att-head">
+        <span className="team-att-name"><i style={{background:colourOf}} aria-hidden="true"/>{team.name}</span>
+        <strong className="team-att-rate" data-tone={m.rate == null ? undefined : m.rate >= 90 ? 'good' : 'caution'}>{percent(m.rate)}</strong>{chevron}
+      </span>
+      <span className="team-att-bar" role="img" aria-label={m.attended+' of '+m.sample+' attended'}>
+        <span style={{width:(m.sample ? 100*m.attended/m.sample : 0)+'%', background:colourOf}}/></span>
+      <span className="team-att-line"><span>{m.attended} of {m.sample} attended</span>{status}</span>
+    </summary>
+    {m.noShows > 0 && <div className="team-att-stats">
+      <div><p>Absent troop power</p><strong>{team.power.known ? powerText(team.power.value) : 'Unknown'}</strong></div>
+      <div><p>Team power lost</p><strong data-tone={share ? 'absence' : undefined}>{percent(share)}</strong></div>
+    </div>}
+    {[['Absent', team.absent, 'absence'], ['Excused', team.excused, 'info']].filter(([, rows]) => rows.length).map(([label, rows, tone]) =>
+      <div className="team-att-list" key={label}><p data-tone={tone}>{label}</p>
+        {rows.map(row => <div key={row.id}><span>{name(row)}</span><span>{row.power == null ? '—' : powerText(row.power)}</span></div>)}</div>)}
+    {!m.noShows && !m.excused && <p className="team-att-none">{m.pending ? m.pending+' not recorded yet.' : 'Everyone on this team attended.'}</p>}
+  </details>;
+}
+
 function EventReport({event, reliability, onProfile, onPlanner, onClose, previousView}) {
   const {metrics:m,rows,plan} = event;
   const power = leadershipPower(event);
@@ -160,13 +192,9 @@ function EventReport({event, reliability, onProfile, onPlanner, onClose, previou
         {!plan && <p className="command-muted">Registration totals aren’t available for this battle.</p>}</>}
       </details>)}
       <details>
-        <summary>Team attendance{teams.length > 0 && <span>{teams.length}</span>}</summary>
-        {teams.length ? <><p className="command-muted">Teams saved for this battle. Ranked by no-shows.</p>
-          {teams.map(team => <div className="command-team" key={team.id}><strong>{team.name} · {rateText(team.metrics)}</strong>
-            <small>{team.metrics.registered} assigned · {team.metrics.attended} attended · {team.metrics.noShows} no-shows · {team.metrics.excused} excused · {team.metrics.pending} not recorded</small>
-            <small>No-show power · {coverage(team.power)}{team.power.known === team.power.total && team.registered.known === team.registered.total && team.registered.value > 0 && team.power.total > 0
-              ? ' · '+Math.round(100*team.power.value/team.registered.value)+'% of team power lost' : ''}</small>
-            {team.absent.length > 0 && <small>Absent · {team.absent.map(name).join(', ')}</small>}</div>)}</> :
+        <summary className="report-teams-summary">Team attendance{teams.length > 0 && <span>{teams.length} {teams.length === 1 ? 'team' : 'teams'}</span>}</summary>
+        {teams.length ? <><p className="command-muted">Teams with the most absences first</p>
+          {teams.map(team => <TeamAttendance key={team.id} team={team} kind={event.kind} colour={event.plan?.teamMeta?.[team.id]?.colour}/>)}</> :
           <p className="command-muted">Teams weren’t kept for this battle.</p>}
       </details>
     </div>

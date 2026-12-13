@@ -128,6 +128,7 @@ export function leadershipTeams(event) {
     power: leadershipPower({...event, rows}).noShows,
     registered: leadershipPower({...event, rows}).registered,
     absent: rows.filter(row => row.status === 'no-show'),
+    excused: rows.filter(row => row.status === 'excused'),
   })).sort((a, b) => b.metrics.noShows - a.metrics.noShows);
 }
 
