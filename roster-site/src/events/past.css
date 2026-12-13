@@ -267,3 +267,47 @@ body:has(.pa-sheet[open]) {
   padding-block: 5px;
 }
 .command-centre .past button.pa-new.primary{background:var(--gold);color:#101720}
+
+/* Keep the tap targets stationary when filtering changes the length of the list. */
+.past.pa-sheet[open][data-entry=true] {
+  position: fixed;
+  top: calc(var(--pa-top, 0px) + 8px);
+  bottom: auto;
+  height: min(850px, var(--pa-height, 100dvh) - 16px);
+  max-height: none;
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+  padding-block: 12px max(8px, env(safe-area-inset-bottom));
+}
+.past.pa-sheet[data-entry=true] > fieldset:first-child {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  min-height: 0;
+  min-inline-size: 0;
+  align-content: start;
+  grid-auto-rows: max-content;
+  scroll-padding-block: 10px;
+  padding: 3px 0 10px;
+}
+.past.pa-sheet[data-entry=true] .pa-footer {
+  position: static;
+  padding: 8px 0 0;
+}
+.past .pa-rosters > button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: transparent;
+  padding-inline: 0;
+  touch-action: manipulation;
+}
+.past .pa-rosters button { text-align:left }
+.past .pa-rosters [hidden] { display:none }
+.past.pa-sheet[data-entry=true] .pa-results {
+  height: min(174px, 22dvh);
+  max-height: none;
+}
+.past.pa-sheet textarea { resize:none }

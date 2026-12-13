@@ -65,6 +65,7 @@ function Person({ p, r }) {
   );
 }
 function Attendance({ d, patch, index, plans }) {
+  const [rosterOpen, setRosterOpen] = useState(false);
   const [q, query] = useState(''),
     [error, warn] = useState(''),
     [limit, more] = useState(6);
@@ -129,8 +130,7 @@ function Attendance({ d, patch, index, plans }) {
             placeholder="Paste names or a registration list"
             onChange={(e) => patch({ paste: e.target.value })}
           />
-          {d.paste && (
-            <button
+          <button disabled={!d.paste?.trim()}
               onClick={() => {
                 try {
                   add(matchList(d.paste, index, d.legion, d.role), { paste: '' });
@@ -141,10 +141,13 @@ function Attendance({ d, patch, index, plans }) {
             >
               Use list
             </button>
-          )}
           {plans.length > 0 && (
-            <details>
-              <summary>Use a previous roster</summary>
+            <div className="pa-rosters">
+              <button type="button" aria-expanded={rosterOpen} aria-controls="previous-rosters"
+                onClick={event=>{event.stopPropagation();setRosterOpen(open=>!open)}}>
+                Use a previous roster <span aria-hidden="true">{rosterOpen?'−':'+'}</span>
+              </button>
+              <div id="previous-rosters" hidden={!rosterOpen}>
               {plans.map((e) => (
                 <button
                   key={e.id}
@@ -153,7 +156,8 @@ function Attendance({ d, patch, index, plans }) {
                   {title(e)} · {e.rows.length}
                 </button>
               ))}
-            </details>
+              </div>
+            </div>
           )}
         </>
       )}
@@ -282,15 +286,47 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
     [busy, wait] = useState(false),
     [count, increment] = useState(0),
     [storageError, fail] = useState(false);
+  const body = useRef();
   const ref = useRef(),
     original = all.find((r) => r.id === d.id);
   const similar = all.filter(
     (e) => duplicate(e, d) && !d.separate?.includes(e.id) && !e.separate?.includes(d.id),
   );
+  // iOS shrinks the visual viewport while leaving the layout viewport intact.
+  useEffect(() => {
+    if (d.step !== 1 || !window.visualViewport) return;
+    const viewport = window.visualViewport;
+    const sheet = ref.current;
+    let frame;
+    function fit() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        sheet.style.setProperty('--pa-height', viewport.height + 'px');
+        sheet.style.setProperty('--pa-top', viewport.offsetTop + 'px');
+        const field = document.activeElement;
+        if (!body.current?.contains(field) || !field.matches('input,textarea,select')) return;
+        const bounds = body.current.getBoundingClientRect();
+        const rect = field.getBoundingClientRect();
+        if (rect.bottom > bounds.bottom - 8) body.current.scrollTop += rect.bottom - bounds.bottom + 8;
+        else if (rect.top < bounds.top + 8) body.current.scrollTop += rect.top - bounds.top - 8;
+      });
+    }
+    fit();
+    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('scroll', fit);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener('resize', fit);
+      viewport.removeEventListener('scroll', fit);
+      sheet.style.removeProperty('--pa-height');
+      sheet.style.removeProperty('--pa-top');
+    };
+  }, [d.step]);
   useEffect(() => {
     ref.current.showModal();
   }, []);
   useEffect(() => {
+    body.current.scrollTop = 0;
     ref.current.scrollTop = 0;
     ref.current.querySelector('h2').focus({ preventScroll: true });
   }, [d.step, d.id]);
@@ -376,14 +412,14 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
   return (
     <dialog
       ref={ref}
-      className="past pa-sheet"
+      className="past pa-sheet" data-entry={d.step===1}
       aria-label="Past event"
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) close();
       }}
     >
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy} ref={body}>
         <div className="pa-row">
           <h2 tabIndex={-1}>
             {d.view ? 'Attendance history' : d.baseVersion ? 'Edit attendance' : 'Record a past event'}
@@ -542,7 +578,8 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
           </>
         )}
         {error && <p role="alert">{error}</p>}
-        <div className="pa-footer">
+      </fieldset>
+      <fieldset disabled={busy} className="pa-footer">
           {d.view ? (
             <>
               <button
@@ -565,7 +602,6 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
               {d.step ? 'Review attendance' : 'Continue'}
             </button>
           )}
-        </div>
       </fieldset>
     </dialog>
   );
