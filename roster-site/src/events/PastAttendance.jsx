@@ -69,22 +69,28 @@ function Attendance({ d, patch, index, plans }) {
   const [q, query] = useState(''),
     [error, warn] = useState(''),
     [limit, more] = useState(6);
-  const used = new Set(d.rows.map((r) => r.id));
-  const choices = [...index.byId.values()]
-    .filter(
-      (p) =>
-        !used.has(p.id) &&
-        (!q || fields(p).some((n) => fold(q) && n.includes(fold(q))) || p.name.includes(q)),
-    )
-    .sort((a, b) => Number(b.allianceTag === d.alliance) - Number(a.allianceTag === d.alliance));
+  const [writing, setWriting] = useState(false);
+  const bulkField = useRef(null);
+  const used = useMemo(() => new Set(d.rows.map(r => r.id)), [d.rows]);
+  const candidates = useMemo(() => [...index.byId.values()]
+    .map(player => ({player, terms: fields(player)}))
+    .sort((a,b) => Number(b.player.allianceTag === d.alliance) - Number(a.player.allianceTag === d.alliance)),
+    [index, d.alliance]);
+  const choices = useMemo(() => {
+    const term = fold(q);
+    return candidates.filter(({player, terms}) => !used.has(player.id) &&
+      (!q || (term && terms.some(name => name.includes(term))) || player.name.includes(q)))
+      .map(item => item.player);
+  }, [q, candidates, used]);
   function add(list, extra = {}) {
     warn('');
+    const seen = new Set(used);
     if (!list.length) return warn('Enter a player name.');
     const rows = [];
     for (const { player: p, role } of list) {
       if (!p) return warn('A registered player is missing. Check the roster.');
-      if (used.has(p.id)) return warn(p.name + ' is already on the list.');
-      used.add(p.id);
+      if (seen.has(p.id)) return warn(p.name + ' is already on the list.');
+      seen.add(p.id);
       if (
         d.alliance &&
         p.allianceTag !== d.alliance &&
@@ -124,13 +130,25 @@ function Attendance({ d, patch, index, plans }) {
       {full && (
         <>
           <textarea
+            ref={bulkField}
             aria-label="Registration list"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            onFocus={() => setWriting(true)}
             rows={3}
             value={d.paste}
             placeholder="Paste names or a registration list"
             onChange={(e) => patch({ paste: e.target.value })}
           />
-          <button disabled={!d.paste?.trim()}
+          {/* Blur can precede an iOS tap. Never turn a dismissal into an import. */}
+          {writing ? (
+            <button type="button" key="dismiss" onClick={() => {
+              bulkField.current?.blur();
+              setWriting(false);
+            }}>Done</button>
+          ) : (
+            <button type="button" key="apply" disabled={!d.paste?.trim()}
               onClick={() => {
                 try {
                   add(matchList(d.paste, index, d.legion, d.role), { paste: '' });
@@ -141,6 +159,7 @@ function Attendance({ d, patch, index, plans }) {
             >
               Use list
             </button>
+          )}
           {plans.length > 0 && (
             <div className="pa-rosters">
               <button type="button" aria-expanded={rosterOpen} aria-controls="previous-rosters"
@@ -287,6 +306,14 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
     [count, increment] = useState(0),
     [storageError, fail] = useState(false);
   const body = useRef();
+  const typing = useRef(false);
+  function leave() {
+    if (!d.view && typing.current) {
+      try { localStorage.setItem(store, JSON.stringify(d)); }
+      catch { fail(true); return; }
+    }
+    close();
+  }
   const ref = useRef(),
     original = all.find((r) => r.id === d.id);
   const similar = all.filter(
@@ -348,12 +375,24 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
   }, [d.step, d.id]);
   useEffect(() => {
     if (d.view) return;
-    try {
-      localStorage.setItem(store, JSON.stringify(d));
-      fail(false);
-    } catch {
-      fail(true);
+    function persist() {
+      try {
+        localStorage.setItem(store, JSON.stringify(d));
+        fail(false);
+      } catch {
+        fail(true);
+      }
     }
+    if (!typing.current) {
+      persist();
+      return;
+    }
+    const timer = setTimeout(persist, 250);
+    window.addEventListener('pagehide', persist);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pagehide', persist);
+    };
   }, [d, store]);
   function patch(next) {
     if (
@@ -365,6 +404,7 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
     )
       return;
     warn('');
+    typing.current = Object.hasOwn(next, 'paste') && Object.keys(next).length === 1;
     set({ ...d, ...next });
   }
   function step(n) {
@@ -417,14 +457,14 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
       wait(false);
     }
   }
-  const prev = all.filter(
+  const prev = useMemo(() => all.filter(
     (e) =>
       e.kind === d.kind &&
       e.alliance === d.alliance &&
       e.legion === d.legion &&
       e.rows.length &&
       e.id !== d.id,
-  );
+  ), [all,d.kind,d.alliance,d.legion,d.id]);
   return (
     <dialog
       ref={ref}
@@ -432,18 +472,18 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
       aria-label="Past event"
       onCancel={(e) => {
         e.preventDefault();
-        if (!busy) close();
+        if (!busy) leave();
       }}
     >
-      <fieldset disabled={busy} ref={body}>
-        <div className="pa-row">
+      <div className="pa-row pa-header">
           <h2 tabIndex={-1}>
             {d.view ? 'Attendance history' : d.baseVersion ? 'Edit attendance' : 'Record a past event'}
           </h2>
-          <button aria-label="Close" onClick={close}>
+          <button type="button" aria-label="Close" disabled={busy} onClick={leave}>
             ×
           </button>
         </div>
+      <fieldset disabled={busy} ref={body} className="pa-content">
         {count > 0 && <small role="status">{count} saved · Next event</small>}
         {!d.view && (
           <div className="pa-steps">

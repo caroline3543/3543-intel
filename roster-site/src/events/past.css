@@ -277,11 +277,11 @@ body:has(.pa-sheet[open]) {
   max-height: none;
   margin: 0 auto;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
   padding-block: 12px max(8px, env(safe-area-inset-bottom));
 }
-.past.pa-sheet[data-entry=true] > fieldset:first-child {
+.past.pa-sheet[data-entry=true] > .pa-content {
   overflow-y: auto;
   overscroll-behavior: contain;
   overflow-anchor: none;
@@ -311,3 +311,6 @@ body:has(.pa-sheet[open]) {
   max-height: none;
 }
 .past.pa-sheet textarea { resize:none }
+
+.past .pa-header { padding-bottom: 8px; }
+.past .pa-header button { min-width: 44px; touch-action: manipulation; }
