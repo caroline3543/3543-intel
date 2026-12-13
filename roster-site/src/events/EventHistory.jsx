@@ -22,7 +22,7 @@ function LedgerRow({event, showAlliance, open}) {
 function DateGroup({date, events, showAlliance, open}) {
   const d = new Date(date+'T00:00:00Z');
   return <div className="eh-date" data-date={date} role="group" aria-label={d.toLocaleDateString('en-NZ',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})}>
-    <span className="eh-day" aria-hidden="true"><strong>{d.getUTCDate()}</strong><span>{weekday.format(d)}</span></span>
+    <span className="eh-day" aria-hidden="true"><span>{weekday.format(d)}</span><strong>{d.getUTCDate()}</strong></span>
     <div className="eh-events">{events.map(e => <LedgerRow key={e.id} event={e} showAlliance={showAlliance(e)} open={open}/>)}</div>
   </div>;
 }
@@ -54,7 +54,7 @@ export function EventHistory({kind,alliance,legion,setLegion,events,open,back,re
       const days=[];for(const e of rows){const last=days[days.length-1];if(last&&last.date===e.date)last.events.push(e);else days.push({date:e.date,events:[e]});}
       return <section className="eh-month" key={key} aria-label={month.format(new Date(key+'-01T00:00:00Z'))}>
         <h3><span>{month.format(new Date(key+'-01T00:00:00Z'))}</span>{m===0&&<span className="eh-col">Attendance</span>}</h3>
-        {days.map(d=><DateGroup key={d.date} date={d.date} events={d.events} showAlliance={e=>!alliance&&!stateWide(e.kind)} open={open}/>)}
+        <div className="eh-surface">{days.map(d=><DateGroup key={d.date} date={d.date} events={d.events} showAlliance={e=>!alliance&&!stateWide(e.kind)} open={open}/>)}</div>
       </section>;})}
   </section>;
 }

@@ -30,34 +30,39 @@
 .command-centre .events-card .ev3-previous{padding:0 14px;min-height:44px}
 .eh-counts>span{display:inline-block;white-space:nowrap}.eh-counts>span+span{margin-inline-start:4px}
 
-/* V2.4 minimal calendar ledger: an index of past events. Reuses the command tokens; colours follow the approved references. */
-.eh-page{--eh-gold:var(--command-gold,#e9ba64);--eh-mint:#9bd5ba;--eh-warm:#e9ba64;--eh-coral:#e28d91;--eh-line:#202c3b}
+/* V2.5 soft calendar ledger: one subtle surface per month, separators between date groups only.
+   Reuses the command tokens; values follow the approved references where the page needs a specific tone. */
+.command-centre:has(.eh-page){padding-left:16px;padding-right:16px}
+.eh-page{--eh-gold:#e9ba64;--eh-mint:#9bd5ba;--eh-warm:#e9ba64;--eh-coral:#e28d91;--eh-line:#202c3b;--eh-surface:#131d2a;--eh-date:#c3d3e3;--eh-quiet:#8298ae;--eh-muted:#9bafc4}
 .command-centre .eh-page h2{font-size:24px;font-weight:600;letter-spacing:-.4px;outline:none}
-.eh-page header p{font-size:13px}
+.eh-page header p{font-size:13px;color:var(--eh-muted)}
 .past .eh-page .eh-add{gap:6px;padding:0 4px;min-height:44px;background:none;color:var(--eh-gold);font-size:14px;font-weight:500;white-space:nowrap;box-shadow:none}
-.eh-segments{display:flex;gap:4px;margin:2px 0 6px}
-.past .eh-segments button{min-height:36px;padding:0 14px;border:0;border-radius:18px;background:none;color:var(--eh-muted);font-size:13px;font-weight:500;box-shadow:none;position:relative}
-.past .eh-segments button[aria-pressed=true]{background:var(--command-selected,#263344);color:var(--command-text);box-shadow:none}
-.eh-segments button::before{content:'';position:absolute;inset:-4px 0}
+.eh-segments{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:3px;border-radius:12px;background:var(--eh-surface);margin:2px 0 4px}
+.past .eh-segments button{min-height:38px;padding:0 8px;border:0;border-radius:9px;background:none;color:var(--eh-muted);font-size:13px;font-weight:500;box-shadow:none;position:relative}
+.past .eh-segments button[aria-pressed=true]{background:#263344;color:var(--command-text,#e4edf7);box-shadow:none}
+.eh-segments button::before{content:'';position:absolute;inset:-3px 0}
 .past .eh-segments button:focus-visible{outline:2px solid var(--eh-gold);outline-offset:-2px}
-.eh-page .eh-month{margin-top:22px}
-.command-centre .eh-month h3{display:flex;justify-content:space-between;gap:12px;margin:0 0 4px;padding:0;font-size:12px;font-weight:500;color:var(--eh-muted);letter-spacing:0;text-transform:none}
+.eh-page .eh-month{margin-top:20px}
+.command-centre .eh-month h3{display:flex;justify-content:space-between;gap:12px;margin:0 0 8px;padding:0 36px 0 12px;font-size:13px;font-weight:500;color:var(--eh-muted);letter-spacing:0;text-transform:none}
+.eh-surface{background:var(--eh-surface);border-radius:14px;padding:0 12px}
 .eh-date{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:6px 0}
 .eh-date + .eh-date{border-top:1px solid var(--eh-line)}
-.eh-day{display:grid;justify-items:center;align-content:start;padding-top:10px}
-.eh-day strong{font-size:18px;font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--command-text)}
-.eh-day span{font-size:10px;color:var(--eh-muted)}
+.eh-date:first-child{padding-top:6px}.eh-date:last-child{padding-bottom:6px}
+.eh-day{display:grid;justify-items:center;align-content:start;padding-top:9px}
+.eh-day span{font-size:11px;color:var(--eh-quiet);line-height:1.2}
+.eh-day strong{font-size:20px;font-weight:500;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--eh-date)}
 .eh-events{display:grid;min-width:0}
-.past .eh-page .eh-row{display:grid;grid-template-columns:minmax(0,1fr) auto 14px;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 0;background:none;border-radius:0;text-align:left;font-weight:400;color:inherit;box-shadow:none}
-.eh-what{display:grid;gap:1px;min-width:0}
-.eh-what strong{font-size:14px;font-weight:500;color:var(--command-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.past .eh-page .eh-row{display:grid;grid-template-columns:minmax(0,1fr) auto 14px;align-items:center;gap:10px;width:100%;min-height:56px;padding:6px 0;background:none;border-radius:0;text-align:left;font-weight:400;color:inherit;box-shadow:none}
+.eh-what{display:grid;gap:2px;min-width:0}
+.eh-what strong{font-size:14px;font-weight:500;color:var(--command-text,#e4edf7);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .eh-what span{font-size:12px;color:var(--eh-muted);font-variant-numeric:tabular-nums}
 .eh-value{font-size:12px;font-weight:500;color:var(--eh-muted);text-align:right;white-space:nowrap}
 .eh-value[data-tone=good],.eh-value[data-tone=warn],.eh-value[data-tone=low]{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
 .eh-value[data-tone=good]{color:var(--eh-mint)}.eh-value[data-tone=warn]{color:var(--eh-warm)}.eh-value[data-tone=low]{color:var(--eh-coral)}
 .eh-value[data-tone=review]{color:var(--eh-warm)}
-.eh-chevron{color:var(--eh-muted);opacity:.7}
+.eh-chevron{color:var(--eh-quiet)}
 .past .eh-page .eh-row:focus-visible{outline:2px solid var(--eh-gold);outline-offset:2px;border-radius:8px}
+.eh-draft{background:var(--eh-surface)!important}
 @media (min-width:768px){.eh-page{max-width:640px}}
 .eh-draft{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 6px 10px 14px;border-radius:14px;background:var(--command-card,#151e2b);margin:4px 0 6px}
 .eh-draft-icon{color:var(--eh-gold)}
