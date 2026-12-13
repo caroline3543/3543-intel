@@ -28,6 +28,17 @@ export function FoundryRegistration({title,alliance,legion,draftKey,entries,loca
   const dialog=useRef(),content=useRef(),input=useRef(),flight=useRef(false);
   const [settled,settle]=useState(blocks);
   const waiting=settled!==blocks;
+  const [typingLine,setTypingLine]=useState(null);
+  function typeEntry(event){
+    const {value,selectionStart}=event.currentTarget;
+    const prefix=value.slice(0,selectionStart).split('\n');
+    const line=prefix.length-1;
+    const pasted=event.nativeEvent.inputType==='insertFromPaste'||event.nativeEvent.inputType==='insertFromDrop';
+    // Keep live matching active, but wait for a boundary before flagging unfinished names.
+    const finished=pasted||/[,\t|]/.test(prefix[line])||event.nativeEvent.inputType==='insertLineBreak';
+    setTypingLine(finished?null:line);
+    change(role,editBlock(block,value),finished);
+  }
   useEffect(()=>{
     const timer=setTimeout(()=>settle(blocks),160);
     return ()=>clearTimeout(timer);
@@ -36,6 +47,7 @@ export function FoundryRegistration({title,alliance,legion,draftKey,entries,loca
   const index=useMemo(()=>indexRoster(roster),[roster]);
   const {valid,issues,counts,action,roles}=useMemo(()=>registrationResult({...draft,blocks:settled},index,legion,limits,elsewhereFor),
     [settled,index,legion,limits,elsewhereFor,draft.moves,original]);
+  const visibleIssues=issues.filter(r=>r.role!==role||r.i!==typingLine);
   const warning=onValidate(action.changes,original);
   const selected=valid.filter(r=>r.role===role);
   const missing=valid.filter(r=>r.power==null);
@@ -92,7 +104,7 @@ export function FoundryRegistration({title,alliance,legion,draftKey,entries,loca
   }
   function go(to){
     if(saving||pendingAction)return;
-    settle(blocks);setSheet('');setError('');setDraft(d=>({...d,step:to}));
+    setTypingLine(null);settle(blocks);setSheet('');setError('');setDraft(d=>({...d,step:to}));
   }
   function change(key,next,instant=true){
     const updated={...blocks,[key]:next};
@@ -190,11 +202,15 @@ export function FoundryRegistration({title,alliance,legion,draftKey,entries,loca
         {started&&<p>Battle started. You can update power only.</p>}
         {review&&issues.length>0&&<button className="fr-warn" onClick={()=>setSheet('Needs review')}>Needs review · {issues.length} ›</button>}
         {!review?<><div className="fr-line"><h3>{groups[role]}</h3>
-            {issues.length>0&&<button className="fr-warn" onClick={()=>setSheet('Needs review')}>Needs review · {issues.length} ›</button>}
+            {visibleIssues.length>0&&<button className="fr-warn" onClick={()=>setSheet('Needs review')}>Needs review · {visibleIssues.length} ›</button>}
             <strong>{counts[role]}/{limits[role]}</strong></div>
           <textarea key={role} ref={input} aria-label={groups[role]} spellCheck={false} autoCorrect="off" autoCapitalize="off" autoComplete="off"
             placeholder={'Little My, 3456\nDamon, 4280\nFerjügn, 3920'} value={block.text}
-            onChange={e=>change(role,editBlock(block,e.target.value),false)}/>
+            onChange={typeEntry} onBlur={()=>{settle(blocks);setTypingLine(null)}}
+            onSelect={e=>{
+              const {value,selectionStart}=e.currentTarget;
+              if(typingLine!==null&&value.slice(0,selectionStart).split('\n').length-1!==typingLine)setTypingLine(null);
+            }}/>
           <div className="fr-line"><small>One player per line</small><button onClick={()=>{settle(blocks);setQuery('');setScope('special');setSheet('Search players')}}>Search players</button></div>
           <div className="fr-line"><h3>Recently matched</h3><small aria-live="polite">{selected.length} matched</small></div>
           <div className="fr-list">{latest.map(summaryRow)}
