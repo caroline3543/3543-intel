@@ -1,24 +1,13 @@
 import {useEffect, useRef} from 'react';
 import {kinds, legionKind, stateWide} from './history.js';
+import {legionTitle, noShowLabel, percent, utcTime} from './eventPresentation.js';
 import './eventHistory.css';
 
 const month = new Intl.DateTimeFormat('en-NZ',{month:'long',year:'numeric',timeZone:'UTC'});
 const weekday = new Intl.DateTimeFormat('en-NZ',{weekday:'short',timeZone:'UTC'});
-const compact = new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1});
-const known = v => v && v.total > 0 && v.known === v.total;
-// Power lost to no-shows and regained by participating substitutes (only when every reading is known).
-function powerLine(power) {
-  if (!power) return null;
-  const parts = [];
-  if (known(power.noShows)) parts.push(['eh-miss', '−'+compact.format(power.noShows.value)+' lost to absences']);
-  if (known(power.substitutes)) parts.push(['eh-good', '+'+compact.format(power.substitutes.value)+' regained by substitutes']);
-  if (power.retained != null) parts.push(['', power.retained+'% power retained']);
-  return parts.length ? parts : null;
-}
 
 function HistoryCard({event, showAlliance, open}) {
-  const {rows, date, time, legion, alliance, method, rate, power} = event;
-  const impact = powerLine(power);
+  const {rows, date, time, legion, alliance, method} = event;
   const counts = new Map();
   for (const row of rows) counts.set(row.status, (counts.get(row.status)||0)+1);
   const attended = (counts.get('attended')||0)+(counts.get('participated')||0);
@@ -38,12 +27,31 @@ function HistoryCard({event, showAlliance, open}) {
       <span className="eh-meta">{roster} · <span className={pending?'eh-wait':''}>{!rows.length?'No records':pending?pending+' to review':'Reviewed'}</span></span>
       {!!outcomes.length&&<span className="eh-counts">{outcomes.map(([n,label],i)=>
         <span key={label}>{i>0?'· ':''}<span className={label==='attended'?'eh-good':label.startsWith('no-show')?'eh-miss':''}>{n} {label}</span></span>)}</span>}
-      {impact&&<span className="eh-counts eh-power">{impact.map(([tone,text],i)=><span key={text}>{i>0?'· ':''}<span className={tone}>{text}</span></span>)}</span>}
       {method==='full'&&!pending&&attended+missed>0&&<span className="eh-bar" aria-hidden="true"><span style={{width:100*attended/(attended+missed)+'%'}}/></span>}
     </span>
-    {rate != null && <strong className="eh-rate" data-tone={rate >= 90 ? 'good' : 'caution'} aria-label={rate+'% attendance'}>{rate}%</strong>}
     <span className="eh-arrow" aria-hidden="true">›</span>
   </button>;
+}
+
+// A planner battle keeps the original previous-battles row: legion, time and no-shows, with the attendance rate.
+function PlannerRow({event, open}) {
+  return <button type="button" className="events-legion-row" onClick={()=>open(event)}>
+    <span><strong>{legionTitle(event)}</strong><small>{utcTime(event.start)} · <span className={event.noShows ? 'command-danger' : undefined}>{noShowLabel(event.noShows)}</span></small></span>
+    <strong className="events-rate" data-tone={event.rate == null ? undefined : event.rate >= 90 ? 'good' : 'caution'}>{percent(event.rate)}</strong>
+    <span className="events-chevron"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></span>
+  </button>;
+}
+// Consecutive planner battles share one list card, as before; recorded events keep their own cards.
+function MonthRows({rows, showAlliance, open}) {
+  const out = [];
+  for (const e of rows) {
+    const last = out[out.length-1];
+    if (e.planner) { if (Array.isArray(last)) last.push(e); else out.push([e]); }
+    else out.push(e);
+  }
+  return out.map(item => Array.isArray(item)
+    ? <div key={item[0].id} className="command-card events-previous-list">{item.map(e=><PlannerRow key={e.id} event={e} open={open}/>)}</div>
+    : <HistoryCard key={item.id} event={item} showAlliance={showAlliance} open={open}/>);
 }
 
 export function EventHistory({kind,alliance,legion,setLegion,events,open,back,record,children}) {
@@ -69,7 +77,7 @@ export function EventHistory({kind,alliance,legion,setLegion,events,open,back,re
     {!events.length&&<p className="eh-empty">No events recorded{legion?' for Legion '+legion:''}.</p>}
     {[...groups].map(([key,rows])=><section className="eh-month" key={key}>
       <h3>{month.format(new Date(key+'-01'))}</h3>
-      {rows.map(e=><HistoryCard key={e.id} event={e} showAlliance={!alliance} open={open}/>)}
+      <MonthRows rows={rows} showAlliance={!alliance} open={open}/>
     </section>)}
   </section>;
 }

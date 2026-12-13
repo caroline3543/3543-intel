@@ -131,23 +131,15 @@ test('planner substitutes count only recorded participation', () => {
   assert.equal(summaries(list).get('a').hits, 1);
   assert.equal(summaries(list).get('b').total, 0);
 });
-test('planner history keeps attendance rate and power lost to absences and regained by substitutes', () => {
-  const rows = [
-    { id: 'a', record: { role: 'join' }, status: 'attended', power: 100 },
-    { id: 'b', record: { role: 'join' }, status: 'no-show', power: 40 },
-    { id: 'c', record: { role: 'sub', calledUp: true, result: 'attended' }, status: 'attended', power: 30 },
-  ];
+test('planner history keeps the previous-battles row: start, attendance rate and no-shows', () => {
   const [h] = plannerHistory(
-    [{ key: 'p', start: 123456, plan: {}, rows, metrics: { rate: 50, pending: 0 } }],
+    [{ key: 'p', start: 123456, plan: {}, rows: [], metrics: { rate: 75, noShows: 1, pending: 0 } }],
     '3573',
     Date.now(),
   );
-  assert.equal(h.rate, 50);
-  assert.equal(h.power.noShows.value, 40);
-  assert.equal(h.power.substitutes.value, 30);
-  assert.equal(h.power.net, -10, '130 available − 140 registered');
-  assert.equal(h.power.retained, 93);
+  assert.equal(h.start, 123456);
+  assert.equal(h.rate, 75);
+  assert.equal(h.noShows, 1);
   const [recorded] = plannerHistory([{ key: 'q', start: 1, rows: [] }], '3573', Date.now());
   assert.equal(recorded.rate, null);
-  assert.equal(recorded.power, null);
 });

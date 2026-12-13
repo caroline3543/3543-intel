@@ -1,5 +1,4 @@
 import { EVENT_NAMES, EVENT_LIMITS } from '../../../src/services/eventPlanner.js';
-import { leadershipPower } from '../../../src/services/eventLeadership.js';
 import { playerSearchFields } from '../../../src/services/playerNames.js';
 import { fold, indexRoster } from '../foundry/registrationLines.js';
 import { parseRosterPaste } from '../foundry/parseRosterPaste.js';
@@ -127,9 +126,10 @@ export function plannerHistory(events, state, now) {
       alliance: x.alliance,
       legion: x.legion,
       method: x.plan && x.rows.length ? 'full' : 'known',
-      // Planner battles keep their attendance rate and troop power impact on the history card.
+      // Planner battles keep the previous-battles row: start time, no-shows and attendance rate.
+      start: x.start,
       rate: x.metrics?.rate ?? null,
-      power: x.plan ? leadershipPower(x) : null,
+      noShows: x.metrics?.noShows ?? 0,
       rows: x.rows.map(({ id, player, status, record }) => ({
         id: String(id),
         name: player?.username || id,
