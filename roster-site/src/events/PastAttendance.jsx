@@ -1,7 +1,8 @@
+import { flushSync } from 'react-dom';
 import { EventHistory } from './EventHistory.jsx';
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useImperativeHandle, useState, useMemo, useEffect, useRef } from 'react';
 import { PlayerAvatar } from '../../../src/components/players/PlayerAvatar.jsx';
-import { fields, fold } from '../foundry/registrationLines.js';
+import { fields, fold, readRows, editBlock } from '../foundry/registrationLines.js';
 import {
   day,
   scopeOf,
@@ -24,7 +25,7 @@ import {
   statuses,
   methods,
 } from './history.js';
-import {isPreviousEvent} from '../../../src/services/eventVisibility.js';
+import { isPreviousEvent } from '../../../src/services/eventVisibility.js';
 import './past.css';
 
 const uid = () => crypto.randomUUID();
@@ -35,7 +36,7 @@ const blank = (state, alliance, date = '', kind = 'foundry', legion = 1) => ({
   kind,
   legion: legionKind(kind) ? legion : null,
   time: '',
-  method: 'absent',
+  method: 'known',
   rows: [],
   id: uid(),
   step: 0,
@@ -64,124 +65,214 @@ function Person({ p, r }) {
     </>
   );
 }
-function Attendance({ d, patch, index, plans }) {
-  const [rosterOpen, setRosterOpen] = useState(false);
+const prompts = {
+  attended: ['Which combatants attended?', 'Combatants attended'],
+  participated: ['Which substitutes attended?', 'Substitutes attended'],
+  'no-show': ['Which combatants were absent?', 'Combatants absent'],
+  excused: ['Who was excused?', 'Excused'],
+};
+function pathFor(d) {
+  return Object.keys(prompts).filter(
+    (k) =>
+      !(d.method === 'absent' && ['attended', 'participated'].includes(k)) &&
+      !(k === 'participated' && stateWide(d.kind)),
+  );
+}
+function belongs(r, k) {
+  return r.status === k && (k !== 'no-show' || r.role !== 'sub');
+}
+function initialBlock(d, k) {
+  const rows = d.rows.filter((r) => belongs(r, k));
+  return {
+    text: rows.map((r) => r.name).join('\n') + (d.paste ? (rows.length ? '\n' : '') + d.paste : ''),
+    pins: Object.fromEntries(rows.map((r, i) => [i, { id: r.id, name: r.name }])),
+  };
+}
+const plain = { autoCorrect: 'off', autoCapitalize: 'none', spellCheck: false, autoComplete: 'off' };
+function Attendance({ d, patch, index, advance, actions }) {
+  const k = d.question || pathFor(d)[0],
+    role = k === 'participated' ? 'sub' : 'join';
   const [q, query] = useState(''),
-    [error, warn] = useState(''),
     [limit, more] = useState(6);
-  const [writing, setWriting] = useState(false);
-  const bulkField = useRef(null);
-  const used = useMemo(() => new Set(d.rows.map(r => r.id)), [d.rows]);
-  const candidates = useMemo(() => [...index.byId.values()]
-    .map(player => ({player, terms: fields(player)}))
-    .sort((a,b) => Number(b.player.allianceTag === d.alliance) - Number(a.player.allianceTag === d.alliance)),
-    [index, d.alliance]);
-  const choices = useMemo(() => {
-    const term = fold(q);
-    return candidates.filter(({player, terms}) => !used.has(player.id) &&
-      (!q || (term && terms.some(name => name.includes(term))) || player.name.includes(q)))
-      .map(item => item.player);
-  }, [q, candidates, used]);
-  function add(list, extra = {}) {
-    warn('');
-    const seen = new Set(used);
-    if (!list.length) return warn('Enter a player name.');
-    const rows = [];
-    for (const { player: p, role } of list) {
-      if (!p) return warn('A registered player is missing. Check the roster.');
-      if (seen.has(p.id)) return warn(p.name + ' is already on the list.');
-      seen.add(p.id);
-      if (
-        d.alliance &&
-        p.allianceTag !== d.alliance &&
-        !confirm(
-          'Include ' + p.name + ' for ' + d.alliance + ' at this event? Historical membership is unverified.',
-        )
-      )
-        return;
-      rows.push({ id: p.id, name: p.name, role, status: options(d.method, role)[0] });
+  const input = useRef(),
+    check = useRef();
+  const block = useMemo(() => d.block || initialBlock(d, k), [d.block, d.rows, d.paste, k]);
+  const [ready, setReady] = useState(block);
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(block), 300);
+    return () => clearTimeout(timer);
+  }, [block]);
+  const candidates = useMemo(
+    () =>
+      [...index.byId.values()]
+        .map((p) => ({ p, terms: fields(p) }))
+        .sort((a, b) => Number(b.p.allianceTag === d.alliance) - Number(a.p.allianceTag === d.alliance)),
+    [index, d.alliance],
+  );
+  const current = useMemo(() => new Map(d.rows.map((r) => [r.id, r])), [d.rows]);
+  function resolve(b) {
+    const matches = [],
+      issues = [],
+      seen = new Set();
+    for (const line of readRows(b, role, d.legion || 1, index)) {
+      const { player: p, pin } = line;
+      const old = current.get(p?.id || pin?.id);
+      let reason = line.issue;
+      if (pin && !p && old) reason = '';
+      if (!reason) {
+        const id = p?.id || old.id;
+        if (seen.has(id)) reason = 'Already in this list.';
+        else if (old && !belongs(old, k) && !['pending', 'not-called', 'unknown'].includes(old.status))
+          reason = 'Already recorded as ' + statuses[old.status] + '. Edit that result first.';
+        else if (old && old.role !== role && k !== 'excused')
+          reason = 'Registered as a ' + (old.role === 'sub' ? 'substitute.' : 'combatant.');
+        else if (!old && d.alliance && p.allianceTag !== d.alliance && pin?.alliance !== d.alliance)
+          reason = 'Confirm membership of ' + d.alliance + ' for this event.';
+        else {
+          seen.add(id);
+          matches.push({
+            ...old,
+            id,
+            name: old?.name || p.name,
+            role: old?.role || role,
+            status: k,
+            confirmed: false,
+          });
+        }
+      }
+      if (reason)
+        issues.push({
+          ...line,
+          reason,
+          choices: reason.startsWith('Confirm membership')
+            ? [p]
+            : ['Possible match', 'Choose the correct player'].includes(line.issue)
+              ? line.choices
+              : [],
+        });
     }
-    patch({ rows: [...d.rows, ...rows], ...extra });
-    query('');
+    return { matches, issues, seen };
   }
-  function edit(id, change) {
-    patch({ rows: d.rows.map((r) => (r.id === id ? { ...r, ...change } : r)) });
+  const result = useMemo(() => resolve(ready), [ready, current, index, k, d.alliance, d.legion]);
+  const { matches, issues, seen } = result;
+  const term = fold(q);
+  const found = q.trim()
+    ? candidates.filter(
+        ({ p, terms }) =>
+          !seen.has(p.id) && ((term && terms.some((t) => t.includes(term))) || p.name.includes(q)),
+      )
+    : [];
+  function update(next) {
+    patch({ block: next });
   }
-  const full = d.method === 'full',
-    abs = d.method === 'absent',
-    eligible = d.rows.filter((r) => r.status === 'pending' && r.role === 'join').length;
+  function choose(p, i) {
+    const lines = block.text.split('\n');
+    if (i === undefined) i = lines.at(-1)?.trim() ? lines.length : lines.length - 1;
+    lines[i] = p.name;
+    const next = editBlock(block, lines.join('\n'));
+    next.pins[i] = {
+      id: p.id,
+      name: p.name,
+      alliance:
+        p.allianceTag === d.alliance ||
+        !d.alliance ||
+        issues.some((x) => x.i === i && x.reason.startsWith('Confirm membership'))
+          ? d.alliance
+          : null,
+    };
+    flushSync(() => {
+      update(next);
+      setReady(next);
+      query('');
+    });
+    input.current.focus();
+    input.current.setSelectionRange(next.text.length, next.text.length);
+    input.current.scrollTop = input.current.scrollHeight;
+  }
+  function go(answer, reverse = false) {
+    const res = ready === block ? result : resolve(block);
+    setReady(block);
+    if (res.issues.length) {
+      requestAnimationFrame(() => check.current?.scrollIntoView({ block: 'nearest' }));
+      return;
+    }
+    const rows = d.rows.flatMap((r) =>
+      res.seen.has(r.id)
+        ? []
+        : !belongs(r, k)
+          ? [r]
+          : !res.seen.has(r.id) && d.roster?.includes(r.id)
+            ? [{ ...r, status: r.role === 'sub' ? 'not-called' : 'unknown', note: '', confirmed: false }]
+            : [],
+    );
+    advance([...rows, ...res.matches], answer, reverse);
+  }
+  useImperativeHandle(actions, () => go);
   return (
     <>
-      <h3>{abs ? 'Who was absent?' : 'Who was registered?'}</h3>
+      <h3 className="pa-question">{prompts[k][0]}</h3>
       <small>
-        {abs
-          ? 'Choose players who committed to attend and missed the event.'
-          : 'Choose a player to record their attendance.'}
+        {k === 'no-show' ? 'Only include players who agreed to attend.' : 'One username per line.'}
       </small>
-      {!stateWide(d.kind) && (
-        <div className="pa-seg">
-          {['join', 'sub'].map((role) => (
-            <button key={role} aria-pressed={d.role === role} onClick={() => patch({ role })}>
-              {role === 'join' ? 'Combatants' : 'Substitutes'}
+      <textarea
+        {...plain}
+        ref={input}
+        rows={4}
+        aria-label="Usernames"
+        placeholder="Type or paste names"
+        value={block.text}
+        onChange={(e) => update(editBlock(block, e.target.value))}
+      />
+      <div className="pa-row" aria-live="polite">
+        <span data-result="attended">✓ {matches.length} matched</span>
+        {ready !== block
+          ? 'Matching…'
+          : issues.length > 0 && <span data-result="excused">{issues.length} to check</span>}
+      </div>
+      {ready === block && issues.length > 0 && (
+        <div ref={check} className="pa-check">
+          <strong>Check “{issues[0].name}”</strong>
+          <p>{issues[0].reason}</p>
+          {issues[0].choices.map((p) => (
+            <button key={p.id} className="pa-row" onClick={() => choose(p, issues[0].i)}>
+              <Person p={p} />
+              Confirm
             </button>
           ))}
+          <button
+            onClick={() => {
+              const i = issues[0].i;
+              const text = block.text
+                .split('\n')
+                .filter((_, j) => j !== i)
+                .join('\n');
+              const pins = Object.fromEntries(
+                Object.entries(block.pins)
+                  .filter(([j]) => +j !== i)
+                  .map(([j, v]) => [+j > i ? j - 1 : j, v]),
+              );
+              update({ text, pins });
+            }}
+          >
+            Remove entry
+          </button>
         </div>
       )}
-      {full && (
-        <>
-          <textarea
-            ref={bulkField}
-            aria-label="Registration list"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            onFocus={() => setWriting(true)}
-            rows={3}
-            value={d.paste}
-            placeholder="Paste names or a registration list"
-            onChange={(e) => patch({ paste: e.target.value })}
-          />
-          {/* Blur can precede an iOS tap. Never turn a dismissal into an import. */}
-          {writing ? (
-            <button type="button" key="dismiss" onClick={() => {
-              bulkField.current?.blur();
-              setWriting(false);
-            }}>Done</button>
-          ) : (
-            <button type="button" key="apply" disabled={!d.paste?.trim()}
-              onClick={() => {
-                try {
-                  add(matchList(d.paste, index, d.legion, d.role), { paste: '' });
-                } catch (e) {
-                  warn(e.message);
-                }
-              }}
-            >
-              Use list
-            </button>
-          )}
-          {plans.length > 0 && (
-            <div className="pa-rosters">
-              <button type="button" aria-expanded={rosterOpen} aria-controls="previous-rosters"
-                onClick={event=>{event.stopPropagation();setRosterOpen(open=>!open)}}>
-                Use a previous roster <span aria-hidden="true">{rosterOpen?'−':'+'}</span>
-              </button>
-              <div id="previous-rosters" hidden={!rosterOpen}>
-              {plans.map((e) => (
-                <button
-                  key={e.id}
-                  onClick={() => add(e.rows.map((r) => ({ player: index.byId.get(r.id), role: r.role })))}
-                >
-                  {title(e)} · {e.rows.length}
-                </button>
-              ))}
-              </div>
-            </div>
-          )}
-        </>
-      )}
+      <div className="pa-row">
+        Recently matched<small>{matches.length} total</small>
+      </div>
+      {matches
+        .slice(-4)
+        .reverse()
+        .map((r) => (
+          <div key={r.id} className="pa-row pa-recent">
+            <Person r={r} p={index.byId.get(r.id)} />
+            <span data-result="attended">✓</span>
+          </div>
+        ))}
       <input
         type="search"
+        {...plain}
         aria-label="Search players"
         placeholder="Search players"
         value={q}
@@ -190,18 +281,62 @@ function Attendance({ d, patch, index, plans }) {
           more(6);
         }}
       />
-      {error && <p role="alert">{error}</p>}
-      <div className="pa-results" aria-label="Roster results">
-        {choices.slice(0, limit).map((p) => (
-          <button key={p.id} className="pa-row" onClick={() => add([{ player: p, role: d.role }])}>
-            <Person p={p} />
-            <b>＋</b>
+      {q.trim() && (
+        <div className="pa-results">
+          {found.slice(0, limit).map(({ p }) => (
+            <button key={p.id} className="pa-row" onClick={() => choose(p)}>
+              <Person p={p} />＋
+            </button>
+          ))}
+          {!found.length && <small>No other matches</small>}
+          {found.length > limit && <button onClick={() => more(limit + 25)}>Show more players</button>}
+        </div>
+      )}
+      {!block.text.trim() && (
+        <div className="pa-row pa-skip">
+          {['None', 'I don’t know'].map((a) => (
+            <button key={a} aria-pressed={d.answers?.[k] === a} onClick={() => go(a)}>
+              {a}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function Review({ d, index, patch, open }) {
+  const full = d.method === 'full',
+    eligible = d.rows.filter((r) => r.role === 'join' && r.status === 'pending').length;
+  function edit(id, change) {
+    patch({ rows: d.rows.map((r) => (r.id === id ? { ...r, ...change } : r)) });
+  }
+  return (
+    <>
+      <h3 className="pa-question">Review attendance</h3>
+      {pathFor(d).map((k) => {
+        const count = d.rows.filter((r) => belongs(r, k)).length;
+        return (
+          <button className="pa-row pa-total" key={k} onClick={() => open(k)}>
+            <span>{prompts[k][1]}</span>
+            <strong data-result={k}>{count || (d.answers?.[k] === 'None' ? 0 : '—')}</strong> Edit
           </button>
-        ))}
-        {!choices.length && <small>No more matches. Try a former name or player ID.</small>}
-        {choices.length > limit && <button onClick={() => more(limit + 25)}>Show more players</button>}
-      </div>
-      <strong>{d.rows.length} selected</strong>
+        );
+      })}
+      <small>
+        {partial(d)
+          ? 'Partial record · Unrecorded players will not be marked absent or attended.'
+          : 'Complete roster'}
+      </small>
+      {['pending', 'unknown', 'not-called', 'no-show'].map((s) => {
+        const n = d.rows.filter((r) => r.status === s && (s !== 'no-show' || r.role === 'sub')).length;
+        return n ? (
+          <small key={s}>
+            {s === 'no-show' ? 'Missed call-ups' : statuses[s]} · {n}
+          </small>
+        ) : null;
+      })}
+      <small>Substitutes who weren’t called up are excluded from reliability.</small>
       {full && eligible > 0 && (
         <button
           onClick={() => {
@@ -212,40 +347,60 @@ function Attendance({ d, patch, index, plans }) {
           Mark remaining combatants as attended ({eligible})
         </button>
       )}
-      {d.rows.map((r) => (
-        <div className="pa-player" key={r.id}>
-          <div className="pa-row">
-            <Person r={r} p={index.byId.get(r.id)} />
-            <select
-              aria-label={'Attendance for ' + r.name}
-              data-result={r.status}
-              value={r.status}
-              onChange={(e) => edit(r.id, { status: e.target.value, confirmed: false })}
-            >
-              {options(d.method, r.role).map((s) => (
-                <option value={s} key={s}>
-                  {statuses[s]}
-                </option>
-              ))}
-            </select>
-            <button
-              aria-label={'Remove ' + r.name}
-              onClick={() => patch({ rows: d.rows.filter((x) => x !== r) })}
-            >
-              ×
-            </button>
+      <details>
+        <summary>Players and notes · {d.rows.length}</summary>
+        {d.rows.map((r) => (
+          <div className="pa-player" key={r.id}>
+            <div className="pa-row pa-edit">
+              <Person r={r} p={index.byId.get(r.id)} />
+              <select
+                aria-label={'Role for ' + r.name}
+                value={r.role}
+                onChange={(e) => {
+                  const role = e.target.value;
+                  edit(r.id, {
+                    role,
+                    status: options(d.method, role).includes(r.status)
+                      ? r.status
+                      : options(d.method, role)[0],
+                    confirmed: false,
+                  });
+                }}
+              >
+                <option value="join">Combatant</option>
+                <option value="sub">Substitute</option>
+              </select>
+              <select
+                aria-label={'Attendance for ' + r.name}
+                data-result={r.status}
+                value={r.status}
+                onChange={(e) => edit(r.id, { status: e.target.value, confirmed: false })}
+              >
+                {options(d.method, r.role).map((s) => (
+                  <option value={s} key={s}>
+                    {statuses[s]}
+                  </option>
+                ))}
+              </select>
+              <button
+                aria-label={'Remove ' + r.name}
+                onClick={() => patch({ rows: d.rows.filter((x) => x !== r) })}
+              >
+                ×
+              </button>
+            </div>
+            <details>
+              <summary>{r.note ? 'Edit note' : 'Add a note'}</summary>
+              <input
+                maxLength={160}
+                aria-label={'Note for ' + r.name}
+                value={r.note || ''}
+                onChange={(e) => edit(r.id, { note: e.target.value })}
+              />
+            </details>
           </div>
-          <details>
-            <summary>{r.note ? 'Edit note' : 'Add a note'}</summary>
-            <input
-              maxLength={160}
-              aria-label={'Note for ' + r.name}
-              value={r.note || ''}
-              onChange={(e) => edit(r.id, { note: e.target.value })}
-            />
-          </details>
-        </div>
-      ))}
+        ))}
+      </details>
     </>
   );
 }
@@ -305,12 +460,69 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
     [busy, wait] = useState(false),
     [count, increment] = useState(0),
     [storageError, fail] = useState(false);
-  const body = useRef();
+  const body = useRef(),
+    actions = useRef();
+  const path = pathFor(d),
+    question = d.question || path[0];
+  const position = d.step === 0 ? 0 : d.step === 2 ? path.length + 1 : path.indexOf(question) + 1;
+  const importText = d.importText || '';
+  const [savingDraft, markDraft] = useState(false);
+  function useRoster(rows) {
+    if (!rows.length) return warn('Enter a registration roster first.');
+    const ids = new Set(d.rows.map((r) => r.id));
+    const add = [];
+    for (const { id, name, role } of rows) {
+      if (ids.has(id)) continue;
+      ids.add(id);
+      add.push({ id, name, role, status: role === 'sub' ? 'not-called' : 'pending' });
+    }
+    patch({
+      importText: '',
+      method: 'full',
+      roster: [...new Set([...(d.roster || []), ...rows.map((r) => r.id)])],
+      rows: [...d.rows, ...add],
+    });
+  }
+  function advance(rows, answer, reverse) {
+    const next = path[path.indexOf(question) + (reverse ? -1 : 1)];
+    const target = d.returnReview ? 2 : next ? 1 : reverse ? 0 : 2;
+    if (target === 2) {
+      if (
+        question === 'excused' &&
+        (answer === 'I don’t know' ||
+          d.answers?.attended === 'I don’t know' ||
+          d.answers?.['no-show'] === 'I don’t know')
+      ) {
+        rows = rows.map((r) =>
+          r.status === 'pending' && d.roster?.includes(r.id) ? { ...r, status: 'unknown' } : r,
+        );
+      }
+      if (!rows.length) return warn('Enter at least one name before review. Use Back to add players.');
+      try {
+        validate({ ...d, rows: rows.map((r) => ({ ...r, confirmed: true })) });
+      } catch (e) {
+        return warn(e.message);
+      }
+    }
+    patch({
+      rows,
+      step: target,
+      question: target === 1 ? next : null,
+      answers: { ...d.answers, [question]: answer },
+      block: null,
+      paste: '',
+      returnReview: false,
+    });
+  }
   const typing = useRef(false);
   function leave() {
     if (!d.view && typing.current) {
-      try { localStorage.setItem(store, JSON.stringify(d)); }
-      catch { fail(true); return; }
+      try {
+        localStorage.setItem(store, JSON.stringify(d));
+      } catch {
+        fail(true);
+        return;
+      }
     }
     close();
   }
@@ -321,7 +533,7 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
   );
   // iOS shrinks the visual viewport while leaving the layout viewport intact.
   useEffect(() => {
-    if (d.step !== 1 || !window.visualViewport) return;
+    if (!window.visualViewport) return;
     const viewport = window.visualViewport;
     const sheet = ref.current;
     const scroller = body.current;
@@ -335,7 +547,8 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
         const shrinking = viewport.height < height;
         const field = document.activeElement;
         const editing = scroller.contains(field) && field.matches('input,textarea,select');
-        const wasVisible = editing && field.getBoundingClientRect().top >= scroller.getBoundingClientRect().top;
+        const wasVisible =
+          editing && field.getBoundingClientRect().top >= scroller.getBoundingClientRect().top;
         height = viewport.height;
         sheet.style.setProperty('--pa-height', height + 'px');
         sheet.style.setProperty('--pa-top', viewport.offsetTop + 'px');
@@ -372,13 +585,14 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
     body.current.scrollTop = 0;
     ref.current.scrollTop = 0;
     ref.current.querySelector('h2').focus({ preventScroll: true });
-  }, [d.step, d.id]);
+  }, [d.step, d.id, question]);
   useEffect(() => {
     if (d.view) return;
     function persist() {
       try {
         localStorage.setItem(store, JSON.stringify(d));
         fail(false);
+        markDraft(false);
       } catch {
         fail(true);
       }
@@ -404,23 +618,24 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
     )
       return;
     warn('');
-    typing.current = Object.hasOwn(next, 'paste') && Object.keys(next).length === 1;
+    typing.current =
+      (Object.hasOwn(next, 'block') || Object.hasOwn(next, 'importText')) && Object.keys(next).length === 1;
+    markDraft(typing.current);
     set({ ...d, ...next });
   }
   function step(n) {
     if (n > 0 && detailsError(d, Date.now())) return warn(detailsError(d, Date.now()));
     if (n > 0 && similar.length) return warn('Check the similar event first.');
-    if (n === 2) {
-      if (d.paste?.trim()) return warn('Use the pasted list or clear it first.');
+    patch({ step: n, question: n === 1 ? path[0] : null });
+  }
+  async function save(again, remove = false) {
+    if (!remove) {
       try {
         validate({ ...d, rows: d.rows.map((r) => ({ ...r, confirmed: true })) });
       } catch (e) {
         return warn(e.message);
       }
     }
-    patch({ step: n });
-  }
-  async function save(again, remove = false) {
     if (remove && !confirm('Remove this event and its attendance from history?')) return;
     if (!remove && similar.length) return warn('Check similar events in Event first.');
     if (
@@ -431,7 +646,8 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
       return;
     wait(true);
     try {
-      const { step, role, paste, view, ...data } = d;
+      const { step, role, paste, view, question, block, answers, roster, importText, returnReview, ...data } =
+        d;
       const changes = (original?.rows || [])
         .filter((r) => !d.rows.some((x) => x.id === r.id && x.status === r.status))
         .map(({ name, status }) => ({ name, status }));
@@ -457,18 +673,24 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
       wait(false);
     }
   }
-  const prev = useMemo(() => all.filter(
-    (e) =>
-      e.kind === d.kind &&
-      e.alliance === d.alliance &&
-      e.legion === d.legion &&
-      e.rows.length &&
-      e.id !== d.id,
-  ), [all,d.kind,d.alliance,d.legion,d.id]);
+  const prev = useMemo(
+    () =>
+      all.filter(
+        (e) =>
+          e.kind === d.kind &&
+          e.alliance === d.alliance &&
+          e.legion === d.legion &&
+          e.rows.length &&
+          e.id !== d.id,
+      ),
+    [all, d.kind, d.alliance, d.legion, d.id],
+  );
   return (
     <dialog
       ref={ref}
-      className="past pa-sheet" data-entry={d.step===1}
+      className="past pa-sheet"
+      data-entry="true"
+      data-question={d.step === 1}
       aria-label="Past event"
       onCancel={(e) => {
         e.preventDefault();
@@ -476,27 +698,31 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
       }}
     >
       <div className="pa-row pa-header">
-          <h2 tabIndex={-1}>
-            {d.view ? 'Attendance history' : d.baseVersion ? 'Edit attendance' : 'Record a past event'}
-          </h2>
-          <button type="button" aria-label="Close" disabled={busy} onClick={leave}>
-            ×
-          </button>
-        </div>
+        <h2 tabIndex={-1}>
+          {d.view ? 'Attendance history' : d.baseVersion ? 'Edit attendance' : 'Record event'}
+        </h2>
+        {!d.view && !storageError && (
+          <small style={{ marginLeft: 'auto' }}>{savingDraft ? 'Saving…' : 'Draft saved ✓'}</small>
+        )}
+        <button type="button" aria-label="Close" disabled={busy} onClick={leave}>
+          ×
+        </button>
+      </div>
       <fieldset disabled={busy} ref={body} className="pa-content">
         {count > 0 && <small role="status">{count} saved · Next event</small>}
         {!d.view && (
-          <div className="pa-steps">
-            {['Event', 'Attendance', 'Review'].map((s, i) => (
-              <button
-                key={s}
-                disabled={i > d.step}
-                aria-current={i === d.step ? 'step' : undefined}
-                onClick={() => step(i)}
-              >
-                {s}
-              </button>
-            ))}
+          <div className="pa-progress">
+            <div className="pa-row">
+              <small>
+                Step {position + 1} of {path.length + 2}
+              </small>
+              <small>{d.step === 0 ? 'Event details' : d.step === 1 ? 'Attendance' : 'Review'}</small>
+            </div>
+            <div className="pa-row">
+              {Array.from({ length: path.length + 2 }, (_, i) => (
+                <i key={i} data-lit={i <= position} />
+              ))}
+            </div>
           </div>
         )}
         {storageError && <small role="alert">Draft unavailable on this device. Keep this window open.</small>}
@@ -514,6 +740,9 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
                     patch({
                       kind,
                       rows: [],
+                      roster: [],
+                      answers: {},
+                      importText: '',
                       role: 'join',
                       legion: legionKind(kind) ? 1 : null,
                       alliance: stateWide(kind) ? '' : d.alliance || tags[0],
@@ -613,6 +842,8 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
                 className="pa-choice"
                 aria-pressed={method === d.method}
                 onClick={() => {
+                  if (method !== 'full' && importText.trim())
+                    return warn('Import or clear the roster first.');
                   if (method === 'absent' && d.rows.some((r) => !['no-show', 'excused'].includes(r.status)))
                     return warn('Keep known attendance to preserve existing results.');
                   patch({ method });
@@ -622,42 +853,113 @@ function Wizard({ initial, store, index, all, now, tags, actor, onSave, close, v
                 <small>{desc}</small>
               </button>
             ))}
+            {d.method === 'full' && (
+              <>
+                {prev.length > 0 && (
+                  <details className="pa-rosters">
+                    <summary>Use a previous roster</summary>
+                    {prev.map((e) => (
+                      <button key={e.id} onClick={() => useRoster(e.rows)}>
+                        {title(e)} · {e.rows.length}
+                      </button>
+                    ))}
+                  </details>
+                )}
+                <details open={importText ? true : undefined}>
+                  <summary>Paste a registration roster</summary>
+                  <textarea
+                    {...plain}
+                    placeholder="Names or registration list"
+                    value={importText}
+                    onChange={(e) => patch({ importText: e.target.value })}
+                  />
+                  <button
+                    onClick={() => {
+                      try {
+                        const found = matchList(importText, index, d.legion, 'join');
+                        if (
+                          d.alliance &&
+                          found.some(({ player }) => player.allianceTag !== d.alliance) &&
+                          !confirm('Include players outside ' + d.alliance + ' for this event?')
+                        )
+                          return;
+                        useRoster(
+                          found.map(({ player, role }) => ({ id: player.id, name: player.name, role })),
+                        );
+                      } catch (e) {
+                        warn(e.message);
+                      }
+                    }}
+                  >
+                    Import roster
+                  </button>
+                </details>
+                {d.rows.length > 0 && (
+                  <small>{d.rows.length} players · Only names and roles are copied.</small>
+                )}
+              </>
+            )}
           </>
         ) : (
           <>
             <small>{title(d)}</small>
             {d.step === 1 ? (
-              <Attendance {...{ d, patch, index, plans: prev }} />
-            ) : (
+              <Attendance key={question} {...{ d, index, patch, actions, advance }} />
+            ) : d.view ? (
               <Summary e={d} index={index} />
+            ) : (
+              <Review
+                {...{ d, index, patch }}
+                open={(question) => patch({ question, step: 1, returnReview: true })}
+              />
             )}
           </>
         )}
-        {error && <p role="alert">{error}</p>}
       </fieldset>
       <fieldset disabled={busy} className="pa-footer">
-          {d.view ? (
-            <>
-              <button
-                className="primary"
-                onClick={() => patch({ view: false, step: 1, role: 'join', paste: '' })}
-              >
-                Edit attendance
-              </button>
-              <button onClick={() => save(false, true)}>Remove event</button>
-            </>
-          ) : d.step === 2 ? (
-            <>
-              <button className="primary" onClick={() => save(false)}>
-                {busy ? 'Saving…' : 'Save attendance'}
-              </button>
-              <button onClick={() => save(true)}>Save and record another</button>
-            </>
-          ) : (
-            <button className="primary" onClick={() => step(d.step + 1)}>
-              {d.step ? 'Review attendance' : 'Continue'}
+        {error && (
+          <p style={{ gridColumn: '1/-1' }} role="alert">
+            {error}
+          </p>
+        )}
+        {d.view ? (
+          <>
+            <button
+              className="primary"
+              onClick={() => patch({ view: false, step: 2, role: 'join', paste: '' })}
+            >
+              Edit attendance
             </button>
-          )}
+            <button onClick={() => save(false, true)}>Remove event</button>
+          </>
+        ) : d.step === 2 ? (
+          <>
+            <div className="pa-row">
+              <button onClick={() => patch({ step: 1, question: path.at(-1) })}>Back</button>
+              <button onClick={() => step(0)}>Event details</button>
+            </div>
+            <button className="primary" onClick={() => save(false)}>
+              {busy ? 'Saving…' : 'Save attendance'}
+            </button>
+            <button onClick={() => save(true)}>Save and record another</button>
+          </>
+        ) : d.step === 1 ? (
+          <>
+            <button onClick={() => actions.current(null, true)}>Back</button>
+            <button className="primary" onClick={() => actions.current(null)}>
+              Continue
+            </button>
+          </>
+        ) : (
+          <button
+            className="primary"
+            onClick={() =>
+              importText.trim() ? warn('Import or clear the registration roster first.') : step(1)
+            }
+          >
+            Continue
+          </button>
+        )}
       </fieldset>
     </dialog>
   );
@@ -801,7 +1103,7 @@ export function PastAttendance({
   historyLegion: initialLegion,
   back,
 }) {
-  const [historyLegion,setLegion]=useState(initialLegion||0);
+  const [historyLegion, setLegion] = useState(initialLegion || 0);
   const state = scopeOf(workspace),
     store = 'past-v1:' + state + ':' + scope;
   useEffect(() => {
@@ -826,15 +1128,19 @@ export function PastAttendance({
   ];
   const all = useMemo(
     () =>
-      [...saved(workspace), ...plannerHistory(events, state, now)].sort((a, b) =>
-        b.date.localeCompare(a.date) || (b.time||'').localeCompare(a.time||''),
+      [...saved(workspace), ...plannerHistory(events, state, now)].sort(
+        (a, b) => b.date.localeCompare(a.date) || (b.time || '').localeCompare(a.time || ''),
       ),
     [workspace, events, state, now],
   );
-  const finished = new Set(events.filter(e=>isPreviousEvent(e,now)).map(e=>e.key));
+  const finished = new Set(events.filter((e) => isPreviousEvent(e, now)).map((e) => e.key));
   const visible = all.filter(
     (e) =>
-      (!alliance || !e.alliance || e.alliance === alliance) && (!previousKind || (previousKind === e.kind && (!historyLegion || historyLegion===e.legion) && (!e.planner||finished.has(e.id)))),
+      (!alliance || !e.alliance || e.alliance === alliance) &&
+      (!previousKind ||
+        (previousKind === e.kind &&
+          (!historyLegion || historyLegion === e.legion) &&
+          (!e.planner || finished.has(e.id)))),
   );
   const cal = view === 'Calendar',
     resume = read(store);
@@ -872,60 +1178,76 @@ export function PastAttendance({
     older = visible.filter((e) => !recent.includes(e));
   function record() {
     if (resume && !confirm('Replace the unfinished draft?')) return;
-    start(blank(state, alliance || tags[0] || '', cal ? date : '', previousKind || 'foundry', historyLegion || 1));
+    start(
+      blank(state, alliance || tags[0] || '', cal ? date : '', previousKind || 'foundry', historyLegion || 1),
+    );
   }
-  const feedback = <>
-    {message && <p role="status">{message}</p>}
-    {resume && !draft && <button onClick={() => start(resume)}>Resume draft · {title(resume)}</button>}
-  </>;
+  const feedback = (
+    <>
+      {message && <p role="status">{message}</p>}
+      {resume && !draft && <button onClick={() => start(resume)}>Resume draft · {title(resume)}</button>}
+    </>
+  );
   return (
     <div className="past">
       {previousKind ? (
-        <EventHistory kind={previousKind} alliance={alliance} legion={historyLegion}
-          events={visible} {...{setLegion,open,back,record}}>{feedback}</EventHistory>
-      ) : <>
-        {feedback}
-        <button className="pa-new" onClick={record}>Record a past event</button>
-      </>}
-      {!previousKind && (view === 'Reliability' ? (
-        <ReliabilityList all={visible} index={index} open={open} />
-      ) : cal ? (
-        <section className="pa-panel pa-calendar">
-          <Month {...{ date, setDate, now, events: visible }} />
-          <div className="pa-agenda">
-            <label>
-              Past date · UTC
-              <input
-                type="date"
-                max={day(now)}
-                value={date}
-                onChange={(e) => {
-                  if (e.target.value && e.target.value <= day(now)) setDate(e.target.value);
-                }}
-              />
-            </label>
-            {list(visible.filter((e) => e.date === date))}
-            {!visible.some((e) => e.date === date) && <small>No events recorded.</small>}
-          </div>
-        </section>
+        <EventHistory
+          kind={previousKind}
+          alliance={alliance}
+          legion={historyLegion}
+          events={visible}
+          {...{ setLegion, open, back, record }}
+        >
+          {feedback}
+        </EventHistory>
       ) : (
-        visible.length > 0 && (
-          <section className="pa-panel">
-            <h3>Attendance history</h3>
-            {list(recent.filter(pending))}
-            <details>
-              <summary>Recent events ({recent.filter((e) => !pending(e)).length})</summary>
-              {list(recent.filter((e) => !pending(e)))}
-            </details>
-            {!!older.length && (
-              <details>
-                <summary>View older events · {older.filter(pending).length} to review</summary>
-                {list(older)}
-              </details>
-            )}
+        <>
+          {feedback}
+          <button className="pa-new" onClick={record}>
+            Record a past event
+          </button>
+        </>
+      )}
+      {!previousKind &&
+        (view === 'Reliability' ? (
+          <ReliabilityList all={visible} index={index} open={open} />
+        ) : cal ? (
+          <section className="pa-panel pa-calendar">
+            <Month {...{ date, setDate, now, events: visible }} />
+            <div className="pa-agenda">
+              <label>
+                Past date · UTC
+                <input
+                  type="date"
+                  max={day(now)}
+                  value={date}
+                  onChange={(e) => {
+                    if (e.target.value && e.target.value <= day(now)) setDate(e.target.value);
+                  }}
+                />
+              </label>
+              {list(visible.filter((e) => e.date === date))}
+              {!visible.some((e) => e.date === date) && <small>No events recorded.</small>}
+            </div>
           </section>
-        )
-      ))}
+        ) : (
+          visible.length > 0 && (
+            <section className="pa-panel">
+              <h3>Attendance history</h3>
+              {list(recent.filter(pending))}
+              <details>
+                <summary>Recent events ({recent.filter((e) => !pending(e)).length})</summary>
+                {list(recent.filter((e) => !pending(e)))}
+              </details>
+              {!!older.length && (
+                <details>
+                  <summary>View older events · {older.filter(pending).length} to review</summary>
+                  {list(older)}
+                </details>
+              )}
+            </section>
+          )
+        ))}
       {draft && (
         <Wizard
           initial={draft}

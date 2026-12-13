@@ -314,3 +314,28 @@ body:has(.pa-sheet[open]) {
 
 .past .pa-header { padding-bottom: 8px; }
 .past .pa-header button { min-width: 44px; touch-action: manipulation; }
+.past.pa-sheet {background:#101a27;--gold:#e8b760}
+.past.pa-sheet .pa-footer{background:#101a27}
+.past.pa-sheet[data-question=true] .pa-footer{grid-template-columns:auto 1fr}
+.past.pa-sheet .pa-footer .primary{background:var(--gold);color:#101720}
+.past .pa-progress i{flex:1;height:4px;background:#2b3948;border-radius:4px;margin:12px 0 6px}
+.past .pa-progress i[data-lit=true]{background:var(--gold)}
+.past .pa-question{font-size:19px;margin-top:6px}
+.past.pa-sheet textarea{background:#0e1622;border:1px solid #495361;line-height:1.4;padding:12px}
+.past .pa-check{background:#202c3b;padding:12px;border-radius:14px}
+.past .pa-check p{color:var(--mute);margin-block:6px}
+.past .pa-total,.past .pa-skip button,.past .pa-check button{background:transparent}
+.past .pa-total{color:var(--gold);padding:12px 0;border-radius:0;border-bottom:1px solid #2b3948;font-weight:450}
+.past .pa-total strong{margin-left:auto;font-size:19px}
+.past .pa-edit{flex-wrap:wrap}
+.past .pa-edit .pa-name{min-width:65%}
+.past .pa-edit select{flex:1}
+.past .pa-recent .pa-name{font-weight:450}
+.past .pa-skip button{flex:1;color:var(--mute)}
+.past .pa-skip button[aria-pressed=true]{color:var(--gold)}
+.past .pa-total span{color:var(--ink)}
+.past [data-result=excused]{color:#e8b760}
+.past .pa-footer .pa-row button{flex:1}
+.past .pa-header small{font-size:11px}
+.past .pa-header h2{font-size:18px}
+@media(max-height:520px){.past.pa-sheet .pa-footer{grid-template-columns:1fr 1fr}.past.pa-sheet .pa-footer .pa-row{grid-column:1/-1}}
