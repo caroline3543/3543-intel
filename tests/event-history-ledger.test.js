@@ -5,26 +5,24 @@ import {ledgerAttendance} from '../roster-site/src/events/history.js';
 const rows = (...counts) => counts.flatMap(([status, n]) => Array(n).fill({status}));
 
 test('planner battles use their calculated rate; colour bands follow the approved thresholds', () => {
-  assert.deepEqual(ledgerAttendance({planner: true, rate: 90, noShows: 3, rows: []}), {rate: 90, label: 'Attendance', tone: 'good', absent: 3});
+  assert.deepEqual(ledgerAttendance({planner: true, rate: 90, rows: []}), {rate: 90, status: null, tone: 'good'});
   assert.equal(ledgerAttendance({planner: true, rate: 89, rows: []}).tone, 'warn');
   assert.equal(ledgerAttendance({planner: true, rate: 75, rows: []}).tone, 'warn');
   assert.equal(ledgerAttendance({planner: true, rate: 74, rows: []}).tone, 'low');
-  assert.equal(ledgerAttendance({planner: true, rate: 80, rows: rows(['pending', 2])}).label, 'Partial');
 });
 
-test('unknown or incomplete attendance is never shown as a percentage', () => {
-  for (const e of [{method: 'absent', rows: rows(['no-show', 3])}, {method: 'known', rows: rows(['attended', 7], ['no-show', 1])},
-    {method: 'full', rows: rows(['attended', 5], ['pending', 1])}, {method: 'full', rows: []}, {planner: true, rate: null, rows: []}]) {
-    const a = ledgerAttendance(e);
-    assert.equal(a.rate, null, JSON.stringify(e));
-    assert.equal(a.tone, 'unknown');
-  }
-  assert.equal(ledgerAttendance({method: 'absent', rows: rows(['no-show', 3])}).label, 'Absences only');
-  assert.equal(ledgerAttendance({method: 'full', rows: []}).absent, null, 'no records: absences unknown');
+test('incomplete records show a status, never a percentage', () => {
+  const cases = [
+    [{planner: true, rate: 80, rows: rows(['attended', 4], ['pending', 1])}, 'Needs review', 'review'],
+    [{method: 'full', rows: rows(['attended', 5], ['pending', 1])}, 'Needs review', 'review'],
+    [{method: 'absent', rows: rows(['no-show', 3])}, 'Absences only', 'muted'],
+    [{method: 'known', rows: rows(['attended', 7], ['no-show', 1])}, 'Partial record', 'muted'],
+    [{method: 'full', rows: rows(['attended', 5], ['unknown', 1])}, 'Partial record', 'muted'],
+    [{method: 'full', rows: []}, 'No records', 'muted'],
+  ];
+  for (const [e, status, tone] of cases) assert.deepEqual(ledgerAttendance(e), {rate: null, status, tone}, status);
 });
 
 test('a complete reviewed roster gets its rate from attended and absent combatants', () => {
-  const a = ledgerAttendance({method: 'full', rows: rows(['attended', 27], ['participated', 1], ['no-show', 2], ['excused', 1])});
-  assert.equal(a.rate, 93);
-  assert.equal(a.absent, 2);
+  assert.equal(ledgerAttendance({method: 'full', rows: rows(['attended', 27], ['participated', 1], ['no-show', 2], ['excused', 1])}).rate, 93);
 });
