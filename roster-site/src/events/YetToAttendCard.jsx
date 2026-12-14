@@ -22,6 +22,6 @@ export function YetToAttendCard({rows, scope, onProfile}) {
     </div>
     {rows.length > PREVIEW && <button type="button" className="events-secondary" aria-expanded={all} onClick={() => setAll(!all)}>
       {all ? 'Show fewer' : 'Show all ' + rows.length}</button>}
-    {rows.length > 0 && <ShareReport variant="outline" label="Copy list" text={yetToAttendText(rows, scope)}/>}
+    {rows.length > 0 && <ShareReport variant="outline" label="Copy list" text={yetToAttendText(rows)}/>}
   </section>;
 }

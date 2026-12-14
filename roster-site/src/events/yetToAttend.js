@@ -17,9 +17,14 @@ export function yetToAttend(players, watchlist, alliances) {
   return out.sort((a, b) => b.missed - a.missed || name(a).localeCompare(name(b)));
 }
 
-// Plain text for pasting into game or chat: the full list, not just the rows on screen.
-export function yetToAttendText(rows, scope) {
+// Plain text for pasting into game or chat: the full list, not just the rows on screen, in two groups.
+export function yetToAttendText(rows) {
   const name = (r) => r.player.username || r.player.alias || 'Player ' + r.id;
-  return ['Yet to attend' + (scope ? ' · ' + scope : '') + ' (' + rows.length + ')',
-    ...rows.map((r, i) => (i + 1) + '. ' + name(r) + ' — ' + r.detail)].join('\n');
+  const missed = rows.filter((r) => r.missed), never = rows.filter((r) => !r.missed);
+  const parts = [];
+  if (missed.length) parts.push(['Missed events · none attended (' + missed.length + ')',
+    ...missed.map((r, i) => (i + 1) + '. ' + name(r) + ' — Missed ' + r.missed + (r.missed === 1 ? ' event' : ' events'))].join('\n'));
+  if (never.length) parts.push(['Not registered for any event (' + never.length + ')',
+    ...never.map((r, i) => (i + 1) + '. ' + name(r))].join('\n'));
+  return parts.join('\n\n');
 }
