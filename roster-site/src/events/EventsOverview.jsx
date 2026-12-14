@@ -1,7 +1,7 @@
 import {useId,useState} from 'react';
 import {EVENT_LIMITS,EVENT_NAMES} from '../../../src/services/eventPlanner.js';
 import {allianceSummary} from '../../../src/services/eventOverview.js';
-import {utcTime} from './eventPresentation.js';
+import {utcTime, KIND_ICON_PATHS as ICON_PATHS} from './eventPresentation.js';
 import {BetaBadge} from '../components/BetaBadge.jsx';
 
 function Chevron({down=false}) {
@@ -11,10 +11,6 @@ const Plus = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 const History = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l3 2"/></svg>;
 
 const plural = (count, one, many = one + 's') => count + ' ' + (count === 1 ? one : many);
-const ICON_PATHS = {
-  canyon:'m3 20 6-15 4 7 4-5 5 13H3Z',
-  foundry:'M3 21V11l6-4v5l6-4v5l6-4v12H3Zm4-4h2m3 0h2m3 0h2M4 9V3h3v4',
-};
 const KindIcon = ({kind}) => <span className="events-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={ICON_PATHS[kind]}/></svg></span>;
 const ClipboardCheck = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2m1 11 2 2 4-4"/></svg>;
 

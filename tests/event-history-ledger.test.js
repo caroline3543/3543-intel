@@ -7,8 +7,9 @@ const rows = (...counts) => counts.flatMap(([status, n]) => Array(n).fill({statu
 test('planner battles use their calculated rate; colour bands follow the approved thresholds', () => {
   assert.deepEqual(ledgerAttendance({planner: true, rate: 90, rows: []}), {rate: 90, status: null, tone: 'good'});
   assert.equal(ledgerAttendance({planner: true, rate: 89, rows: []}).tone, 'warn');
-  assert.equal(ledgerAttendance({planner: true, rate: 75, rows: []}).tone, 'warn');
-  assert.equal(ledgerAttendance({planner: true, rate: 74, rows: []}).tone, 'low');
+  assert.equal(ledgerAttendance({planner: true, rate: 80, rows: []}).tone, 'warn');
+  assert.equal(ledgerAttendance({planner: true, rate: 79, rows: []}).tone, 'low');
+  assert.equal(ledgerAttendance({planner: true, rate: 70, rows: []}).tone, 'low');
 });
 
 test('incomplete records show a status, never a percentage', () => {

@@ -72,3 +72,29 @@
 .eh-badge{font-size:11px;font-weight:500;padding:2px 8px;border-radius:8px;background:var(--command-selected,#263344);color:var(--eh-muted);letter-spacing:.3px}
 .past .eh-page .eh-resume{display:inline-flex;align-items:center;gap:4px;padding:0 8px;background:none;color:var(--eh-gold);font-size:14px;font-weight:500}
 .past .pa-confirmation{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:400;max-width:calc(100vw - 32px);margin:0;padding:8px 14px;border-radius:12px;background:#263344;color:#e4edf7;font:500 13px system-ui,sans-serif;box-shadow:0 6px 18px #0007;pointer-events:none}
+
+/* Post-battle ledger: event-type pills, one group per date + event + alliance with a champagne accent,
+   and three columns per legion (details | battle result | attendance). */
+.eh-pills{display:flex;gap:4px;overflow-x:auto;margin:2px -16px 6px;padding:0 16px;scrollbar-width:none}
+.eh-pills::-webkit-scrollbar{display:none}
+.past .eh-pills button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:none;color:var(--eh-muted);font-size:15px;font-weight:500;box-shadow:none;white-space:nowrap}
+.past .eh-pills button[aria-pressed=true]{background:#2a2c30;color:var(--command-text,#e4edf7)}
+.past .eh-pills button:focus-visible{outline:2px solid var(--eh-gold);outline-offset:-2px}
+.eh-group{display:grid;grid-template-columns:3px 40px minmax(0,1fr);gap:0 12px;padding:16px 0}
+.eh-group::before{content:'';background:#b29d87;border-radius:2px}
+.eh-group + .eh-group{border-top:1px solid var(--eh-line)}
+.eh-group .eh-day{padding-top:2px}
+.eh-group .eh-day span{text-transform:uppercase;letter-spacing:.3px}
+.eh-group .eh-day strong{font-size:24px}
+.eh-kind{display:flex;align-items:center;gap:8px;min-height:30px;color:#8a9ab0}
+.eh-kind strong{font-size:17px;font-weight:600;color:var(--command-text,#e4edf7)}
+.eh-kind span{font-size:13px;color:var(--eh-muted)}
+.eh-group .eh-events{gap:6px}
+.past .eh-page .eh-group .eh-row{grid-template-columns:minmax(76px,.85fr) minmax(0,1.2fr) minmax(56px,auto) 14px;gap:12px;min-height:60px}
+.eh-group .eh-what strong{font-size:15px}
+.eh-group .eh-what span{font-size:14px}
+.eh-battle{display:grid;gap:3px;min-width:0}
+.eh-battle strong{font-size:15px;font-weight:400;color:var(--eh-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eh-battle strong[data-tone=win]{color:var(--eh-mint)}.eh-battle strong[data-tone=loss]{color:var(--eh-coral)}
+.eh-battle span{font-size:14px;color:var(--eh-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eh-group .eh-value[data-tone=good],.eh-group .eh-value[data-tone=warn],.eh-group .eh-value[data-tone=low]{font-size:24px;font-weight:700}

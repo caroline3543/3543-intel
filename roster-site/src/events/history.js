@@ -2,6 +2,7 @@ import { EVENT_NAMES, EVENT_LIMITS } from '../../../src/services/eventPlanner.js
 import { playerSearchFields } from '../../../src/services/playerNames.js';
 import { fold, indexRoster } from '../foundry/registrationLines.js';
 import { parseRosterPaste } from '../foundry/parseRosterPaste.js';
+import { attendanceTone } from './battleInfo.js';
 export const kinds = {
   ...EVENT_NAMES,
   castle: 'Castle Battle',
@@ -143,6 +144,8 @@ export function plannerHistory(events, state, now) {
       start: x.start,
       rate: x.metrics?.rate ?? null,
       noShows: x.metrics?.noShows ?? 0,
+      // Optional opponent and result details; absent on older events.
+      battle: x.battle ?? null,
       rows: x.rows.map(({ id, player, status, record }) => ({
         id: String(id),
         name: player?.username || id,
@@ -227,6 +230,6 @@ export function ledgerAttendance(event) {
   else if (event.method === 'full' && !counts.get('unknown') && attended + absent > 0) rate = Math.round(100*attended/(attended+absent));
   else if (event.method === 'absent') status = 'Absences only';
   else status = event.rows?.length ? 'Partial record' : 'No records';
-  const tone = rate != null ? (rate >= 90 ? 'good' : rate >= 75 ? 'warn' : 'low') : status === 'Needs review' ? 'review' : 'muted';
+  const tone = rate != null ? attendanceTone(rate) : status === 'Needs review' ? 'review' : 'muted';
   return {rate, status, tone};
 }

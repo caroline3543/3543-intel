@@ -757,6 +757,10 @@ export function PastAttendance({
   back,
 }) {
   const [historyLegion,setLegion]=useState(initialLegion||0);
+  // Event history opens on the event type it was reached from; the pills switch type without leaving the page.
+  const [historyKind,setHistoryKind]=useState(previousKind||'');
+  useEffect(()=>{setHistoryKind(previousKind||'');},[previousKind]);
+  const chooseKind=(k)=>{setHistoryKind(k);setLegion(0);};
   const state = scopeOf(workspace),
     store = 'past-v1:' + state + ':' + scope;
   useEffect(() => {
@@ -797,8 +801,10 @@ export function PastAttendance({
   const finished = new Set(events.filter(e=>isPreviousEvent(e,now)).map(e=>e.key));
   const visible = all.filter(
     (e) =>
-      (!alliance || !e.alliance || e.alliance === alliance) && (!previousKind || (previousKind === e.kind && (!historyLegion || historyLegion===e.legion) && (!e.planner||finished.has(e.id)))),
+      (!alliance || !e.alliance || e.alliance === alliance) && (!previousKind || ((!historyKind || historyKind === e.kind) && (!legionKind(historyKind) || !historyLegion || historyLegion===e.legion) && (!e.planner||finished.has(e.id)))),
   );
+  const kindOptions = previousKind ? Object.keys(kinds).filter(k => all.some(e =>
+    e.kind === k && (!alliance || !e.alliance || e.alliance === alliance) && (!e.planner || finished.has(e.id)))) : [];
   const cal = view === 'Calendar',
     resume = read(store);
   function open(e) {
@@ -836,10 +842,10 @@ export function PastAttendance({
     older = visible.filter((e) => !recent.includes(e));
   function record() {
     if (resume && !confirm('Replace the unfinished draft?')) return;
-    start(blankDraft(state, alliance || tags[0] || '', cal ? date : '', previousKind || 'foundry', historyLegion || 1, legionKind));
+    start(blankDraft(state, alliance || tags[0] || '', cal ? date : '', historyKind || previousKind || 'foundry', historyLegion || 1, legionKind));
   }
   // The unfinished record follows the page's event type, alliance and legion filter.
-  const draftFits = resume && (!previousKind || (resume.kind === previousKind &&
+  const draftFits = resume && (!previousKind || ((!historyKind || resume.kind === historyKind) &&
     (!historyLegion || !resume.legion || resume.legion === historyLegion) && (!alliance || !resume.alliance || resume.alliance === alliance)));
   const feedback = <>
     {message && <p role="status" className="pa-confirmation">{message}</p>}
@@ -849,7 +855,7 @@ export function PastAttendance({
   return (
     <div className="past">
       {previousKind ? (
-        <EventHistory kind={previousKind} alliance={alliance} legion={historyLegion}
+        <EventHistory kind={historyKind} kindOptions={kindOptions} setKind={chooseKind} alliance={alliance} legion={historyLegion}
           events={visible} {...{setLegion,open,back,record}}>{feedback}</EventHistory>
       ) : <>
         {feedback}

@@ -1,61 +1,88 @@
 import {useEffect, useRef} from 'react';
 import {kinds, legionKind, stateWide, ledgerAttendance} from './history.js';
+import {battleSummary} from './battleInfo.js';
+import {KIND_ICON_PATHS} from './eventPresentation.js';
 import './eventHistory.css';
 
 const month = new Intl.DateTimeFormat('en-NZ',{month:'long',year:'numeric',timeZone:'UTC'});
 const weekday = new Intl.DateTimeFormat('en-NZ',{weekday:'short',timeZone:'UTC'});
+const longDay = {weekday:'long',day:'numeric',month:'long',timeZone:'UTC'};
 
-function LedgerRow({event, showAlliance, open}) {
-  const {time, legion, alliance, kind} = event;
-  const a = ledgerAttendance(event);
-  const name = [showAlliance && alliance, legion ? 'Legion '+legion : !legionKind(kind) && kinds[kind]].filter(Boolean).join(' · ') || kinds[kind];
-  const when = time ? time+' UTC' : 'Time not recorded';
+const Chevron = () => <svg className="eh-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>;
+const KindIcon = ({kind}) => KIND_ICON_PATHS[kind] ? <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={KIND_ICON_PATHS[kind]}/></svg> : null;
+
+// One legion or session: event details | battle result | attendance.
+function LedgerRow({event, open}) {
+  const a = ledgerAttendance(event), b = battleSummary(event);
+  const legion = event.legion ? 'Legion '+event.legion : '';
+  const when = event.time ? event.time+' UTC' : 'Time not recorded';
+  const value = a.rate != null ? a.rate+'%' : a.status;
   return <button type="button" className="eh-row" onClick={() => open(event)}
-    aria-label={[name, when, a.rate != null ? a.rate+'% attendance' : a.status].join(', ')}>
-    <span className="eh-what"><strong>{name}</strong><span>{when}</span></span>
-    <span className="eh-value" data-tone={a.tone}>{a.rate != null ? a.rate+'%' : a.status}</span>
-    <svg className="eh-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>
+    aria-label={[kinds[event.kind], legion, when, b.result, b.opponent && 'versus '+b.opponent, a.rate != null ? a.rate+'% attendance' : a.status].filter(Boolean).join(', ')}>
+    <span className="eh-what">{legion && <strong>{legion}</strong>}<span>{when}</span></span>
+    <span className="eh-battle">{b.result && <strong data-tone={b.tone}>{b.result}</strong>}{b.opponent && <span>{b.opponent}</span>}</span>
+    <span className="eh-value" data-tone={a.tone}>{value}</span>
+    <Chevron/>
   </button>;
 }
 
-// One date marker for all events on that day.
-function DateGroup({date, events, showAlliance, open}) {
-  const d = new Date(date+'T00:00:00Z');
-  return <div className="eh-date" data-date={date} role="group" aria-label={d.toLocaleDateString('en-NZ',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})}>
+// Same date, same event and same alliance: one date, one heading and one accent line; each legion is a row.
+function Group({group, showAlliance, open}) {
+  const d = new Date(group.date+'T00:00:00Z');
+  return <div className="eh-group" role="group" aria-label={[kinds[group.kind], showAlliance && group.alliance, d.toLocaleDateString('en-NZ',longDay)].filter(Boolean).join(', ')}>
     <span className="eh-day" aria-hidden="true"><span>{weekday.format(d)}</span><strong>{d.getUTCDate()}</strong></span>
-    <div className="eh-events">{events.map(e => <LedgerRow key={e.id} event={e} showAlliance={showAlliance(e)} open={open}/>)}</div>
+    <div className="eh-events">
+      <div className="eh-kind"><KindIcon kind={group.kind}/><strong>{kinds[group.kind]}</strong>{showAlliance && group.alliance && <span>{group.alliance}</span>}</div>
+      {group.rows.map(e => <LedgerRow key={e.id} event={e} open={open}/>)}
+    </div>
   </div>;
 }
 
-export function EventHistory({kind,alliance,legion,setLegion,events,open,back,record,children}) {
+// Groups one month's events (already newest first) by date, event and alliance.
+function groupsOf(rows) {
+  const out = [], byKey = new Map();
+  for (const e of rows) {
+    const key = [e.date, e.kind, e.alliance || ''].join('|');
+    if (!byKey.has(key)) { const g = {key, date: e.date, kind: e.kind, alliance: e.alliance || '', rows: []}; byKey.set(key, g); out.push(g); }
+    byKey.get(key).rows.push(e);
+  }
+  for (const g of out) g.rows.sort((a, b) => (a.legion || 0) - (b.legion || 0) || (b.time || '').localeCompare(a.time || ''));
+  return out;
+}
+
+export function EventHistory({kind,kindOptions=[],setKind,alliance,legion,setLegion,events,open,back,record,children}) {
   const heading=useRef(null);
   useEffect(()=>{heading.current.focus({preventScroll:true})},[]);
   // Newest first; events on the same day keep their latest time first.
   const sorted=[...events].sort((a,b)=>b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||''));
-  const groups = new Map();
+  const months = new Map();
   for(const e of sorted){
     const key=e.date.slice(0,7);
-    if(!groups.has(key))groups.set(key,[]);
-    groups.get(key).push(e);
+    if(!months.has(key))months.set(key,[]);
+    months.get(key).push(e);
   }
+  const scope = kind && stateWide(kind) ? 'State-wide' : alliance || 'All alliances';
   return <section className="eh-page" aria-label="Event history">
     <button className="eh-back" onClick={back}><span aria-hidden="true">‹</span> Events</button>
     <header>
       <div><h2 ref={heading} tabIndex={-1}>Event history</h2>
-      <p>{kinds[kind]} · {stateWide(kind)?'State-wide':alliance||'All alliances'}</p></div>
+      <p>{[kind ? kinds[kind] : 'All events', scope, legionKind(kind) && legion ? 'Legion '+legion : ''].filter(Boolean).join(' · ')}</p></div>
       <button className="eh-add" onClick={record}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Record event</button>
     </header>
+    {setKind && kindOptions.length > 1 && <div className="eh-pills" role="group" aria-label="Event type">
+      {[['', 'All events'], ...kindOptions.map(k => [k, kinds[k]])].map(([k, label]) =>
+        <button key={k || 'all'} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{label}</button>)}
+    </div>}
     {legionKind(kind)&&<div className="eh-segments" role="group" aria-label="Legion">
       {[0,1,2].map(n=><button key={n} aria-pressed={legion===n} onClick={()=>setLegion(n)}>{n?'Legion '+n:'All legions'}</button>)}
     </div>}
     {children}
-    {!events.length&&<p className="eh-empty">No events recorded{legion?' for Legion '+legion:''}.</p>}
-    {[...groups].map(([key,rows],m)=>{
-      const days=[];for(const e of rows){const last=days[days.length-1];if(last&&last.date===e.date)last.events.push(e);else days.push({date:e.date,events:[e]});}
-      return <section className="eh-month" key={key} aria-label={month.format(new Date(key+'-01T00:00:00Z'))}>
-        <h3><span>{month.format(new Date(key+'-01T00:00:00Z'))}</span>{m===0&&<span className="eh-col">Attendance</span>}</h3>
-        <div className="eh-surface">{days.map(d=><DateGroup key={d.date} date={d.date} events={d.events} showAlliance={e=>!alliance&&!stateWide(e.kind)} open={open}/>)}</div>
-      </section>;})}
+    {!events.length&&<p className="eh-empty">No events recorded{legion&&legionKind(kind)?' for Legion '+legion:''}.</p>}
+    {[...months].map(([key,rows])=>
+      <section className="eh-month" key={key} aria-label={month.format(new Date(key+'-01T00:00:00Z'))}>
+        <h3><span>{month.format(new Date(key+'-01T00:00:00Z'))}</span></h3>
+        <div className="eh-surface">{groupsOf(rows).map(g=><Group key={g.key} group={g} showAlliance={!alliance&&!stateWide(g.kind)} open={open}/>)}</div>
+      </section>)}
   </section>;
 }
 
