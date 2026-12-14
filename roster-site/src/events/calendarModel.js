@@ -74,3 +74,14 @@ export function shiftMonth(date, delta) {
   d.setUTCMonth(d.getUTCMonth() + delta);
   return isoDay(d.getTime());
 }
+
+// Shows items on the device's clock when `local` is set: day and time move, nothing else changes.
+// UTC stays the default display, as the project rules require.
+const pad = (n) => String(n).padStart(2, '0');
+export function inZone(items, now, local) {
+  if (!local) return {items, today: isoDay(now), zone: 'UTC'};
+  const dayOf = (ms) => { const d = new Date(ms); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const zone = new Intl.DateTimeFormat(undefined, {timeZoneName: 'short'}).formatToParts(new Date(now)).find((p) => p.type === 'timeZoneName')?.value || 'Local';
+  return {zone, today: dayOf(now), items: items.map((i) => Number.isFinite(i.start) && (i.source === 'planner' || i.time)
+    ? {...i, date: dayOf(i.start), time: pad(new Date(i.start).getHours()) + ':' + pad(new Date(i.start).getMinutes())} : i)};
+}

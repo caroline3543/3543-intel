@@ -52,3 +52,7 @@
 .command-centre .past .ecal .ecal-action{min-height:36px;color:var(--ecal-gold);font-size:14px;font-weight:600}
 .ecal-empty{margin:16px 0 0;font-size:14px;color:var(--ecal-muted)}
 .ecal .cal-month{margin-top:20px}
+.ecal-zone{display:flex;gap:6px}
+.command-centre .past .ecal .ecal-zone button{padding:0 16px;border-radius:22px;color:var(--ecal-muted);font-size:14px}
+.command-centre .past .ecal .ecal-zone button[aria-pressed=true]{background:#262d38;color:var(--command-text,#e9f4ff)}
+.command-centre .past .ecal .ecal-nav .ecal-plus{width:44px;height:44px;border-radius:22px;background:#3a3f48;margin-left:4px}

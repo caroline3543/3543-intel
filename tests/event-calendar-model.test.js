@@ -42,3 +42,12 @@ test('month grids are whole Monday-first weeks; weeks and month shifts stay in U
   assert.deepEqual([weekOf('2026-12-13')[0], weekOf('2026-12-13')[6]], ['2026-12-07', '2026-12-13']);
   assert.equal(shiftMonth('2026-12-31', 1), '2027-01-01');
 });
+
+test('Local moves the day and time to the device clock; UTC stays the default', async () => {
+  process.env.TZ = 'Pacific/Auckland';
+  const {inZone} = await import('../roster-site/src/events/calendarModel.js');
+  const item = {id: 'p:1', source: 'planner', start: Date.UTC(2026, 11, 13, 19, 0), date: '2026-12-13', time: '19:00'};
+  assert.equal(inZone([item], NOW, false).items[0].date, '2026-12-13');
+  const local = inZone([item], NOW, true);
+  assert.deepEqual([local.items[0].date, local.items[0].time, local.today], ['2026-12-14', '08:00', '2026-12-14']);
+});

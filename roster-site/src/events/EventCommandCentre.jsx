@@ -10,6 +10,8 @@ import {eventTitle, legionTitle, noShowLabel, percent, playerName, utcTime} from
 import {StartCycleSheet} from './StartCycleSheet.jsx';
 import {AllianceSelector} from './AllianceSelector.jsx';
 import {EventKindCard} from './EventsOverview.jsx';
+import {YetToAttendCard} from './YetToAttendCard.jsx';
+import {yetToAttend} from './yetToAttend.js';
 import {eventsOverview,overviewAlliances} from '../../../src/services/eventOverview.js';
 import {isPreviousEvent,nextVisibilityChange} from '../../../src/services/eventVisibility.js';
 import {trustedNow} from '../serverClock.js';
@@ -88,12 +90,14 @@ function StateWide({onFrostdragon,onCastle,hasCastle}) {
   </div>;
 }
 
-function Reliability({events,alliance,alliances,now,onProfile,onReport,onAnalytics}) {
+function Reliability({events,players=[],alliance,alliances,now,onProfile,onReport,onAnalytics}) {
   const historical = events.filter(event => Number.isFinite(event.start) && event.start <= now);
   const totals = new Map(groupLeadershipEvents(historical,event => event.alliance).map(group => [group.label,group.metrics]));
   const localScope=useLocalScope();
   const threshold = Number(localStorage.getItem(localScope+'caroline3573-repeat-no-show')) || 2;
-  const players = leadershipWatchlist(historical,'all',now)
+  const watch = leadershipWatchlist(historical,'all',now);
+  const yet = yetToAttend(players, watch, alliance ? [alliance] : alliances);
+  const repeat = watch
     .filter(row => row.metrics.noShows >= threshold)
     .sort((a,b) => b.metrics.noShows-a.metrics.noShows || a.metrics.rate-b.metrics.rate || playerName(a).localeCompare(playerName(b)));
   return <div className="events-stack">
@@ -114,7 +118,7 @@ function Reliability({events,alliance,alliances,now,onProfile,onReport,onAnalyti
     <section className="events-reliability">
       <h3>Repeat no-shows</h3>
       <div className="events-repeat-list">
-        {players.length ? players.map(row => <details className="command-card events-repeat" key={row.id}>
+        {repeat.length ? repeat.map(row => <details className="command-card events-repeat" key={row.id}>
           <summary>
             <PlayerAvatar player={row.player} size={39}/>
             <span><strong>{playerName(row)}</strong><small>{row.player?.allianceTag || '—'} · {noShowLabel(row.metrics.noShows)} in {row.metrics.sample} {row.metrics.sample === 1 ? 'event' : 'events'}</small></span>
@@ -129,6 +133,7 @@ function Reliability({events,alliance,alliances,now,onProfile,onReport,onAnalyti
         </details>) : <p className="command-empty">No repeat no-shows recorded.</p>}
       </div>
     </section>
+    <YetToAttendCard rows={yet} onProfile={onProfile}/>
   </div>;
 }
 
@@ -153,6 +158,7 @@ export function EventCommandCentre({workspace, historyTarget, onPastSave, pastAc
     onPlanner(kind,{alliance:tag,legion:1,view:'players'})
   }
   const [starting,setStarting] = useState(null);
+  const [addPick,setAddPick] = useState(false);
   const [previousKind,setPreviousKind] = useState(historyTarget?.historyKind||null);
   const view=previousKind?'Events':context.view;
   const [historySlot,setHistorySlot]=useState(historyTarget?.historyKind?historyTarget:null);
@@ -230,6 +236,9 @@ export function EventCommandCentre({workspace, historyTarget, onPastSave, pastAc
     {syncPending && !selected && <p className="events-sync" role="status">Saved on this device</p>}
     {archiveError && !selected && <p className="events-sync" role="alert">{archiveError}</p>}
     {pickKind&&<dialog className="rel-dialog" aria-label="Choose alliance" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={()=>pick(null)}><h3>Choose alliance</h3>{available.map(tag=><button key={tag} onClick={()=>register(pickKind,tag)}>{tag}</button>)}<button onClick={()=>pick(null)}>Cancel</button></dialog>}
+    {addPick&&<dialog className="rel-dialog" aria-label="Add event" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={()=>setAddPick(false)}><h3>Add event</h3>
+      {Object.keys(EVENT_NAMES).map(kind=><button key={kind} onClick={()=>{setAddPick(false);setStarting(kind);}}>{EVENT_NAMES[kind]}</button>)}
+      <button onClick={()=>setAddPick(false)}>Cancel</button></dialog>}
     {starting && <StartCycleSheet kind={starting} storage={workspace.foundry || {}} players={workspace.players || players}
       alliances={available} alliance={alliance || undefined}
       onStart={onLifecycle} onOpen={(tag,legion) => onPlanner(starting,{alliance:tag,legion,view:'players'})} onClose={() => setStarting(null)}/>}
@@ -281,9 +290,9 @@ export function EventCommandCentre({workspace, historyTarget, onPastSave, pastAc
         if(historySlot?.alliance && available.includes(historySlot.alliance))choose(historySlot.alliance);
         updateContext({view:'Events'});changeHistory(null);
       }} historyLegion={historySlot?.legion} key={scope+':'+previousKind} {...{workspace,events,now,alliance,scope,view,available,previousKind}} actor={pastActor||'Organiser'} onSave={onPastSave} viewPlan={showReport}
-        openPlanner={onPlanner} calendarExtras={<StateWide onFrostdragon={() => setFdPlanner(true)} hasCastle={Boolean(cardFor('castle'))} onCastle={() => onPlanner('castle',null)}/>}/>}
+        openPlanner={onPlanner} onAddEvent={() => setAddPick(true)} calendarExtras={<StateWide onFrostdragon={() => setFdPlanner(true)} hasCastle={Boolean(cardFor('castle'))} onCastle={() => onPlanner('castle',null)}/>}/>}
       {view === 'Calendar' && !onPastSave && <Calendar events={upcoming} onPlanner={onPlanner} onFrostdragon={() => setFdPlanner(true)} hasCastle={Boolean(cardFor('castle'))} onCastle={() => onPlanner('castle',null)}/>}
-      {view === 'Reliability' && <><h3>Planner reports · Foundry and Canyon Clash</h3><Reliability events={filtered} alliance={alliance} alliances={available} now={now}
+      {view === 'Reliability' && <><h3>Planner reports · Foundry and Canyon Clash</h3><Reliability events={filtered} players={players} alliance={alliance} alliances={available} now={now}
         onProfile={onProfile} onReport={showReport} onAnalytics={() => setDetails('analytics')}/></>}
     </>}
   </section>;

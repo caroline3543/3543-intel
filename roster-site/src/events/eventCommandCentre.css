@@ -456,3 +456,8 @@ details.team-att > summary.team-att-head::after{margin-left:4px}
 .team-att-none{font-size:13px;color:var(--command-muted);margin-top:8px}
 @media (prefers-reduced-motion:reduce){.team-att-chevron{transition:none}}
 .report-records .team-att-bar>span{margin-left:0}
+/* Yet to attend (Reliability): same row shape as Repeat no-shows. */
+.events-reliability-note {margin:-6px 0 0;font-size:13px;color:var(--command-muted)}
+.command-centre .events-yet-row {display:grid;grid-template-columns:39px minmax(0,1fr);align-items:center;gap:9px;padding:8px 13px;min-height:64px;width:100%;border:0;border-radius:16px;text-align:left;color:inherit;font:inherit}
+.events-yet-row strong {display:block;font-size:16px;font-weight:650;overflow-wrap:anywhere}
+.events-yet-row small {display:block;margin-top:4px;font-size:12px;line-height:1.3;color:var(--command-muted)}

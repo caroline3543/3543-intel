@@ -758,6 +758,7 @@ export function PastAttendance({
   historyLegion: initialLegion,
   back,
   openPlanner,
+  onAddEvent,
   calendarExtras,
 }) {
   const [historyLegion,setLegion]=useState(initialLegion||0);
@@ -870,7 +871,7 @@ export function PastAttendance({
         null
       ) : cal && openPlanner ? (
         <EventCalendar items={calendarItems({ events, records: saved(workspace), alliance, now })}
-          {...{ date, setDate, now }} onRecordPast={record} stateWide={calendarExtras}
+          {...{ date, setDate, now, onAddEvent }} onRecordPast={record} stateWide={calendarExtras}
           open={(i) => i.source === 'record' ? open(i.record)
             : i.start > now ? openPlanner(i.kind, { alliance: i.alliance, legion: i.legion, view: 'players', occurrenceId: i.event.occurrenceId })
             : viewPlan(i.event.key)}
