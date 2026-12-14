@@ -1,3 +1,4 @@
+import {record3573Location} from '../../src/services/rosterViewService.js';
 import {HistorySync,useHistorySync} from './HistorySync.jsx';
 import {startSave} from './saveFeedback.js';
 import './saveFeedback.css';
@@ -546,6 +547,11 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
   const membershipSchedule=useMemo(()=>membershipScheduleSummary(players),[players,membershipMinute]);
   useEffect(()=>{saveToStorage(data);},[data]);
   useEffect(()=>{const fail=()=>setMessage('Unable to save. Export a backup before closing this page.');window.addEventListener('app:storage-full',fail);return()=>window.removeEventListener('app:storage-full',fail);},[]);
+  async function saveLocation(id,location){
+    const result=await setData(prev=>({...prev,players:record3573Location(prev.players,id,location)}),'player');
+    if(result?.error||!result?.changed)throw Error('Couldn’t update this location. Check the player ID and try again.');
+    setMessage(location.state==='3573'?'Confirmed in 3573':'Transferred out · State '+location.state);
+  }
   async function save(player){
     const next=withGameLanguage({...player,profileLastUpdated:new Date().toISOString()});
     const result=await setData(prev=>({...prev,players:prev.players.map(p=>p.id===next.id?next:p)}),'player');
@@ -667,7 +673,7 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
     {!pendingRoster&&!temporaryPlan&&!sheet.fallback&&sync.mode!=='join'&&!sync.conflicts?.length&&<div>
     {tab==='members'&&!DEFAULT_ALLIANCES.every(tag=>players.some(p=>p.allianceTag===tag))&&<AllianceSetup players={players} onLoad={importRoster}/>}
     {returnToPlanner&&tab==='members'&&<div style={{position:'sticky',top:0,zIndex:10,padding:'10px 16px',background:'#142438',borderBottom:'1px solid #40546a'}}><button type="button" style={button} onClick={backToPlanner}>← Back to {EVENT_NAMES[returnToPlanner]||'Events'}</button></div>}
-    {tab==='members'&&players.length>0&&<RosterTab enable3573Tracking adaptiveLayout viewsKey={viewsKey} castleRecords={rosterCastleRecords} membershipReviewRequest={membershipReview} browseState={memberBrowsing} onVisiblePlayers={receiveVisiblePlayers} transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{return setData(prev=>({...prev,talTeamPreferences:prefs}),'relationships');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onApplyTroopPoll={applyTroopPoll} onVerifyTroopPoll={verifyTroopPoll} troopPollSync={{joined:Boolean(sync.joined),conflicts:sync.conflicts?.length||0}} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
+    {tab==='members'&&players.length>0&&<RosterTab onSaveLocation={saveLocation} enable3573Tracking adaptiveLayout viewsKey={viewsKey} castleRecords={rosterCastleRecords} membershipReviewRequest={membershipReview} browseState={memberBrowsing} onVisiblePlayers={receiveVisiblePlayers} transferEvents={transferEvents} teamworkPreferences={data.talTeamPreferences||{players:{},pairs:[]}} onSaveTeamworkPreferences={prefs=>{return setData(prev=>({...prev,talTeamPreferences:prefs}),'relationships');}} initialPlayerId={initialPlayerId} onInitialPlayerOpened={()=>setInitialPlayerId(null)} legionPlan={data.talPlan||newPlan()} onRefreshLegion={refreshLegion} legionRefresh={legionRefresh} players={players} events={data.events||[]} roles={withBuiltinRole(data.customRoles||[])} onSaveCustomRoles={customRoles=>setData(prev=>({...prev,customRoles}))} onSavePlayer={save} onRememberOcrAlias={rememberOcrAlias} onUpdatePlayers={update} onApplyTroopPoll={applyTroopPoll} onVerifyTroopPoll={verifyTroopPoll} troopPollSync={{joined:Boolean(sync.joined),conflicts:sync.conflicts?.length||0}} onDeletePlayer={setDeleting} onLoadAlliance={()=>setImporting(true)} showToast={setMessage}/>}
     {(tab==='events'||returnToPlanner==='events')&&<div hidden={tab!=='events'}><EventCommandCentre
       historyTarget={attendanceTarget} workspace={data} pastActor={organiserProfile.current?.name} onPastSave={savePast} prefsScope={castleScope} syncPending={Boolean(sync.dirty)} onLifecycle={action=>setData(prev=>updateEventPlanner(prev,action),'event')}
       players={players} eventCards={eventCards} onPlanner={navigate} onProfile={id=>openPlannerProfile('events',id)}/>

@@ -37,9 +37,9 @@ export function verifiedPlayerLocation(response, expectedFid, now=Date.now()) {
   if(payload?.fresh!==true || payload.ok===false || payload.pending===true)throw Error('Provider has not confirmed a fresh player profile');
   const base=payload?.player;
   const fid=String(base?.chief_id??base?.fid??payload?.chief_id??'');
-  if(!base || fid!==String(expectedFid))throw Error('Player ID mismatch or missing player profile');
+  if(!base || fid!==String(expectedFid)||[base.fid,base.chief_id,payload.chief_id].some(id=>id!=null&&String(id)!==fid))throw Error('Player ID mismatch or missing player profile');
   const state=String(base.kid??payload?.kid??'').trim();
-  if(!/^[1-9][0-9]*$/.test(state))throw Error('API did not confirm player state');
+  if(!/^[1-9][0-9]*$/.test(state)||[payload.kid,base.alliance?.kid].some(kid=>kid!=null&&String(kid).trim()!==state))throw Error('API did not confirm player state');
   if(!Object.prototype.hasOwnProperty.call(base,'alliance'))throw Error('API omitted alliance membership');
   const alliance=base.alliance;
   const tag=alliance===null?'':typeof alliance?.abbr==='string'&&alliance.abbr.trim()?alliance.abbr.trim():null;

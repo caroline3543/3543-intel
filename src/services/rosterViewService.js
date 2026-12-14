@@ -148,3 +148,38 @@ export function applyVerifiedMembership(player, location) {
   const next=restoreStateTransfer(player,location);
   return {...next,membershipObservedAt:location.at,membershipLastSuccessfulAt:location.at,membershipCheckedAt:location.at};
 }
+
+export function membershipReviewReasons(players,now=Date.now()){
+  const reasons=membershipExceptions(players);
+  for(const player of players){
+    if(!eligibleFor3573Allocation(player)||reasons.has(player.id))continue;
+    const verified=verifiedMembershipTime(player,now);
+    if(player.membershipStatus==='not_in_roster'||player.leftPrimaryAt&&(!verified||membershipTimestamp(player.leftPrimaryAt)>Date.parse(verified))){
+      reasons.set(player.id,'Missing from the last roster');
+    }else if(!verified||player.membershipStatus==='unverified'){
+      reasons.set(player.id,'Location unverified');
+    }else if(now-Date.parse(verified)>MEMBERSHIP_STALE_AFTER_MS){
+      reasons.set(player.id,'Location check overdue');
+    }
+  }
+  return reasons;
+}
+
+// Run against the latest workspace, including edits made while the lookup was in flight.
+export function record3573Location(players,id,location,now=Date.now()){
+  const matches=players.filter(p=>String(p.fid??'').trim()===location.fid);
+  const player=matches[0], time=Date.parse(location.at);
+  if(!validPlayerFid(location.fid)||matches.length!==1||player.id!==id)
+    throw Error('Check the player ID before updating this location.');
+  if(location.status!=='verified'||location.fresh!==true||!Number.isFinite(time)||time>now||now-time>3600000||
+     !/^[1-9]\d{0,4}$/.test(location.state)||typeof location.tag!=='string')
+    throw Error('Check the player’s location again.');
+  const previous=Math.max(...[player.membershipLastSuccessfulAt,player.membershipObservedAt,player.manualMembershipAt,player.membershipCheckedAt]
+    .map(membershipTimestamp).filter(Number.isFinite));
+  if(time<=previous)throw Error('No newer location available. Try again later.');
+  const next=location.state==='3573'?{...applyVerifiedMembership(player,location),leftPrimaryAt:null}:
+    {...archiveStateTransfer(player,location,new Date(now).toISOString()),membershipObservedAt:location.at,
+      membershipLastSuccessfulAt:location.at,...(player.membershipStatus==='transferred_out'?
+        {lastKnownAlliance:player.lastKnownAlliance||player.allianceTag,transferredOutAt:player.transferredOutAt}: {})};
+  return players.map(p=>p===player?next:p);
+}
