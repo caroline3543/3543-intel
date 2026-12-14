@@ -142,7 +142,7 @@ function More({player,onSave,canFetchEquipment}) {
 
 const inspectorQuery='(min-width:1024px)';
 
-export function SoftDarkProfile({player,onClose,adaptiveLayout=false,returnFocus,editIdentity=false,events = [],onSave,players,teamworkPreferences,onSaveTeamworkPreferences,canFetchEquipment=true,talRecord,onRememberOcrAlias}) {
+export function SoftDarkProfile({player,onCheckState,stateCheck,onClose,adaptiveLayout=false,returnFocus,editIdentity=false,events = [],onSave,players,teamworkPreferences,onSaveTeamworkPreferences,canFetchEquipment=true,talRecord,onRememberOcrAlias}) {
   const [aliasDraft,setAliasDraft]=useState('');
   const [gearOpen,setGearOpen]=useState(false),gearRow=useRef(null);
   const [aliasBusy,setAliasBusy]=useState(false);
@@ -227,7 +227,7 @@ export function SoftDarkProfile({player,onClose,adaptiveLayout=false,returnFocus
     <section className="soft-profile" role={docked?'region':'dialog'} aria-modal={docked?undefined:true} aria-label={`Player profile: ${name}`} ref={panel} tabIndex={-1} onClick={event => event.stopPropagation()}>
       <header className="soft-profile-header">
         <PlayerAvatar player={player} size={37} color="#a7cdfa"/>
-        <div className="soft-profile-name"><h2>{name}</h2><span>{[player.allianceTag || (verified ? 'No Alliance' : ''),player.furnaceLevel].filter(Boolean).join(' · ')}</span></div>
+        <div className="soft-profile-name"><h2>{name}</h2><span>{player.membershipStatus==='transferred_out'?['Transferred out',player.transferDestinationState&&'State '+player.transferDestinationState,player.transferDestinationAlliance].filter(Boolean).join(' · '):[player.allianceTag || (verified ? 'No Alliance' : ''),player.furnaceLevel].filter(Boolean).join(' · ')}</span></div>
         <CopyPlayerId fid={player.fid} compact/>
         <button type="button" className="soft-profile-close" aria-label="Close profile" onClick={onClose}>×</button>
         <p className="soft-profile-muted">{verified ? 'Membership verified ' + verified : 'Membership not verified'}</p>
@@ -242,6 +242,16 @@ export function SoftDarkProfile({player,onClose,adaptiveLayout=false,returnFocus
           ['Lab rank', lab?.rank ?? player.providerDetails?.ranks?.labyrinth_rank],
         ]}/></ProfileSection>
         <ProfileSection title="Last recorded event power"><Stats events items={eventPowers(player,events,talRecord)}/></ProfileSection>
+        {onCheckState&&<ProfileSection title="State membership">
+          <div className="soft-profile-row">
+            <span role="status">{player.membershipStatus==='transferred_out'
+              ? ['Transferred out',player.transferDestinationState].filter(Boolean).join(' · ')
+              : stateCheck?.status==='verified'?'State '+stateCheck.state:'3573 roster'}</span>
+            <button type="button" className="soft-profile-button" disabled={stateCheck?.status==='loading'} onClick={()=>onCheckState(player)}>{stateCheck?.status==='loading'?'Checking…':'Check state'}</button>
+          </div>
+          {stateCheck?.status==='error'&&<p role="alert">{stateCheck.message}</p>}
+          {player.membershipStatus==='transferred_out'&&stateCheck?.state==='3573'&&<p role="status">Back in 3573. Restore this player from Transferred out.</p>}
+        </ProfileSection>}
         <Location location={lastProfileLocation(player)}/>
         <ProfileSection title="Alliance rank">
           <div className="soft-profile-ranks">{ALLIANCE_RANKS.map(rank => <button key={rank} type="button" className="soft-profile-button" aria-pressed={player.allianceRank === rank} disabled={!onSave} onClick={() => onSave({...player,allianceRank:player.allianceRank === rank ? null : rank})}>{rank}</button>)}</div>

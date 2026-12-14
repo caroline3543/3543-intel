@@ -121,11 +121,6 @@ export function RosterTab({rosterState,initialPlayerId,onInitialPlayerOpened,pla
       const response=await mightpulseRequest('player',rosterState?{fid,state:rosterState}:{fid});
       const base=response?.data?.player||response?.data;
       const returnedId=String(base?.chief_id??base?.fid??response?.data?.chief_id??'');
-      if(enable3573Tracking&&(base?.kid??response?.data?.kid)&&String(base.kid??response.data.kid)!=='3573'){
-        await onSaveLocation(player.id,verifiedPlayerLocation(response,fid));
-        setPlayerLookup({status:'idle'});
-        return;
-      }
       if(rosterState&&base?.kid&&String(base.kid)!==rosterState)throw Error('Player belongs to a different state.');
       if(returnedId!==fid)throw Error('Provider returned a different player ID. No changes made.');
       const name=String(base?.nick_name||'').trim();
@@ -374,7 +369,7 @@ export function RosterTab({rosterState,initialPlayerId,onInitialPlayerOpened,pla
     {visibleCount<visible.length&&<div ref={loadRef} role="status" style={{textAlign:'center',padding:18,color:C.icy,fontSize:13}}>Showing {displayed.length} of {visible.length} · More players load as you scroll <button style={{...button,marginLeft:8}} onClick={()=>setVisibleCount(n=>Math.min(n+20,visible.length))}>Load more</button></div>}
     {filtersOpen && <RosterFilters eventFilters={Boolean(viewsKey)} allianceTags={enable3573Tracking?allStateAllianceTags:undefined} players={players} roles={roles} filters={filters} onChange={next=>setFilters(next)} onClose={()=>setFiltersOpen(false)} count={visible.length}/>}
     </div>
-    {enable3573Tracking ? profileOpen&&currentPlayer&&<SoftDarkProfile adaptiveLayout={adaptiveLayout} returnFocus={profileOpener.current} key={currentPlayer.id} player={currentPlayer} players={players} events={events} talRecord={legionPlan?.records?.[currentPlayer.id]} onClose={()=>setProfileOpen(false)} onSave={savePlayer} onRememberOcrAlias={onRememberOcrAlias} teamworkPreferences={teamworkPreferences} onSaveTeamworkPreferences={onSaveTeamworkPreferences}/> : <ProfileView player={currentPlayer} playerLookup={playerLookup} onCheckPlayerName={checkPlayerName} onApplyCheckedName={applyCheckedName} players={players} teamworkPreferences={teamworkPreferences} onSaveTeamworkPreferences={onSaveTeamworkPreferences} roles={roles} open={profileOpen} onClose={()=>setProfileOpen(false)} onEdit={()=>{setProfileOpen(false);setEditingPlayer(currentPlayer);}} events={events} onOpenLeaderProfile={()=>setLeaderOpen(true)} onSave={savePlayer}/>}
+    {enable3573Tracking ? profileOpen&&currentPlayer&&<SoftDarkProfile onCheckState={checkLocation} stateCheck={locationChecks[currentPlayer.id]} adaptiveLayout={adaptiveLayout} returnFocus={profileOpener.current} key={currentPlayer.id} player={currentPlayer} players={players} events={events} talRecord={legionPlan?.records?.[currentPlayer.id]} onClose={()=>setProfileOpen(false)} onSave={savePlayer} onRememberOcrAlias={onRememberOcrAlias} teamworkPreferences={teamworkPreferences} onSaveTeamworkPreferences={onSaveTeamworkPreferences}/> : <ProfileView player={currentPlayer} playerLookup={playerLookup} onCheckPlayerName={checkPlayerName} onApplyCheckedName={applyCheckedName} players={players} teamworkPreferences={teamworkPreferences} onSaveTeamworkPreferences={onSaveTeamworkPreferences} roles={roles} open={profileOpen} onClose={()=>setProfileOpen(false)} onEdit={()=>{setProfileOpen(false);setEditingPlayer(currentPlayer);}} events={events} onOpenLeaderProfile={()=>setLeaderOpen(true)} onSave={savePlayer}/>}
     <RallyLeaderProfileSheet player={currentPlayer} open={leaderOpen} onClose={()=>setLeaderOpen(false)} onSave={savePlayer}/>
     <PlayerSheet open={!!editingPlayer} player={editingPlayer} roles={roles} onClose={()=>setEditingPlayer(null)} onSave={savePlayer} existingTags={[...new Set(players.map(p=>p.allianceTag).filter(Boolean))]} existingPlayers={players} onOpenExisting={openProfile} onGoToIntel={onGoToIntel}/>
     <RoleManagerSheet open={rolesOpen} onClose={()=>setRolesOpen(false)} roles={roles} onSaveCustomRoles={onSaveCustomRoles} players={players} onUpdatePlayers={onUpdatePlayers}/>
