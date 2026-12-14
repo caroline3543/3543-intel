@@ -866,7 +866,8 @@ export function PastAttendance({
         {!(cal && openPlanner) && <button className="pa-new" onClick={record}>Record a past event</button>}
       </>}
       {!previousKind && (view === 'Reliability' ? (
-        <ReliabilityList all={visible} index={index} open={open} />
+        // The Attendance history card is no longer shown on Reliability; player profiles still use ReliabilityList.
+        null
       ) : cal && openPlanner ? (
         <EventCalendar items={calendarItems({ events, records: saved(workspace), alliance, now })}
           {...{ date, setDate, now }} onRecordPast={record} stateWide={calendarExtras}
