@@ -106,7 +106,8 @@ function Preview() {
     {message && <p role="status" className="lifecycle-banner">{message}</p>}
     {view.id === 'events'
       ? <EventCommandCentre workspace={workspace} players={workspace.players} eventCards={eventCards} onPlanner={open} onProfile={() => {}}
-          onLifecycle={action => apply(prev => updateEventPlanner(prev,action))}/>
+          onLifecycle={action => apply(prev => updateEventPlanner(prev,action))}
+          onPastSave={() => setMessage('Recording past events is not saved in this preview.')} pastActor="Preview"/>
       : <>
         <button type="button" className="lifecycle-back" onClick={() => {setView({id:'events'});setTarget(null);}}>‹ Back to Events</button>
         <EventPlanner sharedStore="sandbox" key={view.key} kind={view.id} players={workspace.players} attendancePlayers={workspace.players} storage={workspace.foundry}

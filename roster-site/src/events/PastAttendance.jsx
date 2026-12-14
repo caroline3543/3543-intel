@@ -29,6 +29,8 @@ import { AttendanceRecorder } from './AttendanceRecorder.jsx';
 import { AttendancePage } from './AttendancePage.jsx';
 import { blankDraft, fromRecord } from './recorder.js';
 import './past.css';
+import { EventCalendar } from './EventCalendar.jsx';
+import { calendarItems } from './calendarModel.js';
 
 const uid = () => crypto.randomUUID();
 const blank = (state, alliance, date = '', kind = 'foundry', legion = 1) => ({
@@ -755,6 +757,8 @@ export function PastAttendance({
   previousKind,
   historyLegion: initialLegion,
   back,
+  openPlanner,
+  calendarExtras,
 }) {
   const [historyLegion,setLegion]=useState(initialLegion||0);
   // Event history opens on the event type it was reached from; the pills switch type without leaving the page.
@@ -859,10 +863,18 @@ export function PastAttendance({
           events={visible} {...{setLegion,open,back,record}}>{feedback}</EventHistory>
       ) : <>
         {feedback}
-        <button className="pa-new" onClick={record}>Record a past event</button>
+        {!(cal && openPlanner) && <button className="pa-new" onClick={record}>Record a past event</button>}
       </>}
       {!previousKind && (view === 'Reliability' ? (
         <ReliabilityList all={visible} index={index} open={open} />
+      ) : cal && openPlanner ? (
+        <EventCalendar items={calendarItems({ events, records: saved(workspace), alliance, now })}
+          {...{ date, setDate, now }} onRecordPast={record} stateWide={calendarExtras}
+          open={(i) => i.source === 'record' ? open(i.record)
+            : i.start > now ? openPlanner(i.kind, { alliance: i.alliance, legion: i.legion, view: 'players', occurrenceId: i.event.occurrenceId })
+            : viewPlan(i.event.key)}
+          act={(i) => i.source === 'record' ? open(i.record)
+            : openPlanner(i.kind, { alliance: i.alliance, legion: i.legion, view: 'attendance', occurrenceId: i.event.occurrenceId })} />
       ) : cal ? (
         <section className="pa-panel pa-calendar">
           <Month {...{ date, setDate, now, events: visible }} />

@@ -75,11 +75,17 @@ function Calendar({events,onPlanner,onFrostdragon,onCastle,hasCastle}) {
         </button>;
       })}
     </div>)}
-    <div className="cal-month"><h2>State-wide</h2>
-      <button type="button" className="cal-row" onClick={onFrostdragon}><span className="cal-info"><strong>Frostdragon Tyrant</strong><small>All alliances · battle planner</small></span>{chevron}</button>
-      {hasCastle && <button type="button" className="cal-row" onClick={onCastle}><span className="cal-info"><strong>Castle Battle</strong><small>All alliances · joiner finder</small></span>{chevron}</button>}
-    </div>
+    <StateWide {...{onFrostdragon,onCastle,hasCastle}}/>
   </section>;
+}
+
+// State-wide planners have no fixed schedule; they sit under the calendar on every view.
+function StateWide({onFrostdragon,onCastle,hasCastle}) {
+  const chevron = <svg className="cal-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>;
+  return <div className="cal-month"><h2>State-wide</h2>
+    <button type="button" className="cal-row" onClick={onFrostdragon}><span className="cal-info"><strong>Frostdragon Tyrant</strong><small>All alliances · battle planner</small></span>{chevron}</button>
+    {hasCastle && <button type="button" className="cal-row" onClick={onCastle}><span className="cal-info"><strong>Castle Battle</strong><small>All alliances · joiner finder</small></span>{chevron}</button>}
+  </div>;
 }
 
 function Reliability({events,alliance,alliances,now,onProfile,onReport,onAnalytics}) {
@@ -274,8 +280,9 @@ export function EventCommandCentre({workspace, historyTarget, onPastSave, pastAc
       {onPastSave && <PastAttendance back={()=>{
         if(historySlot?.alliance && available.includes(historySlot.alliance))choose(historySlot.alliance);
         updateContext({view:'Events'});changeHistory(null);
-      }} historyLegion={historySlot?.legion} key={scope+':'+previousKind} {...{workspace,events,now,alliance,scope,view,available,previousKind}} actor={pastActor||'Organiser'} onSave={onPastSave} viewPlan={showReport}/>}
-      {view === 'Calendar' && <Calendar events={upcoming} onPlanner={onPlanner} onFrostdragon={() => setFdPlanner(true)} hasCastle={Boolean(cardFor('castle'))} onCastle={() => onPlanner('castle',null)}/>}
+      }} historyLegion={historySlot?.legion} key={scope+':'+previousKind} {...{workspace,events,now,alliance,scope,view,available,previousKind}} actor={pastActor||'Organiser'} onSave={onPastSave} viewPlan={showReport}
+        openPlanner={onPlanner} calendarExtras={<StateWide onFrostdragon={() => setFdPlanner(true)} hasCastle={Boolean(cardFor('castle'))} onCastle={() => onPlanner('castle',null)}/>}/>}
+      {view === 'Calendar' && !onPastSave && <Calendar events={upcoming} onPlanner={onPlanner} onFrostdragon={() => setFdPlanner(true)} hasCastle={Boolean(cardFor('castle'))} onCastle={() => onPlanner('castle',null)}/>}
       {view === 'Reliability' && <><h3>Planner reports · Foundry and Canyon Clash</h3><Reliability events={filtered} alliance={alliance} alliances={available} now={now}
         onProfile={onProfile} onReport={showReport} onAnalytics={() => setDetails('analytics')}/></>}
     </>}
