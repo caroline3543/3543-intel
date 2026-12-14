@@ -1,3 +1,4 @@
+import {AttendanceStatus} from '../HistorySync.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { kinds, stateWide, ledgerAttendance, options, validate } from './history.js';
@@ -127,6 +128,7 @@ export function AttendancePage({ record, index, actor, onSave, close, initialToa
     });
   }
   async function saveEdit() {
+    if(busy)return;
     setError('');
     const final = finalRecord(ed),
       ch = changesOf(ed);
@@ -156,7 +158,7 @@ export function AttendancePage({ record, index, actor, onSave, close, initialToa
       await onSave(out);
       setMode('view');
       setEd(null);
-      setToast('Attendance updated');
+      setToast('');
     } catch (e) {
       setError(e.message || 'Unable to save. Try again.');
     } finally {
@@ -201,6 +203,7 @@ export function AttendancePage({ record, index, actor, onSave, close, initialToa
         </h1>
         <p className="ar-meta">{meta}</p>
         <p className="ar-status">{statusLine(record)}</p>
+        <AttendanceStatus id={record.id}/>
         <div className="ar-stats">
           <div className="ar-wide">
             <span>Attendance</span>
@@ -513,7 +516,7 @@ export function AttendancePage({ record, index, actor, onSave, close, initialToa
         <p className="ar-sub ar-gap">Reliability history updates for the players above. Everyone else is unchanged.</p>
       </>,
       <button type="button" className="ar-btn ar-primary" onClick={saveEdit} disabled={busy}>
-        {busy ? 'Saving…' : 'Save changes'}
+        {busy ? 'Saving attendance…' : error.startsWith('Couldn’t save attendance') ? 'Try again' : 'Save changes'}
       </button>,
     ];
   }
@@ -737,16 +740,16 @@ export function AttendancePage({ record, index, actor, onSave, close, initialToa
         else close();
       }}
     >
-      <div className="ar-hd">{header}</div>
-      <div className="ar-bd" ref={body}>
+      <div className="ar-hd" inert={busy?'':undefined}>{header}</div>
+      <div className="ar-bd" ref={body} inert={busy?'':undefined}>
         {content}
-        {error && (
-          <p className="ar-warn" role="alert">
+        {error && !(mode==='changes') && (
+          <p className="ar-warn" role="alert" style={{whiteSpace:'pre-line'}}>
             {error}
           </p>
         )}
       </div>
-      {footer && <div className="ar-ft">{footer}</div>}
+      {footer && <div className="ar-ft">{mode==='changes' && error && <p role="alert" className="sf-error" style={{whiteSpace:'pre-line'}}>{error}</p>}{mode==='changes'&&<div data-save-slot=""/>}{footer}</div>}
       {toast && (
         <div className="ar-toast" role="status">
           <span>{toast}</span>

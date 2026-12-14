@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Attendance · Caroline 3573</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="../../roster-site/src/saveFeedback.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09111e;color:#eff4fb;color-scheme:dark;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;accent-color:#f6b13d}
+main{margin:auto;max-width:490px;padding:0 18px}
+article{display:flex;flex-direction:column;height:min(665px,93dvh);padding:calc(14px + env(safe-area-inset-top)) 0 max(10px,env(safe-area-inset-bottom))}
+header,label,.pair{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{height:40px;color:#a7bbd2;font-size:13px}
+header b{font-size:11px;letter-spacing:.13em;color:#e9bb77}
+#body{overflow:auto;flex:1;min-height:0}
+h1{font-size:23px;letter-spacing:-.035em;margin:10px 0 2px}p{margin:0;color:#aabbd0;font-size:14px}
+.steps{display:flex;gap:6px;margin:19px 0 14px}.steps i{height:4px;border-radius:6px;background:#f5b546;flex:1}
+#state{display:inline-block;min-height:26px;color:#94dbbf;font-size:13px;padding:4px 0}
+#state[data-phase=offline],#state[data-phase=syncing],#state[data-phase=local]{color:#f5bb60}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin-top:4px}
+th,td{text-align:right;border-bottom:1px solid #1c2a3b;padding:12px 0;font-weight:450}
+th{font-size:12px;color:#9eafc5;padding:9px 0}th:first-child,td:first-child{text-align:left;width:51%}
+td:last-child{color:#90d8b9;font-size:17px}td:nth-child(3){color:#b2c2d5}
+.pair{margin:20px 0 6px}.pair div{flex:1;color:#a1b3c9;font-size:13px}.pair b{display:block;color:#edf3fa;font-size:22px}
+button,select,input{font:inherit;cursor:pointer}
+button{border:0;background:none;color:#f5b546;font-weight:600;min-height:44px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff0bd;outline-offset:2px}
+#go{display:block;color:#0a1421;background:#f6b43f;font-size:16px;width:100%;border-radius:14px;min-height:50px}
+#go[data-sf-label]::after{font-size:15px}
+#slot{min-height:clamp(42px,9dvh,70px)}
+section{border-top:1px solid #263546;padding:16px 0 25px;margin:12px 0}
+section h2{font-size:16px;margin:0 0 9px}
+select{border:1px solid #33455c;color:#e8f0fa;background:#142235;border-radius:12px;width:100%;padding:11px}
+label{min-height:43px;font-size:14px}
+input[type=range]{width:45%}output{min-width:45px;text-align:right;color:#efc275}
+input[type=checkbox]{width:20px;height:20px}
+fieldset{margin:0;border:0;padding:0;min-width:0}
+section p{font-size:13px;margin-top:8px}
+#failure{text-align:center;white-space:pre-line;color:#fac379;font-size:14px}
+#metrics{font-size:12px;font-variant-numeric:tabular-nums}
+@media(max-width:365px),(max-height:700px){td{font-size:13px;padding:8px 0}.pair{margin-top:12px}h1{font-size:21px}.steps{margin:12px 0 8px}}
+</style></head>
+<body><main>
+<article>
+<header><b>CAROLINE · 3573</b><span id="step">Step 3 of 3</span></header>
+<div id="body">
+<h1 id="title">Review attendance</h1><p>Foundry · HOT · Legion 1 · 13 Dec · 14:00 UTC</p>
+<div class="steps" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="state" role="status" aria-live="polite">Ready to save</div>
+<table><thead><tr><th>Group</th><th>Recorded</th><th>Expected</th><th aria-label="Checked"></th></tr></thead><tbody></tbody></table>
+<div class="pair"><div>Records completed<b>40 / 40</b></div><div>Missing players<b>0</b></div></div>
+</div>
+<div id="failure" role="alert"></div>
+<div id="slot" data-save-slot></div>
+<button id="go" disabled>Save attendance</button>
+</article>
+<section>
+<h2>Preview controls</h2>
+<fieldset id="options">
+<select aria-label="Scenario" id="scenario">
+<option>Slow device save · Flying letter</option><option>Near-instant save</option><option>Normal save</option><option>Delayed shared sync</option><option>Device save fails</option><option>Shared sync fails</option><option>Offline · Reconnect</option><option>Stay for shared confirmation</option>
+</select>
+<label>Device save<input id="device" type="range" min="0" max="8" step=".05"><output id="dt"></output></label>
+<label>Shared sync<input id="cloud" type="range" min="0" max="10" step=".05"><output id="ct"></output></label>
+<label>Return after device save<input id="auto" type="checkbox" checked></label>
+</fieldset>
+<label>Reduce motion<input id="reduce" type="checkbox"></label>
+<p>Sample attendance only. Device storage is real. Network responses and delays are simulated. Reload during sync to test recovery.</p>
+<p id="metrics"></p>
+</section>
+</main>
+<script type="module">
+import {startSave,statusText,successHaptic,unshared} from '../../roster-site/src/saveFeedback.js';
+import {workspaceCache} from './previewCache.js';
+const $=id=>document.getElementById(id),go=$('go'),select=$('scenario'),cache=workspaceCache();
+const groups=[['Combatants attended',24],['Substitutes attended',6],['Absent',6],['Excused',0],['Substitutes not called up',4]];
+document.querySelector('tbody').innerHTML=groups.map(([name,n])=>'<tr><td>'+name+'</td><td>'+n+'</td><td>'+n+'</td><td aria-label="Checked">✓</td></tr>').join('');
+const rows=groups.flatMap(([status,count])=>Array.from({length:count},(_,i)=>({name:'Player '+(i+1),id:status+i,status})));
+const times=[[3,.85],[0,0],[.65,.9],[.3,6.5],[.75,0],[.45,2.7],[.25,0],[.4,6]];
+const delay=s=>new Promise(resolve=>setTimeout(resolve,s*1000));
+let value,busy=false,ui,serial=0;
+function state(phase){
+ $('state').dataset.phase=phase;
+ $('state').textContent=phase==='ready'?'Ready to save':phase==='synced'?'✓ Saved and synced':phase?statusText(phase,'attendance',phase==='late'):'';
+}
+function renderTimes(){ $('dt').textContent=+$('device').value+' s';$('ct').textContent=+$('cloud').value+' s'; }
+function reset(){
+ serial++;ui?.close();ui=null;busy=false;state('ready');go.textContent='Save attendance';go.disabled=false;
+ $('step').textContent='Step 3 of 3';$('title').textContent='Review attendance';$('failure').textContent='';$('options').disabled=false;
+ go.onclick=()=>save(false);
+}
+function preset(){
+ reset();const i=select.selectedIndex;
+ [$('device').value,$('cloud').value]=times[i];$('auto').checked=i!==7;$('auto').disabled=i===7||i===6;
+ $('cloud').disabled=i===4||i===6;renderTimes();
+}
+select.onchange=preset;$('device').oninput=$('cloud').oninput=renderTimes;
+$('reduce').checked=matchMedia('(prefers-reduced-motion:reduce)').matches;
+$('reduce').onchange=()=>document.body.classList.toggle('reduce',$('reduce').checked);
+function details(){
+ ui?.close();ui=null;$('title').textContent='Attendance details';$('step').textContent='Event history';
+ go.textContent='Back to events';go.disabled=false;go.onclick=()=>{$('title').textContent='Event history';$('step').textContent='HOT';go.textContent='View attendance';go.onclick=details;};
+}
+function fail(local){
+ ui?.close();ui=null;busy=false;
+ state(local?'offline':'');$('failure').textContent=local?unshared:'Couldn’t save attendance\nYour changes are still here. Try again.';
+ go.disabled=false;go.textContent=local?'Retry sync':'Try again';go.onclick=()=>local?share(true):save(true);$('options').disabled=false;
+}
+async function save(retry){
+ if(busy)return;
+ busy=true;go.disabled=true;$('options').disabled=true;state('');$('failure').textContent='';$('metrics').textContent='';
+ ui=startSave('attendance',{host:$('slot'),button:go});
+ const mode=select.selectedIndex;
+ await delay(retry ? .25 : +$('device').value);
+ if(!retry&&mode===4)return fail(false);
+ const start=performance.now();
+ const next={local:{id:'sample',version:crypto.randomUUID(),rows},base:value?.base,mode,seconds:+$('cloud').value};
+ try{await cache.write(next);value=next;}catch{return fail(false)}
+ $('metrics').textContent='IndexedDB write · '+(performance.now()-start).toFixed(1)+' ms';
+ if($('auto').checked){details();state('local');}else ui.change('local');
+ await share(false);
+}
+async function share(retry){
+ const token=++serial;
+ busy=true;$('options').disabled=true;$('failure').textContent='';
+ if(retry){details();state('local');}
+ if(!retry&&value.mode===6)return fail(true);
+ if(ui)ui.change('syncing');else state('syncing');
+ const timer=setTimeout(()=>{if(!ui&&token===serial)$('state').textContent='Still syncing…';},5000);
+ await delay(retry?1:value.seconds);clearTimeout(timer);
+ if(token!==serial)return;
+ if(!retry&&value.mode===5)return fail(true);
+ const confirmed={...value,base:value.local};
+ try{await cache.write(confirmed);value=confirmed;}catch{return fail(true)}
+ if(ui){ui.change('synced');$('title').textContent='Attendance details';$('step').textContent='Event history';state('');}
+ else {state('synced');successHaptic();}
+ busy=false;go.textContent='Preview again';go.onclick=reset;$('options').disabled=false;
+}
+preset();go.disabled=true;
+try{value=await cache.read();if(value?.local&&value.local.version!==value.base?.version){
+ select.selectedIndex=value.mode;preset();details();await share(false);
+}else go.disabled=false;}catch{fail(false)}
+</script></body></html>

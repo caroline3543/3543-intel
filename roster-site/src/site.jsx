@@ -1,3 +1,4 @@
+import {HistorySync,useHistorySync} from './HistorySync.jsx';
 import {startSave} from './saveFeedback.js';
 import './saveFeedback.css';
 import {StateSpaces} from './StateSpaces.jsx';
@@ -206,7 +207,7 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
   const filteredRoster=useRef(null);
   const receiveVisiblePlayers=useCallback(rows=>{filteredRoster.current=rows;},[]);
   const localInitial=useRef(null);if(!localInitial.current)localInitial.current=loadFromStorage(empty);
-  const {data,saveTransfer,setData:setSharedData,sync,receiveAttendance,publish,join,retry,resolve,recoverDraft,syncAndWait,inspect,flush}=useSharedWorkspace(localInitial.current);
+  const {data,stageHistory,saveTransfer,setData:setSharedData,sync,receiveAttendance,publish,join,retry,resolve,recoverDraft,syncAndWait,inspect,flush}=useSharedWorkspace(localInitial.current);
   const [pendingRosterSnapshots,updatePendingRosterSnapshots]=useState(()=>loadTemporaryRosters(sessionStorage));
   const pendingSnapshots=useRef(pendingRosterSnapshots);
   function setPendingRosterSnapshots(value){
@@ -293,35 +294,21 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
   }
   const temporaryBlocked=()=>{setMessage('This action requires shared saving. Your saved records are unchanged.');return {error:'Shared saving is unavailable.'};};
   useEffect(()=>{if(!pendingRosterSnapshots||temporaryPlan)return;const timer=setTimeout(()=>{saveTemporaryRosters(sessionStorage,null);setPendingRosterSnapshots(null);},3600000);return ()=>clearTimeout(timer);},[pendingRosterSnapshots,temporaryPlan]);
-  const pastAttempt=useRef(null);
+  const savingHistory=useRef(new Set());
+  const historySync=useHistorySync(sync,retry);
   async function savePast(event){
-    // Retrying an unconfirmed write must reuse its version, even after an optimistic local edit.
-    const prior=pastAttempt.current;
-    const content=({version,audit,...rest})=>rest;
-    const repeated=prior && sameWorkspaceValue(content(prior.event),content(event));
-    if(repeated)event=prior.event;
-    else if(prior && inspect(s=>s.local.foundry?.pastEvents?.[prior.event.id]?.version===prior.event.version) && prior.event.id===event.id && prior.event.baseVersion===event.baseVersion)
-      event={...event,baseVersion:prior.event.version};
-    const attempt=pastAttempt.current=repeated?prior:{event,local:false};
+    if(savingHistory.current.has(event.id))throw Error('Attendance is already saving.');
+    savingHistory.current.add(event.id);
     const ui=startSave('attendance');
     try{
-      if(!sync.joined||sync.conflicts?.length)throw Error('Reconnect and resolve shared changes first. Your draft is kept.');
-      const result=await setSharedData(prev=>applyPast(prev,event));
-      if(result?.error)throw Error(result.error);
-      if(!result?.changed && !attempt.local)await flush();
-      attempt.local=true;
-      ui.change('local');
-      ui.change('syncing');
-      await syncAndWait();
-      const confirmed=inspect(s=>!s.conflicts?.length&&s.base?.foundry?.pastEvents?.[event.id]?.version===event.version);
-      if(!confirmed)throw Error('Changes haven’t synced with other organisers yet.');
-      pastAttempt.current=null;
-      ui.change('synced');
-      return 'Attendance saved and shared.';
+      await stageHistory(prev=>applyPast(prev,event));
+      return 'Saved on this device';
     }catch(error){
-      if(inspect(s=>s.conflicts.length)||!sync.joined||/Another organiser|similar event/.test(error.message)){ui.close();throw error;}
-      ui.change(attempt.local?'offline':'failed',ui.resubmit);
+      if(error.code==='device-write')throw Error('Couldn’t save attendance\nYour changes are still here. Try again.');
       throw error;
+    }finally{
+      savingHistory.current.delete(event.id);
+      ui.close();
     }
   }
   async function saveAttendance(attendance){
@@ -473,9 +460,9 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
   const {dirty}=sync;
   const syncStatus=describeWorkspace(sync,{},false,sheet.fallback,dirty);
   const indicator=syncIndicator(sync,sheet.fallback);
-  const syncLabel=indicator?indicator.label:({healthy:'Synced',updating:'Syncing…',pending:'Saved on this device',fallback:'Spreadsheet data'})[syncStatus.kind]||'Saved on this device';
+  const syncLabel=historySync ? (historySync.phase==='syncing'&&!historySync.label.startsWith('Still')?'Syncing…':historySync.label) : indicator?indicator.label:({healthy:'Synced',updating:'Syncing…',pending:'Saved on this device',fallback:'Spreadsheet data'})[syncStatus.kind]||'Saved on this device';
   const syncColor=indicator?indicator.color:syncStatus.kind==='healthy'?'#9DDDC6':syncStatus.kind==='updating'?C.icy:C.gold;
-  const syncAge=relativeTime(sync.updatedAt);
+  const syncAge=historySync?'':relativeTime(sync.updatedAt);
   const latest=useRef(data);latest.current=data;
   const pendingTalSync=useRef({active:false,sawDirty:false});
   useEffect(()=>{
@@ -624,7 +611,7 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
     finally{setExporting(false);}
   }
   if(!sync.ready)return <p role="status" style={{padding:24,color:C.icy}}>Opening shared workspace…</p>;
-  return <AttendanceExtension.Provider value={id=><PastProfile workspace={data} id={id}/>}> <main data-caroline-app="" className={'caroline-shell '+(['foundry','canyon'].includes(tab)?'caroline-event-main':['events','castle'].includes(tab)?'caroline-command-main':'caroline-main')}>
+  return <HistorySync.Provider value={historySync}><AttendanceExtension.Provider value={id=><PastProfile workspace={data} id={id}/>}> <main data-caroline-app="" className={'caroline-shell '+(['foundry','canyon'].includes(tab)?'caroline-event-main':['events','castle'].includes(tab)?'caroline-command-main':'caroline-main')}>
     <div data-workspace-content="" inert={workspaceOpen?'':undefined} aria-hidden={workspaceOpen?'true':undefined}>
     {!pendingRoster&&!temporaryPlan&&!sheet.fallback&&<BottomNav tab={tab} onChange={navigate}/>}
     <div className="caroline-content">
@@ -635,7 +622,7 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
           <GlobalSearchButton onClick={event=>{searchOpener.current=event.currentTarget;setPlayerSearchOpen(true);}}/>
           <button type="button" aria-label={"Workspace sync status and details: "+syncLabel} title={indicator?.title} data-sync-state={indicator?.kind} onClick={openWorkspace} style={{background:'transparent',border:0,color:syncColor,minHeight:44,padding:'5px 2px',fontSize:12,display:'flex',alignItems:'center',gap:5}}>
             <span aria-hidden="true" style={{width:7,height:7,borderRadius:'50%',background:syncColor}}/>
-            <span style={{display:'grid',textAlign:'left',gap:2}}><span>{syncLabel}</span>{syncAge&&<span className="caroline-header-sync-age" style={{fontSize:10,color:C.icy,whiteSpace:'nowrap'}}>{syncAge}</span>}</span>
+            <span style={{display:'grid',textAlign:'left',gap:2}}><span aria-live="polite">{syncLabel}</span>{syncAge&&<span className="caroline-header-sync-age" style={{fontSize:10,color:C.icy,whiteSpace:'nowrap'}}>{syncAge}</span>}</span>
           </button>
           {tab==='members'&&<button type="button" className="ws-members-refresh" aria-label="Refresh player data from Members"
             disabled={refreshAction.disabled} onClick={refreshPriorityRosters}>↻</button>}
@@ -645,6 +632,10 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
       </div>
       {error&&<p role="alert" style={{fontSize:12,color:C.gold,margin:'8px 0 0'}}>{error}</p>}
     </header>
+    {historySync?.phase==='offline'&&<div className="sf-state" role="status">
+      <small>Changes haven’t synced with other organisers yet.</small>
+      <button type="button" onClick={historySync.retry}>Retry sync</button>
+    </div>}
     {confirmation&&<div role="status" style={{position:'fixed',left:'50%',bottom:'max(16px, env(safe-area-inset-bottom))',transform:'translateX(-50%)',zIndex:400,maxWidth:'calc(100vw - 32px)',padding:'8px 14px',borderRadius:12,background:'#263344',color:'#e4edf7',font:'500 13px system-ui, sans-serif',boxShadow:'0 6px 18px #0007',pointerEvents:'none'}}>{confirmation}</div>}
     {message&&<div role="status" style={{margin:'12px 20px 0',padding:10,color:C.icy,background:C.section,borderRadius:10,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>{message}<button style={button} onClick={()=>setMessage('')} aria-label="Dismiss message">✕</button></div>}
     {tab==='members'&&(rosterRefreshing||refreshNotice)&&!workspaceOpen&&<p className="ws-members-receipt" role="status">
@@ -734,7 +725,7 @@ function Members({picker,onLogout,error,preferences,onPreferencesChange}){
     {tourOpen&&!workspaceOpen&&!profileOpen&&!playerSearchOpen&&!searchProfile&&!sheet.fallback&&!sync.issue&&<QuickTour haptics={preferences.haptics} onHapticsChange={haptics=>onPreferencesChange({haptics})} onClose={()=>{onPreferencesChange({tutorialSeen:true});setTourOpen(false);}}/>}
     {importing&&<AllianceImportPanel stateId="3573" players={players} onImport={(rows,assessment)=>importRoster(rows,{reconcileTag:assessment?.authoritative?rows[0]?.allianceTag:null,assessment})} onClose={()=>setImporting(false)}/>}
     {deleting&&<DeleteConfirmModal message="Remove this player from the roster? Their game account is unaffected." onCancel={()=>setDeleting(null)} onConfirm={()=>{setData(prev=>({...prev,players:prev.players.filter(p=>p.id!==deleting)}));setDeleting(null);}}/>}
-  </main></AttendanceExtension.Provider>;
+  </main></AttendanceExtension.Provider></HistorySync.Provider>;
 }
 
 function FallbackRoster({players}){

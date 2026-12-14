@@ -1,0 +1,62 @@
+<!doctype html><meta charset="utf-8"><title>Attendance checks</title>
+<style>body{font:14px system-ui;background:#09111e;color:white}iframe{border:0;vertical-align:top}</style>
+<h2>Preview checks</h2><div id="results"></div>
+<script type="module">
+import {workspaceCache} from './previewCache.js';
+const report=s=>{let p=document.createElement('div');p.textContent=s;document.getElementById('results').append(p)};
+const sizes=[390,320,375,430,390,768,390,1280];
+async function run(i,w){
+ const f=document.createElement('iframe');f.width=w;f.height=w===320?568:780;f.title='Scenario '+i;
+ f.src='./index.html?case='+i+'-'+Date.now();
+ const load=()=>new Promise(resolve=>f.onload=resolve);
+ const loaded=load();document.body.append(f);await loaded;
+ const $=s=>f.contentDocument.querySelector(s),assert=(ok,m)=>{if(!ok)throw Error(m)};
+ const until=fn=>new Promise((resolve,reject)=>{
+  if(fn())return resolve();
+  const timer=setTimeout(()=>{observer.disconnect();reject(Error($('h1').textContent+' '+$('#state').textContent+' '+$('#go').textContent))},14000);
+  const observer=new MutationObserver(()=>{if(fn()){clearTimeout(timer);observer.disconnect();resolve()}});
+  observer.observe(f.contentDocument.body,{attributes:true,childList:true,subtree:true,characterData:true});
+ });
+ await until(()=>!$('#go').disabled);
+ const sel=$('select');sel.selectedIndex=i;sel.dispatchEvent(new Event('change'));
+ if(i===7)$('#reduce').click();
+ const y=$('#go').getBoundingClientRect().top;
+ function layout(){
+  assert(f.contentDocument.documentElement.scrollWidth<=w,'overflow');
+  assert(Math.abs($('#go').getBoundingClientRect().top-y)<1,'shift');
+ }
+ layout();$('#go').click();$('#go').click();assert($('#go').disabled,'not locked');assert(!$('#state').textContent,'ready remains');
+ if([0,2,4,5,7].includes(i)){await until(()=>$('#go').dataset.sfSpinner==='true');layout()}
+ if(i===0||i===7){
+  await until(()=>$('.sf-letter'));layout();assert($('#go').dataset.sfSpinner==='false','spinner');assert($('.sf-letter').getBoundingClientRect().bottom<=$('#go').getBoundingClientRect().top,'overlap');
+  if(i===7){assert(!f.contentDocument.getAnimations().length,'motion');await until(()=>$('#go').dataset.sfLabel==='Still syncing…')}
+ }
+ if(i===3){
+  await until(()=>$('#state').dataset.phase==='syncing');$('#go').click();assert($('h1').textContent==='Event history','navigation');
+  const reloaded=load();f.contentWindow.location.reload();await reloaded;
+  await until(()=>$('#state').textContent==='Still syncing…');
+ }
+ if([4,5,6].includes(i)){
+  await until(()=>$('#failure').textContent);assert(!$('.sf-tick'),'false success');$('#go').click();
+ }
+ await until(()=>$('#go').textContent==='Preview again');layout();
+ assert($('#state').dataset.phase==='synced'||$('.sf-tick'),'confirmation');
+ report(w+' px · '+sel.options[i].text+' passed');
+}
+async function storage(){
+ const cache=workspaceCache(),local={players:Array.from({length:500},(_,i)=>({id:i,name:'Sample',notes:'x'.repeat(1500)}))};
+ await cache.write({local,base:local,revision:1});
+ const times=[];
+ for(let i=0;i<15;i++){
+  const next={...local,foundry:{pastEvents:{evt:{version:i+1,rows:Array.from({length:40},(_,id)=>({id,status:'attended'}))}}}};
+  const start=performance.now();
+  await cache.write({local:next,base:local,revision:1},undefined,local);
+  times.push(performance.now()-start);
+  await cache.write({local,base:local,revision:1});
+ }
+ report('IndexedDB median · '+times.sort((a,b)=>a-b)[7].toFixed(1)+' ms');
+}
+await storage();
+await Promise.all(sizes.map((w,i)=>run(i,w).catch(e=>report(i+' failed · '+e.message))));
+report('Checks complete')
+</script>

@@ -10,102 +10,103 @@ export const letter=`<svg viewBox="0 0 240 145" aria-hidden="true" class="sf-let
 <circle cx="120" cy="87" r="15" fill="#b98235"/><path d="M113 87l5 5 10-11" fill="none" stroke="#fff0c7" stroke-linecap="round" stroke-width="3"/>
 <g fill="#f1c578" class="sf-stars"><path d="M34 3l3 8 8 3-8 3-3 8-3-8-8-3 8-3ZM196 106l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/><circle cx="48" cy="119" r="3"/><circle cx="188" cy="5" r="3"/></g></g></svg>`;
 const tick='<svg class="sf-tick" viewBox="0 0 60 60" fill="none" stroke="#80c7b4" aria-hidden="true"><circle cx="30" cy="30" r="27" stroke-width="1.6"/><path d="M19 31l8 10 14-22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const copy={
- local:['Saved on this device','Waiting to sync with other organisers.'],
- synced:['Saved and synced','Your changes are ready for other organisers.'],
- failed:['Couldn’t save changes','Your changes are still here. Try again.'],
- offline:['Saved on this device','Changes haven’t synced with other organisers yet.']
-};
-let active,trigger;
+export function successHaptic(){
+ try{tapFeedback(readPreferences().haptics);}catch{}
+}
+let trigger;
+const actions=new WeakMap();
 if(typeof document!=='undefined'){
- document.addEventListener('click',e=>{
-  const b=e.target.closest?.('button');
-  if(b?.hasAttribute('data-sf-label')){e.preventDefault();e.stopImmediatePropagation();return;}
-  if(b && /^(save|create|confirm|apply|finalise|update|retry)\b/i.test(b.textContent.trim())){
-   trigger=b;setTimeout(()=>{if(trigger===b)trigger=null;},0);
+ document.addEventListener('click',event=>{
+  const button=event.target.closest?.('button');
+  if(!button)return;
+  if(button.hasAttribute('data-sf-label')){
+   event.preventDefault();event.stopImmediatePropagation();return;
+  }
+  if(/^(save|create|confirm|apply|finalise|update|retry|try again)\b/i.test(button.textContent.trim())){
+   trigger=button;
+   setTimeout(()=>{if(trigger===button)trigger=null;},0);
   }
  },true);
 }
-export function mountStatus(host){
- host.innerHTML='<div class="sf-art" aria-hidden="true"></div><div role="status" aria-live="polite" aria-atomic="true"><strong></strong><small></small></div><button hidden type="button"></button>';
- const art=host.firstChild, heading=host.querySelector('strong'), detail=host.querySelector('small'), action=host.lastChild;
- return ({phase,label,slow,late,retry})=>{
-  const [title,body]=copy[phase]||[late?(phase==='syncing'?'Still syncing…':'Still saving…'):phase==='syncing'?'Syncing…':'Saving '+label+'…',phase==='syncing'?'Saved on this device':'Keeping your changes safe.'];
-  if(heading.textContent!==title)heading.textContent=title;
-  if(detail.textContent!==body)detail.textContent=body;
-  host.dataset.phase=phase;
-  if(slow && ['saving','local','syncing'].includes(phase)){
-   if(!art.firstChild)art.innerHTML=letter;
-  }else if(phase==='synced'){
-   if(art.firstChild)art.firstChild.classList.add('sf-fly');
-   art.insertAdjacentHTML('beforeend',tick);
-  }else art.replaceChildren();
-  action.hidden=!retry;
-  if(retry){action.textContent=phase==='offline'?'Retry sync':'Try again';action.onclick=retry;}
- };
+export const localFailure='Couldn’t save attendance';
+export const unshared='Changes haven’t synced with other organisers yet.';
+export function statusText(phase,label,late){
+ if(phase==='local'||phase==='offline')return 'Saved on this device';
+ if(phase==='synced')return 'Saved and synced';
+ if(phase==='failed')return label==='attendance'?localFailure:'Couldn’t save changes';
+ if(phase==='syncing')return late?'Still syncing…':'Syncing with other organisers…';
+ return late?'Still saving…':'Saving '+label+'…';
 }
+
+// A slot belongs to the action's footer. It never follows the user to another page.
 export function startSave(label='changes',{host,button=trigger,finish}={}){
  if(typeof document==='undefined')return;
- const demo=!!host;
- if(!demo){
-  active?.close();
-  host=document.createElement('div');
-  host.className='sf-status';
-  if(host.showPopover)host.popover='manual';
-  (document.querySelector('dialog[open]')||document.body).append(host);
- }
- const render=mountStatus(host), timers=[];
- const accessibleName=button?.getAttribute('aria-label');
- const compact=button && button.getBoundingClientRect().width<168;
+ const slot=host||button?.closest('.ar-ft')?.querySelector('[data-save-slot]')||button?.parentElement?.querySelector('[data-save-slot]');
+ const owner=slot||button;
+ if(owner)actions.get(owner)?.close();
+ const timers=[];
  let phase='saving',spinner=false,slow=false,late=false,closed=false,done=false;
+ const name=button?.getAttribute('aria-label');
+ const compact=button && button.getBoundingClientRect().width<190;
  const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
  const clear=()=>timers.splice(0).forEach(clearTimeout);
+ const art=document.createElement('div');
+ art.className='sf-art';art.setAttribute('aria-hidden','true');
+ const live=document.createElement('span');
+ live.className='sf-live';live.setAttribute('role','status');live.setAttribute('aria-atomic','true');
+ if(slot)slot.replaceChildren(art,live);
+ else if(button)button.insertAdjacentElement('beforebegin',live);
  function unlock(){
   if(!button)return;
   delete button.dataset.sfLabel;delete button.dataset.sfSpinner;delete button.dataset.sfComplete;
   button.removeAttribute('aria-busy');
-  if(accessibleName==null)button.removeAttribute('aria-label');
-  else button.setAttribute('aria-label',accessibleName);
+  if(name==null)button.removeAttribute('aria-label');else button.setAttribute('aria-label',name);
  }
  function close(){
   if(closed)return;
-  closed=true;clear();unlock();
-  if(!demo){host.remove();if(active===api)active=null;}
+  closed=true;clear();unlock();art.remove();live.remove();
+  if(owner)actions.delete(owner);
   finish?.();
  }
- function show(retry){
+ function show(){
   if(closed)return;
-  render({phase,label,slow,late,retry});
-  if(!demo){
-   if(!host.isConnected)document.body.append(host);
-   if(host.showPopover&&!host.matches(':popover-open')){try{host.showPopover();}catch{host.removeAttribute('popover');}}
-  }
-  if(button){
-   button.dataset.sfLabel=phase==='synced'?'✓ Complete':late?(phase==='syncing'?'Still syncing…':'Still saving…'):phase==='syncing'?'Syncing…':phase==='local'?'Saved on this device':'Saving '+label+'…';
-   button.setAttribute('aria-label',button.dataset.sfLabel);
-   if(compact)button.dataset.sfLabel=phase==='synced'?'✓':phase==='syncing'?'Syncing…':'Saving…';
-   button.dataset.sfSpinner=String(spinner&&!done);
-   button.dataset.sfComplete=String(phase==='synced');
-   button.setAttribute('aria-busy',String(!done));
-  }
+  const text=statusText(phase,label,late);
+  if(live.textContent!==text)live.textContent=text;
+  if(slow&&slot&&!done&&!art.firstChild)art.innerHTML=letter;
+  if(!button)return;
+  button.dataset.sfLabel=compact?(phase==='synced'?'✓':phase==='syncing'?'Syncing…':'Saving…'):phase==='synced'&&!slot?'✓ '+text:text;
+  button.setAttribute('aria-label',text);
+  button.dataset.sfSpinner=String(spinner&&!done&&!(slot&&slow));
+  button.dataset.sfComplete=String(phase==='synced');
+  button.setAttribute('aria-busy',String(!done));
  }
  function change(next,retry){
   if(closed||done||phase===next)return;
   phase=next;
   done=['synced','failed','offline'].includes(next);
   if(done)clear();
-  show(retry?()=>{close();retry();}:null);
+  show();
   if(next==='synced'){
-   if(!demo)requestAnimationFrame(()=>{if(!closed&&!host.isConnected){document.body.append(host);host.showPopover?.();}});
-   later(close,slow?1550:1100);
-   try{tapFeedback(readPreferences().haptics);}catch{}
+   if(art.firstChild)art.firstChild.classList.add('sf-fly');
+   art.insertAdjacentHTML('beforeend',tick);
+   successHaptic();
+   later(close,slow?1450:1000);
   }else if(done){
-   unlock();
-   if(!demo&&!finish)later(close,retry?15000:5000);
+   unlock();art.replaceChildren();
+   live.className='sf-error';
+   const detail=document.createElement('small');
+   detail.textContent=next==='offline'?unshared:'Your changes are still here. Try again.';
+   live.append(detail);
+   if(retry){
+    const action=document.createElement('button');
+    action.type='button';action.textContent=next==='offline'?'Retry sync':'Try again';
+    action.onclick=()=>{close();retry();};live.append(action);
+   }
+   if(!slot&&!button?.isConnected)close();
   }
  }
- const api={change,close,resubmit:button?()=>button.isConnected&&button.click():undefined};
- if(!demo)active=api;
+ const api={change,close};
+ if(owner)actions.set(owner,api);
  show();
  later(()=>{spinner=true;show();},300);
  later(()=>{slow=true;show();},2000);

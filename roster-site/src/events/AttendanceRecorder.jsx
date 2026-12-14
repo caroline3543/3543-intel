@@ -308,6 +308,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
 
   // ---------- save ----------
   async function save() {
+    if(busy)return;
     setError('');
     const record = toRecord(d, index, roster);
     if (!record.rows.length) return setError('Add at least one player before saving.');
@@ -330,7 +331,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
       const remembered = d.remembered && Object.keys(d.remembered).length ? d.remembered : undefined;
       await onSave(remembered ? { ...full, rememberedMatches: remembered } : full);
       forget();
-      onSaved(full, full.method === 'full' ? 'Attendance saved' : full.method === 'absent' ? 'Absences saved' : 'Saved as an incomplete record');
+      onSaved(full, '');
     } catch (e) {
       setError(e.message || 'Unable to save. Try again.');
     } finally {
@@ -1041,20 +1042,20 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
             {s.missing === 1 && !s.extra ? 'Find missing player' : s.missing && !s.extra ? 'Find ' + s.missing + ' missing players' : 'Check differences'}
           </button>
           <button type="button" className="ar-link ar-gold" onClick={save} disabled={busy}>
-            {busy ? 'Saving…' : 'Save as incomplete record'}
+            {busy ? 'Saving attendance…' : 'Save as incomplete record'}
           </button>
         </>
       );
     } else if (s.unknown || partialMarked)
       primary = (
         <button type="button" className="ar-btn ar-primary" onClick={save} disabled={busy}>
-          {busy ? 'Saving…' : 'Save as incomplete record'}
+          {busy ? 'Saving attendance…' : 'Save as incomplete record'}
         </button>
       );
     else
       primary = (
         <button type="button" className="ar-btn ar-primary" onClick={save} disabled={busy}>
-          {busy ? 'Saving…' : 'Save attendance'}
+          {busy ? 'Saving attendance…' : error.startsWith('Couldn’t save attendance') ? 'Try again' : 'Save attendance'}
         </button>
       );
     return [
@@ -1067,7 +1068,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
           {d.time ? ' · ' + d.time + ' UTC' : ''}
         </p>
         {bars(3)}
-        <span className={'ar-hl ar-hl-' + status[0]}>{status[1]}</span>
+        <span style={{visibility:busy?'hidden':undefined}} className={'ar-hl ar-hl-' + status[0]}>{status[1]}</span>
         <table className="ar-rv">
           <thead>
             <tr>
@@ -1312,8 +1313,8 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
         else cancel();
       }}
     >
-      <div className="ar-hd">
-        <button type="button" className="ar-icon" aria-label={key === 'event' ? 'Close' : 'Back'} onClick={back}>
+      <div className="ar-hd" inert={busy?'':undefined}>
+        <button type="button" className="ar-icon" disabled={busy} aria-label={key === 'event' ? 'Close' : 'Back'} onClick={back}>
           {Icon.back}
         </button>
         <span className="ar-hd-r">
@@ -1325,20 +1326,20 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
           )}
         </span>
       </div>
-      <div className={'ar-bd' + (CATEGORY[key] ? ' ar-entry' : '')} ref={body}>
+      <div className={'ar-bd' + (CATEGORY[key] ? ' ar-entry' : '')} ref={body} inert={busy?'':undefined}>
         {storageError && (
           <p className="ar-warn" role="alert">
             Draft unavailable on this device. Keep this page open.
           </p>
         )}
         {content}
-        {error && (
-          <p className="ar-warn" role="alert">
+        {error && !(key==='review') && (
+          <p className="ar-warn" role="alert" style={{whiteSpace:'pre-line'}}>
             {error}
           </p>
         )}
       </div>
-      <div className="ar-ft">{footer}</div>
+      <div className="ar-ft">{key==='review' && error && <p role="alert" className="sf-error" style={{whiteSpace:'pre-line'}}>{error}</p>}{key==='review'&&<div data-save-slot=""/>}{footer}</div>
       {toast && (
         <div className="ar-toast" role="status">
           {toast}
