@@ -16,3 +16,9 @@ test('pending registrations and substitutes who played are not counted as absent
   const out = yetToAttend([p(1), p(2)], [w(1, {attended: 0, noShows: 0, pending: 5}), w(2, {attended: 0, participated: 1})], ['HOT']);
   assert.deepEqual(out, []);
 });
+
+test('the copied list includes everyone, numbered, with the reason', async () => {
+  const {yetToAttendText} = await import('../roster-site/src/events/yetToAttend.js');
+  const rows = yetToAttend([p(1), p(2)], [w(1, {attended: 0, noShows: 2})], ['HOT']);
+  assert.equal(yetToAttendText(rows, 'HOT'), 'Yet to attend · HOT (2)\n1. P1 — Missed 2 events · none attended\n2. P2 — Not registered for any event');
+});

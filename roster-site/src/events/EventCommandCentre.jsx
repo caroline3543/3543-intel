@@ -133,7 +133,7 @@ function Reliability({events,players=[],alliance,alliances,now,onProfile,onRepor
         </details>) : <p className="command-empty">No repeat no-shows recorded.</p>}
       </div>
     </section>
-    <YetToAttendCard rows={yet} onProfile={onProfile}/>
+    <YetToAttendCard rows={yet} scope={alliance || alliances.join(', ')} onProfile={onProfile}/>
   </div>;
 }
 

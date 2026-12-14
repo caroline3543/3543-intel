@@ -1,11 +1,13 @@
 import {useState} from 'react';
 import {PlayerAvatar} from '../../../src/components/players/PlayerAvatar.jsx';
 import {playerName} from './eventPresentation.js';
+import {ShareReport} from './ShareReport.jsx';
+import {yetToAttendText} from './yetToAttend.js';
 
-const PREVIEW = 8;
+const PREVIEW = 5;
 
 // Reliability: members with no attended event in the recorded history. Sits under Repeat no-shows.
-export function YetToAttendCard({rows, onProfile}) {
+export function YetToAttendCard({rows, scope, onProfile}) {
   const [all, setAll] = useState(false);
   const shown = all ? rows : rows.slice(0, PREVIEW);
   return <section className="events-reliability" aria-labelledby="yet-to-attend">
@@ -18,7 +20,8 @@ export function YetToAttendCard({rows, onProfile}) {
         <span><strong>{playerName(row)}</strong><small>{row.detail}</small></span>
       </button>) : <p className="command-empty">Everyone has attended at least one event.</p>}
     </div>
-    {rows.length > PREVIEW && <button type="button" className="events-secondary" onClick={() => setAll(!all)}>
+    {rows.length > PREVIEW && <button type="button" className="events-secondary" aria-expanded={all} onClick={() => setAll(!all)}>
       {all ? 'Show fewer' : 'Show all ' + rows.length}</button>}
+    {rows.length > 0 && <ShareReport variant="outline" label="Copy list" text={yetToAttendText(rows, scope)}/>}
   </section>;
 }

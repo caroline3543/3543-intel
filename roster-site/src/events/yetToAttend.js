@@ -16,3 +16,10 @@ export function yetToAttend(players, watchlist, alliances) {
   const name = (r) => r.player.username || '';
   return out.sort((a, b) => b.missed - a.missed || name(a).localeCompare(name(b)));
 }
+
+// Plain text for pasting into game or chat: the full list, not just the rows on screen.
+export function yetToAttendText(rows, scope) {
+  const name = (r) => r.player.username || r.player.alias || 'Player ' + r.id;
+  return ['Yet to attend' + (scope ? ' · ' + scope : '') + ' (' + rows.length + ')',
+    ...rows.map((r, i) => (i + 1) + '. ' + name(r) + ' — ' + r.detail)].join('\n');
+}
