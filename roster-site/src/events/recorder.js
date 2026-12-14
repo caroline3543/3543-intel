@@ -177,19 +177,22 @@ export function summary(d, index, roster) {
   return { rows, errors, missing, extra, unknown, recorded, expected, complete };
 }
 
-// Totals warnings: never block, always say why.
+// Totals warnings say why. Only the event's own limit blocks; a roster can be incomplete.
+const known = (d, ks) => ks.filter((k) => categories(d).includes(k) && d.totals[k] != null).reduce((a, k) => a + d.totals[k], 0);
+export function overLimit(d) {
+  const lim = limits(d);
+  if (!lim) return false;
+  return known(d, ['ca', 'cb', 'ce']) > lim.join || (d.mode !== 'absent' && known(d, ['sa', 'sn']) > lim.sub);
+}
 export function totalsWarnings(d, roster) {
-  const t = d.totals,
-    lim = limits(d),
+  const lim = limits(d),
     out = [];
-  const known = (ks) => ks.filter((k) => categories(d).includes(k) && t[k] != null).reduce((a, k) => a + t[k], 0);
-  const cap = (g) => (roster ? roster.count[g] : lim?.[g]);
-  const join = cap('join'),
-    sub = cap('sub');
-  if (join != null && known(['ca', 'cb', 'ce']) > join)
-    out.push(`Combatants exceed ${roster ? 'the registration roster of' : 'the limit of'} ${join}.`);
-  if (d.mode !== 'absent' && sub != null && known(['sa', 'sn']) > sub)
-    out.push(`Substitutes exceed ${roster ? 'the registration roster of' : 'the limit of'} ${sub}.`);
+  const join = known(d, ['ca', 'cb', 'ce']),
+    sub = d.mode === 'absent' ? 0 : known(d, ['sa', 'sn']);
+  if (lim && join > lim.join) out.push(`That’s more than the ${lim.join} combatants each legion allows.`);
+  else if (roster && join > roster.count.join) out.push(`That’s more than the ${roster.count.join} combatants on the registration roster.`);
+  if (lim && sub > lim.sub) out.push(`That’s more than the ${lim.sub} substitutes each legion allows.`);
+  else if (roster && sub > roster.count.sub) out.push(`That’s more than the ${roster.count.sub} substitutes on the registration roster.`);
   return out;
 }
 

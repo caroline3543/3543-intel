@@ -23,7 +23,7 @@ export function groupOf(r) {
   if (r.status === 'not-called') return 'sn';
   return 'un';
 }
-const STATUS_LABEL = { attended: 'Attended', participated: 'Attended', 'no-show': 'Absent', excused: 'Excused', 'not-called': 'Not called up', unknown: 'Unknown', pending: 'To review' };
+const STATUS_LABEL = { attended: 'Attended', participated: 'Attended', 'no-show': 'Absent', excused: 'Excused', 'not-called': 'Not called up', unknown: 'Status unknown', pending: 'Not reviewed' };
 const groupStatus = { ca: ['join', 'attended'], sa: ['sub', 'participated'], cb: ['join', 'no-show'], ce: ['join', 'excused'], sn: ['sub', 'not-called'] };
 const groupName = (e, k) => (k === 'ca' && stateWide(e.kind) ? 'Attended' : GROUPS.find((g) => g[0] === k)[1]);
 const grouped = (e) => {
@@ -158,7 +158,7 @@ export function AttendancePage({ record, index, actor, onSave, close, initialToa
       setEd(null);
       setToast('Attendance updated');
     } catch (e) {
-      setError(e.message || 'Unable to save. Try again.');
+      setError(e.message || 'Couldn’t save. Check your connection and try again.');
     } finally {
       setBusy(false);
     }
@@ -166,7 +166,7 @@ export function AttendancePage({ record, index, actor, onSave, close, initialToa
   function removeEvent() {
     setDialog({
       title: 'Delete this event?',
-      body: 'Its attendance is removed from reliability history for every player.',
+      body: 'This removes it from every player’s reliability history.',
       buttons: [
         {
           label: 'Delete event',
@@ -177,7 +177,7 @@ export function AttendancePage({ record, index, actor, onSave, close, initialToa
               await onSave({ ...record, version: uid(), baseVersion: record.version, deleted: true });
               close('Event deleted');
             } catch (e) {
-              setError(e.message || 'Unable to delete. Try again.');
+              setError(e.message || 'Couldn’t delete the event. Check your connection and try again.');
             } finally {
               setBusy(false);
             }
@@ -217,7 +217,7 @@ export function AttendancePage({ record, index, actor, onSave, close, initialToa
           {record.method !== 'absent' && !wide && (
             <>
               <div>
-                <span>Substitutes participated</span>
+                <span>Substitutes attended</span>
                 <b>{g.sa.length}</b>
               </div>
               <div>
@@ -451,7 +451,7 @@ export function AttendancePage({ record, index, actor, onSave, close, initialToa
       gb = grouped(ed.base),
       ga = grouped(final);
     const where = (r) => groupName(final, groupOf(r)).toLowerCase();
-    const totalName = { ca: 'combatants attended', sa: 'substitutes attended', cb: 'absent', ce: 'excused', sn: 'not called up' };
+    const totalName = { ca: 'Combatants attended', sa: 'Substitutes attended', cb: 'Absent', ce: 'Excused', sn: 'Substitutes not called up' };
     const cmp = (l, a, b) => (
       <div className="ar-cmp">
         <span>{l}</span>
@@ -479,7 +479,7 @@ export function AttendancePage({ record, index, actor, onSave, close, initialToa
           c.kind === 'total' ? (
             <div className="ar-chg" key={'t' + c.k}>
               <span className="ar-nm">
-                Expected {totalName[c.k]}
+                Expected total · {totalName[c.k]}
                 <small>
                   {c.from ?? 'Unknown'} → {c.to ?? 'Unknown'}
                 </small>
@@ -492,11 +492,11 @@ export function AttendancePage({ record, index, actor, onSave, close, initialToa
                 {person(c.to || c.from).name}
                 <small>
                   {c.kind === 'add'
-                    ? 'Added to ' + where(c.to)
+                    ? 'Added · ' + groupName(final, groupOf(c.to))
                     : c.kind === 'remove'
-                      ? 'Removed (was ' + where(c.from) + ')'
+                      ? 'Removed · Was ' + where(c.from)
                       : c.kind === 'note'
-                        ? 'Note: ' + (c.to.note || 'removed')
+                        ? (c.to.note ? 'Note · ' + c.to.note : 'Note removed')
                         : groupName(final, groupOf(c.from)) + ' → ' + groupName(final, groupOf(c.to)) + (c.from.role !== c.to.role ? ' · now a ' + (c.to.role === 'sub' ? 'substitute' : 'combatant') : '')}
                 </small>
               </span>

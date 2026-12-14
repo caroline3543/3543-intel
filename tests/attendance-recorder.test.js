@@ -198,3 +198,14 @@ test('saving stores remembered corrections in the workspace and not on the recor
   assert.equal('rememberedMatches' in saved(next)[0], false);
   assert.equal(applyPast(w, { ...toRecord(d, index, null), version: 'v1' }).foundry.attendanceAliases, undefined);
 });
+
+test('only the event limit blocks; a roster overrun is a warning', async () => {
+  const { overLimit, totalsWarnings } = await import('../roster-site/src/events/recorder.js');
+  const over = draft({ totals: { ...emptyTotals(), ca: 31 } });
+  assert.equal(overLimit(over), true);
+  assert.match(totalsWarnings(over, null)[0], /30 combatants each legion allows/);
+  const roster = rosterFrom({ key: 'r', roles: { p0: 'join', p1: 'join' } }, index);
+  const d = draft({ totals: { ...emptyTotals(), ca: 3 } });
+  assert.equal(overLimit(d), false);
+  assert.match(totalsWarnings(d, roster)[0], /2 combatants on the registration roster/);
+});

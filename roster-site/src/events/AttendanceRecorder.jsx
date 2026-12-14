@@ -18,6 +18,7 @@ import {
   analyse,
   summary,
   totalsWarnings,
+  overLimit,
   recalc,
   rosterFrom,
   classified,
@@ -31,6 +32,7 @@ import { PlayerSearchSheet, Avatar } from './PlayerSearchSheet.jsx';
 import './recorder.css';
 
 const uid = () => crypto.randomUUID();
+const SHORT = { ca: 'attended', sa: 'an attending substitute', cb: 'absent', ce: 'excused', sn: 'not called up' };
 export const Icon = {
   back: (
     <svg width="12" height="20" viewBox="0 0 13 22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -259,7 +261,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
     }
     setDialog({
       title: 'Discard this record?',
-      body: 'The totals and names you’ve entered will be lost. You can also keep it as a draft and finish later.',
+      body: 'Keep it as a draft to finish later, or discard the totals and names you’ve entered.',
       buttons: [
         { label: 'Discard', danger: true, run: () => (forget(), close()) },
         { label: 'Keep as draft', run: close },
@@ -329,7 +331,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
       forget();
       onSaved(full, full.method === 'full' ? 'Attendance saved' : full.method === 'absent' ? 'Absences saved' : 'Saved as an incomplete record');
     } catch (e) {
-      setError(e.message || 'Unable to save. Try again.');
+      setError(e.message || 'Couldn’t save. Check your connection and try again.');
     } finally {
       setBusy(false);
     }
@@ -432,7 +434,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
         </div>
         {sources.length > 0 && (
           <div className="ar-field">
-            <span>Registration roster · optional, used only for suggestions</span>
+            <span>Registration roster (optional) · Used only to suggest players</span>
             {sources.map((s) => (
               <label key={s.key} className="ar-roster">
                 <span>
@@ -465,7 +467,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
             <span className="ar-c-g">{Icon.warn}</span>
             <span>
               <b>This event may already be recorded</b>
-              <small>Open it to make corrections, or confirm it’s a separate event.</small>
+              <small>Open it to make corrections, or confirm this is a different event.</small>
               <span className="ar-acts">
                 {similar.map((e) => (
                   <button key={e.id} type="button" className="ar-mini" onClick={() => openExisting(e)}>
@@ -473,7 +475,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
                   </button>
                 ))}
                 <button type="button" className="ar-mini ar-plain" onClick={() => patch({ separate: similar.map((e) => e.id) })}>
-                  Separate event
+                  It’s a different event
                 </button>
               </span>
             </span>
@@ -486,7 +488,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
         onClick={() => {
           const problem = eventError(d, now);
           if (problem) return setError(problem);
-          if (similar.length) return setError('Check the possible duplicate first.');
+          if (similar.length) return setError('Open the existing record, or confirm this is a different event.');
           go('totals');
         }}
       >
@@ -594,7 +596,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
           type="button"
           className="ar-btn ar-primary"
           onClick={() => {
-            if (warnings.length) return setError('Correct the totals that are over the limit.');
+            if (overLimit(d)) return setError('Lower the totals to the event limit to continue.');
             next();
           }}
         >
@@ -649,7 +651,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
             <span className="ar-st">{Icon.warn}</span>
             <span className="ar-nm">
               {e.text}
-              <small className="ar-c-e">No player found{guess ? ' · ' + guess.name + '?' : ''}</small>
+              <small className="ar-c-e">{guess ? 'No match. Did you mean ' + guess.name + '?' : 'No match'}</small>
             </span>
             {guess && (
               <button type="button" className="ar-mini" onClick={() => pickLine(e.i, guess)}>
@@ -698,7 +700,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
           <span className="ar-st">{Icon.warn}</span>
           <span className="ar-nm">
             {p.name}
-            <small className="ar-c-e">Also in {nameOf(d, c.other).toLowerCase()}</small>
+            <small className="ar-c-e">Also recorded as {SHORT[c.other]}</small>
           </span>
           <button type="button" className="ar-mini" onClick={() => setText(c.other, removePlayer(c.other, c.id, d.text[c.other]))}>
             Keep here
@@ -932,7 +934,7 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
             ))}
           </div>
         )}
-        {!recent.length && !typing && !issues.length && <p className="ar-sub ar-gap">Type a name, then Return for the next one. You can paste a whole list.</p>}
+        {!recent.length && !typing && !issues.length && <p className="ar-sub ar-gap">Type a name and press Return for the next. You can also paste a list.</p>}
         {rosterBox}
       </>,
       foot,
@@ -956,17 +958,16 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
     const goCat = (k) => go(entryCategories(d).includes(k) ? k : 'totals');
     const cards = [];
     for (const r of rows) {
-      const name = nameOf(d, r.k).toLowerCase();
       if (r.errors)
         cards.push(
           <button type="button" key={r.k} className="ar-card" onClick={() => goCat(r.k)}>
             <span className="ar-c-e">{Icon.warn}</span>
             <span>
               <b className="ar-c-e">
-                {r.errors} to resolve in {name}
+                {r.errors === 1 ? '1 name needs' : r.errors + ' names need'} attention
               </b>
               <small>
-                {[r.a.unresolved.length && r.a.unresolved.length + ' not matched', r.a.dup.length && r.a.dup.length + ' listed twice', r.a.conf.length && r.a.conf.length + ' in two groups']
+                {[nameOf(d, r.k), r.a.unresolved.length && r.a.unresolved.length + ' not matched', r.a.dup.length && r.a.dup.length + ' listed twice', r.a.conf.length && r.a.conf.length + ' in two lists']
                   .filter(Boolean)
                   .join(' · ')}
               </small>
@@ -981,10 +982,10 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
             <span className="ar-c-g">{Icon.warn}</span>
             <span>
               <b className="ar-c-g">
-                {m === 1 ? 'One player is' : m + ' players are'} missing from {name}
+                {m === 1 ? '1 player missing' : m + ' players missing'}
               </b>
               <small>
-                {r.a.n} of {r.a.E} recorded
+                {nameOf(d, r.k)} · {r.a.n} of {r.a.E} recorded
               </small>
             </span>
             <span className="ar-chev">{Icon.chev}</span>
@@ -996,9 +997,9 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
             <span className="ar-c-e">{Icon.warn}</span>
             <span>
               <b className="ar-c-e">
-                {r.a.n - r.a.E} more than expected in {name}
+                {r.a.n - r.a.E} more than expected
               </b>
-              <small>Check the names or correct the total.</small>
+              <small>{nameOf(d, r.k)} · Check the names or correct the total.</small>
             </span>
             <span className="ar-chev">{Icon.chev}</span>
           </button>,
@@ -1252,12 +1253,12 @@ export function AttendanceRecorder({ initial, store, index: baseIndex, all, now,
         <div className="ar-scrim" onClick={(ev) => ev.target === ev.currentTarget && apply()}>
           <div className="ar-sheet" role="dialog" aria-modal="true" aria-label="Expected total">
             <div className="ar-sh">
-              <b>Expected {nameOf(d, k).toLowerCase()}</b>
+              <b>Expected total</b>
               <button type="button" className="ar-txt" onClick={apply}>
                 Done
               </button>
             </div>
-            <p className="ar-sub">Names you’ve entered are kept. Leave blank if you don’t know.</p>
+            <p className="ar-sub">{nameOf(d, k)}. Names you’ve entered are kept. Leave blank if you don’t know.</p>
             <input
               className="ar-inp"
               autoFocus
