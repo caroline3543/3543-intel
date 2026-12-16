@@ -1,7 +1,7 @@
 import './rosterToolbar.css';
 import {TroopPollWorkspace} from './TroopPollWorkspace.jsx';
 import {readRosterViews,writeRosterViews} from '../../services/rosterViews.js';
-import {PRIORITY_ALLIANCES,state3573AllianceTags} from '../../services/state3573Alliances.js';
+import {ROSTER_DISPLAY_ALLIANCES,state3573AllianceTags} from '../../services/state3573Alliances.js';
 import { monthlyTransferHistory } from '../../services/automaticMembershipPolicy.js';
 import { transferNavigation,filterTransferPlayers,normalizeTransferEvents } from '../../services/automaticMembershipTransferView.js';
 import { mightpulseRequest } from '../../services/mightpulseService.js';
@@ -225,9 +225,9 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
   },[key,visibleCount,visible.length]);
   const chooseSort=id=>{if(id===sort)return;setSort(id);setSortDirection(id==='name'||id==='labyrinth'?'asc':'desc');};
   const filterCount=rosterFilterCount(filters);
-  const mainAllianceTags=PRIORITY_ALLIANCES;
+  const mainAllianceTags=ROSTER_DISPLAY_ALLIANCES;
   const allStateAllianceTags=useMemo(()=>state3573AllianceTags(players),[players]);
-  const allianceTags=allStateAllianceTags.slice(mainAllianceTags.length);
+  const allianceTags=allStateAllianceTags.filter(tag=>!mainAllianceTags.includes(tag));
   const reviewCount=reviewReasons.size;
   const allianceCounts=useMemo(()=>{
     const counts=new Map();
