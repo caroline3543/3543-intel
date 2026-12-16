@@ -331,7 +331,6 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
         <button style={button} onClick={()=>{setFieldsOpen(true);setOptionsOpen(false);}}>Update player details</button>
         <button style={button} onClick={copyRoster} disabled={!visible.length}>Copy filtered roster ({visible.length})</button>
       </div>}
-      {sort==='progression' && <p style={{fontSize:12,color:C.icy}}>Highest troop tiers first compares recorded Infantry, Lancer and Marksman tiers, including Helios. Missing tiers sort last. Troop counts and combat buffs are excluded.</p>}
       {(sort==='labyrinth'||sort==='labyrinthScore') && <p style={{fontSize:12,color:C.icy}}>State Labyrinth {sort==='labyrinth'?'rank':'score'} from Whiteout Stats. Missing values appear last.</p>}
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:10}}><span role="status" style={{color:C.icy,fontSize:12}}>Showing {displayed.length} of {visible.length} players{filterCount>0?' · '+filterCount+' active '+(filterCount===1?'filter':'filters'):''}</span>{(filterCount>0||search) && <button style={button} onClick={()=>{setSearch('');setFilters({...EMPTY_FILTERS});}}>Clear filters</button>}</div>
       {selecting && <section style={{padding:12,background:C.card,borderRadius:12,marginBottom:12}}>
