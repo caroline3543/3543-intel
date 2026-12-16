@@ -24,7 +24,7 @@ test('seeding includes WAR as a priority alliance and does not enqueue it twice'
  assert.equal(h.calls[0][1].priority,20);
  assert.equal(h.calls[0][1].dueAt,'2026-11-20T18:00:00.000Z');
  assert.deepEqual(h.calls.slice(1).map(x=>[x[1].allianceTag,x[1].priority]),[
-  ['ARC',5],['HOT',5],['BAD',5],['WAR',5],['LUN',5],['FARM',70]
+  ['ARC',5],['HOT',5],['BAD',5],['WAR',5],['LUN',5],['FTW',5],['FARM',70]
  ]);
 });
 
@@ -148,7 +148,7 @@ test('secondary alliance players receive weekly refresh jobs and roster coverage
  assert.equal(playerJobs[0].priority,80);
  assert.equal(playerJobs[0].dueAt,'2026-11-26T12:00:00.000Z');
  assert.equal(playerJobs[1].priority,20);
- assert.equal(h.calls.filter(x=>x[1].jobKind==='alliance_roster').length,6);
+ assert.equal(h.calls.filter(x=>x[1].jobKind==='alliance_roster').length,7);
  assert.ok(h.calls.some(x=>x[1].jobKey==='roster:FAM'));
 });
 test('transferred-out players are excluded from all routine refresh queues',async()=>{

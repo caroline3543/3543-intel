@@ -53,12 +53,12 @@ test('main-alliance membership reconciles only after explicit complete roster',a
  const missing=reconcileAllianceMembership([old],[], 'BAD','2026-11-17T00:00:00Z')[0];
  assert.equal(missing.membershipStatus,'unverified');
  assert.equal(missing.allianceTag,'BAD');
- const rows=[{fid:'594023568',username:'Example',stateId:'3573',allianceTag:'MBT',retrievedAt:'2026-11-17T00:00:00Z',raw:{}}];
+ const rows=[{fid:'594023568',username:'Example',stateId:'3573',allianceTag:'FTW',retrievedAt:'2026-11-17T00:00:00Z',raw:{}}];
  const moved=mergeAllianceProfiles([missing],rows,'3573').players[0];
- assert.equal(moved.allianceTag,'MBT');
+ assert.equal(moved.allianceTag,'FTW');
  assert.equal(moved.membershipStatus,'confirmed');
  assert.equal(moved.allianceHistory.at(-1).from,'BAD');
- assert.equal(moved.allianceHistory.at(-1).to,'MBT');
+ assert.equal(moved.allianceHistory.at(-1).to,'FTW');
  const again=mergeAllianceProfiles([moved],rows,'3573').players[0];
  assert.equal(again.allianceHistory.length,1);
 });

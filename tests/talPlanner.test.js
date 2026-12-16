@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TAL_SLOTS, TAL_BUILDINGS, suggestTalTeams, assignTalBuildings, teamWarnings } from '../src/services/talPlanner.js';
-const players = Array.from({length:160},(_,i)=>({id:String(i),username:`Player ${i}`,allianceTag:i%2?'LUN':'MBT'}));
+const players = Array.from({length:160},(_,i)=>({id:String(i),username:`Player ${i}`,allianceTag:i%2?'LUN':'FTW'}));
 const event = {snapshots:players.map((p,i)=>({playerId:p.id,troopPower:1000-i}))};
-const config = {mode:'state',hostTags:['LUN','MBT','GLR'],slots:TAL_SLOTS,availability:Object.fromEntries(players.map(p=>[p.id,TAL_SLOTS]))};
+const config = {mode:'state',hostTags:['LUN','FTW','GLR'],slots:TAL_SLOTS,availability:Object.fromEntries(players.map(p=>[p.id,TAL_SLOTS]))};
 test('up to six legions, unique players, valid times and role capacities',()=>{
  const teams=suggestTalTeams(config,players,event);assert.equal(teams.length,6);
  const ids=teams.flatMap(t=>t.members.map(m=>m.id));assert.equal(ids.length,160);assert.equal(new Set(ids).size,160);

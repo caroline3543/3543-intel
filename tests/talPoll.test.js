@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { matchPollEntries,pollSuggestions,addPollPlayers,removePollPlayer } from '../src/services/talPoll.js';
 import { suggestTalTeams,talConfig } from '../src/services/talPlanner.js';
-const players=[{id:'a',fid:'123456',username:'Lady Zap',alias:'Zap',allianceTag:'LUN'},{id:'b',fid:'234567',username:'Caroline',allianceTag:'MBT'},{id:'c',fid:'345678',username:'Alex'},{id:'d',fid:'456789',username:'Alex'},{id:'e',username:'玩家'}];
+const players=[{id:'a',fid:'123456',username:'Lady Zap',alias:'Zap',allianceTag:'LUN'},{id:'b',fid:'234567',username:'Caroline',allianceTag:'FTW'},{id:'c',fid:'345678',username:'Alex'},{id:'d',fid:'456789',username:'Alex'},{id:'e',username:'玩家'}];
 test('bulk matches names aliases FIDs and Unicode, preserving spaces in names',()=>{
  const result=matchPollEntries(players,'lady zap\n234567;Zap,玩家');
  assert.deepEqual(result.map(r=>r.player.id),['a','b','a','e']);
@@ -32,6 +32,6 @@ test('interested does not invent availability or get auto-assigned',()=>{
  assert.ok(removePollPlayer(cfg,'02:00','a').interestedIds.includes('a'));
 });
 test('overlapping responses still produce only one legion placement per player',()=>{
- let cfg={...talConfig({}),hostTags:['LUN','MBT']};for(const slot of cfg.slots) cfg={...cfg,...addPollPlayers(cfg,slot,['a','b'])};
+ let cfg={...talConfig({}),hostTags:['LUN','FTW']};for(const slot of cfg.slots) cfg={...cfg,...addPollPlayers(cfg,slot,['a','b'])};
  const ids=suggestTalTeams(cfg,players,{}).flatMap(t=>t.members.map(m=>m.id));assert.equal(ids.length,2);assert.equal(new Set(ids).size,2);
 });

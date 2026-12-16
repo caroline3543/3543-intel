@@ -21,7 +21,7 @@ import { RosterBulkEditor } from './RosterBulkEditor.jsx';
 import { EMPTY_FILTERS, matchesRosterFilters, rosterFilterCount, troopGaps, membershipExceptions, verifiedMembershipTime, validPlayerFid, archiveStateTransfer, moveReviewedPlayerToNoAlliance, reassignReviewedPlayer, applyVerifiedMembership } from '../../services/rosterViewService.js';
 const button={minHeight:44,borderRadius:10,border:`1px solid ${C.border}`,background:C.section,color:C.icy,padding:'10px 12px',fontSize:14,fontWeight:600,cursor:'pointer'};
 
-const PRIMARY_SORTS=[['name','Name'],['power','City power'],['labyrinth','Labyrinth'],['progression','Troop tiers']];
+const PRIMARY_SORTS=[['name','Name'],['power','City power'],['labyrinth','Labyrinth'],['progression','Troop tiers'],['tiersUpdated','Troop tiers last updated']];
 const EXTRA_SORTS=[['furnace','Furnace'],['kills','Kills'],['labyrinthScore','Labyrinth score'],['review','Needs review']];
 const ALL_SORTS=[...PRIMARY_SORTS,...EXTRA_SORTS];
 const T10=[66,71,76,83,88,94,99,104,110,115,121],T11=[80,86,92,100,106,114,120,126,135,141,148];
@@ -45,10 +45,13 @@ const furnaceValue = value => {
   const match=String(value).match(/(?:FC|F)\s*(\d+)/i);
   return match ? Number(match[1]) : null;
 };
+// When the troop tiers were last set; players with no record count as oldest so they come first.
+const tiersUpdatedTime=player=>{const t=Date.parse(player.troopTiersChangedAt||player.tiersUpdatedAt||'');return Number.isFinite(t)?t:0;};
 function rosterSortValue(player, field) {
   switch(field){
     case 'labyrinth': return numeric(player.providerRankings?.labyrinth?.rank);
     case 'progression': return troopScore(player);
+    case 'tiersUpdated': return tiersUpdatedTime(player);
     case 'labyrinthScore': return numeric(player.providerRankings?.labyrinth?.score);
     case 'furnace': return furnaceValue(player.furnaceLevel);
     case 'power': return numeric(player.power ?? player.providerStats?.power);
@@ -60,6 +63,7 @@ function rosterSortValue(player, field) {
 function sortDetail(player,field) {
   if(field==='name')return null;
   if(field==='progression'){const n=troopScore(player);return {label:'Troop tier rating',value:n===null?'Incomplete':n.toLocaleString('en-US',{maximumFractionDigits:1})};}
+  if(field==='tiersUpdated'){const t=tiersUpdatedTime(player);return {label:'Troop tiers last updated',value:t?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'Never recorded'};}
   const value=rosterSortValue(player,field);
   if(field==='furnace')return {label:'Furnace level',value:player.furnaceLevel||'Not recorded'};
   const label=({labyrinth:'Labyrinth rank',labyrinthScore:'Labyrinth score',power:'City power',kills:'Kills',review:'Fields to review'})[field];
@@ -223,7 +227,7 @@ export function RosterTab({initialPlayerId,onInitialPlayerOpened,players,events,
     const ob=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))setVisibleCount(n=>Math.min(n+20,visible.length));},{rootMargin:'350px 0px'});
     ob.observe(loadRef.current);return()=>ob.disconnect();
   },[key,visibleCount,visible.length]);
-  const chooseSort=id=>{if(id===sort)return;setSort(id);setSortDirection(id==='name'||id==='labyrinth'?'asc':'desc');};
+  const chooseSort=id=>{if(id===sort)return;setSort(id);setSortDirection(id==='name'||id==='labyrinth'||id==='tiersUpdated'?'asc':'desc');};
   const filterCount=rosterFilterCount(filters);
   const mainAllianceTags=PRIORITY_ALLIANCES;
   const allStateAllianceTags=useMemo(()=>state3573AllianceTags(players),[players]);
