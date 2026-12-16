@@ -21,7 +21,7 @@ test('refresh preserves manual assignment, locks, attendance and notes, and neve
 });
 test('wrong state, wrong alliance and duplicate IDs reject before changing a plan',()=>{
  const p=empty(),before=plain(p);
- for(const bad of [{...payload,stateId:'3543'},{...payload,alliance:'MBT'},{...payload,players:[...payload.players,...payload.players]}])assert.throws(()=>ctx.HiveIntel.mergeRoster(p,bad,scope));
+ for(const bad of [{...payload,stateId:'3543'},{...payload,alliance:'FTW'},{...payload,players:[...payload.players,...payload.players]}])assert.throws(()=>ctx.HiveIntel.mergeRoster(p,bad,scope));
  assert.deepEqual(p,before);
 });
 test('old or missing reported positions do not erase a newer current-position record',()=>{
@@ -33,6 +33,6 @@ test('reported maps validate state, identity, paired coordinates and bounds',()=
  const player={id:'a',fid:'1234',allianceTag:'LUN',username:'Exact 名',providerDetails:{stateId:'3573',retrievedAt:'2026-10-21T00:00:00Z',raw:{player:{fid:'1234',kid:3573,x:0,y:1199}}}};
  assert.equal(reportedLocation(player,'3573').x,0);assert.equal(reportedLocation(player,'3543'),null);
  for(const raw of [{fid:'9999',kid:3573,x:1,y:2},{kid:3573,x:null,y:1},{kid:3573,x:1200,y:1},{kid:3543,x:1,y:1}])assert.equal(reportedLocation({...player,providerDetails:{...player.providerDetails,raw:{player:raw}}},'3573'),null);
- const roster=hiveRoster([player,{id:'b',fid:'',allianceTag:'LUN'},{...player,id:'c',allianceTag:'MBT'}],'3573','LUN');assert.equal(roster.players.length,1);assert.equal(roster.excluded,1);assert.equal(roster.players[0].name,'Exact 名');assert.ok(locationBounds(roster.players).w>=20);
+ const roster=hiveRoster([player,{id:'b',fid:'',allianceTag:'LUN'},{...player,id:'c',allianceTag:'FTW'}],'3573','LUN');assert.equal(roster.players.length,1);assert.equal(roster.excluded,1);assert.equal(roster.players[0].name,'Exact 名');assert.ok(locationBounds(roster.players).w>=20);
  assert.equal(hiveRoster([player,{...player,id:'dup'}],'3573','LUN').players.length,0);
 });

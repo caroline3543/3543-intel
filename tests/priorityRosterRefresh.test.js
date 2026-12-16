@@ -20,10 +20,10 @@ test('priority refresh follows confirmed roster sightings and queues only unmatc
   ];
   const responses=new Map([
     ['ARC',roster('ARC',[])],['HOT',roster('HOT',['1001','1006','1008'])],
-    ['BAD',roster('BAD',[])],['LUN',roster('LUN',[])],['FARM',roster('FARM',['1002'])]
+    ['BAD',roster('BAD',[])],['LUN',roster('LUN',[])],['FTW',roster('FTW',[])],['FARM',roster('FARM',['1002'])]
   ]);
   const result=preparePriorityRefresh({players,settings:{}},responses,now);
-  assert.deepEqual(result.succeeded,['ARC','HOT','BAD','LUN']);
+  assert.deepEqual(result.succeeded,['ARC','HOT','BAD','LUN','FTW']);
   assert.deepEqual(result.unavailable,['WAR']);
   assert.deepEqual(result.missing,['1002']);
   assert.equal(result.workspace.players[0].allianceTag,'HOT');

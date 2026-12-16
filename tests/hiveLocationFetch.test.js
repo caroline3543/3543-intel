@@ -18,7 +18,7 @@ test('wrong identity/state and malformed timestamps reject; absent/invalid coord
  const newer=applyHiveLocation(player,response(),'3573');assert.equal(applyHiveLocation(newer,{...response(),retrieved_at:'2026-10-20T12:00:00Z'},'3573'),null);
 });
 test('batch requests only selected alliance sequentially; partial failures preserve other players',async()=>{
- const players=[player,{...player,id:'b',fid:'23456',username:'Two'},{...player,id:'c',fid:'34567',allianceTag:'MBT'}],saved=[],calls=[];let inFlight=0;
+ const players=[player,{...player,id:'b',fid:'23456',username:'Two'},{...player,id:'c',fid:'34567',allianceTag:'FTW'}],saved=[],calls=[];let inFlight=0;
  const result=await fetchHiveLocations({roster:roster(players),request:async(action,{fid})=>{assert.equal(inFlight++,0);calls.push([action,fid]);await Promise.resolve();inFlight--;if(fid==='23456')throw Error('Unavailable');return response(fid)},getPlayers:()=>players,save:p=>saved.push(p),active:()=>true,onProgress:()=>{}});
  assert.deepEqual(calls,[['player','12345'],['player','23456']]);assert.equal(saved.length,1);assert.equal(result.failed.length,1);assert.equal(result.done,2);
 });
@@ -28,7 +28,7 @@ test('stop during a request discards its response and starts no further requests
  assert.equal(count,1);assert.equal(r.stopped,true);assert.equal(r.saved,0);
 });
 test('reads latest record after fetch and rejects removed, changed or duplicated identities',async()=>{
- for(const current of [[],[{...player,allianceTag:'MBT'}],[{...player,fid:'77777'}],[player,{...player,id:'dup'}]]){
+ for(const current of [[],[{...player,allianceTag:'FTW'}],[{...player,fid:'77777'}],[player,{...player,id:'dup'}]]){
  const r=await fetchHiveLocations({roster:roster([player]),request:async()=>response(),getPlayers:()=>current,save:()=>assert.fail('invalid save'),active:()=>true,onProgress:()=>{}});assert.equal(r.failed.length,1);
  }
  let saved;await fetchHiveLocations({roster:roster([player]),request:async()=>response(),getPlayers:()=>[{...player,notes:'Edited during request'}],save:p=>saved=p,active:()=>true,onProgress:()=>{}});assert.equal(saved.notes,'Edited during request');

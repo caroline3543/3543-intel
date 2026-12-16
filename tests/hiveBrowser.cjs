@@ -9,7 +9,7 @@ const assert=require('node:assert/strict');
   localStorage.setItem('hive-fixture','1');localStorage.setItem('svs_onboarded','1');
   localStorage.setItem('svs_state_workspaces_v1',JSON.stringify({version:1,activeStateId:'3573',states:['3573','3543']}));
   function p(id,fid,name,tag,x,y){return{id,fid,username:name,allianceTag:tag,furnaceLevel:'FC7',roles:[],languages:[],joinerHeroes:[],eventHistory:[],providerDetails:{fid,stateId:'3573',retrievedAt:'2026-10-21T00:00:00Z',raw:{player:{fid,kid:3573,x,y}}}}}
-  const data={_version:'3.1.0',settings:{stateId:'3573',allianceTag:'LUN'},players:[p('a','111111111','Test Caroline','LUN',634,748),p('b','222222222','Test 名','LUN',638,750),p('c','333333333','Test Other','MBT',600,700)],events:[],svsPlans:[],customRoles:[]};
+  const data={_version:'3.1.0',settings:{stateId:'3573',allianceTag:'LUN'},players:[p('a','111111111','Test Caroline','LUN',634,748),p('b','222222222','Test 名','LUN',638,750),p('c','333333333','Test Other','FTW',600,700)],events:[],svsPlans:[],customRoles:[]};
   localStorage.setItem('svs_rally_data:state:3573',JSON.stringify(data));localStorage.setItem('svs_rally_data:state:3543',JSON.stringify({...data,settings:{stateId:'3543',allianceTag:'LUN'},players:[{...data.players[0],providerDetails:null}]}));
  });
  // Stub only the existing proxy client in the browser fixture; no real session or provider calls.
@@ -59,7 +59,7 @@ const assert=require('node:assert/strict');
  await page.getByRole('button',{name:'Planned layout',exact:true}).click();
  assert.equal(await frame.evaluate(()=>state.members[0].notes),'Keep my plan');
  assert.equal(await frame.evaluate(()=>state.members[0].current.x),640);
- await page.getByLabel('State 3573 · alliance').selectOption('MBT');
+ await page.getByLabel('State 3573 · alliance').selectOption('FTW');
  await page.getByRole('status').filter({hasText:'Saved roster connected'}).waitFor();
  frame=page.frames().find(f=>f.url().includes('/hive/index.html'));
  assert.equal(await frame.evaluate(()=>state.members.length),1);assert.equal(await frame.evaluate(()=>state.members[0].name),'Test Other');

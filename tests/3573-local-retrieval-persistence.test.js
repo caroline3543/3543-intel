@@ -126,10 +126,10 @@ test('18. portable JSON export and import are unchanged by a merged retrieval',(
 });
 
 test('failure and outcome wording is plain, specific and never reports sync as retrieval',()=>{
-  const partial=describeOutcome({requested:[...PRIORITY_ALLIANCES],succeeded:['ARC','HOT','BAD'],unavailable:['WAR','LUN'],local:'device',remote:'saved',found:120,failureCategory:'server_error'});
-  assert.match(partial.summary,/^3 of 5 alliance lists refreshed/);
+  const partial=describeOutcome({requested:[...PRIORITY_ALLIANCES],succeeded:['ARC','HOT','BAD'],unavailable:['WAR','LUN','FTW'],local:'device',remote:'saved',found:120,failureCategory:'server_error'});
+  assert.match(partial.summary,/^3 of 6 alliance lists refreshed/);
   assert.match(partial.summary,/temporarily unavailable/);
-  assert.match(partial.summary,/Retry WAR, LUN/);
+  assert.match(partial.summary,/Retry WAR, LUN, FTW/);
   const localOnly=describeOutcome({requested:['ARC'],succeeded:['ARC'],local:'device',remote:'unavailable',found:3});
   assert.match(localOnly.summary,/Player information saved locally\. Cross-device sync is unavailable\./);
   for(const category of ['auth_rejected','rate_limited','server_error','timeout','empty_roster']){
@@ -147,10 +147,10 @@ test('three timestamps answer three questions, and history stays bounded',()=>{
   recordRefreshTimes({at:'2026-12-01T00:00:00.000Z',succeeded:['ARC','HOT','BAD']},storage);
   let times=readRefreshTimes(storage);
   assert.equal(times.lastSuccess,'2026-12-01T00:00:00.000Z');
-  assert.equal(times.lastComplete,null,'three of five is not a complete refresh');
-  recordRefreshTimes({at:'2026-12-02T00:00:00.000Z',succeeded:['WAR','LUN']},storage);
+  assert.equal(times.lastComplete,null,'three of six is not a complete refresh');
+  recordRefreshTimes({at:'2026-12-02T00:00:00.000Z',succeeded:['WAR','LUN','FTW']},storage);
   times=readRefreshTimes(storage);
-  assert.equal(times.lastComplete,'2026-12-01T00:00:00.000Z','complete = the oldest of the five per-alliance successes');
+  assert.equal(times.lastComplete,'2026-12-01T00:00:00.000Z','complete = the oldest of the six per-alliance successes');
   recordRefreshTimes({at:'2026-12-03T00:00:00.000Z',succeeded:[]},storage);   // a failed attempt
   times=readRefreshTimes(storage);
   assert.equal(times.lastAttempt,'2026-12-03T00:00:00.000Z');
